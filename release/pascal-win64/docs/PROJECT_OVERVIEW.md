@@ -1,0 +1,96 @@
+# Tổng quan Dự án & Hệ sinh thái Pascal Windows x64 SDK
+
+**Tác giả SDK, Thư viện & Công cụ Win64**: **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`)  
+**Nền tảng trình biên dịch**: **Blaise Object Pascal** — Copyright (c) 2026 Graeme Geldenhuys (Apache-2.0)  
+**Mục tiêu kiến trúc**: Windows x86-64 (`windows-x86_64`, source-free SDK)
+
+---
+
+## 1. Dự án đang có những gì? (Bản đồ toàn hệ thống)
+
+```text
+pascal-win64/
+├── bin/
+│   ├── pascal.exe           Trình biên dịch gốc Win64-only (-d WIN64_ONLY -Oz) + Assembler/Linker PE nội bộ
+│   ├── blaise.cfg           Tự động liên kết 6 thư viện .a + librtl_start*.a
+│   ├── pbuild.exe v2.1.0    Quản lý dự án (project.ini), deps= đa tầng, incremental cache, docs, gui
+│   ├── libinfo.exe v1.2.0   Tra cứu API .a/.o không cần mã nguồn + xuất tài liệu Markdown/Text (.md/.txt)
+│   ├── frm2pas.exe v1.2.0   Biên dịch Form .frm -> *_ui.pas (tự nhận diện libgui/d2d/coreui/flatui/2dui)
+│   ├── rcc.exe              Biên dịch kịch bản tài nguyên .rc -> .res (STRINGTABLE, ICON, VERSIONINFO, RCDATA)
+│   ├── pascal_ide.exe       IDE Win64 siêu gọn (Scintilla/Lexilla x64, Anh/Việt, Project Options GUI, Debug DAP)
+│   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI, Debug Adapter Protocol & inspect debug symbol
+│   └── assets/              Icon ngữ cảnh mặc định (app_gui.ico, app_console.ico, ...)
+├── lib/                     8 thư viện tĩnh biên dịch sẵn (.a nhúng metadata .blaise.iface)
+│   ├── librtl_start.a       Startup chuẩn Win64 (VEH fault handler + console UTF-8)
+│   ├── librtl_start_min.a   Startup tối giản (-Os / -Oz / minimal)
+│   ├── librtl.a             23 unit lõi (Bộ nhớ, Chuỗi SSE2, ARC/[Weak], Exception/Unwind, Win32 Syscall)
+│   ├── libstdlib.a          67 unit chuẩn (Collections, I/O, JSON/TOML/XML/CSV, SQLite, ThreadPool, Crypto, Net/TLS)
+│   ├── libgui.a             19 unit Win32 GUI gốc (ComCtl6, HiDPI PerMonitorV2, Direct2D/DirectWrite, Card/Collapsible/ToolTip)
+│   ├── libcoreui.a          3 unit nền tảng UI hiện đại (Theme Engine, Stack/Grid/Wrap Layout, Easing Tween)
+│   ├── libflatui.a          2 unit thành phần phẳng hiện đại (Button, Switch, Card, Badge, Progress, Ring, Search, Nav, Tab, Toast)
+│   └── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Zoom)
+├── docs/
+│   ├── PROJECT_OVERVIEW.md            (Tài liệu này) Bản đồ tổng thể & lộ trình nắm bắt dự án
+│   ├── LANGUAGE_GUIDE.md              Cú pháp Object Pascal (chuỗi 0-based UTF-8, ARC, Generics, Closures, {$R})
+│   ├── DELPHI_MIGRATION_GUIDE.md      Chuyển đổi từ Delphi 7 sang Pascal Win64
+│   ├── TOOLS_AND_PBUILD_GUIDE.md      Hướng dẫn pascal.exe, pbuild, libinfo, frm2pas, rcc, IDE & debugger
+│   ├── RUNTIME_STDLIB_GUI_USER_GUIDE.md  Sổ tay lập trình thực hành Runtime, Stdlib, GUI & Direct2D
+│   ├── GUI_AND_STDLIB_REFERENCE.md    Tóm tắt chi tiết toàn bộ unit GUI & Stdlib
+│   ├── ARCHITECTURE_AND_DESIGN.md     Kiến trúc nội bộ trình biên dịch, phân tầng UI & tối ưu hiệu năng
+│   └── api/                           Tài liệu API đầy đủ + mẫu sử dụng do libinfo xuất tự động (*.md)
+├── examples/                14 dự án mẫu từ Hello World đến Task Manager, FlatUI Dashboard & 2D Charts
+└── tests/                   Bộ kiểm thử ngôn ngữ, ARC 0-leak, GUI stress, benchmark (-O0..-Oz) & upstream Blaise
+```
+
+---
+
+## 2. Phân tầng thư viện đồ họa (4 tầng rõ ràng)
+
+| Thư viện | Vai trò & Mục đích sử dụng | Thành phần nổi bật |
+|---|---|---|
+| [`libgui.a`](api/libgui.md) | **Nền tảng Win32 ComCtl6 gốc & Direct2D lõi**. Nhẹ, chuẩn HiDPI, O(1) HWND lookup. | `TForm`, `TButton`, `TListView` (Sort + CustomDraw), `TTreeView`, `TStringGrid`, `TValueListEditor`, `TCardPanel`, `TCollapsiblePanel`, `TToolTip`, `TFlowPanel`, `TGridPanel`, `TColorDialog`, `TFontDialog`, `TTaskDialog`, `TClipboard`, `TD2DPaintBox`, `TD2DCanvas`. |
+| [`libcoreui.a`](api/libcoreui.md) | **Hạ tầng giao diện chung**: bảng màu ngữ nghĩa, layout linh hoạt & hoạt ảnh mượt. | `ui.theme` (`TUiThemeManager` Light/Dark/Nord/HighContrast, `UiColorToD2D`, blend/darken/lighten), `ui.layout` (`TUiStackLayout`, `TUiGridLayout`, `TUiWrapLayout`), `ui.animate` (`TUiTween`, 6 hàm `UiEase`). |
+| [`libflatui.a`](api/libflatui.md) | **Component phẳng hiện đại**, đồng bộ Theme tức thì không chớp hình (double-buffered). | `flat.controls` (`TFlatButton` 7 variant, `TFlatSwitch`, `TFlatCard`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress` D2D, `TFlatSearchBox`), `flat.nav` (`TFlatNavBar`, `TFlatTabBar`, `TFlatToast`). |
+| [`lib2dui.a`](api/lib2dui.md) | **Đồ họa 2D & Biểu đồ Direct2D** tăng tốc phần cứng/WARP (không tĩnh hóa `d2d1.dll`). | `ui2d.charts` (`TLineChart`, `TBarChart`, `TPieChart` Pie/Donut, `TGaugeControl`, `TSparkline`), `ui2d.scene` (`TCanvas2DScene` hỗ trợ node hình học, pan chuột, zoom, `HitTest`). |
+
+---
+
+## 3. Vai trò & Phối hợp giữa các công cụ
+
+- **`pascal.exe`**: Trình biên dịch lõi (không phụ thuộc ngoài Win64). Đọc `blaise.cfg` nên mặc định tự tìm thấy cả `librtl.a`, `libstdlib.a`, `libgui.a`, `libcoreui.a`, `libflatui.a`, `lib2dui.a`. Tự động gọi `frm2pas.exe` khi gặp `{$R *.frm}` hoặc `--frm`, và `rcc.exe` khi gặp `{$R *.rc}` hoặc `--rc`.
+- **`libinfo.exe` (Độc lập + Tích hợp)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`. Cho phép tra cứu nhanh từ CLI (`--search`), xem toàn bộ unit (`libinfo lib\libflatui.a flat.controls`), hoặc xuất tài liệu Markdown/Text có cây kế thừa + bảng thuộc tính/hàm + đoạn code mẫu sử dụng (`--export-md`, `--export-txt`). `pascal_ide.exe` gọi trực tiếp `libinfo.exe` để làm **SDK API Browser**, **Autocomplete**, và nút **Xuất tài liệu API**. `pbuild docs` cũng ủy quyền cho `libinfo.exe`.
+- **`frm2pas.exe` (Độc lập + Tích hợp ngầm)**: Chuyển file giao diện `.frm` sang Pascal mạnh kiểu `*_ui.pas` ở thời điểm biên dịch (zero RTTI overhead). Tự quét loại control trong `.frm` để sinh đúng danh sách `uses` (tự thêm `gui.d2d`, `ui.theme`/`ui.layout`, `flat.*`, `ui2d.*` khi cần). Được cả `pascal.exe` lẫn `pbuild.exe` và `pascal_ide.exe` tự động gọi.
+- **`pbuild.exe` (CLI) + Project Options GUI (trong `pascal_ide.exe`)**:
+  - `pbuild.exe` giữ thuần CLI nhanh nhẹ để dùng trong terminal/CI (`build`, `run`, `test`, `debug`, `graph`, `clean`, `inspect`, `docs`).
+  - Lệnh `pbuild gui [thư_mục | project.ini]` (hoặc `pascal_ide.exe --project-options` hay menu *Biên dịch -> Cấu hình Dự án Trực quan* trong IDE) mở hộp thoại 4 tab cho phép chọn file `.pas`, `.frm` (sắp xếp thứ tự), `.ico`, `.manifest`, `.rc`/`.res`, `unit-path`, `lib`, **`deps=` theo thứ tự biên dịch**, chế độ tối ưu, defines, tham số test, và xem trước trực tiếp nội dung `project.ini`.
+
+---
+
+## 4. Danh sách 14 Dự án mẫu (`examples/`) & Lộ trình học nhanh
+
+| STT | Thư mục | Chủ đề & Công nghệ minh họa |
+|---|---|---|
+| 01 | `01_hello` | Console tối giản (`-Oz` vài KB, icon mặc định `app_console.ico`). |
+| 02 | `02_generics_stdlib` | Generics `TList<T>`, `TStringBuilder`, `libstdlib.a`. |
+| 03 | `03_gui_frm_demo` | GUI dùng `{$APPTYPE GUI}`, `{$R *.frm}`, `{$R *.rc}` & kiểm thử `--test`. |
+| 04 | `04_gui_showcase` | Bộ control chuẩn Win32 ComCtl6 & HiDPI scaling. |
+| 05 | `05_debug_demo` | Gỡ lỗi OPDF với `pbuild debug` + kịch bản `debug.pdr`. |
+| 06 | `06_multi_form_res` | Đa form `.frm` và đa resource `.rc` (`STRINGTABLE` tách block). |
+| 07 | `07_lib_and_dll` | Chuỗi phụ thuộc **`deps=`**: build tự động `.o` + `.a` + `.dll` + `.exe`. |
+| 08 | `08_directives_and_desktop` | Chỉ thị nhúng resource từ cả `.a` phụ thuộc, `TIniFile`, `TRegistry`, `TMaskEdit`. |
+| 09 | `09_canvas_and_editors` | `TBitmap`, `TCanvas` cache, `TValueListEditor`, `TStatusBar`, `TListView`, `TCursor`, `TReplaceDialog`. |
+| 10 | `10_task_manager` | Windows Task Manager hoàn chỉnh (Telemetry live, đồ thị CPU/RAM/Disk/Net, SCM Services, Startup). |
+| 11 | `11_d2d_demo` | Lập trình trực tiếp Direct2D + DirectWrite (`gui.d2d`, `TD2DPaintBox`, nạp động DLL). |
+| 12 | `12_flatui_dashboard` | **Dashboard hiện đại**: `libcoreui.a` (`TUiThemeManager`, `TUiGridLayout`, `TUiTween`) + `libflatui.a` (Dark/Light/Nord, RingProgress, NavBar, Toast). |
+| 13 | `13_charts_2dui_demo` | **Biểu đồ & Đồ họa 2D**: `TLineChart`, `TBarChart`, `TPieChart` (Donut), `TGaugeControl`, `TSparkline`, và `TCanvas2DScene` Pan/Zoom/HitTest. |
+| 14 | `14_gui_layouts_and_libinfo` | `TCardPanel`, `TCollapsiblePanel`, `TToolTip` Balloon, `TColorDialog`/`TFontDialog`, kèm nút gọi trực tiếp `libinfo --export-md`. |
+
+---
+
+## 5. Tài liệu gợi ý đọc theo mục tiêu
+
+1. **Mới làm quen / từ Delphi sang**: [LANGUAGE_GUIDE.md](LANGUAGE_GUIDE.md) -> [DELPHI_MIGRATION_GUIDE.md](DELPHI_MIGRATION_GUIDE.md).
+2. **Xây dựng & đóng gói dự án / dùng IDE**: [TOOLS_AND_PBUILD_GUIDE.md](TOOLS_AND_PBUILD_GUIDE.md).
+3. **Viết app thực tế (File, Mạng, Crypto, ThreadPool, Win32 GUI, Direct2D, FlatUI, 2D Charts)**: [RUNTIME_STDLIB_GUI_USER_GUIDE.md](RUNTIME_STDLIB_GUI_USER_GUIDE.md).
+4. **Tra cứu nhanh từng hàm / class / mẫu code sử dụng**: Thư mục [api/INDEX.md](api/INDEX.md) và [GUI_AND_STDLIB_REFERENCE.md](GUI_AND_STDLIB_REFERENCE.md).
+5. **Tìm hiểu sâu thiết kế trình biên dịch & bộ nhớ/tối ưu**: [ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md).

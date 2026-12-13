@@ -459,6 +459,34 @@ type
     property OnSectionClick: TNotifyEvent read FOnSectionClick write FOnSectionClick;
   end;
 
+  TToolTip = class(TComponent)
+  private
+    FHandle: Pointer;
+    FBalloon: Boolean;
+    FTitle: string;
+    FTitleIcon: Int32;
+    FMaxWidth: Int32;
+    FDelayMs: Int32;
+    procedure EnsureTooltipHandle;
+    procedure RecreateTooltipHandle;
+    procedure ApplySettings;
+    procedure SetBalloon(AValue: Boolean);
+    procedure SetMaxWidth(AValue: Int32);
+    procedure SetDelayMs(AValue: Int32);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Attach(AControl: TWinControl; const AText: string);
+    procedure Detach(AControl: TWinControl);
+    procedure UpdateText(AControl: TWinControl; const AText: string);
+    procedure SetTitle(const ATitle: string; AIcon: Int32 = 1);
+    property Handle: Pointer read FHandle;
+    property Balloon: Boolean read FBalloon write SetBalloon;
+    property Title: string read FTitle;
+    property MaxWidth: Int32 read FMaxWidth write SetMaxWidth;
+    property DelayMs: Int32 read FDelayMs write SetDelayMs;
+  end;
+
 implementation
 
 { TTabSheet }
@@ -2620,6 +2648,197 @@ begin
     Ev := FOnSectionClick;
     if Assigned(Ev) then Ev(Self);
   end;
+end;
+
+{ TToolTip }
+
+const
+  LOCAL_TTS_BALLOON        = $40;
+  LOCAL_TTM_SETDELAYTIME   = WM_USER + 3;
+  LOCAL_TTM_DELTOOLW       = WM_USER + 51;
+  LOCAL_TTM_SETMAXTIPWIDTH = WM_USER + 24;
+  LOCAL_TTM_SETTITLEW      = WM_USER + 33;
+  LOCAL_TTDT_INITIAL       = 3;
+
+constructor TToolTip.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FHandle := nil;
+  FBalloon := False;
+  FTitle := '';
+  FTitleIcon := 1;
+  FMaxWidth := 320;
+  FDelayMs := 400;
+end;
+
+destructor TToolTip.Destroy;
+begin
+  if FHandle <> nil then
+  begin
+    DestroyWindow(FHandle);
+    FHandle := nil;
+  end;
+  inherited Destroy();
+end;
+
+procedure TToolTip.ApplySettings;
+var
+  WT: TWideBuf;
+begin
+  if FHandle = nil then Exit;
+  SendMessageW(FHandle, LOCAL_TTM_SETMAXTIPWIDTH, 0, Int64(FMaxWidth));
+  SendMessageW(FHandle, LOCAL_TTM_SETDELAYTIME, LOCAL_TTDT_INITIAL, Int64(FDelayMs));
+  if FTitle <> '' then
+  begin
+    WT := Utf8ToWide(FTitle);
+    SendMessageW(FHandle, LOCAL_TTM_SETTITLEW, UInt64(FTitleIcon), Int64(WidePtr(WT)));
+  end
+  else
+  begin
+    WT := Utf8ToWide('');
+    SendMessageW(FHandle, LOCAL_TTM_SETTITLEW, 0, Int64(WidePtr(WT)));
+  end;
+end;
+
+procedure TToolTip.EnsureTooltipHandle;
+var
+  WCls, WEmpty: TWideBuf;
+  Style: UInt32;
+begin
+  if FHandle <> nil then Exit;
+  EnsureGuiInitialized();
+  WCls := Utf8ToWide('tooltips_class32');
+  WEmpty := Utf8ToWide('');
+  Style := WS_POPUP or TTS_ALWAYSTIP or TTS_NOPREFIX;
+  if FBalloon then Style := Style or LOCAL_TTS_BALLOON;
+  FHandle := CreateWindowExW(0, WidePtr(WCls), WidePtr(WEmpty), Style,
+    CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+    nil, nil, GetModuleHandleW(nil), nil);
+  if FHandle <> nil then
+  begin
+    SendMessageW(FHandle, TTM_ACTIVATE, 1, 0);
+    ApplySettings();
+  end;
+end;
+
+procedure TToolTip.RecreateTooltipHandle;
+begin
+  if FHandle <> nil then
+  begin
+    DestroyWindow(FHandle);
+    FHandle := nil;
+  end;
+  EnsureTooltipHandle();
+end;
+
+procedure TToolTip.SetBalloon(AValue: Boolean);
+begin
+  if FBalloon <> AValue then
+  begin
+    FBalloon := AValue;
+    if FHandle <> nil then RecreateTooltipHandle();
+  end;
+end;
+
+procedure TToolTip.SetMaxWidth(AValue: Int32);
+begin
+  if AValue < 40 then AValue := 40;
+  FMaxWidth := AValue;
+  if FHandle <> nil then
+    SendMessageW(FHandle, LOCAL_TTM_SETMAXTIPWIDTH, 0, Int64(FMaxWidth));
+end;
+
+procedure TToolTip.SetDelayMs(AValue: Int32);
+begin
+  if AValue < 0 then AValue := 0;
+  FDelayMs := AValue;
+  if FHandle <> nil then
+    SendMessageW(FHandle, LOCAL_TTM_SETDELAYTIME, LOCAL_TTDT_INITIAL, Int64(FDelayMs));
+end;
+
+procedure TToolTip.SetTitle(const ATitle: string; AIcon: Int32 = 1);
+begin
+  FTitle := ATitle;
+  FTitleIcon := AIcon;
+  ApplySettings();
+end;
+
+procedure TToolTip.Attach(AControl: TWinControl; const AText: string);
+var
+  Hw: Pointer;
+  Ti: TToolInfoW;
+  W: TWideBuf;
+begin
+  if AControl = nil then Exit;
+  Hw := AControl.HandleNeeded();
+  if Hw = nil then Exit;
+  EnsureTooltipHandle();
+  if FHandle = nil then Exit;
+  Ti.CbSize := SizeOf(TToolInfoW);
+  Ti.UFlags := TTF_IDISHWND or TTF_SUBCLASS;
+  Ti.Hwnd := Hw;
+  Ti.UId := UInt64(Hw);
+  Ti.Rect.Left := 0;
+  Ti.Rect.Top := 0;
+  Ti.Rect.Right := 0;
+  Ti.Rect.Bottom := 0;
+  Ti.HInst := nil;
+  W := Utf8ToWide(AText);
+  Ti.LpszText := WidePtr(W);
+  Ti.LParam := 0;
+  Ti.LpReserved := nil;
+  if SendMessageW(FHandle, TTM_ADDTOOLW, 0, Int64(@Ti)) = 0 then
+    SendMessageW(FHandle, TTM_UPDATETIPTEXTW, 0, Int64(@Ti));
+end;
+
+procedure TToolTip.Detach(AControl: TWinControl);
+var
+  Hw: Pointer;
+  Ti: TToolInfoW;
+begin
+  if (FHandle = nil) or (AControl = nil) then Exit;
+  Hw := AControl.HandleNeeded();
+  if Hw = nil then Exit;
+  Ti.CbSize := SizeOf(TToolInfoW);
+  Ti.UFlags := TTF_IDISHWND;
+  Ti.Hwnd := Hw;
+  Ti.UId := UInt64(Hw);
+  Ti.Rect.Left := 0;
+  Ti.Rect.Top := 0;
+  Ti.Rect.Right := 0;
+  Ti.Rect.Bottom := 0;
+  Ti.HInst := nil;
+  Ti.LpszText := nil;
+  Ti.LParam := 0;
+  Ti.LpReserved := nil;
+  SendMessageW(FHandle, LOCAL_TTM_DELTOOLW, 0, Int64(@Ti));
+end;
+
+procedure TToolTip.UpdateText(AControl: TWinControl; const AText: string);
+var
+  Hw: Pointer;
+  Ti: TToolInfoW;
+  W: TWideBuf;
+begin
+  if AControl = nil then Exit;
+  Hw := AControl.HandleNeeded();
+  if Hw = nil then Exit;
+  EnsureTooltipHandle();
+  if FHandle = nil then Exit;
+  Ti.CbSize := SizeOf(TToolInfoW);
+  Ti.UFlags := TTF_IDISHWND or TTF_SUBCLASS;
+  Ti.Hwnd := Hw;
+  Ti.UId := UInt64(Hw);
+  Ti.Rect.Left := 0;
+  Ti.Rect.Top := 0;
+  Ti.Rect.Right := 0;
+  Ti.Rect.Bottom := 0;
+  Ti.HInst := nil;
+  W := Utf8ToWide(AText);
+  Ti.LpszText := WidePtr(W);
+  Ti.LParam := 0;
+  Ti.LpReserved := nil;
+  SendMessageW(FHandle, TTM_UPDATETIPTEXTW, 0, Int64(@Ti));
 end;
 
 end.

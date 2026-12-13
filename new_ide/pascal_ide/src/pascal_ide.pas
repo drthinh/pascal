@@ -13,6 +13,9 @@ uses
   gui.win32,
   gui.forms,
   ide.proc,
+  ide.i18n,
+  ide.settings,
+  ide.projopts,
   ide.mainform;
 
 function WinGetCommandLineW(): Pointer; cdecl;
@@ -55,12 +58,32 @@ end;
 var
   MainForm: TMainIdeForm;
   Arg, Ext, CandIni: string;
-  TestMode, TestOk: Boolean;
+  TestMode, ProjOptsMode, TestOk: Boolean;
+  FullCfg: TFullProjectCfg;
+  IdeCfg: TIdeSettings;
 begin
   TestMode := CmdLineHasArg('--test');
+  ProjOptsMode := CmdLineHasArg('--project-options');
   Arg := FirstNonFlagArg();
 
   Application.Initialize();
+  if ProjOptsMode then
+  begin
+    LoadIdeSettings(DefaultSettingsIniPath(), IdeCfg);
+    if Arg = '' then Arg := 'project.ini';
+    if DirExistsW(Arg) then Arg := PathJoin(Arg, 'project.ini');
+    if FileExistsW(Arg) then
+      LoadFullProjectCfg(Arg, FullCfg)
+    else
+      InitDefaultFullProjectCfg(ExtractFileDir(Arg), FullCfg);
+    if ShowProjectOptionsDialog(nil, IdeCfg.Lang, FullCfg) then
+      SaveFullProjectCfg(FullCfg);
+    Application := nil;
+    Screen := nil;
+    Arg := '';
+    Halt(0);
+  end;
+
   MainForm := TMainIdeForm.Create(nil);
   Application.MainForm := MainForm;
 

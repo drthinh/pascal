@@ -95,6 +95,67 @@ type
     property Padding: Int32 read FPadding write SetPadding;
   end;
 
+  TCardPanel = class(TPanel)
+  private
+    FCards: array of TPanel;
+    FActiveCardIndex: Int32;
+    FOnCardChange: TNotifyEvent;
+    procedure SetActiveCardIndex(AValue: Int32);
+    procedure SyncCardVisibility;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddCard(const AName: string = ''): TPanel;
+    function CardCount(): Int32;
+    function GetCard(AIndex: Int32): TPanel;
+    procedure NextCard;
+    procedure PrevCard;
+    property ActiveCardIndex: Int32 read FActiveCardIndex write SetActiveCardIndex;
+    property OnCardChange: TNotifyEvent read FOnCardChange write FOnCardChange;
+  end;
+
+  TCollapsiblePanel = class;
+
+  TCollapsibleHeader = class(TPanel)
+  private
+    [Weak] FOwnerPanel: TCollapsiblePanel;
+  protected
+    procedure DoPaint; override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+  public
+    constructor CreateWithOwner(AOwner: TComponent; APanel: TCollapsiblePanel);
+  end;
+
+  TCollapsiblePanel = class(TPanel)
+  private
+    FHeader: TCollapsibleHeader;
+    FBody: TPanel;
+    FExpanded: Boolean;
+    FHeaderHeight: Int32;
+    FExpandedHeight: Int32;
+    FHeaderColor: TColor;
+    FHeaderTextColor: TColor;
+    FOnToggle: TNotifyEvent;
+    procedure SetExpanded(AValue: Boolean);
+    procedure SetHeaderHeight(AValue: Int32);
+    procedure SetExpandedHeight(AValue: Int32);
+    procedure SetHeaderColor(AValue: TColor);
+    procedure SetHeaderTextColor(AValue: TColor);
+  protected
+    procedure SetCaption(const AValue: string); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Toggle;
+    property Header: TCollapsibleHeader read FHeader;
+    property Body: TPanel read FBody;
+    property Expanded: Boolean read FExpanded write SetExpanded;
+    property HeaderHeight: Int32 read FHeaderHeight write SetHeaderHeight;
+    property ExpandedHeight: Int32 read FExpandedHeight write SetExpandedHeight;
+    property HeaderColor: TColor read FHeaderColor write SetHeaderColor;
+    property HeaderTextColor: TColor read FHeaderTextColor write SetHeaderTextColor;
+    property OnToggle: TNotifyEvent read FOnToggle write FOnToggle;
+  end;
+
   TPaintBox = class(TWinControl)
   public
     constructor Create(AOwner: TComponent); override;
@@ -1634,6 +1695,246 @@ begin
     if C is TWinControl then TWinControl(C).Realign();
     Inc(Idx);
   end;
+end;
+
+{ TCardPanel }
+
+constructor TCardPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 320;
+  Height := 240;
+  FActiveCardIndex := -1;
+  SetLength(FCards, 0);
+end;
+
+procedure TCardPanel.SyncCardVisibility;
+var
+  I: Int;
+begin
+  for I := 0 to Length(FCards) - 1 do
+    if FCards[I] <> nil then
+    begin
+      if Int32(I) = FActiveCardIndex then
+      begin
+        FCards[I].Align := alClient;
+        FCards[I].Visible := True;
+        FCards[I].Realign();
+        FCards[I].Invalidate();
+      end
+      else
+        FCards[I].Visible := False;
+    end;
+  Realign();
+end;
+
+procedure TCardPanel.SetActiveCardIndex(AValue: Int32);
+var
+  N: Int32;
+  Ev: TNotifyEvent;
+begin
+  N := Int32(Length(FCards));
+  if N <= 0 then
+  begin
+    FActiveCardIndex := -1;
+    Exit;
+  end;
+  if AValue < 0 then AValue := 0;
+  if AValue >= N then AValue := N - 1;
+  if FActiveCardIndex <> AValue then
+  begin
+    FActiveCardIndex := AValue;
+    SyncCardVisibility();
+    Ev := FOnCardChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+function TCardPanel.AddCard(const AName: string = ''): TPanel;
+var
+  N: Int;
+  Card: TPanel;
+begin
+  N := Length(FCards);
+  Card := TPanel.Create(Self);
+  Card.Parent := Self;
+  Card.Align := alClient;
+  if AName <> '' then
+    Card.Caption := AName;
+  SetLength(FCards, N + 1);
+  FCards[N] := Card;
+  if FActiveCardIndex < 0 then
+    FActiveCardIndex := 0;
+  SyncCardVisibility();
+  Result := Card;
+end;
+
+function TCardPanel.CardCount(): Int32;
+begin
+  Result := Int32(Length(FCards));
+end;
+
+function TCardPanel.GetCard(AIndex: Int32): TPanel;
+begin
+  if (AIndex < 0) or (AIndex >= Int32(Length(FCards))) then Exit(nil);
+  Result := FCards[AIndex];
+end;
+
+procedure TCardPanel.NextCard;
+begin
+  if Length(FCards) > 0 then
+    ActiveCardIndex := (FActiveCardIndex + 1) mod Int32(Length(FCards));
+end;
+
+procedure TCardPanel.PrevCard;
+var
+  N: Int32;
+begin
+  N := Int32(Length(FCards));
+  if N > 0 then
+    ActiveCardIndex := (FActiveCardIndex - 1 + N) mod N;
+end;
+
+{ TCollapsibleHeader }
+
+constructor TCollapsibleHeader.CreateWithOwner(AOwner: TComponent; APanel: TCollapsiblePanel);
+begin
+  inherited Create(AOwner);
+  FOwnerPanel := APanel;
+  CustomPaint := True;
+  DoubleBuffered := True;
+  Cursor := crHandPoint;
+end;
+
+procedure TCollapsibleHeader.DoPaint;
+var
+  C: TCanvas;
+  W, H: Int32;
+  Bg, Fg: TColor;
+  Sym, Txt: string;
+begin
+  C := Canvas;
+  W := ClientWidth;
+  H := ClientHeight;
+  if (W <= 0) or (H <= 0) then Exit;
+  if FOwnerPanel <> nil then
+  begin
+    Bg := FOwnerPanel.HeaderColor;
+    Fg := FOwnerPanel.HeaderTextColor;
+    if FOwnerPanel.Expanded then Sym := 'v  ' else Sym := '>  ';
+    Txt := Sym + FOwnerPanel.Caption;
+  end
+  else
+  begin
+    Bg := RGB(236, 240, 246);
+    Fg := RGB(30, 41, 59);
+    Txt := Caption;
+  end;
+  C.Brush.Color := Bg;
+  C.Pen.Color := RGB(203, 213, 225);
+  C.FillRect(0, 0, W, H);
+  C.MoveTo(0, H - 1);
+  C.LineTo(W, H - 1);
+  C.Font.Name := Font.Name;
+  C.Font.Size := Font.Size;
+  C.Font.Bold := True;
+  C.Font.Color := Fg;
+  C.TextOut(10, (H - 16) div 2, Txt);
+end;
+
+procedure TCollapsibleHeader.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if (AButton = mbLeft) and (FOwnerPanel <> nil) and (AX >= 0) and (AX < ClientWidth) and
+     (AY >= 0) and (AY < ClientHeight) then
+    FOwnerPanel.Toggle();
+end;
+
+{ TCollapsiblePanel }
+
+constructor TCollapsiblePanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  FHeaderHeight := 28;
+  FExpandedHeight := 160;
+  FExpanded := True;
+  FHeaderColor := RGB(238, 242, 247);
+  FHeaderTextColor := RGB(30, 41, 59);
+  Height := FExpandedHeight;
+
+  FHeader := TCollapsibleHeader.CreateWithOwner(Self, Self);
+  FHeader.Parent := Self;
+  FHeader.Align := alTop;
+  FHeader.Height := FHeaderHeight;
+
+  FBody := TPanel.Create(Self);
+  FBody.Parent := Self;
+  FBody.Align := alClient;
+end;
+
+destructor TCollapsiblePanel.Destroy;
+begin
+  FOnToggle := nil;
+  if FHeader <> nil then FHeader.FOwnerPanel := nil;
+  inherited Destroy();
+end;
+
+procedure TCollapsiblePanel.SetCaption(const AValue: string);
+begin
+  inherited SetCaption(AValue);
+  if FHeader <> nil then FHeader.Invalidate();
+end;
+
+procedure TCollapsiblePanel.SetExpanded(AValue: Boolean);
+var
+  Ev: TNotifyEvent;
+begin
+  if FExpanded = AValue then Exit;
+  FExpanded := AValue;
+  if FBody <> nil then FBody.Visible := FExpanded;
+  if FExpanded then
+    Height := FExpandedHeight
+  else
+    Height := FHeaderHeight;
+  if FHeader <> nil then FHeader.Invalidate();
+  if Self.Parent <> nil then Self.Parent.Realign() else Realign();
+  Ev := FOnToggle;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TCollapsiblePanel.SetHeaderHeight(AValue: Int32);
+begin
+  if AValue < 20 then AValue := 20;
+  FHeaderHeight := AValue;
+  if FHeader <> nil then FHeader.Height := FHeaderHeight;
+  if not FExpanded then Height := FHeaderHeight;
+  Realign();
+end;
+
+procedure TCollapsiblePanel.SetExpandedHeight(AValue: Int32);
+begin
+  if AValue < FHeaderHeight + 16 then AValue := FHeaderHeight + 16;
+  FExpandedHeight := AValue;
+  if FExpanded then Height := FExpandedHeight;
+  if Self.Parent <> nil then Self.Parent.Realign() else Realign();
+end;
+
+procedure TCollapsiblePanel.SetHeaderColor(AValue: TColor);
+begin
+  FHeaderColor := AValue;
+  if FHeader <> nil then FHeader.Invalidate();
+end;
+
+procedure TCollapsiblePanel.SetHeaderTextColor(AValue: TColor);
+begin
+  FHeaderTextColor := AValue;
+  if FHeader <> nil then FHeader.Invalidate();
+end;
+
+procedure TCollapsiblePanel.Toggle;
+begin
+  Expanded := not FExpanded;
 end;
 
 end.

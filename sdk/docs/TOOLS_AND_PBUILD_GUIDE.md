@@ -45,7 +45,7 @@ bin\pascal.exe -O2 --shared --source mydll.pas --output mydll.dll
 
 ---
 
-## 2. Trình quản lý dự án `bin\pbuild.exe` (v2.0.0)
+## 2. Trình quản lý dự án `bin\pbuild.exe` (v2.1.0)
 
 ### Lệnh hỗ trợ
 - `pbuild build   [mode] [--force] [dir|project.ini]` — Build tăng dần (incremental) + tự động build chuỗi phụ thuộc **`deps=`**
@@ -56,6 +56,8 @@ bin\pascal.exe -O2 --shared --source mydll.pas --output mydll.dll
 - `pbuild graph   [dir|project.ini]` — In cây phụ thuộc liên dự án (DAG) từ `deps=`
 - `pbuild clean   [--all] [dir|project.ini]` — Xóa nhị phân đầu ra, `.pbuild-cache`, `*_ui.pas` (thêm `--all` để dọn cả các dự án trong `deps=`)
 - `pbuild inspect <libinfo args...>` — Gọi nhanh `libinfo.exe`
+- `pbuild docs    [libinfo args...]` — Xuất tài liệu API Markdown/Text (mặc định `--all --export-md sdk_api_reference.md`)
+- `pbuild gui     [dir|project.ini]` — Mở hộp thoại **Cấu hình Dự án Trực quan (`pascal_ide --project-options`)**
 - `pbuild init-gui <dir>` / `pbuild init-console <dir>` — Tạo khung dự án mới theo chuẩn `{$APPTYPE}` + `{$R}` + `--debug`
 
 ### Build liên dự án (`deps=`) & Build tăng dần (Incremental Build)
@@ -114,37 +116,46 @@ define = APP_PRO; LOGGING
 
 ---
 
-## 4. `pascal_ide.exe` & Trình thiết kế Form trực quan (.frm)
+## 4. `pascal_ide.exe`: Project Options GUI, API Docs & Form Designer (.frm)
 
-- Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật **Interactive Visual Form Designer** song song với mã nguồn Scintilla:
-  - Dùng bảng công cụ **`+Btn` / `+Lbl` / `+Edit` / `+Chk` / `+Pnl` / `+List`** hoặc nút **`Del`** để thêm/xóa control.
-  - Kéo-thả di chuyển hoặc nắm 8 tay cầm xanh quanh control để đổi kích thước theo lưới **8px snap grid**.
-  - Sửa `Name`, `Caption`, `Left/Top/W/H`, `Align` và bấm **`Apply`** để đồng bộ 2 chiều ngay lập tức về văn bản `.frm`, sau đó bấm **`Sinh mã .pas (frm2pas)`** để tạo mã `TForm`.
+- **Cấu hình Dự án Trực quan (`Project Options`)**: Mở từ menu **Biên dịch -> Cấu hình Dự án Trực quan** hoặc từ dòng lệnh bằng `pbuild gui [project.ini]` / `pascal_ide.exe --project-options <project.ini>`. Hộp thoại gồm 4 tab trực quan:
+  1. **Chung & Trình biên dịch**: Chọn tên dự án, `type` (`gui`/`console`/`dll`/`lib`/`obj`), tệp `main`, tệp `output`, `mode` & `optimize`, `-d defines`, `test-args`.
+  2. **Form (.frm), Icon & Tài nguyên**: Chọn `.ico`, `.xml` manifest, danh sách `.frm` (có nút `^`/`v` sắp thứ tự), `.rc`, `.res`.
+  3. **Thư mục, Thư viện & Thứ tự phụ thuộc**: Quản lý `unit-path`, `lib` (`.a`/`.o`), và sắp xếp thứ tự biên dịch liên dự án **`deps=`**.
+  4. **Xem trước `project.ini`**: Kiểm tra chính xác nội dung tệp cấu hình trước khi lưu.
+- **Xuất tài liệu API trong IDE**: Menu **Điều hướng -> Xuất tài liệu API SDK (.md / .txt)...** gọi `libinfo.exe` và mở ngay tệp Markdown/Text vừa tạo trong tab editor.
+- **Interactive Visual Form Designer**: Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật Form Designer song song với mã nguồn Scintilla (bảng công cụ `+Btn/+Lbl/+Edit/+Chk/+Pnl/+List`, tay cầm kéo thả 8px grid, nút `Sinh mã .pas (frm2pas)`).
 
 ---
 
-## 5. Tra cứu thư viện không cần mã nguồn (`bin\libinfo.exe`)
+## 5. Tra cứu & Xuất tài liệu thư viện không cần mã nguồn (`bin\libinfo.exe v1.2.0`)
 
 Đọc trực tiếp section `.blaise.iface` nhúng sẵn bên trong `.a` và `.o`:
 
 ```powershell
 # Liệt kê toàn bộ unit trong thư viện
 bin\libinfo.exe lib\libgui.a
-bin\libinfo.exe lib\libstdlib.a
+bin\libinfo.exe lib\libflatui.a
 
 # Xem toàn bộ interface Pascal (const, type, class, method, property, function)
-bin\libinfo.exe lib\libgui.a gui.dialogs
-bin\libinfo.exe lib\libgui.a gui.inifiles
+bin\libinfo.exe lib\libflatui.a flat.controls
 
-# Tìm nhanh tên symbol (hàm, class, hằng số...) trên toàn bộ thư viện
-bin\libinfo.exe --search ValidateEdit
-bin\libinfo.exe --search LoadFromFile lib\libstdlib.a lib\libgui.a
+# Tìm nhanh tên symbol trên tất cả thư viện lib\*.a
+bin\libinfo.exe --search TLineChart
+
+# Xuất tài liệu Markdown trực quan (kèm cây kế thừa class, bảng thuộc tính/hàm & mẫu sử dụng)
+bin\libinfo.exe --export-md libflatui_api.md lib\libflatui.a
+bin\libinfo.exe --all --export-md sdk_all_api.md
+bin\libinfo.exe --export-md - lib\libgui.a --unit gui.dialogs
+
+# Xuất dạng văn bản thuần (Plain Text) có cấu trúc
+bin\libinfo.exe --export-txt lib2dui_api.txt lib\lib2dui.a
 ```
 
 ---
 
-## 6. `bin\rcc.exe` & `bin\frm2pas.exe`
+## 6. `bin\rcc.exe` & `bin\frm2pas.exe (v1.2.0)`
 
 - `rcc.exe [--icon-base N] input.rc output.res`: biên dịch `.rc` (`ICON`, `VERSIONINFO`, `STRINGTABLE`, `RCDATA`, `MANIFEST`, `#define`).
 - **Lưu ý về `STRINGTABLE` khi tách nhiều `.rc`**: Theo chuẩn Win32 PE, `STRINGTABLE` lưu theo cụm **16 chuỗi một block** (`block = (ID div 16) + 1`). Khi dùng nhiều file `.rc` (hoặc `.rc` trong thư viện `.a` và `.rc` ở app), hãy chọn dải ID nằm ở các block 16-ID khác nhau (ví dụ file 1 dùng `100..115`, file 2 dùng `200..215`, thư viện dùng `700..715`) để không ghi đè cùng block.
-- `frm2pas.exe form.frm [unit_ui.pas]`: chuyển cây đối tượng `.frm` sang Pascal kế thừa `TForm`.
+- `frm2pas.exe form.frm [unit_ui.pas]`: chuyển cây đối tượng `.frm` sang Pascal kế thừa `TForm`. Phiên bản `1.2.0` tự nhận diện các control của `gui.d2d` (`TD2D*`), `libcoreui.a` (`TUi*`), `libflatui.a` (`TFlat*`) và `lib2dui.a` (`TLineChart`, `TBarChart`, `TPieChart`, `TGaugeControl`, `TSparkline`, `TCanvas2DScene`) để tự động sinh đủ các unit trong mục `uses`.

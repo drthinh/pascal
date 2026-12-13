@@ -1,7 +1,8 @@
 param(
   [string]$CompilerExe = '',
   [string]$SdkRoot = 'D:\projects\pascal\blaise\release\pascal-win64',
-  [string]$GuiRoot = 'D:\projects\pascal\blaise\gui'
+  [string]$GuiRoot = 'D:\projects\pascal\blaise\gui',
+  [string]$UiLibsRoot = 'D:\projects\pascal\blaise\ui_libs'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,7 +31,7 @@ if (-not (Test-Path $SdkPascal)) {
 
 $W = Join-Path $env:TEMP ('sdk_rebuild_' + [System.Diagnostics.Process]::GetCurrentProcess().Id)
 if (Test-Path $W) { Remove-Item -Recurse -Force $W }
-New-Item -ItemType Directory -Force "$W\out","$W\u_start","$W\u_rtl","$W\u_std","$W\u_gui","$W\o_rtl","$W\o_std","$W\o_gui" | Out-Null
+New-Item -ItemType Directory -Force "$W\out","$W\u_start","$W\u_rtl","$W\u_std","$W\u_gui","$W\u_coreui","$W\u_flatui","$W\u_2dui","$W\o_rtl","$W\o_std","$W\o_gui","$W\o_coreui","$W\o_flatui","$W\o_2dui" | Out-Null
 
 $IsoPascal = Join-Path $W 'pascal.exe'
 Copy-Item -Force $SdkPascal $IsoPascal
@@ -167,7 +168,46 @@ try {
   & python "$W\pack_ar.py" "$W\out\libgui.a" @GuiObjs
   if ($LASTEXITCODE -ne 0) { throw "pack libgui.a failed" }
 
-  Write-Host "=== Copying 5 archives to $LibDir ==="
+  $CoreUiSrc = Join-Path $UiLibsRoot 'coreui\src'
+  $CoreUiUnits = @('ui.theme', 'ui.layout', 'ui.animate')
+  Write-Host ("=== 5. libcoreui.a ({0} units) ===" -f $CoreUiUnits.Count)
+  $CoreObjs = @()
+  foreach ($u in $CoreUiUnits) {
+    $obj = "$W\o_coreui\$u.o"
+    & $IsoPascal --source "$CoreUiSrc\$u.pas" --rtl-lib "$W\out" --lib "$W\out\librtl.a" --lib "$W\out\libstdlib.a" --lib "$W\out\libgui.a" --unit-path $CoreUiSrc --unit-cache "$W\u_coreui" --output $obj -Oz | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "CoreUI unit $u failed" }
+    $CoreObjs += $obj
+  }
+  & python "$W\pack_ar.py" "$W\out\libcoreui.a" @CoreObjs
+  if ($LASTEXITCODE -ne 0) { throw "pack libcoreui.a failed" }
+
+  $FlatUiSrc = Join-Path $UiLibsRoot 'flatui\src'
+  $FlatUiUnits = @('flat.controls', 'flat.nav')
+  Write-Host ("=== 6. libflatui.a ({0} units) ===" -f $FlatUiUnits.Count)
+  $FlatObjs = @()
+  foreach ($u in $FlatUiUnits) {
+    $obj = "$W\o_flatui\$u.o"
+    & $IsoPascal --source "$FlatUiSrc\$u.pas" --rtl-lib "$W\out" --lib "$W\out\librtl.a" --lib "$W\out\libstdlib.a" --lib "$W\out\libgui.a" --lib "$W\out\libcoreui.a" --unit-path $FlatUiSrc --unit-cache "$W\u_flatui" --output $obj -Oz | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "FlatUI unit $u failed" }
+    $FlatObjs += $obj
+  }
+  & python "$W\pack_ar.py" "$W\out\libflatui.a" @FlatObjs
+  if ($LASTEXITCODE -ne 0) { throw "pack libflatui.a failed" }
+
+  $Ui2DSrc = Join-Path $UiLibsRoot '2dui\src'
+  $Ui2DUnits = @('ui2d.charts', 'ui2d.scene')
+  Write-Host ("=== 7. lib2dui.a ({0} units) ===" -f $Ui2DUnits.Count)
+  $Ui2DObjs = @()
+  foreach ($u in $Ui2DUnits) {
+    $obj = "$W\o_2dui\$u.o"
+    & $IsoPascal --source "$Ui2DSrc\$u.pas" --rtl-lib "$W\out" --lib "$W\out\librtl.a" --lib "$W\out\libstdlib.a" --lib "$W\out\libgui.a" --lib "$W\out\libcoreui.a" --unit-path $Ui2DSrc --unit-cache "$W\u_2dui" --output $obj -Oz | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "2DUI unit $u failed" }
+    $Ui2DObjs += $obj
+  }
+  & python "$W\pack_ar.py" "$W\out\lib2dui.a" @Ui2DObjs
+  if ($LASTEXITCODE -ne 0) { throw "pack lib2dui.a failed" }
+
+  Write-Host "=== Copying 8 archives to $LibDir ==="
   Copy-Item -Force "$W\out\*.a" $LibDir
   $LibInfoExe = Join-Path $BinDir 'libinfo.exe'
   if (Test-Path $LibInfoExe) {

@@ -17,11 +17,11 @@ Thư viện được viết thuần Object Pascal bởi **Nguyễn Đức Thịn
 | `gui.forms` | `TForm` (`DarkMode`, `AcceptDropFiles`, `OnDropFiles`, **`OnDpiChanged`**, `Position`, `BorderStyle`, `WindowState`, `FormStyle`, `AlphaBlend`, `PixelsPerInch`), `TScreen`, `TApplication`, `InputQuery`, `InputBox` |
 | `gui.stdctrls` | `TLabel`, `TButton` (`Default`/`Cancel`), `TCheckBox`, `TRadioButton`, `TGroupBox`, `TEdit` (`MaxLength`, `SelectAll`), `TMemo`, `TListBox`, `TComboBox`, `TScrollBar`, `TStaticText` |
 | `gui.buttons` | `TBitBtn` (`bkOK`, `bkCancel`...), `TSpeedButton` |
-| `gui.extctrls` | `TPanel`, **`TStackPanel`**, **`TFlowPanel`**, **`TGridPanel`**, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox`, `TImage` |
+| `gui.extctrls` | `TPanel`, **`TStackPanel`**, **`TFlowPanel`**, **`TGridPanel`**, **`TCardPanel`**, **`TCollapsiblePanel`**, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox`, `TImage` |
 | `gui.menus` | `TMenuItem`, `TMainMenu`, `TPopupMenu` |
 | `gui.actnlist` | `TAction`, `TActionList` |
 | `gui.grids` | `TStringGrid`, **`TValueListEditor`** (`KeyTitle`, `ValueTitle`, `InsertRow`, `FindRow`, `GetValue`, `SetValue`, `DeleteRow`) |
-| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`OwnerData`/`OnData`**, **`SetSortColumn`**, **`SortByColumn`**, **`OnCustomDraw`**, `SmallImages`), `TTreeView`, `TProgressBar`, `TTrackBar`, `TStatusBar`, `TToolBar`, `TToolButton`, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel` |
+| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`OwnerData`/`OnData`**, **`SetSortColumn`**, **`SortByColumn`**, **`OnCustomDraw`**, `SmallImages`), `TTreeView`, `TProgressBar`, `TTrackBar`, `TStatusBar`, `TToolBar`, `TToolButton`, **`TToolTip`**, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel` |
 | `gui.dialogs` | `ShowMessage`, `MessageDlg`, **`TTaskDialog`**, **`SelectDirectory` (`IFileOpenDialog` + fallback)**, `TOpenDialog`, `TSaveDialog`, `TColorDialog`, `TFontDialog`, `TFindDialog`, `TReplaceDialog`, **`TClipboard`** (`HasText`/`AsText`/`HasFiles`/`GetFiles`/`SetFiles`/`HasBitmap`/`SetBitmap`) |
 | `gui.d2d` | **`TD2DCanvas`**, **`TD2DPaintBox`**, **`TD2DImage`**, **`TD2DOffscreenBitmap`** (Direct2D + DirectWrite + WIC tải lười: linear/radial gradient, `SetTransform`/`SetRotate`/`SetScale`, `MeasureText`, `DrawImageRect`, `PushClip`/`PopClip`) |
 | `gui.inifiles` | `TCustomIniFile`, `TIniFile`, `TMemIniFile` (UTF-8, `ReadString`/`Integer`/`Bool`/`Float`, `ReadSection`...) |
@@ -52,3 +52,21 @@ Thư viện được viết thuần Object Pascal bởi **Nguyễn Đức Thịn
 | `librtl.a` | 23 unit runtime cốt lõi: `runtime.mem` (allocator 64KB arena + binary search `SizeClassIndex`, bộ đếm `SRWLock` khi `--debug`), `runtime.str` (zero-realloc `_StringAppend` 2x cho local & global, SSE2 `_SseDiff16`/`_SseFindPair16`/`_SseAsciiSameText16`, UTF-8 case folding, bảng `DIGIT_PAIRS`), `runtime.weak`, `runtime.arc`, `runtime.exc`, `runtime.math`, `runtime.cstub` (SSE2 64B `memcpy`/`memset`/`memmove` + SSE2 16B `memcmp`/`strlen`), `rtl.platform.windows`... |
 | `librtl_start.a` | Khởi động đầy đủ (`runtime.start.windows`): thiết lập VEH handler, UTF-8 console codepage, tham số dòng lệnh UTF-8 |
 | `librtl_start_min.a` | Khởi động tối giản (`runtime.start.minimal.windows`): tự động chọn khi dùng `-Os` / `-Oz` / `--minimal-startup` |
+
+---
+
+## 4. Hệ sinh thái UI mở rộng (`libcoreui.a`, `libflatui.a`, `lib2dui.a`)
+
+Tự động được `blaise.cfg` liên kết sẵn khi dùng `pascal.exe` hoặc `pbuild.exe`:
+
+| Thư viện | Unit | Thành phần & Chức năng chính |
+|---|---|---|
+| `lib\libcoreui.a` | `ui.theme` | `TUiThemeKind` (`utLight`, `utDark`, `utNord`, `utHighContrast`), `TUiThemeManager`, `UiThemeManager()`, `UiCurrentTheme()`, `ApplyToTree`, `UiBlendColor`/`UiColorToD2D` |
+| `lib\libcoreui.a` | `ui.layout` | `TUiStackLayout` (Dọc/Ngang + Gap/Margins), `TUiGridLayout` (Cột tự chia đều hoặc `RowHeight`), `TUiWrapLayout` |
+| `lib\libcoreui.a` | `ui.animate` | `TUiTween`, `TEasingKind` (`ekLinear`, `ekEaseInQuad`, `ekEaseOutQuad`, `ekEaseInOutQuad`, `ekEaseOutCubic`, `ekEaseOutBack`), `UiEase`, `UiLerpColor` |
+| `lib\libflatui.a` | `flat.controls` | `TFlatButton` (7 variant: Primary/Secondary/Outline/Ghost/Success/Warning/Danger), `TFlatSwitch`, `TFlatCard`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress` (D2D), `TFlatSearchBox` |
+| `lib\libflatui.a` | `flat.nav` | `TFlatNavBar` (sidebar dọc), `TFlatTabBar` (tab gạch chân), `TFlatToast` (thông báo tự ẩn theo timer) |
+| `lib\lib2dui.a` | `ui2d.charts` | `TLineChart` (multi-series + fill area), `TBarChart`, `TPieChart` (Pie & Donut), `TGaugeControl`, `TSparkline` |
+| `lib\lib2dui.a` | `ui2d.scene` | `TCanvas2DScene` (Pan kéo chuột, Zoom, `HitTest`, node `snRect`/`snRoundRect`/`snEllipse`/`snLine`/`snText`) |
+
+> Xem toàn bộ chữ ký hàm, bảng thuộc tính và mẫu code từng lớp tại [api/INDEX.md](api/INDEX.md) (sinh trực tiếp bởi `libinfo --export-md`).

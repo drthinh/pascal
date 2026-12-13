@@ -33,6 +33,7 @@ uses
   ide.sdk,
   ide.dap,
   ide.frmpreview,
+  ide.projopts,
   ide.dialogs;
 
 type
@@ -235,6 +236,7 @@ type
     procedure ActFindUsages(Sender: TObject);
     procedure ActAutoComplete(Sender: TObject);
     procedure ActSearchApi(Sender: TObject);
+    procedure ActExportApiDocs(Sender: TObject);
 
     procedure ActCheckSyntax(Sender: TObject);
     procedure ActBuildProject(Sender: TObject);
@@ -242,6 +244,7 @@ type
     procedure ActTestProject(Sender: TObject);
     procedure ActFrm2Pas(Sender: TObject);
     procedure ActCreateIniHere(Sender: TObject);
+    procedure ActProjectOptions(Sender: TObject);
 
     procedure ActDebugStartOrContinue(Sender: TObject);
     procedure ActDebugPause(Sender: TObject);
@@ -463,6 +466,7 @@ begin
   MNav.AddItem(Tr(L, 'mi_find_usages'), @Self.ActFindUsages);
   MNav.AddItem(Tr(L, 'mi_autocomplete'), @Self.ActAutoComplete);
   MNav.AddItem(Tr(L, 'mi_search_api'), @Self.ActSearchApi);
+  MNav.AddItem(Tr(L, 'mi_export_api'), @Self.ActExportApiDocs);
 
   MBuild := NewMenu.AddMenu(Tr(L, 'menu_build'));
   MBuild.AddItem(Tr(L, 'mi_check'), @Self.ActCheckSyntax);
@@ -470,6 +474,7 @@ begin
   MBuild.AddItem(Tr(L, 'mi_run'), @Self.ActRunProject);
   MBuild.AddItem(Tr(L, 'mi_test'), @Self.ActTestProject);
   MBuild.AddSeparator();
+  MBuild.AddItem(Tr(L, 'mi_proj_opts'), @Self.ActProjectOptions);
   MBuild.AddItem(Tr(L, 'mi_frm2pas'), @Self.ActFrm2Pas);
   MBuild.AddItem(Tr(L, 'mi_create_ini'), @Self.ActCreateIniHere);
 
@@ -2733,6 +2738,72 @@ begin
     OpenProjectIni(IniOut);
 end;
 
+procedure TMainIdeForm.ActProjectOptions(Sender: TObject);
+var
+  Cfg: TFullProjectCfg;
+  BaseDir: string;
+  Idx: Int32;
+begin
+  if FProject.Valid and (FProject.IniPath <> '') and FileExistsW(FProject.IniPath) then
+    LoadFullProjectCfg(FProject.IniPath, Cfg)
+  else
+  begin
+    BaseDir := '';
+    if FProject.Valid and (FProject.BaseDir <> '') then BaseDir := FProject.BaseDir
+    else
+    begin
+      Idx := CurrentTabIndex();
+      if (Idx >= 0) and (FTabs[Idx].FilePath <> '') then
+        BaseDir := ExtractFileDir(FTabs[Idx].FilePath);
+    end;
+    if (BaseDir = '') or (not DirExistsW(BaseDir)) then
+      if not SelectDirectory('Select project directory', BaseDir) then Exit;
+    InitDefaultFullProjectCfg(BaseDir, Cfg);
+  end;
+
+  if ShowProjectOptionsDialog(Self, FSettings.Lang, Cfg) then
+  begin
+    if SaveFullProjectCfg(Cfg) then
+    begin
+      OpenProjectIni(Cfg.IniPath);
+      LogLine('[Project Options] Saved ' + Cfg.IniPath);
+      SetStatusReady('Saved project.ini');
+    end;
+  end;
+end;
+
+procedure TMainIdeForm.ActExportApiDocs(Sender: TObject);
+var
+  SD: TSaveDialog;
+  OutPath, LogOut, Ext: string;
+  AsMd: Boolean;
+begin
+  if not FSdk.Valid then Exit;
+  SD := TSaveDialog.Create(nil);
+  try
+    SD.Filter := 'Markdown API Docs (*.md)|*.md|Text API Docs (*.txt)|*.txt';
+    SD.DefaultExt := 'md';
+    SD.FileName := 'sdk_api_reference.md';
+    if not SD.Execute() then Exit;
+    OutPath := SD.FileName;
+  finally
+    SD.Free();
+  end;
+  Ext := ExtractFileExtLower(OutPath);
+  AsMd := (Ext <> '.txt');
+  if ExportLibInfoDocs(FSdk, '', '', OutPath, AsMd, LogOut) then
+  begin
+    LogLine('[libinfo] ' + OutPath);
+    OpenFileInTab(OutPath);
+    SetStatusReady('Exported API docs');
+  end
+  else
+  begin
+    LogMultiLine(LogOut);
+    SetStatusReady('libinfo export failed');
+  end;
+end;
+
 procedure TMainIdeForm.ActDebugStartOrContinue(Sender: TObject);
 var
   OutLog, ExePath, Summary: string;
@@ -2994,6 +3065,8 @@ var
   Frames: TDapFrameList;
   Vars: TDapVarList;
   LoadedSettings: TIdeSettings;
+  FullCfg, ReloadCfg: TFullProjectCfg;
+  DocMdPath, DocTxt: string;
 begin
   Result := True;
   HandleNeeded();
@@ -3346,6 +3419,48 @@ begin
     WriteLn('[FAIL] LoadAppExeIcon returned nil');
     Exit(False);
   end;
+
+  { Phase 5: Project Options round-trip + UI Libs QueryLibInfo + libinfo --export-md }
+  LoadFullProjectCfg(CreatedIni, FullCfg);
+  FullCfg.IconFile := 'app.ico';
+  SetLength(FullCfg.Deps, 2);
+  FullCfg.Deps[0] := '..\lib_core';
+  FullCfg.Deps[1] := '..\lib_ui';
+  SetLength(FullCfg.FrmFiles, 1);
+  FullCfg.FrmFiles[0] := 'main.frm';
+  if not SaveFullProjectCfg(FullCfg) then
+  begin
+    WriteLn('[FAIL] Phase 5: SaveFullProjectCfg failed');
+    Exit(False);
+  end;
+  if (not LoadFullProjectCfg(CreatedIni, ReloadCfg)) or
+     (Length(ReloadCfg.Deps) <> 2) or (ReloadCfg.Deps[0] <> '..\lib_core') or
+     (ReloadCfg.Deps[1] <> '..\lib_ui') or (Length(ReloadCfg.FrmFiles) <> 1) or
+     (ReloadCfg.IconFile <> 'app.ico') then
+  begin
+    WriteLn('[FAIL] Phase 5: FullProjectCfg round-trip mismatch');
+    Exit(False);
+  end;
+  QueryLibInfo(FSdk, 'TFlatButton', ApiRes);
+  if Length(ApiRes) = 0 then
+  begin
+    WriteLn('[FAIL] Phase 5: QueryLibInfo missing TFlatButton');
+    Exit(False);
+  end;
+  QueryLibInfo(FSdk, 'TLineChart', ApiRes);
+  if Length(ApiRes) = 0 then
+  begin
+    WriteLn('[FAIL] Phase 5: QueryLibInfo missing TLineChart');
+    Exit(False);
+  end;
+  DocMdPath := PathJoin(TmpRoot, 'flat_api.md');
+  if (not ExportLibInfoDocs(FSdk, FSdk.FlatUiLib, 'flat.controls', DocMdPath, True, OutLog)) or
+     (not ReadFileUtf8(DocMdPath, DocTxt)) or (Pos('Mẫu sử dụng', DocTxt) < 0) then
+  begin
+    WriteLn('[FAIL] Phase 5: libinfo --export-md failed: ', OutLog);
+    Exit(False);
+  end;
+  WriteLn('[PASS] Phase 5: FullProjectCfg round-trip + UI Libs libinfo + --export-md (', Length(DocTxt), ' B)');
 end;
 
 end.

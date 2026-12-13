@@ -259,11 +259,24 @@ procedure GenerateUnit(ARoot: TFrmNode; const AUnitName, AOutPath: string);
 var
   SL, Events, Fields: TStringList;
   I: Int;
+  NeedD2D, NeedCoreUi, NeedFlatUi, Need2DUi: Boolean;
 
   procedure CollectMeta(ANode: TFrmNode; AIsRoot: Boolean);
   var
     K: Int;
+    CN: string;
   begin
+    CN := ANode.ClassNameStr;
+    if Pos('TD2D', CN) = 0 then NeedD2D := True;
+    if (Pos('TUi', CN) = 0) then NeedCoreUi := True;
+    if (Pos('TFlat', CN) = 0) then begin NeedCoreUi := True; NeedFlatUi := True; end;
+    if (CN = 'TLineChart') or (CN = 'TBarChart') or (CN = 'TPieChart') or
+       (CN = 'TGaugeControl') or (CN = 'TSparkline') or (CN = 'TCanvas2DScene') then
+    begin
+      NeedD2D := True;
+      NeedCoreUi := True;
+      Need2DUi := True;
+    end;
     if not AIsRoot then
       Fields.Add('    ' + ANode.ObjName + ': ' + ANode.ClassNameStr + ';');
     for K := 0 to Length(ANode.Props) - 1 do
@@ -327,10 +340,14 @@ begin
   SL := TStringList.Create();
   Events := TStringList.Create();
   Fields := TStringList.Create();
+  NeedD2D := False;
+  NeedCoreUi := False;
+  NeedFlatUi := False;
+  Need2DUi := False;
   try
     CollectMeta(ARoot, True);
 
-    SL.Add('{ Generated automatically by frm2pas - DO NOT EDIT MANUALLY }');
+    SL.Add('{ Generated automatically by frm2pas 1.2.0 - DO NOT EDIT MANUALLY }');
     SL.Add('unit ' + AUnitName + ';');
     SL.Add('');
     SL.Add('interface');
@@ -338,7 +355,18 @@ begin
     SL.Add('uses');
     SL.Add('  gui.win32, gui.classes, gui.graphics, gui.controls, gui.menus,');
     SL.Add('  gui.stdctrls, gui.buttons, gui.extctrls, gui.actnlist, gui.grids,');
-    SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask;');
+    if NeedD2D or NeedCoreUi or NeedFlatUi or Need2DUi then
+    begin
+      SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask,');
+      if NeedD2D then SL.Add('  gui.d2d,');
+      if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate,');
+      if NeedFlatUi then SL.Add('  flat.controls, flat.nav,');
+      if Need2DUi then SL.Add('  ui2d.charts, ui2d.scene,');
+      { Trim trailing comma on last uses line }
+      SL.Strings[SL.Count - 1] := Copy(SL.Strings[SL.Count - 1], 0, Length(SL.Strings[SL.Count - 1]) - 1) + ';';
+    end
+    else
+      SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask;');
     SL.Add('');
     SL.Add('type');
     SL.Add('  ' + BaseClassName + ' = class(TForm)');
@@ -389,13 +417,13 @@ begin
   begin
     if (ParamStr(I) = '--version') or (ParamStr(I) = '-v') then
     begin
-      WriteLn('frm2pas 1.1.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.2.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       Halt(0);
     end
     else if (ParamStr(I) = '--help') or (ParamStr(I) = '-h') then
     begin
-      WriteLn('frm2pas 1.1.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.2.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       WriteLn('Usage: frm2pas <input.frm> [output_ui.pas]');
       Halt(0);

@@ -1,4 +1,4 @@
-{ Generated automatically by frm2pas - DO NOT EDIT MANUALLY }
+{ Generated automatically by frm2pas 1.2.0 - DO NOT EDIT MANUALLY }
 unit about_form_ui;
 
 interface

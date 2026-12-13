@@ -239,3 +239,60 @@ begin
 end;
 ```
 - `TForm.OnDpiChanged` tự động được gọi khi người dùng kéo cửa sổ sang màn hình có DPI khác (`WM_DPICHANGED`), sau khi `libgui` đã cập nhật font, tỷ lệ control và `Realign()` bằng `BeginDeferWindowPos`.
+
+### 3.4 `TCardPanel`, `TCollapsiblePanel` & `TToolTip` (`libgui.a`)
+```pascal
+Cards := TCardPanel.Create(Self);
+Cards.Parent := Self;
+Cards.Align := alClient;
+Page0 := Cards.AddCard('Tong quan');
+Page1 := Cards.AddCard('Chi tiet');
+Cards.ActiveCardIndex := 0;
+
+Sec := TCollapsiblePanel.Create(Self);
+Sec.Parent := LeftPanel;
+Sec.Align := alTop;
+Sec.Caption := 'Bo loc';
+Sec.ExpandedHeight := 160; // Bam tieu de de dong/mo
+
+Tip := TToolTip.Create(Self);
+Tip.Balloon := True;
+Tip.SetTitle('Meo nhanh', 1);
+Tip.Attach(BtnRun, 'Bien dich va chay (F9)');
+```
+
+---
+
+## 4. Giao diện hiện đại & Đồ họa 2D (`libcoreui.a`, `libflatui.a`, `lib2dui.a`)
+
+### 4.1 Đổi giao diện Dark / Light / Nord & Animation (`libcoreui.a`)
+```pascal
+uses ui.theme, ui.layout, ui.animate, flat.controls, flat.nav;
+
+UiThemeManager().ApplyPreset(utDark);   // hoac utLight, utNord, utHighContrast
+UiThemeManager().ApplyToTree(MainForm); // cap nhat mau toan bo cay control
+
+Tween := TUiTween.Create(Self);
+Tween.StartVal := 0.0;
+Tween.EndVal := 100.0;
+Tween.DurationMs := 350;
+Tween.Easing := ekEaseOutBack;
+Tween.OnStep := @Self.HandleStep;
+Tween.Start();
+```
+- Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `Application := nil;` nếu kiểm thử không rò rỉ với `--debug`.
+
+### 4.2 Biểu đồ & Scene 2D Direct2D (`lib2dui.a`)
+```pascal
+uses gui.d2d, ui2d.charts, ui2d.scene;
+
+Chart := TLineChart.Create(Self);
+Chart.Parent := Self;
+Chart.Title := 'Luu luong (MB/s)';
+Chart.AddSeries('SSE2', RGB(37, 99, 235), [42, 68, 86, 118], True);
+
+Scene := TCanvas2DScene.Create(Self);
+Scene.Parent := Self;
+Idx := Scene.AddRoundRect(40, 50, 140, 64, 10, RGB(37, 99, 235), RGB(30, 64, 175), 'Compiler');
+// Nguoi dung keo chuot de Pan, goi Scene.ZoomBy(1.2) de Zoom, Scene.HitTest(X, Y) de chon node
+```

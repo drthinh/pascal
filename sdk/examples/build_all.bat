@@ -33,4 +33,16 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp010_task_manager\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 10 examples built and tested successfully.
+"%PB%" test "%~dp011_d2d_demo\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp012_flatui_dashboard\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp013_charts_2dui_demo\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp014_gui_layouts_and_libinfo\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 14 examples built and tested successfully.

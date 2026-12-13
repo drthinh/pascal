@@ -1,13 +1,13 @@
 {
-  libinfo — Clean-room Archive & Object Interface Inspector for Pascal SDK
+  libinfo 1.2.0 — Visual Archive & Object Interface Inspector & Doc Exporter for Pascal SDK
   Reads embedded .blaise.iface metadata from .a static libraries and .o ELF objects
   so developers can inspect units, classes, methods, properties, constants, types,
-  and routines without shipping .pas sources.
+  and routines or export rich Markdown / structured Text documentation with usage templates.
 }
 program libinfo;
 
 uses
-  SysUtils, Classes, Contnrs, Generics.Collections, streams, IO.Files,
+  SysUtils, Classes, Contnrs, Generics.Collections, StrUtils, streams, IO.Files,
   blaise.elfreader, uIfaceObject, uUnitInterface, uUnitInterfaceIO, uAST, uSymbolTable;
 
 function GetModuleFileNameA(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32;
@@ -21,6 +21,13 @@ type
     Iface: TUnitInterface;
   end;
   TUnitEntryArray = array of TUnitEntry;
+
+  TArchiveData = record
+    FileName: string;
+    Count: Int;
+    Entries: TUnitEntryArray;
+  end;
+  TArchiveDataArray = array of TArchiveData;
 
 function GetSelfDir(): string;
 var
@@ -44,6 +51,21 @@ begin
     if Sz <= 0 then Exit('');
     SetLength(Result, Int(Sz));
     FS.Read(PChar(Result), Int(Sz));
+  finally
+    FS.Close();
+    FS.Free();
+  end;
+end;
+
+procedure WriteTextFileUtf8(const APath, AText: string);
+var
+  FS: TFileOutputStream;
+begin
+  ForceDirectories(ExtractFilePath(ExpandFileName(APath)));
+  FS := TFileOutputStream.Create(APath);
+  try
+    if Length(AText) > 0 then
+      FS.Write(PChar(AText), Length(AText));
   finally
     FS.Close();
     FS.Free();
@@ -138,6 +160,34 @@ begin
   end;
 end;
 
+function FormatCallArgsSample(AParams: TObjectList): string;
+var
+  I: Int;
+  P: TMethodParam;
+  Arg: string;
+begin
+  Result := '';
+  if AParams = nil then Exit;
+  for I := 0 to AParams.Count - 1 do
+  begin
+    P := TMethodParam(AParams.Items[I]);
+    if P.IsOutParam or P.IsVarParam then
+      Arg := 'Out' + P.ParamName
+    else if SameText(P.TypeName, 'string') then
+      Arg := '''...'''
+    else if SameText(P.TypeName, 'Boolean') then
+      Arg := 'True'
+    else if (Pos('Float', P.TypeName) >= 0) or (SameText(P.TypeName, 'Double')) or (SameText(P.TypeName, 'Single')) then
+      Arg := '1.0'
+    else if (Pos('Int', P.TypeName) >= 0) or (Pos('UInt', P.TypeName) >= 0) or (SameText(P.TypeName, 'Byte')) then
+      Arg := '0'
+    else
+      Arg := 'A' + P.ParamName;
+    if I > 0 then Result := Result + ', ';
+    Result := Result + Arg;
+  end;
+end;
+
 function VisPrefix(V: TMemberVisibility): string;
 begin
   case V of
@@ -146,6 +196,41 @@ begin
     mvPublished: Result := 'published';
   else
     Result := 'public';
+  end;
+end;
+
+function EscMd(const S: string): string;
+var
+  I: Int;
+  Ch: Byte;
+begin
+  Result := '';
+  for I := 0 to Length(S) - 1 do
+  begin
+    Ch := S[I];
+    if Ch = Ord('|') then Result := Result + '\|'
+    else if (Ch = 10) or (Ch = 13) then Result := Result + ' '
+    else Result := Result + Chr(Ch);
+  end;
+end;
+
+function AnchorSlug(const S: string): string;
+var
+  I: Int;
+  Ch: Byte;
+  LowS: string;
+begin
+  LowS := LowerCase(S);
+  Result := '';
+  for I := 0 to Length(LowS) - 1 do
+  begin
+    Ch := LowS[I];
+    if ((Ch >= Ord('a')) and (Ch <= Ord('z'))) or
+       ((Ch >= Ord('0')) and (Ch <= Ord('9'))) or
+       (Ch = Ord('-')) or (Ch = Ord('_')) then
+      Result := Result + Chr(Ch)
+    else if (Ch = Ord(' ')) or (Ch = Ord('.')) then
+      Result := Result + '-';
   end;
 end;
 
@@ -230,9 +315,98 @@ begin
   if P.IsDefault then Result := Result + ' default;';
 end;
 
-procedure DumpClassOrRecord(const AName: string; AIsClass: Boolean;
+function FormatRoutineCallSample(R: TRoutineSig): string;
+var
+  Args: string;
+begin
+  Args := FormatCallArgsSample(R.Params);
+  if R.IsFunction then
+    Result := 'Res := ' + R.Name + '(' + Args + ');'
+  else
+    Result := R.Name + '(' + Args + ');';
+end;
+
+procedure BuildClassTreeLines(AIfc: TUnitInterface; ALines: TStringList);
+var
+  Names, Parents: TStringList;
+  I, J: Int;
+  TE: TTypeEntry;
+  Cl: TClassTypeDef;
+  GT: TGenericTypeDef;
+
+  function HasLocalParent(const AP: string): Boolean;
+  var
+    K: Int;
+  begin
+    if AP = '' then Exit(False);
+    for K := 0 to Names.Count - 1 do
+      if SameText(Names.Strings[K], AP) then Exit(True);
+    Result := False;
+  end;
+
+  procedure WalkNode(const ANode, APrefix: string; AIsLast: Boolean);
+  var
+    K, ChildCnt, Emitted: Int;
+    Branch, ChildPfx: string;
+  begin
+    if AIsLast then Branch := '`-- ' else Branch := '|-- ';
+    ALines.Add(APrefix + Branch + ANode);
+    if AIsLast then ChildPfx := APrefix + '    ' else ChildPfx := APrefix + '|   ';
+    ChildCnt := 0;
+    for K := 0 to Names.Count - 1 do
+      if SameText(Parents.Strings[K], ANode) then Inc(ChildCnt);
+    Emitted := 0;
+    for K := 0 to Names.Count - 1 do
+      if SameText(Parents.Strings[K], ANode) then
+      begin
+        Inc(Emitted);
+        WalkNode(Names.Strings[K], ChildPfx, Emitted = ChildCnt);
+      end;
+  end;
+
+begin
+  Names := TStringList.Create();
+  Parents := TStringList.Create();
+  try
+    for I := 0 to AIfc.Types.Count - 1 do
+    begin
+      TE := TTypeEntry(AIfc.Types.Items[I]);
+      if TE.Def is TClassTypeDef then
+      begin
+        Cl := TClassTypeDef(TE.Def);
+        Names.Add(TE.Name);
+        Parents.Add(Cl.ParentName);
+      end
+      else if TE.Def is TGenericTypeDef then
+      begin
+        GT := TGenericTypeDef(TE.Def);
+        if GT.ClassDef <> nil then
+        begin
+          Names.Add(TE.Name + '<' + GT.ParamNames.CommaText + '>');
+          Parents.Add(GT.ClassDef.ParentName);
+        end;
+      end;
+    end;
+    if Names.Count = 0 then Exit;
+
+    for I := 0 to Names.Count - 1 do
+      if not HasLocalParent(Parents.Strings[I]) then
+      begin
+        if Parents.Strings[I] <> '' then
+          ALines.Add(Parents.Strings[I])
+        else
+          ALines.Add('TObject');
+        WalkNode(Names.Strings[I], '  ', True);
+      end;
+  finally
+    Parents.Free();
+    Names.Free();
+  end;
+end;
+
+procedure AppendClassDeclLines(const AName: string; AIsClass: Boolean;
   const AParent: string; AImpls: TStringList; AFields, AMethods, AProps, ASigs: TObjectList;
-  const ATypeParams: string);
+  const ATypeParams: string; APublicOnly: Boolean; ALines: TStringList);
 var
   I, J: Int;
   F: TFieldDecl;
@@ -259,39 +433,148 @@ begin
   end
   else
     Hdr := Hdr + 'record';
-  WriteLn(Hdr);
+  ALines.Add(Hdr);
 
   if AFields <> nil then
     for I := 0 to AFields.Count - 1 do
     begin
       F := TFieldDecl(AFields.Items[I]);
+      if APublicOnly and (F.Visibility <> mvPublic) and (F.Visibility <> mvPublished) then Continue;
       FieldNames := '';
       for J := 0 to F.Names.Count - 1 do
       begin
         if J > 0 then FieldNames := FieldNames + ', ';
         FieldNames := FieldNames + F.Names.Strings[J];
       end;
-      WriteLn('    ', VisPrefix(F.Visibility), ' ', FieldNames, ': ', F.TypeName, ';');
+      ALines.Add('    ' + VisPrefix(F.Visibility) + ' ' + FieldNames + ': ' + F.TypeName + ';');
     end;
   if (ASigs <> nil) and (ASigs.Count > 0) then
     for I := 0 to ASigs.Count - 1 do
     begin
       RS := TRoutineSig(ASigs.Items[I]);
-      WriteLn('    ', VisPrefix(RS.Visibility), ' ', FormatRoutineSig(RS));
+      if APublicOnly and (RS.Visibility <> mvPublic) and (RS.Visibility <> mvPublished) then Continue;
+      ALines.Add('    ' + VisPrefix(RS.Visibility) + ' ' + FormatRoutineSig(RS));
     end
   else if AMethods <> nil then
     for I := 0 to AMethods.Count - 1 do
     begin
       M := TMethodDecl(AMethods.Items[I]);
-      WriteLn('    ', VisPrefix(M.Visibility), ' ', FormatMethodDecl(M));
+      if APublicOnly and (M.Visibility <> mvPublic) and (M.Visibility <> mvPublished) then Continue;
+      ALines.Add('    ' + VisPrefix(M.Visibility) + ' ' + FormatMethodDecl(M));
     end;
   if AProps <> nil then
     for I := 0 to AProps.Count - 1 do
     begin
       P := TPropertyDecl(AProps.Items[I]);
-      WriteLn('    ', VisPrefix(P.Visibility), ' ', FormatPropDecl(P));
+      if APublicOnly and (P.Visibility <> mvPublic) and (P.Visibility <> mvPublished) then Continue;
+      ALines.Add('    ' + VisPrefix(P.Visibility) + ' ' + FormatPropDecl(P));
     end;
-  WriteLn('  end;');
+  ALines.Add('  end;');
+end;
+
+procedure AppendClassUsageSnippet(const AUnitName, AClassName, ATypeParams: string;
+  AMethods, AProps, ASigs: TObjectList; ALines: TStringList);
+var
+  FullType, CtorCall, SampleMethod, SampleProp: string;
+  I: Int;
+  RS: TRoutineSig;
+  M: TMethodDecl;
+  P: TPropertyDecl;
+  HasDestroyFree: Boolean;
+begin
+  FullType := AClassName + ATypeParams;
+  CtorCall := FullType + '.Create()';
+  SampleMethod := '';
+  SampleProp := '';
+  HasDestroyFree := True;
+
+  if (ASigs <> nil) and (ASigs.Count > 0) then
+  begin
+    for I := 0 to ASigs.Count - 1 do
+    begin
+      RS := TRoutineSig(ASigs.Items[I]);
+      if (RS.Visibility <> mvPublic) and (RS.Visibility <> mvPublished) then Continue;
+      if RS.IsConstructor and SameText(RS.Name, 'Create') then
+        CtorCall := FullType + '.Create(' + FormatCallArgsSample(RS.Params) + ')'
+      else if (SampleMethod = '') and (not RS.IsConstructor) and (not SameText(RS.Name, 'Destroy')) then
+      begin
+        if RS.IsFunction then
+          SampleMethod := '  Res := Obj.' + RS.Name + '(' + FormatCallArgsSample(RS.Params) + ');'
+        else
+          SampleMethod := '  Obj.' + RS.Name + '(' + FormatCallArgsSample(RS.Params) + ');';
+      end;
+    end;
+  end
+  else if AMethods <> nil then
+  begin
+    for I := 0 to AMethods.Count - 1 do
+    begin
+      M := TMethodDecl(AMethods.Items[I]);
+      if (M.Visibility <> mvPublic) and (M.Visibility <> mvPublished) then Continue;
+      if M.IsConstructor and SameText(M.Name, 'Create') then
+        CtorCall := FullType + '.Create(' + FormatCallArgsSample(M.Params) + ')'
+      else if (SampleMethod = '') and (not M.IsConstructor) and (not SameText(M.Name, 'Destroy')) then
+      begin
+        if M.ReturnTypeName <> '' then
+          SampleMethod := '  Res := Obj.' + M.Name + '(' + FormatCallArgsSample(M.Params) + ');'
+        else
+          SampleMethod := '  Obj.' + M.Name + '(' + FormatCallArgsSample(M.Params) + ');';
+      end;
+    end;
+  end;
+
+  if AProps <> nil then
+    for I := 0 to AProps.Count - 1 do
+    begin
+      P := TPropertyDecl(AProps.Items[I]);
+      if (P.Visibility = mvPublic) or (P.Visibility = mvPublished) then
+      begin
+        if P.WriteName <> '' then
+        begin
+          if SameText(P.TypeName, 'string') then
+            SampleProp := '  Obj.' + P.Name + ' := ''...'';'
+          else if SameText(P.TypeName, 'Boolean') then
+            SampleProp := '  Obj.' + P.Name + ' := True;'
+          else if (Pos('Int', P.TypeName) >= 0) or (Pos('UInt', P.TypeName) >= 0) then
+            SampleProp := '  Obj.' + P.Name + ' := 0;'
+          else
+            SampleProp := '  { Obj.' + P.Name + ': ' + P.TypeName + ' }';
+          Break;
+        end
+        else if SampleProp = '' then
+          SampleProp := '  { Doc thuoc tinh: Obj.' + P.Name + ' (: ' + P.TypeName + ') }';
+      end;
+    end;
+
+  ALines.Add('uses ' + AUnitName + ';');
+  ALines.Add('var');
+  ALines.Add('  Obj: ' + FullType + ';');
+  ALines.Add('begin');
+  ALines.Add('  Obj := ' + CtorCall + ';');
+  ALines.Add('  try');
+  if SampleProp <> '' then ALines.Add('  ' + SampleProp);
+  if SampleMethod <> '' then ALines.Add('  ' + SampleMethod);
+  ALines.Add('  finally');
+  if HasDestroyFree then ALines.Add('    Obj.Free();');
+  ALines.Add('  end;');
+  ALines.Add('end.');
+end;
+
+procedure DumpClassOrRecord(const AName: string; AIsClass: Boolean;
+  const AParent: string; AImpls: TStringList; AFields, AMethods, AProps, ASigs: TObjectList;
+  const ATypeParams: string);
+var
+  SL: TStringList;
+  I: Int;
+begin
+  SL := TStringList.Create();
+  try
+    AppendClassDeclLines(AName, AIsClass, AParent, AImpls, AFields, AMethods, AProps, ASigs, ATypeParams, False, SL);
+    for I := 0 to SL.Count - 1 do
+      WriteLn(SL.Strings[I]);
+  finally
+    SL.Free();
+  end;
 end;
 
 procedure DumpUnitDecl(AIfc: TUnitInterface);
@@ -312,7 +595,6 @@ var
   GT: TGenericTypeDef;
   GR: TGenericRecordDef;
   GI: TGenericInterfaceDef;
-  M: TMethodDecl;
   EnStr, ParStr: string;
 begin
   WriteLn('unit ', AIfc.Name, ';');
@@ -468,10 +750,355 @@ begin
   WriteLn('end.');
 end;
 
-procedure SearchInEntry(const AArchiveName: string; AIfc: TUnitInterface; const AKwLower: string;
-  var AHits: Int);
+procedure ExportUnitMarkdown(const AArchiveName: string; AIfc: TUnitInterface; SB: TStringBuilder);
 var
   I, J: Int;
+  CE: TConstEntry;
+  VE: TVarEntry;
+  TE: TTypeEntry;
+  RS: TRoutineSig;
+  GB: TGenericBody;
+  Al: TTypeAliasDef;
+  St: TSetTypeDef;
+  En: TEnumTypeDef;
+  Rc: TRecordTypeDef;
+  Cl: TClassTypeDef;
+  InD: TInterfaceTypeDef;
+  Pr: TProceduralTypeDef;
+  GT: TGenericTypeDef;
+  GR: TGenericRecordDef;
+  GI: TGenericInterfaceDef;
+  P: TPropertyDecl;
+  M: TMethodDecl;
+  TreeLines, DeclLines, UsageLines: TStringList;
+  ValStr, EnStr, ParStr, KindLabel, SigStr, RWStr: string;
+  HasSimpleTypes: Boolean;
+
+  procedure EmitClassOrRecordSection(const ATitleName, ATypeParams: string; AIsClass: Boolean;
+    const AParent: string; AImpls: TStringList; AFields, AMethods, AProps, ASigs: TObjectList);
+  var
+    K: Int;
+  begin
+    if AIsClass then KindLabel := 'class' else KindLabel := 'record';
+    SB.AppendLine('#### ' + KindLabel + ' `' + ATitleName + ATypeParams + '`');
+    SB.AppendLine('');
+    if AIsClass then
+    begin
+      if AParent <> '' then
+        SB.Append('- **Kế thừa**: `' + AParent + '`')
+      else
+        SB.Append('- **Kế thừa**: `TObject`');
+      if (AImpls <> nil) and (AImpls.Count > 0) then
+        SB.Append(' | **Implements**: `' + AImpls.CommaText + '`');
+      SB.AppendLine('');
+      SB.AppendLine('');
+    end;
+
+    DeclLines.Clear();
+    AppendClassDeclLines(ATitleName, AIsClass, AParent, AImpls, AFields, AMethods, AProps, ASigs, ATypeParams, False, DeclLines);
+    SB.AppendLine('```pascal');
+    for K := 0 to DeclLines.Count - 1 do
+      SB.AppendLine(DeclLines.Strings[K]);
+    SB.AppendLine('```');
+    SB.AppendLine('');
+
+    if (AProps <> nil) and (AProps.Count > 0) then
+    begin
+      SB.AppendLine('| Thuộc tính | Kiểu | Quyền (Read / Write) |');
+      SB.AppendLine('|---|---|---|');
+      for K := 0 to AProps.Count - 1 do
+      begin
+        P := TPropertyDecl(AProps.Items[K]);
+        RWStr := '';
+        if P.ReadName <> '' then RWStr := 'read';
+        if P.WriteName <> '' then
+        begin
+          if RWStr <> '' then RWStr := RWStr + ' / write' else RWStr := 'write';
+        end;
+        SB.AppendLine('| `' + EscMd(P.Name) + '` | `' + EscMd(P.TypeName) + '` | `' + RWStr + '` |');
+      end;
+      SB.AppendLine('');
+    end;
+
+    if ((ASigs <> nil) and (ASigs.Count > 0)) or ((AMethods <> nil) and (AMethods.Count > 0)) then
+    begin
+      SB.AppendLine('| Phạm vi | Phương thức |');
+      SB.AppendLine('|---|---|');
+      if (ASigs <> nil) and (ASigs.Count > 0) then
+        for K := 0 to ASigs.Count - 1 do
+        begin
+          RS := TRoutineSig(ASigs.Items[K]);
+          SB.AppendLine('| `' + VisPrefix(RS.Visibility) + '` | `' + EscMd(FormatRoutineSig(RS)) + '` |');
+        end
+      else
+        for K := 0 to AMethods.Count - 1 do
+        begin
+          M := TMethodDecl(AMethods.Items[K]);
+          SB.AppendLine('| `' + VisPrefix(M.Visibility) + '` | `' + EscMd(FormatMethodDecl(M)) + '` |');
+        end;
+      SB.AppendLine('');
+    end;
+
+    if AIsClass then
+    begin
+      UsageLines.Clear();
+      AppendClassUsageSnippet(AIfc.Name, ATitleName, ATypeParams, AMethods, AProps, ASigs, UsageLines);
+      SB.AppendLine('**Mẫu sử dụng (`' + ATitleName + ATypeParams + '`):**');
+      SB.AppendLine('```pascal');
+      for K := 0 to UsageLines.Count - 1 do
+        SB.AppendLine(UsageLines.Strings[K]);
+      SB.AppendLine('```');
+      SB.AppendLine('');
+    end;
+  end;
+
+begin
+  TreeLines := TStringList.Create();
+  DeclLines := TStringList.Create();
+  UsageLines := TStringList.Create();
+  try
+    SB.AppendLine('---');
+    SB.AppendLine('');
+    SB.AppendLine('## Unit `' + AIfc.Name + '`');
+    SB.AppendLine('');
+    SB.Append('- **Archive / Object**: `' + AArchiveName + '`');
+    SB.Append(' | **Target**: `' + AIfc.Target + '`');
+    SB.Append(' | **Types**: ' + IntToStr(AIfc.Types.Count));
+    SB.Append(' | **Consts**: ' + IntToStr(AIfc.Consts.Count));
+    SB.Append(' | **Vars**: ' + IntToStr(AIfc.Vars.Count));
+    SB.Append(' | **Routines**: ' + IntToStr(AIfc.Routines.Count));
+    SB.AppendLine('');
+    if AIfc.UsedUnits.Count > 0 then
+      SB.AppendLine('- **Uses**: `' + AIfc.UsedUnits.CommaText + '`');
+    if AIfc.LinkLibs.Count > 0 then
+      SB.AppendLine('- **External Libs**: `' + AIfc.LinkLibs.CommaText + '`');
+    SB.AppendLine('');
+
+    BuildClassTreeLines(AIfc, TreeLines);
+    if TreeLines.Count > 0 then
+    begin
+      SB.AppendLine('### Cây kế thừa Class');
+      SB.AppendLine('```text');
+      for I := 0 to TreeLines.Count - 1 do
+        SB.AppendLine(TreeLines.Strings[I]);
+      SB.AppendLine('```');
+      SB.AppendLine('');
+    end;
+
+    if AIfc.Consts.Count > 0 then
+    begin
+      SB.AppendLine('### Hằng số (`const`)');
+      SB.AppendLine('| Tên | Giá trị |');
+      SB.AppendLine('|---|---|');
+      for I := 0 to AIfc.Consts.Count - 1 do
+      begin
+        CE := TConstEntry(AIfc.Consts.Items[I]);
+        if CE.Decl.IsString then ValStr := '''' + CE.Decl.StrVal + ''''
+        else if CE.Decl.IsFloat then ValStr := CE.Decl.StrVal
+        else ValStr := IntToStr(CE.Decl.IntVal);
+        SB.AppendLine('| `' + EscMd(CE.Decl.Name) + '` | `' + EscMd(ValStr) + '` |');
+      end;
+      SB.AppendLine('');
+    end;
+
+    if AIfc.Vars.Count > 0 then
+    begin
+      SB.AppendLine('### Biến toàn cục (`var`)');
+      SB.AppendLine('| Tên | Kiểu |');
+      SB.AppendLine('|---|---|');
+      for I := 0 to AIfc.Vars.Count - 1 do
+      begin
+        VE := TVarEntry(AIfc.Vars.Items[I]);
+        SB.AppendLine('| `' + EscMd(VE.Name) + '` | `' + EscMd(VE.TypeRef.TypeName) + '` |');
+      end;
+      SB.AppendLine('');
+    end;
+
+    HasSimpleTypes := False;
+    for I := 0 to AIfc.Types.Count - 1 do
+    begin
+      TE := TTypeEntry(AIfc.Types.Items[I]);
+      if (TE.Def = nil) or (TE.Def is TTypeAliasDef) or (TE.Def is TSetTypeDef) or
+         (TE.Def is TEnumTypeDef) or (TE.Def is TProceduralTypeDef) then
+      begin
+        HasSimpleTypes := True;
+        Break;
+      end;
+    end;
+
+    if HasSimpleTypes then
+    begin
+      SB.AppendLine('### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)');
+      SB.AppendLine('```pascal');
+      SB.AppendLine('type');
+      for I := 0 to AIfc.Types.Count - 1 do
+      begin
+        TE := TTypeEntry(AIfc.Types.Items[I]);
+        if TE.Def = nil then
+          SB.AppendLine('  ' + TE.Name + ';')
+        else if TE.Def is TTypeAliasDef then
+        begin
+          Al := TTypeAliasDef(TE.Def);
+          if Al.IsSubrange then
+            SB.AppendLine('  ' + TE.Name + ' = ' + IntToStr(Al.SubrangeLow) + '..' + IntToStr(Al.SubrangeHigh) + ';')
+          else
+            SB.AppendLine('  ' + TE.Name + ' = ' + Al.TypeName + ';');
+        end
+        else if TE.Def is TSetTypeDef then
+        begin
+          St := TSetTypeDef(TE.Def);
+          SB.AppendLine('  ' + TE.Name + ' = set of ' + St.BaseTypeName + ';');
+        end
+        else if TE.Def is TEnumTypeDef then
+        begin
+          En := TEnumTypeDef(TE.Def);
+          EnStr := '';
+          for J := 0 to En.Members.Count - 1 do
+          begin
+            if J > 0 then EnStr := EnStr + ', ';
+            EnStr := EnStr + En.Members.Strings[J];
+          end;
+          SB.AppendLine('  ' + TE.Name + ' = (' + EnStr + ');');
+        end
+        else if TE.Def is TProceduralTypeDef then
+        begin
+          Pr := TProceduralTypeDef(TE.Def);
+          ParStr := FormatParams(Pr.Params);
+          if Pr.IsFunction then EnStr := 'function(' + ParStr + '): ' + Pr.ReturnTypeName
+          else EnStr := 'procedure(' + ParStr + ')';
+          if Pr.IsMethodPtr then EnStr := EnStr + ' of object';
+          if Pr.IsReference then EnStr := 'reference to ' + EnStr;
+          if Pr.CallingConv <> '' then EnStr := EnStr + '; ' + Pr.CallingConv;
+          SB.AppendLine('  ' + TE.Name + ' = ' + EnStr + ';');
+        end;
+      end;
+      SB.AppendLine('```');
+      SB.AppendLine('');
+    end;
+
+    for I := 0 to AIfc.Types.Count - 1 do
+    begin
+      TE := TTypeEntry(AIfc.Types.Items[I]);
+      if TE.Def is TRecordTypeDef then
+      begin
+        Rc := TRecordTypeDef(TE.Def);
+        EmitClassOrRecordSection(TE.Name, '', False, '', nil, Rc.Fields, Rc.Methods, Rc.Properties, TE.Methods);
+      end
+      else if TE.Def is TClassTypeDef then
+      begin
+        Cl := TClassTypeDef(TE.Def);
+        EmitClassOrRecordSection(TE.Name, '', True, Cl.ParentName, Cl.ImplementsNames,
+          Cl.Fields, Cl.Methods, Cl.Properties, TE.Methods);
+      end
+      else if TE.Def is TInterfaceTypeDef then
+      begin
+        InD := TInterfaceTypeDef(TE.Def);
+        SB.AppendLine('#### interface `' + TE.Name + '`');
+        SB.AppendLine('```pascal');
+        SB.AppendLine('  ' + TE.Name + ' = interface');
+        for J := 0 to InD.Methods.Count - 1 do
+          SB.AppendLine('    ' + FormatMethodDecl(TMethodDecl(InD.Methods.Items[J])));
+        SB.AppendLine('  end;');
+        SB.AppendLine('```');
+        SB.AppendLine('');
+      end
+      else if TE.Def is TGenericTypeDef then
+      begin
+        GT := TGenericTypeDef(TE.Def);
+        if GT.ClassDef <> nil then
+          EmitClassOrRecordSection(TE.Name, '<' + GT.ParamNames.CommaText + '>', True,
+            GT.ClassDef.ParentName, GT.ClassDef.ImplementsNames,
+            GT.ClassDef.Fields, GT.ClassDef.Methods, GT.ClassDef.Properties, TE.Methods);
+      end
+      else if TE.Def is TGenericRecordDef then
+      begin
+        GR := TGenericRecordDef(TE.Def);
+        if GR.RecordDef <> nil then
+          EmitClassOrRecordSection(TE.Name, '<' + GR.ParamNames.CommaText + '>', False,
+            '', nil, GR.RecordDef.Fields, GR.RecordDef.Methods, GR.RecordDef.Properties, TE.Methods);
+      end
+      else if TE.Def is TGenericInterfaceDef then
+      begin
+        GI := TGenericInterfaceDef(TE.Def);
+        SB.AppendLine('#### interface `' + TE.Name + '<' + GI.ParamNames.CommaText + '>`');
+        SB.AppendLine('');
+      end;
+    end;
+
+    if (AIfc.Routines.Count > 0) or (AIfc.GenericBodies.Count > 0) then
+    begin
+      SB.AppendLine('### Hàm & Thủ tục (`routines`)');
+      SB.AppendLine('| Khai báo | Mẫu gọi nhanh |');
+      SB.AppendLine('|---|---|');
+      for I := 0 to AIfc.Routines.Count - 1 do
+      begin
+        RS := TRoutineSig(AIfc.Routines.Items[I]);
+        SigStr := FormatRoutineSig(RS);
+        SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(RS)) + '` |');
+      end;
+      for I := 0 to AIfc.GenericBodies.Count - 1 do
+      begin
+        GB := TGenericBody(AIfc.GenericBodies.Items[I]);
+        if (not GB.IsType) and (GB.RoutineSig <> nil) then
+        begin
+          SigStr := FormatRoutineSig(GB.RoutineSig);
+          SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(GB.RoutineSig)) + '` |');
+        end;
+      end;
+      SB.AppendLine('');
+    end;
+  finally
+    UsageLines.Free();
+    DeclLines.Free();
+    TreeLines.Free();
+  end;
+end;
+
+procedure ExportAllMarkdown(const AArchives: TArchiveDataArray; const AUnitFilter: string; SB: TStringBuilder);
+var
+  I, J, TotalUnits: Int;
+  UName: string;
+begin
+  TotalUnits := 0;
+  for I := 0 to Length(AArchives) - 1 do
+    for J := 0 to AArchives[I].Count - 1 do
+      if (AUnitFilter = '') or SameText(AArchives[I].Entries[J].Iface.Name, AUnitFilter) then
+        Inc(TotalUnits);
+
+  SB.AppendLine('# Tài liệu Tham chiếu API SDK Pascal Windows x64');
+  SB.AppendLine('');
+  SB.AppendLine('> Tạo tự động bởi `libinfo 1.2.0` trực tiếp từ metadata `.blaise.iface` (không cần mã nguồn `.pas`).');
+  SB.AppendLine('');
+  SB.AppendLine('- **Tổng số Archive**: ' + IntToStr(Length(AArchives)) + ' | **Tổng số Unit**: ' + IntToStr(TotalUnits));
+  SB.AppendLine('');
+  SB.AppendLine('## Mục lục nhanh');
+  SB.AppendLine('| Archive | Unit | Types | Consts | Vars | Routines |');
+  SB.AppendLine('|---|---|---:|---:|---:|---:|');
+  for I := 0 to Length(AArchives) - 1 do
+    for J := 0 to AArchives[I].Count - 1 do
+    begin
+      UName := AArchives[I].Entries[J].Iface.Name;
+      if (AUnitFilter <> '') and (not SameText(UName, AUnitFilter)) then Continue;
+      SB.AppendLine('| `' + AArchives[I].FileName + '` | [' + UName + '](#unit-' + AnchorSlug(UName) + ') | ' +
+        IntToStr(AArchives[I].Entries[J].Iface.Types.Count) + ' | ' +
+        IntToStr(AArchives[I].Entries[J].Iface.Consts.Count) + ' | ' +
+        IntToStr(AArchives[I].Entries[J].Iface.Vars.Count) + ' | ' +
+        IntToStr(AArchives[I].Entries[J].Iface.Routines.Count) + ' |');
+    end;
+  SB.AppendLine('');
+
+  for I := 0 to Length(AArchives) - 1 do
+    for J := 0 to AArchives[I].Count - 1 do
+    begin
+      if (AUnitFilter <> '') and (not SameText(AArchives[I].Entries[J].Iface.Name, AUnitFilter)) then Continue;
+      ExportUnitMarkdown(AArchives[I].FileName, AArchives[I].Entries[J].Iface, SB);
+    end;
+end;
+
+procedure ExportAllText(const AArchives: TArchiveDataArray; const AUnitFilter: string; SB: TStringBuilder);
+var
+  I, J, K, L: Int;
+  Ifc: TUnitInterface;
   CE: TConstEntry;
   VE: TVarEntry;
   TE: TTypeEntry;
@@ -479,8 +1106,137 @@ var
   Cl: TClassTypeDef;
   Rc: TRecordTypeDef;
   GT: TGenericTypeDef;
-  M: TMethodDecl;
-  P: TPropertyDecl;
+  TreeLines, DeclLines, UsageLines: TStringList;
+  ValStr: string;
+begin
+  TreeLines := TStringList.Create();
+  DeclLines := TStringList.Create();
+  UsageLines := TStringList.Create();
+  try
+    SB.AppendLine('==============================================================================');
+    SB.AppendLine('  PASCAL WINDOWS x64 SDK - VISUAL API REFERENCE (libinfo 1.2.0)');
+    SB.AppendLine('==============================================================================');
+    SB.AppendLine('');
+
+    for I := 0 to Length(AArchives) - 1 do
+      for J := 0 to AArchives[I].Count - 1 do
+      begin
+        Ifc := AArchives[I].Entries[J].Iface;
+        if (AUnitFilter <> '') and (not SameText(Ifc.Name, AUnitFilter)) then Continue;
+
+        SB.AppendLine('------------------------------------------------------------------------------');
+        SB.AppendLine('UNIT: ' + Ifc.Name + '   [' + AArchives[I].FileName + ' | Target: ' + Ifc.Target + ']');
+        if Ifc.UsedUnits.Count > 0 then
+          SB.AppendLine('USES: ' + Ifc.UsedUnits.CommaText);
+        SB.AppendLine('------------------------------------------------------------------------------');
+
+        TreeLines.Clear();
+        BuildClassTreeLines(Ifc, TreeLines);
+        if TreeLines.Count > 0 then
+        begin
+          SB.AppendLine('[CLASS HIERARCHY]');
+          for K := 0 to TreeLines.Count - 1 do
+            SB.AppendLine('  ' + TreeLines.Strings[K]);
+          SB.AppendLine('');
+        end;
+
+        if Ifc.Consts.Count > 0 then
+        begin
+          SB.AppendLine('[CONSTANTS]');
+          for K := 0 to Ifc.Consts.Count - 1 do
+          begin
+            CE := TConstEntry(Ifc.Consts.Items[K]);
+            if CE.Decl.IsString then ValStr := '''' + CE.Decl.StrVal + ''''
+            else if CE.Decl.IsFloat then ValStr := CE.Decl.StrVal
+            else ValStr := IntToStr(CE.Decl.IntVal);
+            SB.AppendLine('  ' + CE.Decl.Name + ' = ' + ValStr + ';');
+          end;
+          SB.AppendLine('');
+        end;
+
+        if Ifc.Vars.Count > 0 then
+        begin
+          SB.AppendLine('[GLOBAL VARIABLES]');
+          for K := 0 to Ifc.Vars.Count - 1 do
+          begin
+            VE := TVarEntry(Ifc.Vars.Items[K]);
+            SB.AppendLine('  ' + VE.Name + ': ' + VE.TypeRef.TypeName + ';');
+          end;
+          SB.AppendLine('');
+        end;
+
+        for K := 0 to Ifc.Types.Count - 1 do
+        begin
+          TE := TTypeEntry(Ifc.Types.Items[K]);
+          if TE.Def is TClassTypeDef then
+          begin
+            Cl := TClassTypeDef(TE.Def);
+            DeclLines.Clear();
+            AppendClassDeclLines(TE.Name, True, Cl.ParentName, Cl.ImplementsNames,
+              Cl.Fields, Cl.Methods, Cl.Properties, TE.Methods, '', False, DeclLines);
+            SB.AppendLine('[CLASS ' + TE.Name + ']');
+            for L := 0 to DeclLines.Count - 1 do SB.AppendLine(DeclLines.Strings[L]);
+            UsageLines.Clear();
+            AppendClassUsageSnippet(Ifc.Name, TE.Name, '', Cl.Methods, Cl.Properties, TE.Methods, UsageLines);
+            SB.AppendLine('  * Mau su dung:');
+            for L := 0 to UsageLines.Count - 1 do SB.AppendLine('    ' + UsageLines.Strings[L]);
+            SB.AppendLine('');
+          end
+          else if TE.Def is TRecordTypeDef then
+          begin
+            Rc := TRecordTypeDef(TE.Def);
+            DeclLines.Clear();
+            AppendClassDeclLines(TE.Name, False, '', nil, Rc.Fields, Rc.Methods, Rc.Properties, TE.Methods, '', False, DeclLines);
+            SB.AppendLine('[RECORD ' + TE.Name + ']');
+            for L := 0 to DeclLines.Count - 1 do SB.AppendLine(DeclLines.Strings[L]);
+            SB.AppendLine('');
+          end
+          else if TE.Def is TGenericTypeDef then
+          begin
+            GT := TGenericTypeDef(TE.Def);
+            if GT.ClassDef <> nil then
+            begin
+              DeclLines.Clear();
+              AppendClassDeclLines(TE.Name, True, GT.ClassDef.ParentName, GT.ClassDef.ImplementsNames,
+                GT.ClassDef.Fields, GT.ClassDef.Methods, GT.ClassDef.Properties, TE.Methods,
+                '<' + GT.ParamNames.CommaText + '>', False, DeclLines);
+              SB.AppendLine('[GENERIC CLASS ' + TE.Name + '<' + GT.ParamNames.CommaText + '>]');
+              for L := 0 to DeclLines.Count - 1 do SB.AppendLine(DeclLines.Strings[L]);
+              SB.AppendLine('');
+            end;
+          end;
+        end;
+
+        if Ifc.Routines.Count > 0 then
+        begin
+          SB.AppendLine('[ROUTINES & CALL TEMPLATES]');
+          for K := 0 to Ifc.Routines.Count - 1 do
+          begin
+            RS := TRoutineSig(Ifc.Routines.Items[K]);
+            SB.AppendLine('  ' + FormatRoutineSig(RS));
+            SB.AppendLine('    -> Mau goi: ' + FormatRoutineCallSample(RS));
+          end;
+          SB.AppendLine('');
+        end;
+      end;
+  finally
+    UsageLines.Free();
+    DeclLines.Free();
+    TreeLines.Free();
+  end;
+end;
+
+procedure SearchInEntry(const AArchiveName: string; AIfc: TUnitInterface; const AKwLower: string;
+  var AHits: Int);
+var
+  I: Int;
+  CE: TConstEntry;
+  VE: TVarEntry;
+  TE: TTypeEntry;
+  RS: TRoutineSig;
+  Cl: TClassTypeDef;
+  Rc: TRecordTypeDef;
+  GT: TGenericTypeDef;
 
   procedure CheckMethodsProps(const OwnerN: string; AMethods, AProps, ASigs: TObjectList);
   var
@@ -584,27 +1340,56 @@ begin
   end;
 end;
 
+procedure CollectLibFiles(AFiles: TStringList);
+var
+  LibDir: string;
+  DirEntries: TList<TDirEntry>;
+  Ent: TDirEntry;
+  I: Int;
+begin
+  LibDir := ExpandFileName(GetSelfDir() + '..\lib');
+  if not DirectoryExists(LibDir) then Exit;
+  try
+    DirEntries := ListDirectory(LibDir);
+    try
+      for I := 0 to DirEntries.Count - 1 do
+      begin
+        Ent := DirEntries[I];
+        if (Ent.Kind = fkFile) and (LowerCase(ExtractFileExt(Ent.Name)) = '.a') then
+          AFiles.Add(IncludeTrailingPathDelimiter(LibDir) + Ent.Name);
+      end;
+      AFiles.Sort();
+    finally
+      DirEntries.Free();
+    end;
+  except
+  end;
+end;
+
 procedure PrintHelp();
 begin
-  WriteLn('libinfo 1.1.0 - Pascal Library Interface Inspector (.a / .o)');
+  WriteLn('libinfo 1.2.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
   WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
   WriteLn('');
   WriteLn('Usage:');
-  WriteLn('  libinfo <file.a|file.o>              List all units and item counts');
-  WriteLn('  libinfo <file.a|file.o> <UnitName>   Print Pascal interface declarations');
-  WriteLn('  libinfo --search <kw> [file.a ...]   Search symbols (auto-scans ..\lib\*.a if omitted)');
+  WriteLn('  libinfo <file.a|file.o>                  List all units and item counts');
+  WriteLn('  libinfo <file.a|file.o> <UnitName>       Print Pascal interface declarations');
+  WriteLn('  libinfo --search <kw> [file.a ...]       Search symbols (auto-scans ..\lib\*.a if omitted)');
+  WriteLn('  libinfo --export-md <out.md|->  [--all | file.a ...] [--unit <Name>]');
+  WriteLn('  libinfo --export-txt <out.txt|-> [--all | file.a ...] [--unit <Name>]');
   WriteLn('  libinfo --version | --help');
 end;
 
 var
-  ModeSearch: Boolean;
-  Keyword, UnitFilter, LibDir: string;
+  ModeSearch, ModeExportMd, ModeExportTxt, ScanAll: Boolean;
+  Keyword, UnitFilter, ExportOut, Arg: string;
   Files: TStringList;
-  DirEntries: TList<TDirEntry>;
-  Ent: TDirEntry;
   I, J, Cnt, Hits: Int;
   Entries: TUnitEntryArray;
+  Archives: TArchiveDataArray;
   FoundUnit: Boolean;
+  SB: TStringBuilder;
+  DocText: string;
 begin
   SetConsoleOutputCP(65001);
   if ParamCount() < 1 then
@@ -614,7 +1399,7 @@ begin
   end;
   if (ParamStr(1) = '--version') or (ParamStr(1) = '-v') then
   begin
-    WriteLn('libinfo 1.1.0 - Pascal Library Interface Inspector (.a / .o)');
+    WriteLn('libinfo 1.2.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
     WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
     Halt(0);
   end;
@@ -627,22 +1412,43 @@ begin
   Files := TStringList.Create();
   try
     ModeSearch := False;
+    ModeExportMd := False;
+    ModeExportTxt := False;
+    ScanAll := False;
     Keyword := '';
     UnitFilter := '';
+    ExportOut := '';
     I := 1;
     while I <= ParamCount() do
     begin
-      if (ParamStr(I) = '--search') or (ParamStr(I) = '-s') then
+      Arg := ParamStr(I);
+      if (Arg = '--search') or (Arg = '-s') then
       begin
         ModeSearch := True;
         if I < ParamCount() then begin Inc(I); Keyword := ParamStr(I); end;
       end
+      else if Arg = '--export-md' then
+      begin
+        ModeExportMd := True;
+        if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
+      end
+      else if Arg = '--export-txt' then
+      begin
+        ModeExportTxt := True;
+        if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
+      end
+      else if Arg = '--unit' then
+      begin
+        if I < ParamCount() then begin Inc(I); UnitFilter := ParamStr(I); end;
+      end
+      else if Arg = '--all' then
+        ScanAll := True
+      else if ModeSearch or ModeExportMd or ModeExportTxt then
+        Files.Add(Arg)
       else if Files.Count = 0 then
-        Files.Add(ParamStr(I))
-      else if not ModeSearch then
-        UnitFilter := ParamStr(I)
+        Files.Add(Arg)
       else
-        Files.Add(ParamStr(I));
+        UnitFilter := Arg;
       Inc(I);
     end;
 
@@ -652,32 +1458,61 @@ begin
       Halt(1);
     end;
 
-    if ModeSearch and (Files.Count = 0) then
+    if (ModeExportMd or ModeExportTxt) and (ExportOut = '') then
     begin
-      LibDir := ExpandFileName(GetSelfDir() + '..\lib');
-      if DirectoryExists(LibDir) then
-      begin
-        try
-          DirEntries := ListDirectory(LibDir);
-          try
-            for I := 0 to DirEntries.Count - 1 do
-            begin
-              Ent := DirEntries[I];
-              if (Ent.Kind = fkFile) and (LowerCase(ExtractFileExt(Ent.Name)) = '.a') then
-                Files.Add(IncludeTrailingPathDelimiter(LibDir) + Ent.Name);
-            end;
-          finally
-            DirEntries.Free();
-          end;
-        except
-        end;
-      end;
+      WriteLn(StdErr, 'libinfo error: --export-md / --export-txt requires an output file or -');
+      Halt(1);
     end;
+
+    if ((ModeSearch or ModeExportMd or ModeExportTxt) and (Files.Count = 0)) or ScanAll then
+      if Files.Count = 0 then CollectLibFiles(Files);
 
     if Files.Count = 0 then
     begin
       WriteLn(StdErr, 'libinfo error: no .a or .o files specified or found in ..\lib');
       Halt(1);
+    end;
+
+    if ModeExportMd or ModeExportTxt then
+    begin
+      SetLength(Archives, 0);
+      for I := 0 to Files.Count - 1 do
+      begin
+        if not FileExists(Files.Strings[I]) then Continue;
+        Cnt := LoadUnitsFromPath(Files.Strings[I], Entries);
+        if Cnt > 0 then
+        begin
+          J := Length(Archives);
+          SetLength(Archives, J + 1);
+          Archives[J].FileName := ExtractFileName(Files.Strings[I]);
+          Archives[J].Count := Cnt;
+          Archives[J].Entries := Entries;
+        end
+        else
+          FreeUnitEntries(Entries, Cnt);
+      end;
+
+      SB := TStringBuilder.Create();
+      try
+        if ModeExportMd then
+          ExportAllMarkdown(Archives, UnitFilter, SB)
+        else
+          ExportAllText(Archives, UnitFilter, SB);
+        DocText := SB.ToString();
+      finally
+        SB.Free();
+        for I := 0 to Length(Archives) - 1 do
+          FreeUnitEntries(Archives[I].Entries, Archives[I].Count);
+      end;
+
+      if ExportOut = '-' then
+        WriteLn(DocText)
+      else
+      begin
+        WriteTextFileUtf8(ExportOut, DocText);
+        WriteLn('libinfo: exported ', Length(DocText), ' bytes -> ', ExportOut);
+      end;
+      Halt(0);
     end;
 
     if ModeSearch then

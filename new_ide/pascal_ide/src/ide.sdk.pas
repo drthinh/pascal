@@ -33,6 +33,9 @@ type
     RtlLib: string;
     StdlibLib: string;
     GuiLib: string;
+    CoreUiLib: string;
+    FlatUiLib: string;
+    Ui2DLib: string;
   end;
 
   TProjectInfo = record
@@ -125,6 +128,8 @@ function FindUsages(const ASdk: TSdkPaths; const ASourceFile: string;
 
 function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
   out AResults: TApiList): Boolean;
+function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;
+  AAsMarkdown: Boolean; out AOutput: string): Boolean;
 
 function CollectCompletions(const ASdk: TSdkPaths; const ASourceFile: string;
   const AUnitPaths: TStringArray; const APrefix: string): string;
@@ -183,6 +188,9 @@ begin
   ASdk.RtlLib := PathJoin(Root, 'lib\librtl.a');
   ASdk.StdlibLib := PathJoin(Root, 'lib\libstdlib.a');
   ASdk.GuiLib := PathJoin(Root, 'lib\libgui.a');
+  ASdk.CoreUiLib := PathJoin(Root, 'lib\libcoreui.a');
+  ASdk.FlatUiLib := PathJoin(Root, 'lib\libflatui.a');
+  ASdk.Ui2DLib := PathJoin(Root, 'lib\lib2dui.a');
   Result := True;
 end;
 
@@ -955,10 +963,34 @@ begin
   SetLength(AResults, 0);
   Q := Trim(AQuery);
   if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Q = '') then Exit(False);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.FlatUiLib, 'libflatui.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.Ui2DLib, 'lib2dui.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.CoreUiLib, 'libcoreui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.GuiLib, 'libgui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.StdlibLib, 'libstdlib.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.RtlLib, 'librtl.a', Q, AResults);
   Result := Length(AResults) > 0;
+end;
+
+function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;
+  AAsMarkdown: Boolean; out AOutput: string): Boolean;
+var
+  Args: string;
+  ExCode: Int32;
+begin
+  AOutput := '';
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Trim(AOutPath) = '') then Exit(False);
+  if AAsMarkdown then
+    Args := '--export-md "' + NormalizeBackslashes(AOutPath) + '"'
+  else
+    Args := '--export-txt "' + NormalizeBackslashes(AOutPath) + '"';
+  if Trim(ALibPath) <> '' then
+    Args := Args + ' "' + NormalizeBackslashes(ALibPath) + '"'
+  else
+    Args := Args + ' --all';
+  if Trim(AUnitName) <> '' then
+    Args := Args + ' --unit "' + Trim(AUnitName) + '"';
+  Result := RunCommandCapture(ASdk.LibInfoExe, Args, ASdk.SdkRoot, AOutput, ExCode) and (ExCode = 0);
 end;
 
 procedure AddUniqueWord(var AList: TStringArray; const AWord: string);

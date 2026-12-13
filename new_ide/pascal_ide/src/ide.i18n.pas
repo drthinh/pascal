@@ -59,6 +59,7 @@ begin
     if AKey = 'mi_find_usages' then Exit('Tìm nơi sử dụng'#9'Shift+F12');
     if AKey = 'mi_autocomplete' then Exit('Gợi ý code'#9'Ctrl+Space');
     if AKey = 'mi_search_api' then Exit('Tra cứu API SDK (libinfo)');
+    if AKey = 'mi_export_api' then Exit('Xuất tài liệu API SDK (.md / .txt)...');
 
     if AKey = 'mi_check' then Exit('Kiểm tra cú pháp (--check)'#9'F7');
     if AKey = 'mi_build' then Exit('Biên dịch dự án'#9'Ctrl+F9');
@@ -66,6 +67,7 @@ begin
     if AKey = 'mi_test' then Exit('Chạy kiểm thử (pbuild test)');
     if AKey = 'mi_frm2pas' then Exit('Sinh mã .frm -> .pas (frm2pas)');
     if AKey = 'mi_create_ini' then Exit('Tạo project.ini cho thư mục hiện tại');
+    if AKey = 'mi_proj_opts' then Exit('Cấu hình Dự án Trực quan (Project Options / pbuild)...');
 
     if AKey = 'mi_dbg_start' then Exit('Bắt đầu / Tiếp tục gỡ lỗi'#9'F5');
     if AKey = 'mi_dbg_pause' then Exit('Tạm dừng'#9'F6');
@@ -199,6 +201,7 @@ begin
   if AKey = 'mi_find_usages' then Exit('Find Usages'#9'Shift+F12');
   if AKey = 'mi_autocomplete' then Exit('Autocomplete'#9'Ctrl+Space');
   if AKey = 'mi_search_api' then Exit('Search SDK API (libinfo)');
+  if AKey = 'mi_export_api' then Exit('Export SDK API Docs (.md / .txt)...');
 
   if AKey = 'mi_check' then Exit('Check Syntax (--check)'#9'F7');
   if AKey = 'mi_build' then Exit('Build Project'#9'Ctrl+F9');
@@ -206,6 +209,7 @@ begin
   if AKey = 'mi_test' then Exit('Run Tests (pbuild test)');
   if AKey = 'mi_frm2pas' then Exit('Compile .frm -> .pas (frm2pas)');
   if AKey = 'mi_create_ini' then Exit('Create project.ini in Current Folder');
+  if AKey = 'mi_proj_opts' then Exit('Project Options (Visual pbuild GUI)...');
 
   if AKey = 'mi_dbg_start' then Exit('Start / Continue Debugging'#9'F5');
   if AKey = 'mi_dbg_pause' then Exit('Pause Target'#9'F6');

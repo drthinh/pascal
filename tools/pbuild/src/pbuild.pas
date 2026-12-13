@@ -11,7 +11,7 @@ uses
   SysUtils, Classes, streams, Process;
 
 const
-  PBUILD_VERSION = '2.0.0';
+  PBUILD_VERSION = '2.1.0';
   PBUILD_AUTHOR  = 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)';
   FILE_ATTRIBUTE_DIRECTORY = $10;
   INVALID_HANDLE_VALUE_U64 = UInt64($FFFFFFFFFFFFFFFF);
@@ -1131,6 +1131,8 @@ begin
   WriteLn('  pbuild graph   [dir|ini]                   Print project dependency DAG');
   WriteLn('  pbuild clean   [--all] [dir|ini]           Remove outputs, cache, *_ui.pas');
   WriteLn('  pbuild inspect [libinfo args...]           Inspect .a / .o declarations via libinfo.exe');
+  WriteLn('  pbuild docs    [libinfo args...]           Export SDK API Markdown/Text via libinfo.exe');
+  WriteLn('  pbuild gui     [dir|project.ini]           Open visual Project Options dialog (pascal_ide)');
   WriteLn('  pbuild init-gui <dir>                      Scaffold GUI project ({$APPTYPE GUI}+{$R})');
   WriteLn('  pbuild init-console <dir>                  Scaffold Console project');
   WriteLn('  pbuild --version | --help');
@@ -1194,6 +1196,49 @@ begin
     try
       for K := 2 to ParamCount() do
         InfoArgs.Add(ParamStr(K));
+      Rc := RunTool(InfoExe, InfoArgs);
+      Halt(Rc);
+    finally
+      InfoArgs.Free();
+    end;
+  end;
+
+  if (ParamCount() >= 1) and (ParamStr(1) = 'docs') then
+  begin
+    InfoExe := FindSiblingExe('libinfo.exe');
+    InfoArgs := TStringList.Create();
+    try
+      if ParamCount() < 2 then
+      begin
+        InfoArgs.Add('--all');
+        InfoArgs.Add('--export-md');
+        InfoArgs.Add('sdk_api_reference.md');
+      end
+      else
+        for K := 2 to ParamCount() do
+          InfoArgs.Add(ParamStr(K));
+      Rc := RunTool(InfoExe, InfoArgs);
+      Halt(Rc);
+    finally
+      InfoArgs.Free();
+    end;
+  end;
+
+  if (ParamCount() >= 1) and (ParamStr(1) = 'gui') then
+  begin
+    InfoExe := FindSiblingExe('pascal_ide.exe');
+    if not FileExists(InfoExe) then
+    begin
+      WriteLn(StdErr, 'pbuild error: pascal_ide.exe not found beside pbuild.exe');
+      Halt(1);
+    end;
+    InfoArgs := TStringList.Create();
+    try
+      InfoArgs.Add('--project-options');
+      if ParamCount() >= 2 then
+        InfoArgs.Add(ExpandFileName(ParamStr(2)))
+      else
+        InfoArgs.Add(ExpandFileName('project.ini'));
       Rc := RunTool(InfoExe, InfoArgs);
       Halt(Rc);
     finally

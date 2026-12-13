@@ -76,3 +76,13 @@ Tài liệu mô tả kiến trúc kỹ thuật của trình biên dịch `pascal
 - **Tăng tốc phần cứng Direct2D/DirectWrite (`gui.d2d.pas`)**:
   - Tải lười `d2d1.dll`, `dwrite.dll`, `ole32.dll` (WIC) -> các ứng dụng Win32 GDI thông thường có bảng import tĩnh tối giản (`kernel32.dll`, `user32.dll`, `gdi32.dll`, `comctl32.dll`).
   - Hỗ trợ tô màu chuyển sắc thẳng/tròn (`FillLinearGradientRect`, `FillRadialGradientEllipse`, `FillRadialGradientRect`), ma trận biến đổi 2D (`SetTransform`, `ResetTransform`, `SetTranslate`, `SetScale`, `SetRotate`), đo văn bản chính xác bằng `IDWriteTextLayout` (`MeasureText`), cắt ghép sprite (`DrawImageRect`) và lớp đệm ngoài màn hình (`TD2DOffscreenBitmap` / `CreateOffscreen` / `DrawOffscreenBitmap`).
+
+### 3.4 Phân tầng 4 thư viện giao diện (`libgui` -> `libcoreui` -> `libflatui` / `lib2dui`)
+- Tầng 1 (`libgui.a`): bọc trực tiếp Win32/ComCtl6 + Direct2D/DirectWrite lõi, bảng băm HWND O(1), layout `DeferWindowPos`, và các container Win32 như `TCardPanel`, `TCollapsiblePanel`, `TToolTip`.
+- Tầng 2 (`libcoreui.a`): tách biệt **Theme Engine** (`ui.theme` dùng `[Weak]` subscriber tránh chu trình ARC), **Layout Engine** (`ui.layout`: Stack/Grid/Wrap), và **Tween Animation** (`ui.animate` dùng `SetTimer` + `[Weak]` slot registry không gây vòng tham chiếu).
+- Tầng 3 (`libflatui.a` & `lib2dui.a`): cung cấp các component hiện đại (`TFlatButton`, `TFlatSwitch`, `TFlatCard`, `TFlatRingProgress`, `TFlatNavBar`, `TFlatTabBar`, `TFlatToast`) và biểu đồ/canvas 2D tăng tốc phần cứng (`TLineChart`, `TBarChart`, `TPieChart`, `TGaugeControl`, `TSparkline`, `TCanvas2DScene`). Không thư viện nào tạo static IAT tới `d2d1.dll` hay `dwrite.dll`.
+
+### 3.5 Kiến trúc Công cụ (`libinfo v1.2.0`, `frm2pas v1.2.0`, `pbuild v2.1.0` + `ide.projopts`)
+- **`libinfo.exe`**: giữ nhị phân độc lập đọc `.blaise.iface` để xuất Markdown/Text kèm cây kế thừa class và mẫu code sử dụng (`--export-md`, `--export-txt`), đồng thời cấp dữ liệu cho `pascal_ide` (API Browser, Autocomplete, Export Docs) và `pbuild docs`.
+- **`frm2pas.exe`**: độc lập khỏi `pascal.exe` để cập nhật quy tắc sinh mã cho thư viện UI mới mà không phải bootstrap lại compiler.
+- **`pbuild` + `ide.projopts.pas`**: `pbuild.exe` giữ thuần CLI không kéo `libgui.a`; giao diện cấu hình `project.ini` dùng chung unit `ide.projopts.pas` bên trong `pascal_ide.exe` (mở trực tiếp trong IDE hoặc qua `pbuild gui` -> `pascal_ide.exe --project-options`).

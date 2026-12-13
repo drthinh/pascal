@@ -13,6 +13,13 @@ opdebugger-master/**/target/*.exe
 new_ide/pascal_ide/pascal_ide.ini
 new_ide/pascal_ide/bin/pascal_ide.exe
 
-# Compiled example outputs
-release/pascal-win64/examples/**/*.exe
+# Compiled example & test runtime artifacts
 gui/examples/*.exe
+sdk/examples/**/bin/
+release/pascal-win64/examples/**/bin/
+sdk/tests/.test-work/
+sdk/tests/.blaise-test-work/
+sdk/tests/.full-test.stamp
+release/pascal-win64/tests/.test-work/
+release/pascal-win64/tests/.blaise-test-work/
+release/pascal-win64/tests/.full-test.stamp

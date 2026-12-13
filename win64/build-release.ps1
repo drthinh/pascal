@@ -17,6 +17,7 @@ $WsciteDir = Join-Path $Workspace 'new_ide\wscite'
 $AssetsDir = Join-Path $Workspace 'build\assets'
 $RcDir = Join-Path $AssetsDir 'rc'
 $LicensesDir = Join-Path $Workspace 'build\LICENSES'
+$SdkCanonical = Join-Path $Workspace 'sdk'
 $ExclFile = Join-Path $PSScriptRoot 'win64-excluded-units.txt'
 
 if (-not (Test-Path $SeedCompiler)) { throw "SeedCompiler not found: $SeedCompiler" }
@@ -30,7 +31,7 @@ New-Item -ItemType Directory -Force "$W\seed","$W\s1","$W\u_s1","$W\u_s1\rtl","$
 $BinDir = Join-Path $OutRoot 'bin'
 $LibDir = Join-Path $OutRoot 'lib'
 $RelRoot = Split-Path -Parent $OutRoot
-New-Item -ItemType Directory -Force $BinDir, $LibDir, "$BinDir\assets", "$OutRoot\LICENSES", "$OutRoot\examples\gui" | Out-Null
+New-Item -ItemType Directory -Force $BinDir, $LibDir, "$BinDir\assets", "$OutRoot\LICENSES", "$OutRoot\build" | Out-Null
 
 try {
   Write-Host "=== 1. Compiling Win32 .res resources ==="
@@ -145,162 +146,25 @@ try {
   }
   Copy-Item "$IdeDir\bin\pascal_ide.exe" "$BinDir\pascal_ide.exe" -Force
 
-  Write-Host "=== 7. Writing docs, licenses, examples & packaging pascal-win64.zip ==="
+  Write-Host "=== 7. Syncing docs, examples, tests, licenses & packaging pascal-win64.zip ==="
   Copy-Item "$LicensesDir\Apache-2.0.txt" "$OutRoot\LICENSES\Apache-2.0.txt" -Force
   Copy-Item "$LicensesDir\BSD-3-Clause.txt" "$OutRoot\LICENSES\BSD-3-Clause.txt" -Force
   Copy-Item "$Workspace\new_ide\scintilla\License.txt" "$OutRoot\LICENSES\Scintilla-Lexilla.txt" -Force
   Copy-Item "$BlaiseRoot\NOTICE" "$OutRoot\NOTICE" -Force
 
-  $tpNotice = @'
-Pascal Windows x64 SDK - Third-Party Notices
-=============================================
-
-1. Blaise Object Pascal Compiler & Standard Library
-   Copyright (c) 2026 Graeme Geldenhuys
-   License: Apache License 2.0 (see LICENSES/Apache-2.0.txt and NOTICE)
-
-2. Windows x64 SDK Extensions, Win32 GUI Library (libgui.a) & CLI Tools
-   (rcc, frm2pas, libinfo, pbuild, pascal_ide)
-   Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)
-   Copyright (c) 2026 Nguyễn Đức Thịnh
-
-3. OPDF Debugger Suite (pdr, pdr-dap, opdf_dump)
-   Copyright (c) 2025-2026 Graeme Geldenhuys
-   License: BSD 3-Clause License (see LICENSES/BSD-3-Clause.txt)
-
-4. Scintilla & Lexilla Editing Components (Scintilla.dll, Lexilla.dll)
-   Copyright (c) 1998-2026 Neil Hodgson
-   License: Historical Permission Notice and Disclaimer (see LICENSES/Scintilla-Lexilla.txt)
-'@
-  [System.IO.File]::WriteAllText("$OutRoot\THIRD_PARTY_NOTICES.txt", $tpNotice, [System.Text.UTF8Encoding]::new($false))
-
-  $readme = @'
-# Pascal Windows x64 SDK (Source-Free Release, `-d WIN64_ONLY -Oz`)
-
-**Tác giả SDK, Thư viện Win32/Direct2D & Công cụ**: **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`)  
-**Nền tảng trình biên dịch**: **Blaise Object Pascal** (`v0.17.0-SNAPSHOT`) — Copyright (c) 2026 Graeme Geldenhuys (`Apache-2.0`)
-
-Bộ phát triển **Object Pascal chuyên biệt cho Windows x64 (`windows-x86_64`)** — chỉ tích hợp backend, assembler, linker PE và runtime cho Windows x86-64 (`-d WIN64_ONLY`), toàn bộ nhị phân biên dịch bằng `-Oz` (tối ưu kích thước tối đa).
-
-## Thành phần trong gói
-
-### `bin\` (Công cụ dòng lệnh, Debugger, IDE & DLL)
-- `pascal.exe` — Trình biên dịch Native Windows x86-64 (`-d WIN64_ONLY -Oz`), hỗ trợ `-O0`..`-O3`, `-Os`/`-Oz`, `--gui`, `--debug`, `--debug-opdf`, `--emit-xref`, `--emit-tokens`, `--diagnostics=json`.
-- `pascal_ide.exe` + `Scintilla.dll` + `Lexilla.dll` — IDE viết bằng `libgui.a` + Scintilla/Lexilla (đa ngôn ngữ Anh/Việt, sáng/tối, GoDef, Find Usages, Autocomplete, `.frm` preview, DAP debug).
-- `pbuild.exe` — Công cụ quản lý dự án & build tăng dần (`project.ini`, hỗ trợ `--tiny`/`-Oz`, `--minimal`/`-Os`, `--release`, `--fast`, `--debug`).
-- `libinfo.exe` — Tra cứu API unit/class/hàm bên trong thư viện `.a` không cần mã nguồn.
-- `frm2pas.exe` — Chuyển đổi thiết kế form `.frm` thành mã Pascal `libgui`.
-- `rcc.exe` — Trình biên dịch Win32 Resource (`.rc` -> `.res`).
-- `pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe` — Bộ công cụ gỡ lỗi & kiểm tra OPDF biên dịch mới bằng `-Oz` (đã sửa lỗi pipe Win32 trong `pdr-dap.exe`).
-- `blaise.cfg` & `assets\*.ico` — Cấu hình liên kết sẵn tới `../lib/*.a` và biểu tượng mặc định.
-
-### `lib\` (5 thư viện tĩnh tiền biên dịch)
-- `librtl_start.a` / `librtl_start_min.a` — Startup RTL chuẩn và tối giản (`-Oz`/`-Os`/`--minimal-startup`).
-- `librtl.a` (23 units) — Runtime x64 tối ưu SSE2 (`memcpy`/`memset`/`memcmp`, `_StringPos`), tiền tố `UInt64` cho `SameText`, fast-path ARC đơn luồng (`GArcMultiThreaded`), và tối ưu khung `try..finally`.
-- `libstdlib.a` (64 units) — Thư viện chuẩn (`SysUtils`, `Classes`, `Streams`, `Generics.Collections`, `Json.*`, `Net.*`, ...).
-- `libgui.a` (19 units) — Giao diện Win32 native (`ComCtl6`, HiDPI) kèm `gui.d2d` (Direct2D + DirectWrite nạp động `d2d1.dll`/`dwrite.dll`, không tạo import tĩnh).
-'@
-  [System.IO.File]::WriteAllText("$OutRoot\README.md", $readme, [System.Text.UTF8Encoding]::new($false))
-
-  Get-ChildItem "$GuiRoot\examples" -File | Where-Object { $_.Extension -notin @('.exe','.o','.pdb') } | ForEach-Object {
-    Copy-Item $_.FullName "$OutRoot\examples\gui\$($_.Name)" -Force
+  if (-not (Test-Path $SdkCanonical)) { throw "Canonical sdk\ directory not found: $SdkCanonical" }
+  foreach ($sub in @('docs','examples','tests')) {
+    $dstSub = Join-Path $OutRoot $sub
+    if (Test-Path $dstSub) { Remove-Item -Recurse -Force $dstSub }
+    Copy-Item -Recurse -Force (Join-Path $SdkCanonical $sub) $dstSub
   }
+  Copy-Item -Force (Join-Path $SdkCanonical 'README.md') (Join-Path $OutRoot 'README.md')
+  Copy-Item -Force (Join-Path $SdkCanonical 'THIRD_PARTY_NOTICES.txt') (Join-Path $OutRoot 'THIRD_PARTY_NOTICES.txt')
 
-  $d2dDemo = @'
-{
-  Direct2D + DirectWrite Demo (Opt-in Hardware/WARP Rendering via gui.d2d)
-  Supports --test for automated verification.
-}
-program gui_d2d_demo;
-
-{$APPTYPE GUI}
-
-uses
-  gui.win32,
-  gui.classes,
-  gui.graphics,
-  gui.controls,
-  gui.forms,
-  gui.d2d;
-
-type
-  TDemoApp = class
-  public
-    PaintCount: Int32;
-    procedure HandlePaint(Sender: TObject);
-  end;
-
-procedure TDemoApp.HandlePaint(Sender: TObject);
-var
-  Box: TD2DPaintBox;
-begin
-  Inc(PaintCount);
-  Box := TD2DPaintBox(Sender);
-  Box.D2D.FillLinearGradientRect(0, 0, Box.ClientWidth, 84,
-    D2DRGB(20, 56, 118), D2DRGB(42, 112, 188), True);
-  Box.D2D.FillRoundRect(20, 100, 300, 190, 12, 12, D2DRGBA(242, 247, 255, 255));
-  Box.D2D.DrawRoundRect(20, 100, 300, 190, 12, 12, D2DRGB(42, 112, 188), 2.0);
-  Box.D2D.FillEllipse(390, 145, 52, 36, D2DRGBA(225, 78, 58, 225));
-  Box.D2D.DrawEllipse(390, 145, 52, 36, D2DRGB(120, 24, 18), 2.0);
-  Box.D2D.DrawLine(20, 210, Box.ClientWidth - 20, 210, D2DRGB(180, 192, 208), 1.5);
-  Box.D2D.DrawText('Direct2D + DirectWrite (Pascal Windows x64 SDK)',
-    22, 18, Box.ClientWidth - 22, 68, D2DRGB(255, 255, 255),
-    'Segoe UI', 14.0, True, False, dtaLeft, dvaMiddle, False);
-end;
-
-function IsTestMode(): Boolean;
-var
-  I: Int32;
-begin
-  Result := False;
-  for I := 1 to ParamCount() do
-    if ParamStr(I) = '--test' then
-      Exit(True);
-end;
-
-var
-  F: TForm;
-  PB: TD2DPaintBox;
-  App: TDemoApp;
-  Avail: Boolean;
-begin
-  Application.Initialize();
-  F := TForm.Create(nil);
-  App := TDemoApp.Create();
-  try
-    F.Caption := 'Pascal Win64 Direct2D Demo';
-    F.Width := 520;
-    F.Height := 300;
-    PB := TD2DPaintBox.Create(F);
-    PB.Parent := F;
-    PB.Align := alClient;
-    PB.OnPaint := @App.HandlePaint;
-    Avail := PB.IsAvailable();
-    F.Show();
-    PB.Invalidate();
-    Application.ProcessMessages();
-
-    if IsTestMode() then
-    begin
-      F.Width := 560;
-      F.Height := 340;
-      PB.Invalidate();
-      Application.ProcessMessages();
-      if (not Avail) or (App.PaintCount < 1) then
-        Halt(2);
-      WriteLn('GUI_D2D_DEMO_OK paints=', App.PaintCount);
-    end
-    else
-      Application.Run();
-  finally
-    F.Free();
-    App.Free();
-  end;
-end.
-'@
-  [System.IO.File]::WriteAllText("$OutRoot\examples\gui\gui_d2d_demo.pas", $d2dDemo, [System.Text.UTF8Encoding]::new($false))
-
-  Get-ChildItem $OutRoot -Recurse -File | Where-Object { $_.Extension -in @('.o','.tmp') -or $_.Name -eq 'pascal_ide.ini' } | Remove-Item -Force
+  Get-ChildItem $OutRoot -Recurse -Force -ErrorAction SilentlyContinue | Where-Object {
+    ($_.PSIsContainer -and $_.Name -in @('.pbuild-cache','.test-work','.blaise-test-work')) -or
+    (-not $_.PSIsContainer -and ($_.Extension -in @('.o','.tmp') -or $_.Name -in @('pascal_ide.ini','.full-test.stamp')))
+  } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
   $pyZip = @'
 import hashlib, os, sys, zipfile
@@ -313,9 +177,14 @@ if os.path.exists(zip_path):
 count = 0
 with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for root, dirs, files in os.walk(out_root):
-        dirs[:] = sorted(d for d in dirs if d != ".pbuild-cache")
+        norm_root = root.replace("\\", "/")
+        dirs[:] = sorted(d for d in dirs if d not in (".pbuild-cache", ".test-work", ".blaise-test-work"))
+        in_examples = "/examples/" in (norm_root + "/")
+        if in_examples and os.path.basename(root).lower() == "bin":
+            continue
         for f in sorted(files):
-            if f.endswith(".o") or f == "pascal_ide.ini":
+            low = f.lower()
+            if low.endswith((".o", ".tmp", ".log")) or low in ("pascal_ide.ini", ".full-test.stamp"):
                 continue
             full = os.path.join(root, f)
             arc = os.path.relpath(full, rel_root).replace("\\", "/")

@@ -1,0 +1,8 @@
+break ComputeSum
+run
+c
+cs
+locals
+print Total
+c
+quit

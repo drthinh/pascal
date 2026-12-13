@@ -1,5 +1,5 @@
 ﻿param(
-  [string]$SeedCompiler = 'D:\projects\pascal\blaise\build\pascal.exe',
+  [string]$SeedCompiler = 'D:\projects\pascal\blaise\release\pascal-win64\bin\pascal.exe',
   [string]$OutRoot = 'D:\projects\pascal\blaise\release\pascal-win64',
   [switch]$SkipTests
 )
@@ -43,37 +43,18 @@ try {
 
   Write-Host "=== 2. Building Stage-1 and Stage-2 Win64-only pascal.exe (-d WIN64_ONLY -Oz) ==="
   Copy-Item $SeedCompiler "$W\seed\pascal.exe" -Force
-  # Detect whether seed compiler supports SSE2 punpcklbw (build\pascal.exe does not yet);
-  # if missing, temporarily bootstrap Stage-1 using base 4bf31fa runtime.cstub/str.pas cleanly.
-  $NeedBaseRtl = $false
   $ProbeAsm = "$W\seed_probe.pas"
-  [System.IO.File]::WriteAllText($ProbeAsm, "program p; procedure F; assembler; nostackframe; asm punpcklbw %xmm0, %xmm0`nret`nend; begin end.", [System.Text.UTF8Encoding]::new($false))
+  [System.IO.File]::WriteAllText($ProbeAsm, "unit seed_probe; interface procedure F; implementation procedure F; assembler; nostackframe; asm punpcklbw %xmm0, %xmm0`nret`nend; end.", [System.Text.UTF8Encoding]::new($false))
   $ErrorActionPreference = 'Continue'
-  & "$W\seed\pascal.exe" --source $ProbeAsm --output "$W\seed_probe.exe" --rtl-lib "$Workspace\build\rtl-cache" -Oz 2>$null | Out-Null
+  & "$W\seed\pascal.exe" --source $ProbeAsm --output "$W\seed_probe.o" --rtl-src $RtlSrc -Oz 2>$null | Out-Null
   $ProbeOk = ($LASTEXITCODE -eq 0)
   $ErrorActionPreference = 'Stop'
-
-  $S1Rtl = $RtlSrc
-  $S1Std = $StdSrc
   if (-not $ProbeOk) {
-    $NeedBaseRtl = $true
-    Copy-Item "$RtlSrc\runtime.cstub.pas" "$W\stash\runtime.cstub.pas" -Force
-    Copy-Item "$RtlSrc\runtime.str.pas"   "$W\stash\runtime.str.pas"   -Force
-    $BaseCstub = git -C $BlaiseRoot show 4bf31fa:compiler/src/main/pascal/runtime.cstub.pas
-    $BaseStr   = git -C $BlaiseRoot show 4bf31fa:compiler/src/main/pascal/runtime.str.pas
-    [System.IO.File]::WriteAllText("$RtlSrc\runtime.cstub.pas", ($BaseCstub -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
-    [System.IO.File]::WriteAllText("$RtlSrc\runtime.str.pas",   ($BaseStr   -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+    throw "SeedCompiler '$SeedCompiler' lacks SSE2 assembler support (punpcklbw). Pass -SeedCompiler D:\projects\pascal\blaise\release\pascal-win64\bin\pascal.exe."
   }
 
-  try {
-    & "$W\seed\pascal.exe" --source "$RtlSrc\Blaise.pas" --output "$W\s1\pascal.exe" -d WIN64_ONLY -Oz --rtl-src $S1Rtl --unit-path $S1Rtl --unit-path $S1Std --unit-cache "$W\u_s1" --rtl-cache "$W\u_s1\rtl" | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Stage-1 WIN64_ONLY build failed ($LASTEXITCODE)" }
-  } finally {
-    if ($NeedBaseRtl) {
-      Copy-Item "$W\stash\runtime.cstub.pas" "$RtlSrc\runtime.cstub.pas" -Force
-      Copy-Item "$W\stash\runtime.str.pas"   "$RtlSrc\runtime.str.pas"   -Force
-    }
-  }
+  & "$W\seed\pascal.exe" --source "$RtlSrc\Blaise.pas" --output "$W\s1\pascal.exe" -d WIN64_ONLY -Oz --rtl-src $RtlSrc --unit-path $RtlSrc --unit-path $StdSrc --unit-cache "$W\u_s1" --rtl-cache "$W\u_s1\rtl" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Stage-1 WIN64_ONLY build failed ($LASTEXITCODE)" }
 
   $ReleasePascal = Join-Path $BinDir 'pascal.exe'
   & "$W\s1\pascal.exe" --source "$RtlSrc\Blaise.pas" --output $ReleasePascal -d WIN64_ONLY -Oz --icon "$AssetsDir\pascal.ico" --res "$W\res\pascal.res" --rtl-src $RtlSrc --unit-path $RtlSrc --unit-path $StdSrc --unit-cache "$W\u_s2" --rtl-cache "$W\u_s2\rtl" | Out-Null

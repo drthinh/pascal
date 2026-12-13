@@ -24,6 +24,36 @@ type
     constructor Create(AOwner: TComponent); override;
   end;
 
+  TStackOrientation = (soVertical, soHorizontal);
+
+  TStackPanel = class(TPanel)
+  private
+    FOrientation: TStackOrientation;
+    FSpacing: Int32;
+    FPadLeft: Int32;
+    FPadTop: Int32;
+    FPadRight: Int32;
+    FPadBottom: Int32;
+    FStretchCrossAxis: Boolean;
+    procedure SetOrientation(AValue: TStackOrientation);
+    procedure SetSpacing(AValue: Int32);
+    procedure SetPadLeft(AValue: Int32);
+    procedure SetPadTop(AValue: Int32);
+    procedure SetPadRight(AValue: Int32);
+    procedure SetPadBottom(AValue: Int32);
+    procedure SetStretchCrossAxis(AValue: Boolean);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Realign; override;
+    property Orientation: TStackOrientation read FOrientation write SetOrientation;
+    property Spacing: Int32 read FSpacing write SetSpacing;
+    property PadLeft: Int32 read FPadLeft write SetPadLeft;
+    property PadTop: Int32 read FPadTop write SetPadTop;
+    property PadRight: Int32 read FPadRight write SetPadRight;
+    property PadBottom: Int32 read FPadBottom write SetPadBottom;
+    property StretchCrossAxis: Boolean read FStretchCrossAxis write SetStretchCrossAxis;
+  end;
+
   TPaintBox = class(TWinControl)
   public
     constructor Create(AOwner: TComponent); override;
@@ -1327,6 +1357,94 @@ begin
     end;
   end;
   inherited DoPaint();
+end;
+
+{ TStackPanel }
+
+constructor TStackPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 240;
+  Height := 120;
+  FOrientation := soVertical;
+  FSpacing := 8;
+  FPadLeft := 8;
+  FPadTop := 8;
+  FPadRight := 8;
+  FPadBottom := 8;
+  FStretchCrossAxis := True;
+end;
+
+procedure TStackPanel.SetOrientation(AValue: TStackOrientation);
+begin
+  if FOrientation <> AValue then begin FOrientation := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetSpacing(AValue: Int32);
+begin
+  if FSpacing <> AValue then begin FSpacing := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetPadLeft(AValue: Int32);
+begin
+  if FPadLeft <> AValue then begin FPadLeft := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetPadTop(AValue: Int32);
+begin
+  if FPadTop <> AValue then begin FPadTop := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetPadRight(AValue: Int32);
+begin
+  if FPadRight <> AValue then begin FPadRight := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetPadBottom(AValue: Int32);
+begin
+  if FPadBottom <> AValue then begin FPadBottom := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.SetStretchCrossAxis(AValue: Boolean);
+begin
+  if FStretchCrossAxis <> AValue then begin FStretchCrossAxis := AValue; Realign(); end;
+end;
+
+procedure TStackPanel.Realign;
+var
+  I, N, X, Y, AvailW, AvailH, ChildW, ChildH: Int32;
+  C: TControl;
+begin
+  if Handle = nil then Exit;
+  N := ControlCount();
+  if N <= 0 then Exit;
+  AvailW := ClientWidth - FPadLeft - FPadRight;
+  AvailH := ClientHeight - FPadTop - FPadBottom;
+  if AvailW < 0 then AvailW := 0;
+  if AvailH < 0 then AvailH := 0;
+  X := FPadLeft;
+  Y := FPadTop;
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C = nil) or (not C.Visible) then Continue;
+    ChildW := C.Width;
+    ChildH := C.Height;
+    if FOrientation = soVertical then
+    begin
+      if FStretchCrossAxis then ChildW := AvailW;
+      C.SetBounds(X, Y, ChildW, ChildH);
+      if C is TWinControl then TWinControl(C).Realign();
+      Y := Y + ChildH + FSpacing;
+    end
+    else
+    begin
+      if FStretchCrossAxis then ChildH := AvailH;
+      C.SetBounds(X, Y, ChildW, ChildH);
+      if C is TWinControl then TWinControl(C).Realign();
+      X := X + ChildW + FSpacing;
+    end;
+  end;
 end;
 
 end.

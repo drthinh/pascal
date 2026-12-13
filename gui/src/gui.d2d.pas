@@ -1,6 +1,6 @@
 {
-  GUI Direct2D + DirectWrite (Opt-in Hardware/WARP Rendering for Windows x64)
-  Zero static imports: dynamically loads d2d1.dll and dwrite.dll on demand.
+  GUI Direct2D + DirectWrite + WIC (Opt-in Hardware/WARP Rendering for Windows x64)
+  Zero static imports: dynamically loads d2d1.dll, dwrite.dll, and ole32/WIC on demand.
 }
 unit gui.d2d;
 
@@ -15,6 +15,10 @@ uses
 type
   TD2DColor = packed record
     R, G, B, A: Float32;
+  end;
+
+  TD2DPoint = packed record
+    X, Y: Float32;
   end;
 
   TD2DRect = packed record
@@ -38,18 +42,53 @@ type
 
   TD2DTextAlign = (dtaLeft, dtaCenter, dtaRight);
   TD2DVertAlign = (dvaTop, dvaMiddle, dvaBottom);
+  TD2DDashStyle = (ddsSolid, ddsDash, ddsDot);
+
+  TD2DImage = class
+  private
+    FBitmap: Pointer;
+    FWidth: UInt32;
+    FHeight: UInt32;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ReleaseResources;
+    function Valid(): Boolean;
+    property Width: UInt32 read FWidth;
+    property Height: UInt32 read FHeight;
+  end;
+
+  TDWriteCacheEntry = record
+    Fmt: Pointer;
+    FontName: string;
+    FontSizePt: Float32;
+    Bold: Boolean;
+    Italic: Boolean;
+    HAlign: TD2DTextAlign;
+    VAlign: TD2DVertAlign;
+    WordWrap: Boolean;
+  end;
 
   TD2DCanvas = class
   private
     FRenderTarget: Pointer;
     FSolidBrush: Pointer;
+    FStrokeDash: Pointer;
+    FStrokeDot: Pointer;
     FTargetHwnd: Pointer;
     FLastW: UInt32;
     FLastH: UInt32;
     FLastDpi: UInt32;
     FDrawing: Boolean;
+    FTextCache: array[0..15] of TDWriteCacheEntry;
+    FTextCacheCursor: Int32;
     function EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW, APixH: UInt32): Boolean;
     function PrepareBrush(const AColor: TD2DColor): Pointer;
+    function GetStrokeStyle(ADash: TD2DDashStyle): Pointer;
+    function GetOrCreateTextFormat(const AFontName: string; AFontSizePt: Float32;
+      ABold, AItalic: Boolean; AHAlign: TD2DTextAlign; AVAlign: TD2DVertAlign;
+      AWordWrap: Boolean): Pointer;
+    procedure ClearTextFormatCache;
   public
     constructor Create;
     destructor Destroy; override;
@@ -59,6 +98,8 @@ type
     function BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW, APixH: UInt32): Boolean;
     procedure EndPaint;
     procedure Clear(const AColor: TD2DColor);
+    procedure PushClip(ALeft, ATop, ARight, ABottom: Float32);
+    procedure PopClip;
     procedure FillRect(ALeft, ATop, ARight, ABottom: Float32; const AColor: TD2DColor);
     procedure DrawRect(ALeft, ATop, ARight, ABottom: Float32; const AColor: TD2DColor;
       AStrokeWidth: Float32 = 1.0);
@@ -70,7 +111,10 @@ type
     procedure DrawEllipse(ACx, ACy, ARx, ARy: Float32; const AColor: TD2DColor;
       AStrokeWidth: Float32 = 1.0);
     procedure DrawLine(AX1, AY1, AX2, AY2: Float32; const AColor: TD2DColor;
-      AStrokeWidth: Float32 = 1.0);
+      AStrokeWidth: Float32 = 1.0; ADash: TD2DDashStyle = ddsSolid);
+    procedure DrawPolyline(const APts: array of TD2DPoint; const AColor: TD2DColor;
+      AStrokeWidth: Float32 = 1.5; ADash: TD2DDashStyle = ddsSolid);
+    procedure FillPolygon(const APts: array of TD2DPoint; const AColor: TD2DColor);
     procedure FillLinearGradientRect(ALeft, ATop, ARight, ABottom: Float32;
       const AStartColor, AEndColor: TD2DColor; AVertical: Boolean = True);
     procedure DrawText(const AText: string; ALeft, ATop, ARight, ABottom: Float32;
@@ -78,6 +122,9 @@ type
       AFontSizePt: Float32 = 10.0; ABold: Boolean = False; AItalic: Boolean = False;
       AHAlign: TD2DTextAlign = dtaLeft; AVAlign: TD2DVertAlign = dvaTop;
       AWordWrap: Boolean = True);
+    function LoadImageFromFile(const AFilePath: string): TD2DImage;
+    procedure DrawImage(AImg: TD2DImage; ALeft, ATop, ARight, ABottom: Float32;
+      AOpacity: Float32 = 1.0);
   end;
 
   TD2DPaintBox = class(TWinControl)
@@ -100,6 +147,7 @@ type
 function IsDirect2DAvailable(): Boolean;
 function D2DRGB(R, G, B: UInt8): TD2DColor;
 function D2DRGBA(R, G, B, A: UInt8): TD2DColor;
+function D2DPt(X, Y: Float32): TD2DPoint;
 function ColorToD2D(AColor: TColor; AAlpha: Float32 = 1.0): TD2DColor;
 
 implementation
@@ -115,6 +163,18 @@ const
     $5A, $EE, $59, $B8, $38, $D8, $5B, $4B,
     $A2, $E8, $1A, $DC, $7D, $93, $DB, $48
   );
+  CLSID_WICImagingFactoryBytes: array[0..15] of UInt8 = (
+    $62, $F2, $CA, $CA, $70, $93, $15, $46,
+    $A1, $3B, $9F, $55, $39, $DA, $4C, $0A
+  );
+  IID_IWICImagingFactoryBytes: array[0..15] of UInt8 = (
+    $A9, $C8, $5E, $EC, $95, $C3, $14, $43,
+    $9C, $77, $54, $D7, $A9, $35, $FF, $70
+  );
+  GUID_WICPixelFormat32bppPBGRA_Bytes: array[0..15] of UInt8 = (
+    $24, $C3, $DD, $6F, $03, $4E, $FE, $4B,
+    $B1, $85, $3D, $77, $76, $8D, $C9, $10
+  );
 
 type
   TPointerArray = array[0..127] of Pointer;
@@ -124,10 +184,26 @@ type
     AOutFactory: PPointer): Int32; cdecl;
   TDWriteCreateFactoryFn = function(AFactoryType: UInt32; ARiid: Pointer;
     AOutFactory: PPointer): Int32; cdecl;
+  TCoInitializeExFn = function(AReserved: Pointer; ACoInit: UInt32): Int32; cdecl;
+  TCoCreateInstanceFn = function(AClsId, AUnkOuter: Pointer; AClsCtx: UInt32;
+    ARiid: Pointer; AOutObj: PPointer): Int32; cdecl;
 
   TIUnknownReleaseFn = function(AThis: Pointer): UInt32; cdecl;
+  TID2D1CreatePathGeomFn = function(AThis: Pointer; AOutGeom: PPointer): Int32; cdecl;
+  TID2D1CreateStrokeStyleFn = function(AThis, AProps, ADashes: Pointer;
+    ADashCount: UInt32; AOutStyle: PPointer): Int32; cdecl;
   TID2D1CreateHwndRtFn = function(AThis, ARtProps, AHwndRtProps: Pointer;
     AOutRt: PPointer): Int32; cdecl;
+
+  TID2D1PathOpenFn = function(AThis: Pointer; AOutSink: PPointer): Int32; cdecl;
+  TID2D1SinkBeginFigureFn = procedure(AThis: Pointer; AStartPt: UInt64;
+    AFigBegin: UInt32); cdecl;
+  TID2D1SinkAddLineFn = procedure(AThis: Pointer; APt: UInt64); cdecl;
+  TID2D1SinkEndFigureFn = procedure(AThis: Pointer; AFigEnd: UInt32); cdecl;
+  TID2D1SinkCloseFn = function(AThis: Pointer): Int32; cdecl;
+
+  TID2D1CreateBitmapWicFn = function(AThis, AWicSrc, ABmpProps: Pointer;
+    AOutBmp: PPointer): Int32; cdecl;
   TID2D1CreateBrushFn = function(AThis, AColor, ABrushProps: Pointer;
     AOutBrush: PPointer): Int32; cdecl;
   TID2D1CreateStopsFn = function(AThis, AStops: Pointer; ACount: UInt32;
@@ -140,10 +216,15 @@ type
   TID2D1DrawGeomFn = procedure(AThis, AShape, ABrush: Pointer;
     AStrokeWidth: Float32; AStrokeStyle: Pointer); cdecl;
   TID2D1FillGeomFn = procedure(AThis, AShape, ABrush: Pointer); cdecl;
+  TID2D1FillPathGeomFn = procedure(AThis, AGeom, ABrush, AOpacityBrush: Pointer); cdecl;
+  TID2D1DrawBitmapFn = procedure(AThis, ABmp, ADestRect: Pointer;
+    AOpacity: Float32; AInterpMode: UInt32; ASrcRect: Pointer); cdecl;
   TID2D1DrawTextFn = procedure(AThis, AStr: Pointer; AStrLen: UInt32;
     ATextFormat, ALayoutRect, ABrush: Pointer;
     AOptions, AMeasuringMode: UInt32); cdecl;
   TID2D1SetModeFn = procedure(AThis: Pointer; AMode: UInt32); cdecl;
+  TID2D1PushClipFn = procedure(AThis, ARectPtr: Pointer; AMode: UInt32); cdecl;
+  TID2D1PopClipFn = procedure(AThis: Pointer); cdecl;
   TID2D1ClearFn = procedure(AThis, AColor: Pointer); cdecl;
   TID2D1BeginDrawFn = procedure(AThis: Pointer); cdecl;
   TID2D1EndDrawFn = function(AThis, ATag1, ATag2: Pointer): Int32; cdecl;
@@ -154,6 +235,14 @@ type
     AWeight, AStyle, AStretch: UInt32; AFontSize: Float32;
     ALocale: Pointer; AOutFmt: PPointer): Int32; cdecl;
   TIDWriteSetUintFn = function(AThis: Pointer; AVal: UInt32): Int32; cdecl;
+
+  TWicCreateDecoderFn = function(AThis, AFname, AVendor: Pointer;
+    AAccess, AOpts: UInt32; AOutDec: PPointer): Int32; cdecl;
+  TWicGetFrameFn = function(AThis: Pointer; AIndex: UInt32; AOutFrame: PPointer): Int32; cdecl;
+  TWicCreateConverterFn = function(AThis: Pointer; AOutConv: PPointer): Int32; cdecl;
+  TWicConvInitFn = function(AThis, ASrc, ADstFmt: Pointer; ADither: UInt32;
+    APal: Pointer; AAlphaThresh: Float64; APalTrans: UInt32): Int32; cdecl;
+  TWicGetSizeFn = function(AThis: Pointer; AWPtr, AHPtr: PUInt32): Int32; cdecl;
 
   TD2DRtProps = packed record
     RtType: UInt32;
@@ -173,6 +262,16 @@ type
     Pad: UInt32;
   end;
 
+  TD2DStrokeProps = packed record
+    StartCap: UInt32;
+    EndCap: UInt32;
+    DashCap: UInt32;
+    LineJoin: UInt32;
+    MiterLimit: Float32;
+    DashStyle: UInt32;
+    DashOffset: Float32;
+  end;
+
   TD2DLinearGradProps = packed record
     StartX, StartY: Float32;
     EndX, EndY: Float32;
@@ -185,9 +284,12 @@ type
 var
   GModD2D1: Pointer;
   GModDWrite: Pointer;
+  GModOle32: Pointer;
   GD2DFactory: Pointer;
   GDWriteFactory: Pointer;
+  GWicFactory: Pointer;
   GFactoriesInit: Boolean;
+  GWicInit: Boolean;
 
 function ComSlot(AObj: Pointer; AIndex: Int): Pointer;
 begin
@@ -257,6 +359,33 @@ begin
   Result := True;
 end;
 
+function EnsureWicFactory(): Boolean;
+var
+  ModOle: Pointer;
+  FnInit: TCoInitializeExFn;
+  FnCreate: TCoCreateInstanceFn;
+  Hr: Int32;
+begin
+  if GWicInit then
+    Exit(GWicFactory <> nil);
+  GWicInit := True;
+  ModOle := LoadD2DModule(GModOle32, 'ole32.dll');
+  if ModOle = nil then Exit(False);
+
+  FnInit := TCoInitializeExFn(GetProcAddress(ModOle, PChar('CoInitializeEx')));
+  FnCreate := TCoCreateInstanceFn(GetProcAddress(ModOle, PChar('CoCreateInstance')));
+  if not Assigned(FnCreate) then Exit(False);
+
+  if Assigned(FnInit) then
+    FnInit(nil, 2); { COINIT_APARTMENTTHREADED; RPC_E_CHANGED_MODE is safe to ignore }
+
+  Hr := FnCreate(@CLSID_WICImagingFactoryBytes[0], nil, 1 {CLSCTX_INPROC_SERVER},
+    @IID_IWICImagingFactoryBytes[0], @GWicFactory);
+  if Hr < 0 then
+    GWicFactory := nil;
+  Result := GWicFactory <> nil;
+end;
+
 function IsDirect2DAvailable(): Boolean;
 begin
   Result := EnsureFactories();
@@ -276,6 +405,12 @@ begin
   Result.G := G / 255.0;
   Result.B := B / 255.0;
   Result.A := A / 255.0;
+end;
+
+function D2DPt(X, Y: Float32): TD2DPoint;
+begin
+  Result.X := X;
+  Result.Y := Y;
 end;
 
 function ColorToD2D(AColor: TColor; AAlpha: Float32 = 1.0): TD2DColor;
@@ -303,23 +438,61 @@ begin
   Result.Bottom := ABottom;
 end;
 
+{ TD2DImage }
+
+constructor TD2DImage.Create;
+begin
+  inherited Create();
+  FBitmap := nil;
+  FWidth := 0;
+  FHeight := 0;
+end;
+
+destructor TD2DImage.Destroy;
+begin
+  ReleaseResources();
+  inherited Destroy();
+end;
+
+procedure TD2DImage.ReleaseResources;
+begin
+  SafeReleaseCom(FBitmap);
+  FWidth := 0;
+  FHeight := 0;
+end;
+
+function TD2DImage.Valid(): Boolean;
+begin
+  Result := FBitmap <> nil;
+end;
+
 { TD2DCanvas }
 
 constructor TD2DCanvas.Create;
+var
+  I: Int32;
 begin
   inherited Create();
   FRenderTarget := nil;
   FSolidBrush := nil;
+  FStrokeDash := nil;
+  FStrokeDot := nil;
   FTargetHwnd := nil;
   FLastW := 0;
   FLastH := 0;
   FLastDpi := 96;
   FDrawing := False;
+  FTextCacheCursor := 0;
+  for I := 0 to 15 do
+    FTextCache[I].Fmt := nil;
 end;
 
 destructor TD2DCanvas.Destroy;
 begin
   ReleaseResources();
+  ClearTextFormatCache();
+  SafeReleaseCom(FStrokeDash);
+  SafeReleaseCom(FStrokeDot);
   inherited Destroy();
 end;
 
@@ -331,6 +504,18 @@ begin
   FLastW := 0;
   FLastH := 0;
   FDrawing := False;
+end;
+
+procedure TD2DCanvas.ClearTextFormatCache;
+var
+  I: Int32;
+begin
+  for I := 0 to 15 do
+  begin
+    SafeReleaseCom(FTextCache[I].Fmt);
+    FTextCache[I].FontName := '';
+  end;
+  FTextCacheCursor := 0;
 end;
 
 function TD2DCanvas.HasTarget(): Boolean;
@@ -455,6 +640,110 @@ begin
   Result := FSolidBrush;
 end;
 
+function TD2DCanvas.GetStrokeStyle(ADash: TD2DDashStyle): Pointer;
+var
+  Props: TD2DStrokeProps;
+  FnStyle: TID2D1CreateStrokeStyleFn;
+  StyleOut: Pointer;
+  Hr: Int32;
+begin
+  if (ADash = ddsSolid) or (GD2DFactory = nil) then Exit(nil);
+  if (ADash = ddsDash) and (FStrokeDash <> nil) then Exit(FStrokeDash);
+  if (ADash = ddsDot) and (FStrokeDot <> nil) then Exit(FStrokeDot);
+
+  Props.StartCap := 2;  { D2D1_CAP_STYLE_ROUND }
+  Props.EndCap := 2;
+  Props.DashCap := 2;
+  Props.LineJoin := 2;  { D2D1_LINE_JOIN_ROUND }
+  Props.MiterLimit := 10.0;
+  if ADash = ddsDash then Props.DashStyle := 1 else Props.DashStyle := 2;
+  Props.DashOffset := 0.0;
+
+  StyleOut := nil;
+  FnStyle := TID2D1CreateStrokeStyleFn(ComSlot(GD2DFactory, 11));
+  Hr := FnStyle(GD2DFactory, @Props, nil, 0, @StyleOut);
+  if (Hr < 0) or (StyleOut = nil) then Exit(nil);
+
+  if ADash = ddsDash then FStrokeDash := StyleOut else FStrokeDot := StyleOut;
+  Result := StyleOut;
+end;
+
+function TD2DCanvas.GetOrCreateTextFormat(const AFontName: string; AFontSizePt: Float32;
+  ABold, AItalic: Boolean; AHAlign: TD2DTextAlign; AVAlign: TD2DVertAlign;
+  AWordWrap: Boolean): Pointer;
+var
+  I, SlotIdx: Int32;
+  WFamily, WLocale: TWideBuf;
+  Weight, StyleVal, AlignVal, VAlignVal, WrapVal: UInt32;
+  DipSize: Float32;
+  Fmt: Pointer;
+  FnCreateFmt: TIDWriteCreateTextFormatFn;
+  FnSetU: TIDWriteSetUintFn;
+  Hr: Int32;
+begin
+  if GDWriteFactory = nil then Exit(nil);
+
+  for I := 0 to 15 do
+  begin
+    if (FTextCache[I].Fmt <> nil) and
+       (FTextCache[I].Bold = ABold) and
+       (FTextCache[I].Italic = AItalic) and
+       (FTextCache[I].HAlign = AHAlign) and
+       (FTextCache[I].VAlign = AVAlign) and
+       (FTextCache[I].WordWrap = AWordWrap) and
+       (FTextCache[I].FontSizePt = AFontSizePt) and
+       (FTextCache[I].FontName = AFontName) then
+      Exit(FTextCache[I].Fmt);
+  end;
+
+  WFamily := Utf8ToWide(AFontName);
+  WLocale := Utf8ToWide('en-US');
+  if ABold then Weight := 700 else Weight := 400;
+  if AItalic then StyleVal := 2 else StyleVal := 0;
+  DipSize := AFontSizePt * (96.0 / 72.0);
+
+  Fmt := nil;
+  FnCreateFmt := TIDWriteCreateTextFormatFn(ComSlot(GDWriteFactory, 15));
+  Hr := FnCreateFmt(GDWriteFactory, WidePtr(WFamily), nil, Weight, StyleVal, 5,
+    DipSize, WidePtr(WLocale), @Fmt);
+  if (Hr < 0) or (Fmt = nil) then Exit(nil);
+
+  case AHAlign of
+    dtaCenter: AlignVal := 2;
+    dtaRight:  AlignVal := 1;
+  else
+    AlignVal := 0;
+  end;
+  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 3));
+  FnSetU(Fmt, AlignVal);
+
+  case AVAlign of
+    dvaMiddle: VAlignVal := 2;
+    dvaBottom: VAlignVal := 1;
+  else
+    VAlignVal := 0;
+  end;
+  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 4));
+  FnSetU(Fmt, VAlignVal);
+
+  if AWordWrap then WrapVal := 0 else WrapVal := 1;
+  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 5));
+  FnSetU(Fmt, WrapVal);
+
+  SlotIdx := FTextCacheCursor;
+  FTextCacheCursor := (FTextCacheCursor + 1) and 15;
+  SafeReleaseCom(FTextCache[SlotIdx].Fmt);
+  FTextCache[SlotIdx].Fmt := Fmt;
+  FTextCache[SlotIdx].FontName := AFontName;
+  FTextCache[SlotIdx].FontSizePt := AFontSizePt;
+  FTextCache[SlotIdx].Bold := ABold;
+  FTextCache[SlotIdx].Italic := AItalic;
+  FTextCache[SlotIdx].HAlign := AHAlign;
+  FTextCache[SlotIdx].VAlign := AVAlign;
+  FTextCache[SlotIdx].WordWrap := AWordWrap;
+  Result := Fmt;
+end;
+
 function TD2DCanvas.BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW, APixH: UInt32): Boolean;
 var
   FnBegin: TID2D1BeginDrawFn;
@@ -488,6 +777,26 @@ begin
   C := AColor;
   FnClear := TID2D1ClearFn(ComSlot(FRenderTarget, 47));
   FnClear(FRenderTarget, @C);
+end;
+
+procedure TD2DCanvas.PushClip(ALeft, ATop, ARight, ABottom: Float32);
+var
+  R: TD2DRect;
+  FnPush: TID2D1PushClipFn;
+begin
+  if not FDrawing or (FRenderTarget = nil) then Exit;
+  R := MakeRectF(ALeft, ATop, ARight, ABottom);
+  FnPush := TID2D1PushClipFn(ComSlot(FRenderTarget, 45));
+  FnPush(FRenderTarget, @R, 0);
+end;
+
+procedure TD2DCanvas.PopClip;
+var
+  FnPop: TID2D1PopClipFn;
+begin
+  if not FDrawing or (FRenderTarget = nil) then Exit;
+  FnPop := TID2D1PopClipFn(ComSlot(FRenderTarget, 46));
+  FnPop(FRenderTarget);
 end;
 
 procedure TD2DCanvas.FillRect(ALeft, ATop, ARight, ABottom: Float32; const AColor: TD2DColor);
@@ -589,16 +898,109 @@ begin
 end;
 
 procedure TD2DCanvas.DrawLine(AX1, AY1, AX2, AY2: Float32; const AColor: TD2DColor;
-  AStrokeWidth: Float32);
+  AStrokeWidth: Float32; ADash: TD2DDashStyle);
 var
-  Brush: Pointer;
+  Brush, StylePtr: Pointer;
   Fn: TID2D1DrawLineFn;
 begin
   if not FDrawing then Exit;
   Brush := PrepareBrush(AColor);
   if Brush = nil then Exit;
+  StylePtr := GetStrokeStyle(ADash);
   Fn := TID2D1DrawLineFn(ComSlot(FRenderTarget, 15));
-  Fn(FRenderTarget, PackPt(AX1, AY1), PackPt(AX2, AY2), Brush, AStrokeWidth, nil);
+  Fn(FRenderTarget, PackPt(AX1, AY1), PackPt(AX2, AY2), Brush, AStrokeWidth, StylePtr);
+end;
+
+procedure TD2DCanvas.DrawPolyline(const APts: array of TD2DPoint; const AColor: TD2DColor;
+  AStrokeWidth: Float32; ADash: TD2DDashStyle);
+var
+  Geom, Sink, Brush, StylePtr: Pointer;
+  FnCreateGeom: TID2D1CreatePathGeomFn;
+  FnOpen: TID2D1PathOpenFn;
+  FnBeginFig: TID2D1SinkBeginFigureFn;
+  FnAddLine: TID2D1SinkAddLineFn;
+  FnEndFig: TID2D1SinkEndFigureFn;
+  FnClose: TID2D1SinkCloseFn;
+  FnDrawGeom: TID2D1DrawGeomFn;
+  I, N, Hr: Int32;
+begin
+  N := Length(APts);
+  if (not FDrawing) or (FRenderTarget = nil) or (GD2DFactory = nil) or (N < 2) then Exit;
+  Brush := PrepareBrush(AColor);
+  if Brush = nil then Exit;
+
+  Geom := nil;
+  FnCreateGeom := TID2D1CreatePathGeomFn(ComSlot(GD2DFactory, 10));
+  Hr := FnCreateGeom(GD2DFactory, @Geom);
+  if (Hr < 0) or (Geom = nil) then Exit;
+
+  Sink := nil;
+  FnOpen := TID2D1PathOpenFn(ComSlot(Geom, 17));
+  Hr := FnOpen(Geom, @Sink);
+  if (Hr >= 0) and (Sink <> nil) then
+  begin
+    FnBeginFig := TID2D1SinkBeginFigureFn(ComSlot(Sink, 5));
+    FnAddLine := TID2D1SinkAddLineFn(ComSlot(Sink, 10));
+    FnEndFig := TID2D1SinkEndFigureFn(ComSlot(Sink, 8));
+    FnClose := TID2D1SinkCloseFn(ComSlot(Sink, 9));
+
+    FnBeginFig(Sink, PackPt(APts[0].X, APts[0].Y), 1 {HOLLOW});
+    for I := 1 to N - 1 do
+      FnAddLine(Sink, PackPt(APts[I].X, APts[I].Y));
+    FnEndFig(Sink, 0 {OPEN});
+    FnClose(Sink);
+    SafeReleaseCom(Sink);
+
+    StylePtr := GetStrokeStyle(ADash);
+    FnDrawGeom := TID2D1DrawGeomFn(ComSlot(FRenderTarget, 22));
+    FnDrawGeom(FRenderTarget, Geom, Brush, AStrokeWidth, StylePtr);
+  end;
+  SafeReleaseCom(Geom);
+end;
+
+procedure TD2DCanvas.FillPolygon(const APts: array of TD2DPoint; const AColor: TD2DColor);
+var
+  Geom, Sink, Brush: Pointer;
+  FnCreateGeom: TID2D1CreatePathGeomFn;
+  FnOpen: TID2D1PathOpenFn;
+  FnBeginFig: TID2D1SinkBeginFigureFn;
+  FnAddLine: TID2D1SinkAddLineFn;
+  FnEndFig: TID2D1SinkEndFigureFn;
+  FnClose: TID2D1SinkCloseFn;
+  FnFillGeom: TID2D1FillPathGeomFn;
+  I, N, Hr: Int32;
+begin
+  N := Length(APts);
+  if (not FDrawing) or (FRenderTarget = nil) or (GD2DFactory = nil) or (N < 3) then Exit;
+  Brush := PrepareBrush(AColor);
+  if Brush = nil then Exit;
+
+  Geom := nil;
+  FnCreateGeom := TID2D1CreatePathGeomFn(ComSlot(GD2DFactory, 10));
+  Hr := FnCreateGeom(GD2DFactory, @Geom);
+  if (Hr < 0) or (Geom = nil) then Exit;
+
+  Sink := nil;
+  FnOpen := TID2D1PathOpenFn(ComSlot(Geom, 17));
+  Hr := FnOpen(Geom, @Sink);
+  if (Hr >= 0) and (Sink <> nil) then
+  begin
+    FnBeginFig := TID2D1SinkBeginFigureFn(ComSlot(Sink, 5));
+    FnAddLine := TID2D1SinkAddLineFn(ComSlot(Sink, 10));
+    FnEndFig := TID2D1SinkEndFigureFn(ComSlot(Sink, 8));
+    FnClose := TID2D1SinkCloseFn(ComSlot(Sink, 9));
+
+    FnBeginFig(Sink, PackPt(APts[0].X, APts[0].Y), 0 {FILLED});
+    for I := 1 to N - 1 do
+      FnAddLine(Sink, PackPt(APts[I].X, APts[I].Y));
+    FnEndFig(Sink, 1 {CLOSED});
+    FnClose(Sink);
+    SafeReleaseCom(Sink);
+
+    FnFillGeom := TID2D1FillPathGeomFn(ComSlot(FRenderTarget, 23));
+    FnFillGeom(FRenderTarget, Geom, Brush, nil);
+  end;
+  SafeReleaseCom(Geom);
 end;
 
 procedure TD2DCanvas.FillLinearGradientRect(ALeft, ATop, ARight, ABottom: Float32;
@@ -657,66 +1059,104 @@ procedure TD2DCanvas.DrawText(const AText: string; ALeft, ATop, ARight, ABottom:
   ABold, AItalic: Boolean; AHAlign: TD2DTextAlign; AVAlign: TD2DVertAlign;
   AWordWrap: Boolean);
 var
-  WFamily, WLocale, WText: TWideBuf;
-  Weight, StyleVal, AlignVal, VAlignVal, WrapVal, TextLen: UInt32;
-  DipSize: Float32;
+  WText: TWideBuf;
+  TextLen: UInt32;
   Fmt, Brush: Pointer;
-  FnCreateFmt: TIDWriteCreateTextFormatFn;
-  FnSetU: TIDWriteSetUintFn;
   FnDraw: TID2D1DrawTextFn;
   R: TD2DRect;
-  Hr: Int32;
 begin
-  if not FDrawing or (FRenderTarget = nil) or (GDWriteFactory = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then Exit;
   if Length(AText) = 0 then Exit;
   Brush := PrepareBrush(AColor);
   if Brush = nil then Exit;
 
-  WFamily := Utf8ToWide(AFontName);
-  WLocale := Utf8ToWide('en-US');
+  Fmt := GetOrCreateTextFormat(AFontName, AFontSizePt, ABold, AItalic, AHAlign, AVAlign, AWordWrap);
+  if Fmt = nil then Exit;
+
   WText := Utf8ToWide(AText);
   TextLen := Length(WText);
   while (TextLen > 0) and (WText[TextLen - 1] = 0) do
     Dec(TextLen);
   if TextLen = 0 then Exit;
 
-  if ABold then Weight := 700 else Weight := 400;
-  if AItalic then StyleVal := 2 else StyleVal := 0;
-  DipSize := AFontSizePt * (96.0 / 72.0);
-
-  Fmt := nil;
-  FnCreateFmt := TIDWriteCreateTextFormatFn(ComSlot(GDWriteFactory, 15));
-  Hr := FnCreateFmt(GDWriteFactory, WidePtr(WFamily), nil, Weight, StyleVal, 5,
-    DipSize, WidePtr(WLocale), @Fmt);
-  if (Hr < 0) or (Fmt = nil) then Exit;
-
-  case AHAlign of
-    dtaCenter: AlignVal := 2;
-    dtaRight:  AlignVal := 1;
-  else
-    AlignVal := 0;
-  end;
-  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 3));
-  FnSetU(Fmt, AlignVal);
-
-  case AVAlign of
-    dvaMiddle: VAlignVal := 2;
-    dvaBottom: VAlignVal := 1;
-  else
-    VAlignVal := 0;
-  end;
-  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 4));
-  FnSetU(Fmt, VAlignVal);
-
-  if AWordWrap then WrapVal := 0 else WrapVal := 1;
-  FnSetU := TIDWriteSetUintFn(ComSlot(Fmt, 5));
-  FnSetU(Fmt, WrapVal);
-
   R := MakeRectF(ALeft, ATop, ARight, ABottom);
   FnDraw := TID2D1DrawTextFn(ComSlot(FRenderTarget, 27));
   FnDraw(FRenderTarget, WidePtr(WText), TextLen, Fmt, @R, Brush, 0, 0);
+end;
 
-  SafeReleaseCom(Fmt);
+function TD2DCanvas.LoadImageFromFile(const AFilePath: string): TD2DImage;
+var
+  WPath: TWideBuf;
+  Dec, Frame, Conv, Bmp: Pointer;
+  FnDec: TWicCreateDecoderFn;
+  FnFrame: TWicGetFrameFn;
+  FnConv: TWicCreateConverterFn;
+  FnConvInit: TWicConvInitFn;
+  FnSize: TWicGetSizeFn;
+  FnBmp: TID2D1CreateBitmapWicFn;
+  W, H: UInt32;
+  Hr: Int32;
+begin
+  Result := nil;
+  if (FRenderTarget = nil) or (AFilePath = '') or not EnsureWicFactory() then Exit;
+
+  Dec := nil;
+  Frame := nil;
+  Conv := nil;
+  Bmp := nil;
+  W := 0;
+  H := 0;
+
+  WPath := Utf8ToWide(AFilePath);
+  FnDec := TWicCreateDecoderFn(ComSlot(GWicFactory, 3));
+  Hr := FnDec(GWicFactory, WidePtr(WPath), nil, $80000000 {GENERIC_READ}, 0, @Dec);
+  if (Hr < 0) or (Dec = nil) then Exit;
+
+  try
+    FnFrame := TWicGetFrameFn(ComSlot(Dec, 13));
+    Hr := FnFrame(Dec, 0, @Frame);
+    if (Hr < 0) or (Frame = nil) then Exit;
+
+    FnSize := TWicGetSizeFn(ComSlot(Frame, 3));
+    FnSize(Frame, @W, @H);
+
+    FnConv := TWicCreateConverterFn(ComSlot(GWicFactory, 10));
+    Hr := FnConv(GWicFactory, @Conv);
+    if (Hr < 0) or (Conv = nil) then Exit;
+
+    FnConvInit := TWicConvInitFn(ComSlot(Conv, 8));
+    Hr := FnConvInit(Conv, Frame, @GUID_WICPixelFormat32bppPBGRA_Bytes[0],
+      0 {None}, nil, 0.0, 0 {MedianCut});
+    if Hr < 0 then Exit;
+
+    FnBmp := TID2D1CreateBitmapWicFn(ComSlot(FRenderTarget, 5));
+    Hr := FnBmp(FRenderTarget, Conv, nil, @Bmp);
+    if (Hr >= 0) and (Bmp <> nil) then
+    begin
+      Result := TD2DImage.Create();
+      Result.FBitmap := Bmp;
+      Result.FWidth := W;
+      Result.FHeight := H;
+      Bmp := nil;
+    end;
+  finally
+    SafeReleaseCom(Bmp);
+    SafeReleaseCom(Conv);
+    SafeReleaseCom(Frame);
+    SafeReleaseCom(Dec);
+  end;
+end;
+
+procedure TD2DCanvas.DrawImage(AImg: TD2DImage; ALeft, ATop, ARight, ABottom: Float32;
+  AOpacity: Float32);
+var
+  R: TD2DRect;
+  FnDraw: TID2D1DrawBitmapFn;
+begin
+  if (not FDrawing) or (FRenderTarget = nil) or (AImg = nil) or (not AImg.Valid()) then Exit;
+  R := MakeRectF(ALeft, ATop, ARight, ABottom);
+  FnDraw := TID2D1DrawBitmapFn(ComSlot(FRenderTarget, 26));
+  FnDraw(FRenderTarget, AImg.FBitmap, @R, AOpacity, 1 {LINEAR}, nil);
 end;
 
 { TD2DPaintBox }

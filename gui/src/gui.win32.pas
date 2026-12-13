@@ -1046,6 +1046,13 @@ function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;
 function SHGetPathFromIDListW(APidl, APathPtr: Pointer): Int32;
 procedure CoTaskMemFree(APv: Pointer);
 
+{ Lazy-loaded Win10/11 Dark Mode helpers (dwmapi.dll + uxtheme.dll; zero static imports) }
+function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
+  AValSize: UInt32): Int32;
+function SetWindowTheme(AHwnd, ASubApp, ASubIdList: Pointer): Int32;
+procedure ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);
+procedure ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);
+
 function Utf8ToWide(const S: string): TWideBuf;
 function WideToUtf8(P: Pointer; ACount: Int): string;
 function WidePtr(const W: TWideBuf): Pointer;
@@ -1065,11 +1072,16 @@ type
   TSHBrowseForFolderWFn = function(ABiPtr: Pointer): Pointer; cdecl;
   TSHGetPathFromIDListWFn = function(APidl, APathPtr: Pointer): Int32; cdecl;
   TCoTaskMemFreeFn = procedure(APv: Pointer); cdecl;
+  TDwmSetWindowAttributeFn = function(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
+    AValSize: UInt32): Int32; cdecl;
+  TSetWindowThemeFn = function(AHwnd, ASubApp, ASubIdList: Pointer): Int32; cdecl;
 
 var
   GModComDlg32: Pointer;
   GModShell32: Pointer;
   GModOle32: Pointer;
+  GModDwmapi: Pointer;
+  GModUxtheme: Pointer;
 
 function LoadLazyModule(var ACached: Pointer; const ADllName: string): Pointer;
 var
@@ -1180,6 +1192,54 @@ begin
   if P = nil then Exit;
   Fn := TCoTaskMemFreeFn(P);
   Fn(APv);
+end;
+
+function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
+  AValSize: UInt32): Int32;
+var
+  P: Pointer;
+  Fn: TDwmSetWindowAttributeFn;
+begin
+  if AHwnd = nil then Exit(-1);
+  P := ResolveLazyProc(GModDwmapi, 'dwmapi.dll', 'DwmSetWindowAttribute');
+  if P = nil then Exit(-1);
+  Fn := TDwmSetWindowAttributeFn(P);
+  Result := Fn(AHwnd, AAttr, AValPtr, AValSize);
+end;
+
+function SetWindowTheme(AHwnd, ASubApp, ASubIdList: Pointer): Int32;
+var
+  P: Pointer;
+  Fn: TSetWindowThemeFn;
+begin
+  if AHwnd = nil then Exit(-1);
+  P := ResolveLazyProc(GModUxtheme, 'uxtheme.dll', 'SetWindowTheme');
+  if P = nil then Exit(-1);
+  Fn := TSetWindowThemeFn(P);
+  Result := Fn(AHwnd, ASubApp, ASubIdList);
+end;
+
+procedure ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);
+var
+  Flag: Int32;
+begin
+  if AHwnd = nil then Exit;
+  if AEnable then Flag := 1 else Flag := 0;
+  { DWMWA_USE_IMMERSIVE_DARK_MODE: 20 (Win10 2004+/Win11), fallback 19 (Win10 1903-1909) }
+  if DwmSetWindowAttribute(AHwnd, 20, @Flag, 4) < 0 then
+    DwmSetWindowAttribute(AHwnd, 19, @Flag, 4);
+end;
+
+procedure ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);
+var
+  W: TWideBuf;
+begin
+  if AHwnd = nil then Exit;
+  if AEnable then
+    W := Utf8ToWide('DarkMode_Explorer')
+  else
+    W := Utf8ToWide('Explorer');
+  SetWindowTheme(AHwnd, WidePtr(W), nil);
 end;
 
 function Utf8ToWide(const S: string): TWideBuf;

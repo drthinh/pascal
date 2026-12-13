@@ -180,6 +180,12 @@ function  _AtomicAddInt32(Ptr: PInteger; Delta: Int32): Int32;
             external name '_AtomicAddInt32';
 function  _AtomicSubInt32(Ptr: PInteger; Delta: Int32): Int32;
             external name '_AtomicSubInt32';
+{$IFDEF WINDOWS}
+procedure _ArcAcquireSRWLock(Lock: Pointer); cdecl;
+  external 'kernel32' name 'AcquireSRWLockExclusive';
+procedure _ArcReleaseSRWLock(Lock: Pointer); cdecl;
+  external 'kernel32' name 'ReleaseSRWLockExclusive';
+{$ENDIF}
 
 procedure MemCopy(Dst, Src: Pointer; N: Int64);
 begin
@@ -245,6 +251,23 @@ var
   { Starts 0 (.bss) on Windows so single-threaded ARC AddRef/Release skips lock xadd;
     _ArcEnterMultiThreaded sets it to 1 atomically before CreateThread in pthread_create. }
   GArcMultiThreaded: Int32;
+  GLTSrwLock: Pointer; { Win32 SRWLOCK (= 0 / SRWLOCK_INIT in .bss) }
+
+procedure LTLock;
+begin
+  {$IFDEF WINDOWS}
+  if GArcMultiThreaded <> 0 then
+    _ArcAcquireSRWLock(@GLTSrwLock);
+  {$ENDIF}
+end;
+
+procedure LTUnlock;
+begin
+  {$IFDEF WINDOWS}
+  if GArcMultiThreaded <> 0 then
+    _ArcReleaseSRWLock(@GLTSrwLock);
+  {$ENDIF}
+end;
 
 procedure _ArcEnterMultiThreaded;
 begin
@@ -268,6 +291,7 @@ var
   Slot: ^Pointer;
   LineSlot: ^Int64;
 begin
+  LTLock();
   Idx := LTHash(Key);
   Step := 0;
   while Step < LT_BUCKETS do
@@ -283,11 +307,13 @@ begin
       LineSlot := Pointer(Pointer(Slot) + 8);
       LineSlot^ := Line;
       Inc(GLTCount);
+      LTUnlock();
       Exit;
     end;
     Idx := (Idx + 1) and (LT_BUCKETS - 1);
     Inc(Step);
   end;
+  LTUnlock();
 end;
 
 procedure LTDelete(Key: Pointer);
@@ -295,21 +321,24 @@ var
   Idx, Step: Int;
   Slot: ^Pointer;
 begin
+  LTLock();
   Idx := LTHash(Key);
   Step := 0;
   while Step < LT_BUCKETS do
   begin
     Slot := Pointer(GLTTable + Idx * LT_BUCKET_SZ);
-    if Slot^ = nil then Exit;
+    if Slot^ = nil then begin LTUnlock(); Exit; end;
     if Slot^ = Key then
     begin
       Slot^ := GLTTombstone;
       Dec(GLTCount);
+      LTUnlock();
       Exit;
     end;
     Idx := (Idx + 1) and (LT_BUCKETS - 1);
     Inc(Step);
   end;
+  LTUnlock();
 end;
 
 procedure WriteStr(Msg: Pointer; Len: Int);
@@ -390,7 +419,8 @@ var
   RC: Int;
 begin
   if not GLTEnabled then Exit;
-  if GLTCount = 0 then Exit;
+  LTLock();
+  if GLTCount = 0 then begin LTUnlock(); Exit; end;
   WriteStr('Blaise leak report:', 19);
   WriteNL();
   WriteStr('  ', 2);
@@ -440,6 +470,7 @@ begin
       WriteNL();
     end;
   end;
+  LTUnlock();
 end;
 
 procedure _LeakTrackDynArray(Ptr: Pointer; ANew: Int32);

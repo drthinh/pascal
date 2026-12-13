@@ -758,6 +758,8 @@ begin
     {$ENDIF}
   end;
 
+  uSemantic.GOptimizeForSize := (AOpts.OptLevel = 5);
+
   if AFront.PrintUnitPaths then
     Exit(True);
   if AFront.SourceFile = '' then

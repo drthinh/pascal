@@ -41,6 +41,7 @@ type
     FKeyPreview: Boolean;
     FAlphaBlend: Boolean;
     FAlphaBlendValue: UInt8;
+    FDarkMode: Boolean;
     FModalRunning: Boolean;
     FMenu: TMainMenu;
     FPopupMenu: TPopupMenu;
@@ -53,6 +54,8 @@ type
     procedure SetAlphaBlend(AValue: Boolean);
     procedure SetAlphaBlendValue(AValue: UInt8);
     procedure SyncAlphaBlend;
+    procedure SetDarkMode(AValue: Boolean);
+    procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);
     function GetPixelsPerInch(): UInt32;
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
@@ -77,6 +80,7 @@ type
     property KeyPreview: Boolean read FKeyPreview write FKeyPreview;
     property AlphaBlend: Boolean read FAlphaBlend write SetAlphaBlend;
     property AlphaBlendValue: UInt8 read FAlphaBlendValue write SetAlphaBlendValue;
+    property DarkMode: Boolean read FDarkMode write SetDarkMode;
     property Menu: TMainMenu read FMenu write SetMenu;
     property PopupMenu: TPopupMenu read FPopupMenu write FPopupMenu;
     property PixelsPerInch: UInt32 read GetPixelsPerInch;
@@ -146,6 +150,7 @@ begin
   FKeyPreview := False;
   FAlphaBlend := False;
   FAlphaBlendValue := 255;
+  FDarkMode := False;
   FModalRunning := False;
   FMenu := nil;
   FPopupMenu := nil;
@@ -219,6 +224,11 @@ begin
   SendMessageW(HandleNeeded(), WM_SETICON, ICON_BIG, Int64(LoadAppExeIcon(False)));
   SendMessageW(HandleNeeded(), WM_SETICON, ICON_SMALL, Int64(LoadAppExeIcon(True)));
   SyncAlphaBlend();
+  if FDarkMode then
+  begin
+    ApplyWindowDarkTitleBar(HandleNeeded(), True);
+    ApplyDarkModeRecursive(Self, True);
+  end;
 end;
 
 procedure TForm.SyncAlphaBlend;
@@ -249,6 +259,34 @@ procedure TForm.SetAlphaBlendValue(AValue: UInt8);
 begin
   FAlphaBlendValue := AValue;
   SyncAlphaBlend();
+end;
+
+procedure TForm.ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);
+var
+  I: Int32;
+  Child: TControl;
+begin
+  if ACtrl = nil then Exit;
+  if (ACtrl <> Self) and (ACtrl.Handle <> nil) then
+    ApplyControlDarkTheme(ACtrl.Handle, AEnable);
+  for I := 0 to ACtrl.ControlCount() - 1 do
+  begin
+    Child := ACtrl.GetControl(I);
+    if Child is TWinControl then
+      ApplyDarkModeRecursive(TWinControl(Child), AEnable);
+  end;
+end;
+
+procedure TForm.SetDarkMode(AValue: Boolean);
+var
+  H: Pointer;
+begin
+  FDarkMode := AValue;
+  H := HandleNeeded();
+  if H = nil then Exit;
+  ApplyWindowDarkTitleBar(H, AValue);
+  ApplyDarkModeRecursive(Self, AValue);
+  Invalidate();
 end;
 
 procedure TForm.SetWindowState(AValue: TFormWindowState);

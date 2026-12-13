@@ -64,9 +64,12 @@ const
   PeDirResource = 2;
   PeDirException = 3;
   PeDirBaseReloc = 5;
+  PeDirDebug = 6;
   PeDirTls = 9;
   PeDirIat = 12;
   PeDirectoryCount = 16;
+
+  PeDebugTypeCodeView = 2;
 
   { base-relocation entry types }
   PeRelBasedAbsolute = 0;
@@ -94,11 +97,19 @@ type
     Characteristics: Int64;
   end;
 
+  TPdbPublicSym = record
+    Name: string;
+    Offset: Int64;
+  end;
+
   TPeImageWriter = class
   private
     FSections: TList<TPeOutSection>;
     FDirRva: array[0..15] of Int;
     FDirSize: array[0..15] of Int;
+    FDebugSecName: string;
+    FDebugDirOff: Int;
+    FDebugRsdsOff: Int;
     procedure CheckLayout;
   public
     ImageBase: Int64;
@@ -117,6 +128,8 @@ type
     procedure AddSection(const AName: string; ARva, AVirtualSize: Int;
       const AData: string; ACharacteristics: Int64);
     procedure SetDirectory(AIndex, ARva, ASize: Int);
+    procedure SetCodeViewDebugInSection(const ASecName: string;
+      ADirOff, ARsdsOff: Int);
     { Serialise the image. }
     function Finish: string;
   end;
@@ -204,6 +217,9 @@ function BuildWindowsResourceSection(ARsrcRva: Int;
 function BuildWindowsResourceSectionEx(ARsrcRva: Int;
   const AManifestXml, AIcoBytes, AResBytes: string): string;
 
+function BuildMinimalPdb70(const AGuid16: string;
+  const ASymbols: array of TPdbPublicSym): string;
+
 implementation
 
 uses
@@ -261,6 +277,9 @@ begin
     FDirRva[I] := 0;
     FDirSize[I] := 0;
   end;
+  FDebugSecName := '';
+  FDebugDirOff := -1;
+  FDebugRsdsOff := -1;
   ImageBase := PeDefaultImageBase;
   IsDll := False;
   Subsystem := PeSubsystemConsole;
@@ -308,6 +327,14 @@ begin
       IntToStr(AIndex));
   FDirRva[AIndex] := ARva;
   FDirSize[AIndex] := ASize;
+end;
+
+procedure TPeImageWriter.SetCodeViewDebugInSection(const ASecName: string;
+  ADirOff, ARsdsOff: Int);
+begin
+  FDebugSecName := ASecName;
+  FDebugDirOff := ADirOff;
+  FDebugRsdsOff := ARsdsOff;
 end;
 
 procedure TPeImageWriter.CheckLayout;
@@ -386,7 +413,7 @@ end;
 function TPeImageWriter.Finish: string;
 var
   Buf: TByteBuf;
-  I, N, HdrSize, RawPtr, RawSize, BaseOfCode: Int;
+  I, N, HdrSize, RawPtr, RawSize, BaseOfCode, DebugPtr: Int;
   SizeOfCode, SizeOfInit, SizeOfUninit, SizeOfImage: Int64;
   RawPtrs: array of Int;
   RawSizes: array of Int;
@@ -425,6 +452,10 @@ begin
     if (S.Characteristics and PeScnUninitialisedData) <> 0 then
       SizeOfUninit := SizeOfUninit + PeAlignUp(S.VirtualSize,
         PeFileAlignment);
+    if (FDebugSecName <> '') and (S.Name = FDebugSecName) and
+       (FDebugDirOff >= 0) and (FDebugDirOff + 28 <= Length(S.Data)) and
+       (RawPtrs[I] > 0) then
+      SetDirectory(PeDirDebug, S.VirtualAddress + FDebugDirOff, 28);
   end;
   Last := FSections[N - 1];
   SizeOfImage := PeAlignUp(Last.VirtualAddress + Last.VirtualSize,
@@ -505,6 +536,15 @@ begin
       if RawSizes[I] > 0 then
       begin
         Buf.AppendBytes(FSections[I].Data);
+        if (FDebugSecName <> '') and (FSections[I].Name = FDebugSecName) and
+           (FDebugDirOff >= 0) and (FDebugDirOff + 28 <= Length(FSections[I].Data)) then
+        begin
+          DebugPtr := RawPtrs[I] + FDebugRsdsOff;
+          Buf.Bytes[RawPtrs[I] + FDebugDirOff + 24] := DebugPtr and $FF;
+          Buf.Bytes[RawPtrs[I] + FDebugDirOff + 25] := (DebugPtr shr 8) and $FF;
+          Buf.Bytes[RawPtrs[I] + FDebugDirOff + 26] := (DebugPtr shr 16) and $FF;
+          Buf.Bytes[RawPtrs[I] + FDebugDirOff + 27] := (DebugPtr shr 24) and $FF;
+        end;
         Buf.PadTo(RawPtrs[I] + RawSizes[I]);
       end;
     Result := Buf.AsString();
@@ -1210,6 +1250,185 @@ function BuildManifestResourceSection(ARsrcRva: Int;
   const AManifestXml: string): string;
 begin
   Result := BuildWindowsResourceSection(ARsrcRva, AManifestXml, '');
+end;
+
+function BuildMinimalPdb70(const AGuid16: string;
+  const ASymbols: array of TPdbPublicSym): string;
+const
+  MsfPageSize = 4096;
+  MsfMagic = 'Microsoft C/C++ MSF 7.00'#13#10#26'DS'#0#0#0;
+var
+  Streams: array[0..4] of string;
+  StreamPages: array[0..4] of array of Int;
+  Buf, SymBuf, DirBuf: TByteBuf;
+  I, J, PageIdx, DirPages, TotalPages, RecLen, PadBytes, FpmPageCount: Int;
+  GuidBytes, SymName: string;
+begin
+  GuidBytes := AGuid16;
+  while Length(GuidBytes) < 16 do
+    GuidBytes := GuidBytes + #0;
+  if Length(GuidBytes) > 16 then
+    GuidBytes := Copy(GuidBytes, 0, 16);
+
+  Streams[0] := '';
+
+  Buf := TByteBuf.Create();
+  try
+    Buf.PushU32(20000404);    { VC70 version }
+    Buf.PushU32(0);           { deterministic signature }
+    Buf.PushU32(1);           { Age }
+    Buf.AppendBytes(GuidBytes);
+    Buf.PushU32(0);           { Named stream map buffer size }
+    Streams[1] := Buf.AsString();
+  finally
+    Buf.Free();
+  end;
+
+  Buf := TByteBuf.Create();
+  try
+    Buf.PushU32(20040203);    { V80 }
+    Buf.PushU32(56);          { HeaderSize }
+    Buf.PushU32($1000);       { TypeIndexBegin }
+    Buf.PushU32($1000);       { TypeIndexEnd }
+    Buf.PushU32(0);           { TypeRecordBytes }
+    Buf.PushU16($FFFF);       { HashStreamIndex }
+    Buf.PushU16($FFFF);       { HashAuxStreamIndex }
+    Buf.PushU32(4);           { HashKeySize }
+    Buf.PushU32($3FFFF);      { NumHashBuckets }
+    Buf.PushU32(0);
+    Buf.PushU32(0);
+    Buf.PushU32(0);
+    Buf.PushU32(0);
+    Buf.PushU32(0);
+    Buf.PushU32(0);
+    Streams[2] := Buf.AsString();
+  finally
+    Buf.Free();
+  end;
+
+  Buf := TByteBuf.Create();
+  try
+    Buf.PushU32($FFFFFFFF);   { VersionSignature = -1 }
+    Buf.PushU32(19990903);    { VersionHeader = V70 }
+    Buf.PushU32(1);           { Age }
+    Buf.PushU16($FFFF);       { GlobalSymbolStreamIndex }
+    Buf.PushU16(0);           { BuildNumber }
+    Buf.PushU16($FFFF);       { PublicSymbolStreamIndex }
+    Buf.PushU16(0);           { PdbDllVersion }
+    Buf.PushU16(4);           { SymRecordStream = 4 }
+    Buf.PushU16(0);           { PdbDllRbld }
+    Buf.PushU32(0);           { ModInfoSize }
+    Buf.PushU32(0);           { SectionContributionSize }
+    Buf.PushU32(0);           { SectionMapSize }
+    Buf.PushU32(0);           { SourceInfoSize }
+    Buf.PushU32(0);           { TypeServerMapSize }
+    Buf.PushU32(0);           { MFCTypeServerIndex }
+    Buf.PushU32(0);           { OptionalDbgHeaderSize }
+    Buf.PushU32(0);           { ECSubstreamSize }
+    Buf.PushU16(0);           { Flags }
+    Buf.PushU16(PeMachineAmd64);
+    Buf.PushU32(0);           { Padding }
+    Streams[3] := Buf.AsString();
+  finally
+    Buf.Free();
+  end;
+
+  SymBuf := TByteBuf.Create();
+  try
+    for I := 0 to High(ASymbols) do
+    begin
+      SymName := ASymbols[I].Name;
+      if SymName = '' then Continue;
+      RecLen := 2 + 4 + 4 + 2 + Length(SymName) + 1;
+      PadBytes := (4 - ((2 + RecLen) mod 4)) mod 4;
+      SymBuf.PushU16(RecLen + PadBytes);
+      SymBuf.PushU16($110E);  { S_PUB32 }
+      SymBuf.PushU32(2);      { CV_PUBSYMFLAGS_FUNCTION }
+      SymBuf.PushU32(ASymbols[I].Offset);
+      SymBuf.PushU16(1);      { PE section 1 = .text }
+      SymBuf.AppendBytes(SymName);
+      SymBuf.PushByte(0);
+      for J := 1 to PadBytes do
+        SymBuf.PushByte(0);
+    end;
+    Streams[4] := SymBuf.AsString();
+  finally
+    SymBuf.Free();
+  end;
+
+  DirBuf := TByteBuf.Create();
+  try
+    DirBuf.PushU32(5);
+    for I := 0 to 4 do
+      DirBuf.PushU32(Length(Streams[I]));
+    for I := 0 to 4 do
+    begin
+      FpmPageCount := (Length(Streams[I]) + MsfPageSize - 1) div MsfPageSize;
+      SetLength(StreamPages[I], FpmPageCount);
+      for J := 0 to FpmPageCount - 1 do
+        DirBuf.PushU32(0);
+    end;
+    DirPages := (DirBuf.Count + MsfPageSize - 1) div MsfPageSize;
+    if DirPages < 1 then DirPages := 1;
+  finally
+    DirBuf.Free();
+  end;
+
+  PageIdx := 4 + DirPages;
+  for I := 0 to 4 do
+  begin
+    FpmPageCount := Length(StreamPages[I]);
+    for J := 0 to FpmPageCount - 1 do
+    begin
+      StreamPages[I][J] := PageIdx;
+      Inc(PageIdx);
+    end;
+  end;
+  TotalPages := PageIdx;
+
+  DirBuf := TByteBuf.Create();
+  try
+    DirBuf.PushU32(5);
+    for I := 0 to 4 do
+      DirBuf.PushU32(Length(Streams[I]));
+    for I := 0 to 4 do
+      for J := 0 to High(StreamPages[I]) do
+        DirBuf.PushU32(StreamPages[I][J]);
+
+    Buf := TByteBuf.Create();
+    try
+      Buf.AppendBytes(MsfMagic);
+      Buf.PushU32(MsfPageSize);
+      Buf.PushU32(1);
+      Buf.PushU32(TotalPages);
+      Buf.PushU32(DirBuf.Count);
+      Buf.PushU32(0);
+      Buf.PushU32(3);
+      Buf.PadTo(MsfPageSize);
+
+      Buf.PadTo(3 * MsfPageSize);
+
+      for I := 0 to DirPages - 1 do
+        Buf.PushU32(4 + I);
+      Buf.PadTo(4 * MsfPageSize);
+
+      Buf.AppendBytes(DirBuf.AsString());
+      Buf.PadTo((4 + DirPages) * MsfPageSize);
+
+      for I := 0 to 4 do
+        if Length(Streams[I]) > 0 then
+        begin
+          Buf.AppendBytes(Streams[I]);
+          Buf.PadTo(Buf.Count + ((MsfPageSize - (Length(Streams[I]) mod MsfPageSize)) mod MsfPageSize));
+        end;
+
+      Result := Buf.AsString();
+    finally
+      Buf.Free();
+    end;
+  finally
+    DirBuf.Free();
+  end;
 end;
 
 end.

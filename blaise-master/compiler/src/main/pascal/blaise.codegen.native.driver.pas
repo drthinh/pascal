@@ -899,6 +899,8 @@ begin
         end;
         if MergedRes <> '' then
           Lk.ResBytes := MergedRes;
+        if AOpts.DebugPdb and (AOutputFile <> '') then
+          Lk.DebugPdbPath := ChangeFileExt(AOutputFile, '.pdb');
         if AOpts.SharedLib then
         begin
           Lk.IsDll := True;

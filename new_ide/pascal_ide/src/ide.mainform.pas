@@ -110,8 +110,25 @@ type
     FStackLv: TListView;
     FVarsEditor: TValueListEditor;
     FFrmTopPanel: TPanel;
+    FFrmCompCombo: TComboBox;
+    FBtnFrmDel: TButton;
+    FBtnFrmAddBtn: TButton;
+    FBtnFrmAddLbl: TButton;
+    FBtnFrmAddEdit: TButton;
+    FBtnFrmAddChk: TButton;
+    FBtnFrmAddPnl: TButton;
+    FBtnFrmAddList: TButton;
+    FFrmPropName: TEdit;
+    FFrmPropCaption: TEdit;
+    FFrmPropLeft: TEdit;
+    FFrmPropTop: TEdit;
+    FFrmPropW: TEdit;
+    FFrmPropH: TEdit;
+    FFrmAlignCombo: TComboBox;
+    FBtnFrmApply: TButton;
     FBtnFrm2Pas: TButton;
     FFrmPropsEditor: TValueListEditor;
+    FFrmSyncing: Boolean;
 
     FBottomPanel: TPanel;
     FBottomSplitter: TSplitter;
@@ -142,6 +159,9 @@ type
     procedure PopulateDirTree(AParentNode: Pointer; const ADir: string; ADepth: Int32);
     procedure UpdateTabTitle(AIdx: Int32);
     procedure RefreshFrmInspector(AIdx: Int32);
+    procedure LoadSelectedFrmNodeToFields(AIdx, ANodeIdx: Int32);
+    procedure SyncFrmPreviewToEditor(AIdx: Int32);
+    procedure AddFrmComponent(const AClassName, APrefix: string);
     procedure RunDiagnosticsForTab(AIdx: Int32);
     procedure PopulateProblemsFromDiags(const ADiags: TDiagList);
     procedure PopulateSearchResults(const AMatches: TSearchMatchList);
@@ -171,6 +191,16 @@ type
     procedure HandleSciMarginClick(Sender: TObject; ALine1Based, AMargin: Int32);
     procedure HandleSciCharAdded(Sender: TObject; ACh: Int32);
     procedure HandleFrmSelectNode(Sender: TObject; ANodeIndex: Int32);
+    procedure HandleFrmNodesChanged(Sender: TObject);
+    procedure HandleFrmCompComboChange(Sender: TObject);
+    procedure ActFrmAddBtn(Sender: TObject);
+    procedure ActFrmAddLbl(Sender: TObject);
+    procedure ActFrmAddEdit(Sender: TObject);
+    procedure ActFrmAddChk(Sender: TObject);
+    procedure ActFrmAddPnl(Sender: TObject);
+    procedure ActFrmAddList(Sender: TObject);
+    procedure ActFrmDeleteComp(Sender: TObject);
+    procedure ActFrmApplyProps(Sender: TObject);
     procedure HandleTreeDblClick(Sender: TObject);
     procedure HandleProblemsDblClick(Sender: TObject);
     procedure HandleSearchDblClick(Sender: TObject);
@@ -350,9 +380,21 @@ begin
       FTabs[I].Editor.OnCharAdded := nil;
     end;
     if FTabs[I].Preview <> nil then
+    begin
       FTabs[I].Preview.OnSelectNode := nil;
+      FTabs[I].Preview.OnNodesChanged := nil;
+    end;
     SetLength(FTabs[I].Diags, 0);
   end;
+  if FFrmCompCombo <> nil then FFrmCompCombo.OnChange := nil;
+  if FBtnFrmDel <> nil then FBtnFrmDel.OnClick := nil;
+  if FBtnFrmAddBtn <> nil then FBtnFrmAddBtn.OnClick := nil;
+  if FBtnFrmAddLbl <> nil then FBtnFrmAddLbl.OnClick := nil;
+  if FBtnFrmAddEdit <> nil then FBtnFrmAddEdit.OnClick := nil;
+  if FBtnFrmAddChk <> nil then FBtnFrmAddChk.OnClick := nil;
+  if FBtnFrmAddPnl <> nil then FBtnFrmAddPnl.OnClick := nil;
+  if FBtnFrmAddList <> nil then FBtnFrmAddList.OnClick := nil;
+  if FBtnFrmApply <> nil then FBtnFrmApply.OnClick := nil;
   SetLength(FTabs, 0);
   SetLength(FTreeNodes, 0);
   SetLength(FTreePaths, 0);
@@ -734,11 +776,101 @@ begin
   FFrmTopPanel := TPanel.Create(Self);
   FFrmTopPanel.Parent := Sheet;
   FFrmTopPanel.Align := alTop;
-  FFrmTopPanel.Height := 32;
+  FFrmTopPanel.Height := 146;
+
+  FFrmCompCombo := TComboBox.Create(Self);
+  FFrmCompCombo.Parent := FFrmTopPanel;
+  FFrmCompCombo.DropDownStyle := csDropDownList;
+  FFrmCompCombo.SetBounds(4, 4, 224, 24);
+  FFrmCompCombo.OnChange := @Self.HandleFrmCompComboChange;
+
+  FBtnFrmDel := TButton.Create(Self);
+  FBtnFrmDel.Parent := FFrmTopPanel;
+  FBtnFrmDel.SetBounds(232, 4, 48, 24);
+  FBtnFrmDel.Caption := 'Del';
+  FBtnFrmDel.OnClick := @Self.ActFrmDeleteComp;
+
+  FBtnFrmAddBtn := TButton.Create(Self);
+  FBtnFrmAddBtn.Parent := FFrmTopPanel;
+  FBtnFrmAddBtn.SetBounds(4, 32, 44, 24);
+  FBtnFrmAddBtn.Caption := '+Btn';
+  FBtnFrmAddBtn.OnClick := @Self.ActFrmAddBtn;
+
+  FBtnFrmAddLbl := TButton.Create(Self);
+  FBtnFrmAddLbl.Parent := FFrmTopPanel;
+  FBtnFrmAddLbl.SetBounds(50, 32, 44, 24);
+  FBtnFrmAddLbl.Caption := '+Lbl';
+  FBtnFrmAddLbl.OnClick := @Self.ActFrmAddLbl;
+
+  FBtnFrmAddEdit := TButton.Create(Self);
+  FBtnFrmAddEdit.Parent := FFrmTopPanel;
+  FBtnFrmAddEdit.SetBounds(96, 32, 44, 24);
+  FBtnFrmAddEdit.Caption := '+Edit';
+  FBtnFrmAddEdit.OnClick := @Self.ActFrmAddEdit;
+
+  FBtnFrmAddChk := TButton.Create(Self);
+  FBtnFrmAddChk.Parent := FFrmTopPanel;
+  FBtnFrmAddChk.SetBounds(142, 32, 44, 24);
+  FBtnFrmAddChk.Caption := '+Chk';
+  FBtnFrmAddChk.OnClick := @Self.ActFrmAddChk;
+
+  FBtnFrmAddPnl := TButton.Create(Self);
+  FBtnFrmAddPnl.Parent := FFrmTopPanel;
+  FBtnFrmAddPnl.SetBounds(188, 32, 44, 24);
+  FBtnFrmAddPnl.Caption := '+Pnl';
+  FBtnFrmAddPnl.OnClick := @Self.ActFrmAddPnl;
+
+  FBtnFrmAddList := TButton.Create(Self);
+  FBtnFrmAddList.Parent := FFrmTopPanel;
+  FBtnFrmAddList.SetBounds(234, 32, 46, 24);
+  FBtnFrmAddList.Caption := '+List';
+  FBtnFrmAddList.OnClick := @Self.ActFrmAddList;
+
+  FFrmPropName := TEdit.Create(Self);
+  FFrmPropName.Parent := FFrmTopPanel;
+  FFrmPropName.SetBounds(4, 62, 128, 22);
+
+  FFrmPropCaption := TEdit.Create(Self);
+  FFrmPropCaption.Parent := FFrmTopPanel;
+  FFrmPropCaption.SetBounds(136, 62, 144, 22);
+
+  FFrmPropLeft := TEdit.Create(Self);
+  FFrmPropLeft.Parent := FFrmTopPanel;
+  FFrmPropLeft.SetBounds(4, 88, 52, 22);
+
+  FFrmPropTop := TEdit.Create(Self);
+  FFrmPropTop.Parent := FFrmTopPanel;
+  FFrmPropTop.SetBounds(58, 88, 52, 22);
+
+  FFrmPropW := TEdit.Create(Self);
+  FFrmPropW.Parent := FFrmTopPanel;
+  FFrmPropW.SetBounds(112, 88, 52, 22);
+
+  FFrmPropH := TEdit.Create(Self);
+  FFrmPropH.Parent := FFrmTopPanel;
+  FFrmPropH.SetBounds(166, 88, 52, 22);
+
+  FBtnFrmApply := TButton.Create(Self);
+  FBtnFrmApply.Parent := FFrmTopPanel;
+  FBtnFrmApply.SetBounds(222, 88, 58, 22);
+  FBtnFrmApply.Caption := 'Apply';
+  FBtnFrmApply.OnClick := @Self.ActFrmApplyProps;
+
+  FFrmAlignCombo := TComboBox.Create(Self);
+  FFrmAlignCombo.Parent := FFrmTopPanel;
+  FFrmAlignCombo.DropDownStyle := csDropDownList;
+  FFrmAlignCombo.SetBounds(4, 114, 118, 24);
+  FFrmAlignCombo.Items.Add('alNone');
+  FFrmAlignCombo.Items.Add('alTop');
+  FFrmAlignCombo.Items.Add('alBottom');
+  FFrmAlignCombo.Items.Add('alLeft');
+  FFrmAlignCombo.Items.Add('alRight');
+  FFrmAlignCombo.Items.Add('alClient');
+  FFrmAlignCombo.ItemIndex := 0;
 
   FBtnFrm2Pas := TButton.Create(Self);
   FBtnFrm2Pas.Parent := FFrmTopPanel;
-  FBtnFrm2Pas.SetBounds(6, 4, 240, 24);
+  FBtnFrm2Pas.SetBounds(126, 114, 154, 24);
   FBtnFrm2Pas.OnClick := @Self.ActFrm2Pas;
 
   FFrmPropsEditor := TValueListEditor.Create(Self);
@@ -1145,6 +1277,7 @@ begin
     Prev.Align := alRight;
     Prev.Width := 340;
     Prev.OnSelectNode := @Self.HandleFrmSelectNode;
+    Prev.OnNodesChanged := @Self.HandleFrmNodesChanged;
     FTabs[Idx].Preview := Prev;
 
     Split := TSplitter.Create(Sheet);
@@ -1240,7 +1373,10 @@ begin
     FTabs[AIdx].Editor.OnCharAdded := nil;
   end;
   if FTabs[AIdx].Preview <> nil then
+  begin
     FTabs[AIdx].Preview.OnSelectNode := nil;
+    FTabs[AIdx].Preview.OnNodesChanged := nil;
+  end;
   SetLength(FTabs[AIdx].Diags, 0);
 
   for I := AIdx to Length(FTabs) - 2 do
@@ -1260,22 +1396,104 @@ begin
   UpdateStatusCaret();
 end;
 
+procedure TMainIdeForm.LoadSelectedFrmNodeToFields(AIdx, ANodeIdx: Int32);
+var
+  Node: TFrmNode;
+  LowAl: string;
+begin
+  if (AIdx < 0) or (AIdx >= Length(FTabs)) or (FTabs[AIdx].Preview = nil) then Exit;
+  if (ANodeIdx < 0) or (ANodeIdx >= FTabs[AIdx].Preview.NodeCount()) then Exit;
+  Node := FTabs[AIdx].Preview.GetNode(ANodeIdx);
+  FFrmPropName.Text := Node.Name;
+  FFrmPropCaption.Text := Node.Caption;
+  FFrmPropLeft.Text := IntToStr(Node.Left);
+  FFrmPropTop.Text := IntToStr(Node.Top);
+  FFrmPropW.Text := IntToStr(Node.Width);
+  FFrmPropH.Text := IntToStr(Node.Height);
+  LowAl := LowerAsciiStr(Node.Align);
+  if LowAl = 'altop' then FFrmAlignCombo.ItemIndex := 1
+  else if LowAl = 'albottom' then FFrmAlignCombo.ItemIndex := 2
+  else if LowAl = 'alleft' then FFrmAlignCombo.ItemIndex := 3
+  else if LowAl = 'alright' then FFrmAlignCombo.ItemIndex := 4
+  else if LowAl = 'alclient' then FFrmAlignCombo.ItemIndex := 5
+  else FFrmAlignCombo.ItemIndex := 0;
+end;
+
 procedure TMainIdeForm.RefreshFrmInspector(AIdx: Int32);
 var
-  I: Int32;
+  I, Sel: Int32;
   Node: TFrmNode;
   Desc: string;
 begin
-  FFrmPropsEditor.RowCount := 1;
-  if (AIdx < 0) or (AIdx >= Length(FTabs)) or (FTabs[AIdx].Preview = nil) then Exit;
-  for I := 0 to FTabs[AIdx].Preview.NodeCount() - 1 do
+  FFrmSyncing := True;
+  try
+    FFrmPropsEditor.RowCount := 1;
+    if FFrmCompCombo <> nil then FFrmCompCombo.Items.Clear();
+    if (AIdx < 0) or (AIdx >= Length(FTabs)) or (FTabs[AIdx].Preview = nil) then
+    begin
+      if FFrmPropName <> nil then FFrmPropName.Text := '';
+      if FFrmPropCaption <> nil then FFrmPropCaption.Text := '';
+      if FFrmPropLeft <> nil then FFrmPropLeft.Text := '';
+      if FFrmPropTop <> nil then FFrmPropTop.Text := '';
+      if FFrmPropW <> nil then FFrmPropW.Text := '';
+      if FFrmPropH <> nil then FFrmPropH.Text := '';
+      Exit;
+    end;
+    for I := 0 to FTabs[AIdx].Preview.NodeCount() - 1 do
+    begin
+      Node := FTabs[AIdx].Preview.GetNode(I);
+      Desc := Node.ClassName;
+      if Node.Caption <> '' then
+        Desc := Desc + ' "' + Node.Caption + '"';
+      Desc := Desc + ' (' + IntToStr(Node.Width) + 'x' + IntToStr(Node.Height) + ')';
+      FFrmPropsEditor.InsertRow(Node.Name, Desc);
+      if FFrmCompCombo <> nil then
+        FFrmCompCombo.Items.Add(Node.Name + ' : ' + Node.ClassName);
+    end;
+    Sel := FTabs[AIdx].Preview.SelectedIndex;
+    if (Sel < 0) and (FTabs[AIdx].Preview.NodeCount() > 0) then Sel := 0;
+    if (FFrmCompCombo <> nil) and (Sel >= 0) and (Sel < FFrmCompCombo.Items.Count()) then
+      FFrmCompCombo.ItemIndex := Sel;
+    LoadSelectedFrmNodeToFields(AIdx, Sel);
+  finally
+    FFrmSyncing := False;
+  end;
+end;
+
+procedure TMainIdeForm.SyncFrmPreviewToEditor(AIdx: Int32);
+var
+  Txt: string;
+begin
+  if (AIdx < 0) or (AIdx >= Length(FTabs)) then Exit;
+  if (FTabs[AIdx].Preview = nil) or (FTabs[AIdx].Editor = nil) then Exit;
+  FFrmSyncing := True;
+  try
+    Txt := FTabs[AIdx].Preview.ToFrmText();
+    FTabs[AIdx].Editor.LoadText(Txt);
+    FTabs[AIdx].IsDirty := True;
+    UpdateTabTitle(AIdx);
+  finally
+    FFrmSyncing := False;
+  end;
+  RefreshFrmInspector(AIdx);
+end;
+
+procedure TMainIdeForm.AddFrmComponent(const AClassName, APrefix: string);
+var
+  Idx, NewNodeIdx: Int32;
+begin
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Preview = nil) then
   begin
-    Node := FTabs[AIdx].Preview.GetNode(I);
-    Desc := Node.ClassName;
-    if Node.Caption <> '' then
-      Desc := Desc + ' "' + Node.Caption + '"';
-    Desc := Desc + ' (' + IntToStr(Node.Width) + 'x' + IntToStr(Node.Height) + ')';
-    FFrmPropsEditor.InsertRow(Node.Name, Desc);
+    SetStatusReady('Open a .frm file tab first.');
+    Exit;
+  end;
+  NewNodeIdx := FTabs[Idx].Preview.AddComponent(AClassName, APrefix);
+  if NewNodeIdx >= 0 then
+  begin
+    SyncFrmPreviewToEditor(Idx);
+    FRightTabs.ActivePageIndex := 1;
+    SetStatusReady('Added ' + FTabs[Idx].Preview.GetNode(NewNodeIdx).Name + ': ' + AClassName);
   end;
 end;
 
@@ -1856,7 +2074,7 @@ begin
       FTabs[Idx].IsDirty := True;
       UpdateTabTitle(Idx);
     end;
-    if FTabs[Idx].Preview <> nil then
+    if (not FFrmSyncing) and (FTabs[Idx].Preview <> nil) then
     begin
       FTabs[Idx].Preview.LoadFromText(FTabs[Idx].Editor.GetText());
       RefreshFrmInspector(Idx);
@@ -1913,8 +2131,95 @@ begin
   if (Idx < 0) or (FTabs[Idx].Preview = nil) then Exit;
   if (ANodeIndex < 0) or (ANodeIndex >= FTabs[Idx].Preview.NodeCount()) then Exit;
   Node := FTabs[Idx].Preview.GetNode(ANodeIndex);
+  FFrmSyncing := True;
+  try
+    if (FFrmCompCombo <> nil) and (ANodeIndex < FFrmCompCombo.Items.Count()) then
+      FFrmCompCombo.ItemIndex := ANodeIndex;
+    LoadSelectedFrmNodeToFields(Idx, ANodeIndex);
+  finally
+    FFrmSyncing := False;
+  end;
   SetStatusReady(Node.Name + ': ' + Node.ClassName);
   FRightTabs.ActivePageIndex := 1;
+end;
+
+procedure TMainIdeForm.HandleFrmNodesChanged(Sender: TObject);
+var
+  Idx: Int32;
+begin
+  Idx := CurrentTabIndex();
+  if Idx >= 0 then
+    SyncFrmPreviewToEditor(Idx);
+end;
+
+procedure TMainIdeForm.HandleFrmCompComboChange(Sender: TObject);
+var
+  Idx, Sel: Int32;
+begin
+  if FFrmSyncing then Exit;
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Preview = nil) or (FFrmCompCombo = nil) then Exit;
+  Sel := FFrmCompCombo.ItemIndex;
+  if (Sel >= 0) and (Sel < FTabs[Idx].Preview.NodeCount()) then
+  begin
+    FTabs[Idx].Preview.SelectedIndex := Sel;
+    FTabs[Idx].Preview.Invalidate();
+    FFrmSyncing := True;
+    try
+      LoadSelectedFrmNodeToFields(Idx, Sel);
+    finally
+      FFrmSyncing := False;
+    end;
+  end;
+end;
+
+procedure TMainIdeForm.ActFrmAddBtn(Sender: TObject); begin AddFrmComponent('TButton', 'Btn'); end;
+procedure TMainIdeForm.ActFrmAddLbl(Sender: TObject); begin AddFrmComponent('TLabel', 'Lbl'); end;
+procedure TMainIdeForm.ActFrmAddEdit(Sender: TObject); begin AddFrmComponent('TEdit', 'Edt'); end;
+procedure TMainIdeForm.ActFrmAddChk(Sender: TObject); begin AddFrmComponent('TCheckBox', 'Chk'); end;
+procedure TMainIdeForm.ActFrmAddPnl(Sender: TObject); begin AddFrmComponent('TPanel', 'Pnl'); end;
+procedure TMainIdeForm.ActFrmAddList(Sender: TObject); begin AddFrmComponent('TListView', 'Lv'); end;
+
+procedure TMainIdeForm.ActFrmDeleteComp(Sender: TObject);
+var
+  Idx: Int32;
+begin
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Preview = nil) then Exit;
+  if FTabs[Idx].Preview.DeleteSelected() then
+  begin
+    SyncFrmPreviewToEditor(Idx);
+    SetStatusReady('Deleted selected component.');
+  end
+  else
+    SetStatusReady('Cannot delete root form.');
+end;
+
+procedure TMainIdeForm.ActFrmApplyProps(Sender: TObject);
+var
+  Idx, Sel, L, T, W, H, AlIdx: Int32;
+  AlStr: string;
+begin
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Preview = nil) then Exit;
+  Sel := FTabs[Idx].Preview.SelectedIndex;
+  if (Sel < 0) or (Sel >= FTabs[Idx].Preview.NodeCount()) then Exit;
+  L := Int32(StrToIntTiny(FFrmPropLeft.Text));
+  T := Int32(StrToIntTiny(FFrmPropTop.Text));
+  W := Int32(StrToIntTiny(FFrmPropW.Text));
+  H := Int32(StrToIntTiny(FFrmPropH.Text));
+  AlIdx := FFrmAlignCombo.ItemIndex;
+  if AlIdx = 1 then AlStr := 'alTop'
+  else if AlIdx = 2 then AlStr := 'alBottom'
+  else if AlIdx = 3 then AlStr := 'alLeft'
+  else if AlIdx = 4 then AlStr := 'alRight'
+  else if AlIdx = 5 then AlStr := 'alClient'
+  else AlStr := 'alNone';
+  if FTabs[Idx].Preview.UpdateNodeProperty(Sel, FFrmPropName.Text, FFrmPropCaption.Text, AlStr, L, T, W, H) then
+  begin
+    SyncFrmPreviewToEditor(Idx);
+    SetStatusReady('Applied component properties.');
+  end;
 end;
 
 procedure TMainIdeForm.HandleTreeDblClick(Sender: TObject);
@@ -2989,8 +3294,53 @@ begin
     Exit(False);
   end;
   RefreshFrmInspector(TabIdx);
+
+  { Phase 4: Visual Form Designer round-trip (AddComponent + UpdateNodeProperty + DeleteSelected + frm2pas) }
+  if FTabs[TabIdx].Preview.AddComponent('TButton', 'Btn') <> 3 then
+  begin
+    WriteLn('[FAIL] Phase 4: AddComponent did not return index 3');
+    CloseTab(TabIdx);
+    Exit(False);
+  end;
+  if not FTabs[TabIdx].Preview.UpdateNodeProperty(3, 'BtnDesign', 'Run Test', 'alNone', 24, 120, 112, 32) then
+  begin
+    WriteLn('[FAIL] Phase 4: UpdateNodeProperty returned False');
+    CloseTab(TabIdx);
+    Exit(False);
+  end;
+  SyncFrmPreviewToEditor(TabIdx);
+  FTabs[TabIdx].Preview.LoadFromText(FTabs[TabIdx].Editor.GetText());
+  if (FTabs[TabIdx].Preview.NodeCount() <> 4) or
+     (FTabs[TabIdx].Preview.GetNode(3).Name <> 'BtnDesign') or
+     (FTabs[TabIdx].Preview.GetNode(3).Left <> 24) or
+     (FTabs[TabIdx].Preview.GetNode(3).Top <> 120) or
+     (FTabs[TabIdx].Preview.GetNode(3).Width <> 112) or
+     (FTabs[TabIdx].Preview.GetNode(3).Height <> 32) then
+  begin
+    WriteLn('[FAIL] Phase 4: .frm round-trip mismatch');
+    CloseTab(TabIdx);
+    Exit(False);
+  end;
+  FTabs[TabIdx].Preview.SelectedIndex := 3;
+  if (not FTabs[TabIdx].Preview.DeleteSelected()) or (FTabs[TabIdx].Preview.NodeCount() <> 3) then
+  begin
+    WriteLn('[FAIL] Phase 4: DeleteSelected did not restore 3 components');
+    CloseTab(TabIdx);
+    Exit(False);
+  end;
+  SyncFrmPreviewToEditor(TabIdx);
+  if FileExistsW(FSdk.Frm2PasExe) then
+  begin
+    SaveTab(TabIdx);
+    if not CompileFrmWithTool(FSdk.Frm2PasExe, PathJoin(ExtractFileDir(CreatedIni), 'demo.frm'), OutLog) then
+    begin
+      WriteLn('[FAIL] Phase 4: frm2pas failed on demo.frm: ', OutLog);
+      CloseTab(TabIdx);
+      Exit(False);
+    end;
+  end;
   CloseTab(TabIdx);
-  WriteLn('[PASS] Phase 3: TFrmPreviewBox parsed 3 components + LoadAppExeIcon');
+  WriteLn('[PASS] Phase 3 & 4: TFrmPreviewBox interactive designer round-trip + LoadAppExeIcon');
   if LoadAppExeIcon(False) = nil then
   begin
     WriteLn('[FAIL] LoadAppExeIcon returned nil');

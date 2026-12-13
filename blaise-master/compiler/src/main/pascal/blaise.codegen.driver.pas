@@ -146,6 +146,7 @@ type
     OptExplicit: Boolean;        { True when -O0..-Oz was passed explicitly }
     SharedLib: Boolean;          { --shared: emit Windows .dll shared library }
     StaticLibs: TStringList;     { --lib <.a>: static archives passed to linker }
+    DebugPdb: Boolean;           { --debug-pdb: emit Win64 CodeView RSDS + minimal .pdb }
   end;
 
   TBackendDriver = class

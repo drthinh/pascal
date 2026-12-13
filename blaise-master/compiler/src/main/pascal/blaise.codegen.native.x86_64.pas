@@ -1683,6 +1683,10 @@ type
       %rdi holds an sret buffer pointer). }
     procedure EmitSelfDispatchVia(AMD: TMethodDecl;
       const AStaticSym, ASelfReg: string);
+    function CanDevirtualizeMethod(ARecvType: TTypeDesc; ARecvExpr: TASTExpr;
+      AMD: TMethodDecl): Boolean;
+    function CanDevirtualizeFae(FAE: TFieldAccessExpr;
+      AMD: TMethodDecl): Boolean;
     { Float-aware register load + overflow relocation for the >6-slot
       method-family layout.  The caller has stored every arg into a flat region
       whose slot I lives at offset (I+1)*8 (slot 0 is the receiver/Self) and has
@@ -12425,7 +12429,8 @@ begin
     begin
       Self.EmitVarBaseToReg(FAE.RecordName, False, '%rdi');
     end;
-    if MD.VTableSlot >= 0 then
+    if (MD.VTableSlot >= 0) and
+       not Self.CanDevirtualizeFae(FAE, MD) then
     begin
       Self.Emit(#9'movq (%rdi), %rax');
       Self.Emit(Format(#9'movq %d(%%rax), %%rax', [(MD.VTableSlot + 1) * 8]));
@@ -13511,7 +13516,8 @@ begin
 
     Self.EmitPopMethodArgsToRegs(MD.Params, ACall.Args, 1);
     Self.Emit(#9'movq %r10, %rdi');
-    if MD.VTableSlot >= 0 then
+    if (MD.VTableSlot >= 0) and
+       not Self.CanDevirtualizeMethod(ACall.ResolvedClassType, ACall.ObjExpr, MD) then
     begin
       Self.Emit(#9'movq (%rdi), %rax');
       Self.Emit(Format(#9'movq %d(%%rax), %%rax', [(MD.VTableSlot + 1) * 8]));
@@ -13592,7 +13598,8 @@ begin
     Self.Emit(Format(#9'movq %%rax, 0(%%rsp)', []));
 
     CleanUp := Self.EmitMethodOverflowLoad(MD.Params, ACall.Args, AllocSz, 1);
-    if MD.VTableSlot >= 0 then
+    if (MD.VTableSlot >= 0) and
+       not Self.CanDevirtualizeMethod(ACall.ResolvedClassType, ACall.ObjExpr, MD) then
     begin
       Self.Emit(#9'movq (%rdi), %rax');
       Self.Emit(Format(#9'movq %d(%%rax), %%rax', [(MD.VTableSlot + 1) * 8]));
@@ -14894,6 +14901,35 @@ begin
     Self.Emit(#9'callq ' + AStaticSym);
 end;
 
+function TX86_64Backend.CanDevirtualizeMethod(ARecvType: TTypeDesc;
+  ARecvExpr: TASTExpr; AMD: TMethodDecl): Boolean;
+begin
+  Result := False;
+  if FOptLevel < 2 then Exit;
+  if (AMD = nil) or (AMD.VTableSlot < 0) or AMD.IsAbstract or
+     AMD.IsConstructor or (AMD.ResolvedEmitName = '') then
+    Exit;
+  if (ARecvExpr <> nil) and (ARecvExpr is TMethodCallExpr) and
+     TMethodCallExpr(ARecvExpr).IsConstructorCall then
+    Exit(True);
+  if (ARecvType <> nil) and (ARecvType is TRecordTypeDesc) and
+     (ARecvType.Kind = tyClass) and TRecordTypeDesc(ARecvType).IsClosedWorldLeaf then
+    Exit(True);
+end;
+
+function TX86_64Backend.CanDevirtualizeFae(FAE: TFieldAccessExpr;
+  AMD: TMethodDecl): Boolean;
+begin
+  if FAE = nil then Exit(False);
+  if FAE.Base <> nil then
+    Exit(Self.CanDevirtualizeMethod(FAE.Base.ResolvedType, FAE.Base, AMD));
+  if FAE.PropOwnerDesc <> nil then
+    Exit(Self.CanDevirtualizeMethod(FAE.PropOwnerDesc, nil, AMD));
+  if FAE.RecordName <> '' then
+    Exit(Self.CanDevirtualizeMethod(Self.LocalType(FAE.RecordName), nil, AMD));
+  Result := False;
+end;
+
 procedure TX86_64Backend.BuildArgSlotClasses(AParams, AArgs: TObjectList;
   AList: TList<Int>);
 var
@@ -15869,7 +15905,8 @@ begin
     CleanUp := Self.EmitMethodOverflowLoad(MD.Params, ACall.Args, AllocSz, 1);
   end;
 
-  if MD.VTableSlot >= 0 then
+  if (MD.VTableSlot >= 0) and
+     not Self.CanDevirtualizeMethod(ACall.ResolvedClassType, ACall.ObjExpr, MD) then
   begin
     if IsSretDiscard then
       Self.Emit(#9'movq (%rsi), %rax')
@@ -17850,7 +17887,8 @@ var
   Id: TIdentExpr;
 begin
   if E = nil then Exit(True);
-  if (E is TIntLiteral) or (E is TFloatLiteral) or (E is TNilLiteral) then
+  if (E is TIntLiteral) or (E is TFloatLiteral) or
+     (E is TNilLiteral) or (E is TStringLiteral) then
     Exit(True);
   if E is TIdentExpr then
   begin
@@ -17878,7 +17916,13 @@ function StmtCannotThrow(S: TASTStmt): Boolean;
 var
   A: TAssignment;
   C: TCompoundStmt;
-  I: Int;
+  Ifs: TIfStmt;
+  Fs: TForStmt;
+  Ws: TWhileStmt;
+  Rs: TRepeatStmt;
+  Cs: TCaseStmt;
+  Br: TCaseBranch;
+  I, J: Int;
 begin
   if S = nil then Exit(True);
   if S is TCompoundStmt then
@@ -17896,6 +17940,47 @@ begin
       Exit(False);
     if not IsPureScalarType(A.ResolvedLhsType) then Exit(False);
     Exit(ExprCannotThrow(A.Expr));
+  end;
+  if S is TIfStmt then
+  begin
+    Ifs := TIfStmt(S);
+    if not ExprCannotThrow(Ifs.Condition) then Exit(False);
+    if not StmtCannotThrow(Ifs.ThenStmt) then Exit(False);
+    if (Ifs.ElseStmt <> nil) and (not StmtCannotThrow(Ifs.ElseStmt)) then Exit(False);
+    Exit(True);
+  end;
+  if S is TForStmt then
+  begin
+    Fs := TForStmt(S);
+    if (Fs.VarType <> nil) and (not IsPureScalarType(Fs.VarType)) then Exit(False);
+    if (not ExprCannotThrow(Fs.StartExpr)) or (not ExprCannotThrow(Fs.EndExpr)) then Exit(False);
+    Exit(StmtCannotThrow(Fs.Body));
+  end;
+  if S is TWhileStmt then
+  begin
+    Ws := TWhileStmt(S);
+    if not ExprCannotThrow(Ws.Condition) then Exit(False);
+    Exit(StmtCannotThrow(Ws.Body));
+  end;
+  if S is TRepeatStmt then
+  begin
+    Rs := TRepeatStmt(S);
+    if not ExprCannotThrow(Rs.Condition) then Exit(False);
+    Exit(StmtCannotThrow(Rs.Body));
+  end;
+  if S is TCaseStmt then
+  begin
+    Cs := TCaseStmt(S);
+    if Cs.IsStringCase or (not ExprCannotThrow(Cs.Selector)) then Exit(False);
+    for I := 0 to Cs.Branches.Count - 1 do
+    begin
+      Br := TCaseBranch(Cs.Branches.Items[I]);
+      for J := 0 to Br.Values.Count - 1 do
+        if not ExprCannotThrow(TASTExpr(Br.Values.Items[J])) then Exit(False);
+      if not StmtCannotThrow(Br.Stmt) then Exit(False);
+    end;
+    if (Cs.ElseStmt <> nil) and (not StmtCannotThrow(Cs.ElseStmt)) then Exit(False);
+    Exit(True);
   end;
   Result := False;
 end;
@@ -17972,6 +18057,12 @@ var
   I:         Int;
   H:         TExceptHandlerClause;
 begin
+  if (FOptLevel >= 2) and (AStmt.TryBody <> nil) and
+     TryBodyCannotThrow(AStmt.TryBody.Stmts) then
+  begin
+    Self.EmitStmtList(AStmt.TryBody.Stmts);
+    Exit;
+  end;
   if FUnw <> nil then FUnw.NoteTry();
   LblTry    := Self.NewLabel('try_body');
   LblExcept := Self.NewLabel('except_handler');

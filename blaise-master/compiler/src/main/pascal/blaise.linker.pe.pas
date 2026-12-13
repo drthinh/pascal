@@ -127,6 +127,8 @@ type
     FUnwStarts, FUnwEnds: TList<Int64>;
     FXdataOff: Int64;                  { the UNWIND_INFO, in .rdata }
     FPdataOff: Int64;                  { the RUNTIME_FUNCTION entries }
+    FDebugDirOff, FDebugRsdsOff, FRsdsSize: Int64;
+    FPdbGuid: string;
     FTextRva, FRdataRva, FDataRva, FTlsRva, FUnwRva, FOpdfRva: Int64;
     procedure MarkLiveSections(const AEntrySym: string);
     procedure PlaceSections;
@@ -161,6 +163,7 @@ type
     ManifestXml: string;
     IconBytes: string;
     ResBytes: string;
+    DebugPdbPath: string;
     ExportSyms: TStringList;
     DllNameOf: TPeDllNameFunc;
     { Directories holding the DLLs the image imports from, for the export
@@ -183,7 +186,7 @@ type
 implementation
 
 uses
-  streams, uStrCompat;
+  streams, uStrCompat, blaise.sha256;
 
 const
   stText = 0;
@@ -283,6 +286,11 @@ begin
   ManifestXml := '';
   IconBytes := '';
   ResBytes := '';
+  DebugPdbPath := '';
+  FDebugDirOff := -1;
+  FDebugRsdsOff := -1;
+  FRsdsSize := 0;
+  FPdbGuid := '';
   ExportSyms := TStringList.Create();
   ExportSyms.CaseSensitive := True;
   FWantUnwindBounds := False;
@@ -1323,6 +1331,27 @@ begin
     if FStreamAlign[stUnwind] < 8 then
       FStreamAlign[stUnwind] := 8;
   end;
+  if DebugPdbPath <> '' then
+  begin
+    FPdbGuid := Copy(Sha256(FStreams[stText].AsString() + '|' +
+      ExtractFileName(DebugPdbPath)), 0, 16);
+    FDebugDirOff := PeAlignUp(FStreamSize[stRdata], 4);
+    FStreams[stRdata].PadTo(FDebugDirOff);
+    for I := 0 to 27 do
+      FStreams[stRdata].PushByte(0);
+    FDebugRsdsOff := PeAlignUp(FStreams[stRdata].Count, 4);
+    FStreams[stRdata].PadTo(FDebugRsdsOff);
+    FStreams[stRdata].PushByte($52);
+    FStreams[stRdata].PushByte($53);
+    FStreams[stRdata].PushByte($44);
+    FStreams[stRdata].PushByte($53);
+    FStreams[stRdata].AppendBytes(FPdbGuid);
+    FStreams[stRdata].PushU32(1);
+    FStreams[stRdata].AppendBytes(ExtractFileName(DebugPdbPath));
+    FStreams[stRdata].PushByte(0);
+    FRsdsSize := FStreams[stRdata].Count - FDebugRsdsOff;
+    FStreamSize[stRdata] := FStreams[stRdata].Count;
+  end;
 
   { count the image sections, then assign RVAs in address order }
   NumSecs := 1;
@@ -1371,6 +1400,12 @@ begin
       FTextRva + FUnwEnds[I]);
     Patch32(stRdata, FPdataOff + Int64(I) * RuntimeFunctionSize + 8,
       FRdataRva + FXdataOff);
+  end;
+  if (DebugPdbPath <> '') and (FDebugDirOff >= 0) then
+  begin
+    Patch32(stRdata, FDebugDirOff + 12, PeDebugTypeCodeView);
+    Patch32(stRdata, FDebugDirOff + 16, FRsdsSize);
+    Patch32(stRdata, FDebugDirOff + 20, FRdataRva + FDebugRsdsOff);
   end;
 
   { now the import tables and export table can be built where they live }
@@ -1650,6 +1685,8 @@ begin
     begin
       W.AddSection('.rdata', FRdataRva, FStreamSize[stRdata],
         FStreams[stRdata].AsString(), PeScnInitialisedData or PeScnMemRead);
+      if (DebugPdbPath <> '') and (FDebugDirOff >= 0) then
+        W.SetCodeViewDebugInSection('.rdata', FDebugDirOff, FDebugRsdsOff);
       RelocRva := PeAlignUp(FRdataRva + FStreamSize[stRdata],
         PeSectionAlignment);
     end;
@@ -1764,8 +1801,12 @@ end;
 
 procedure TPeLinker.LinkToFile(const AEntrySym, AOutPath: string);
 var
-  Bytes: string;
+  Bytes, PdbBytes: string;
   FOut: TFileOutputStream;
+  Oi, Si, Flat, PubCount: Int;
+  Obj: TElfObjectFile;
+  Sym: TRdSymbol;
+  Pubs: array of TPdbPublicSym;
 begin
   Bytes := Link(AEntrySym);
   if FileExists(AOutPath) then
@@ -1777,6 +1818,53 @@ begin
   finally
     FOut.Close();
     FOut.Free();
+  end;
+  if DebugPdbPath <> '' then
+  begin
+    PubCount := 0;
+    for Oi := 0 to FObjs.Count - 1 do
+    begin
+      Obj := FObjs[Oi];
+      for Si := 0 to Obj.Symbols.Count - 1 do
+      begin
+        Sym := Obj.Symbols[Si];
+        if (Sym.Name = '') or (Sym.Shndx = SHN_UNDEF) or
+           (Sym.Shndx = SHN_ABS) or (Sym.Shndx = SHN_COMMON) then Continue;
+        if Sym.SymType <> STT_FUNC then Continue;
+        Flat := FSecFirst[Oi] + Sym.Shndx;
+        if FFoldedSec[Flat] or (FSecStream[Flat] <> stText) then Continue;
+        Inc(PubCount);
+      end;
+    end;
+    SetLength(Pubs, PubCount);
+    PubCount := 0;
+    for Oi := 0 to FObjs.Count - 1 do
+    begin
+      Obj := FObjs[Oi];
+      for Si := 0 to Obj.Symbols.Count - 1 do
+      begin
+        Sym := Obj.Symbols[Si];
+        if (Sym.Name = '') or (Sym.Shndx = SHN_UNDEF) or
+           (Sym.Shndx = SHN_ABS) or (Sym.Shndx = SHN_COMMON) then Continue;
+        if Sym.SymType <> STT_FUNC then Continue;
+        Flat := FSecFirst[Oi] + Sym.Shndx;
+        if FFoldedSec[Flat] or (FSecStream[Flat] <> stText) then Continue;
+        Pubs[PubCount].Name := Sym.Name;
+        Pubs[PubCount].Offset := FSecOff[Flat] + Sym.Value;
+        Inc(PubCount);
+      end;
+    end;
+    PdbBytes := BuildMinimalPdb70(FPdbGuid, Pubs);
+    if FileExists(DebugPdbPath) then
+      DeleteFile(DebugPdbPath);
+    FOut := TFileOutputStream.Create(DebugPdbPath);
+    try
+      FOut.Write(PChar(PdbBytes), Length(PdbBytes));
+      FOut.Flush();
+    finally
+      FOut.Close();
+      FOut.Free();
+    end;
   end;
 end;
 

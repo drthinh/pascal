@@ -221,6 +221,8 @@ begin
     'Emit OPDF debug info (.opdf.s companion file); on macOS also sign'));
   WriteLn(FormatFlagLine('',
     'with get-task-allow (consent to debugging, as Xcode Debug builds)'));
+  WriteLn(FormatFlagLine('--debug-pdb',
+    'Windows: emit CodeView RSDS debug directory and minimal .pdb sidecar'));
   WriteLn(FormatFlagLine('--entitlements <plist>',
     'macOS: sign with the entitlements in this XML plist'));
   WriteLn('');
@@ -682,6 +684,8 @@ begin
       GNoUnwindTables := True
     else if Arg = '--debug-opdf' then
       AOpts.OPDFEnabled := True
+    else if Arg = '--debug-pdb' then
+      AOpts.DebugPdb := True
     else if (Arg = '--entitlements') and (I < ParamCount()) then
     begin
       Inc(I);
@@ -2055,6 +2059,9 @@ begin
       begin
         Semantic.XrefSource := ExpandFileName(SourceFile);
         Semantic.Analyse(Prog);
+        if (not Opts.SharedLib) and (Prog <> nil) and (Prog.SymbolTable <> nil) then
+          Prog.SymbolTable.MarkClosedWorldLeafClasses(
+            (not Incremental) and ((Loader = nil) or (Loader.PrebuiltIfaces.Count = 0)));
       end;
       if EmitXrefFile <> '' then
         Semantic.WriteXref(EmitXrefFile);

@@ -1,0 +1,2340 @@
+{
+  GUI ComCtrls - Object Pascal Common Controls 6.0 Components:
+  TPageControl, TTabSheet, TListView, TTreeView, TProgressBar, TTrackBar,
+  TStatusBar, TToolBar, TToolButton, TUpDown, TSpinEdit, TDateTimePicker,
+  TMonthCalendar, TRichEdit, THotKey, TLinkLabel
+}
+unit gui.comctrls;
+
+interface
+
+uses
+  gui.win32,
+  gui.classes,
+  gui.graphics,
+  gui.controls,
+  gui.stdctrls,
+  gui.buttons,
+  gui.actnlist;
+
+type
+  TToolButtonStyle = (tbsButton, tbsCheck, tbsSeparator);
+  TDateTimeKind = (dtkDate, dtkTime);
+  TLvColumnClickEvent = procedure(Sender: TObject; AColIndex: Int32) of object;
+
+  TPageControl = class;
+  TImageList = class;
+
+  TTabSheet = class(TWinControl)
+  private
+    [Weak] FPageControl: TPageControl;
+    FTabIndex: Int32;
+    procedure SetPageControl(AValue: TPageControl);
+  protected
+    procedure SetCaption(const AValue: string); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property PageControl: TPageControl read FPageControl write SetPageControl;
+    property TabIndex: Int32 read FTabIndex;
+  end;
+
+  TPageControl = class(TWinControl)
+  private
+    FPages: array of TTabSheet;
+    FActivePageIndex: Int32;
+    FOnChange: TNotifyEvent;
+    procedure SyncPageBounds;
+    procedure ActivatePage(ASel: Int32);
+    function GetActivePage(): TTabSheet;
+    procedure SetActivePage(AValue: TTabSheet);
+    procedure SetActivePageIndex(AValue: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function AddPage(const ACaption: string): TTabSheet;
+    procedure InsertPage(ASheet: TTabSheet);
+    procedure RemovePage(AIndex: Int32);
+    function PageCount(): Int32;
+    function GetPage(AIndex: Int32): TTabSheet;
+    procedure Realign; override;
+    property ActivePage: TTabSheet read GetActivePage write SetActivePage;
+    property ActivePageIndex: Int32 read FActivePageIndex write SetActivePageIndex;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TListView = class(TWinControl)
+  private
+    FGridLines: Boolean;
+    FRowSelect: Boolean;
+    FCheckboxes: Boolean;
+    [Weak] FSmallImages: TImageList;
+    FOnSelectItem: TNotifyEvent;
+    FOnDblClick: TNotifyEvent;
+    FOnColumnClick: TLvColumnClickEvent;
+    function GetItemCount(): Int32;
+    function GetSelectedIndex(): Int32;
+    procedure SetSelectedIndex(ARow: Int32);
+    procedure SetSmallImages(AValue: TImageList);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    procedure AddColumn(AColIdx: Int32; const ACaption: string; AWidth: Int32);
+    procedure SetColumnCaption(AColIdx: Int32; const ACaption: string);
+    function AddRow(const AFirstColText: string): Int32;
+    function AddRowImage(const AFirstColText: string; AImageIdx: Int32): Int32;
+    procedure SetSubItem(ARow, ACol: Int32; const AText: string);
+    function GetSubItem(ARow, ACol: Int32): string;
+    procedure DeleteRow(ARow: Int32);
+    procedure EnsureVisible(ARow: Int32);
+    function GetTopIndex(): Int32;
+    function GetItemChecked(AIndex: Int32): Boolean;
+    procedure SetItemChecked(AIndex: Int32; AValue: Boolean);
+    procedure Clear;
+    property ItemCount: Int32 read GetItemCount;
+    property SelectedIndex: Int32 read GetSelectedIndex write SetSelectedIndex;
+    property GridLines: Boolean read FGridLines write FGridLines;
+    property RowSelect: Boolean read FRowSelect write FRowSelect;
+    property Checkboxes: Boolean read FCheckboxes write FCheckboxes;
+    property SmallImages: TImageList read FSmallImages write SetSmallImages;
+    property OnSelectItem: TNotifyEvent read FOnSelectItem write FOnSelectItem;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+    property OnColumnClick: TLvColumnClickEvent read FOnColumnClick write FOnColumnClick;
+  end;
+
+  TTreeView = class(TWinControl)
+  private
+    [Weak] FImages: TImageList;
+    FOnChange: TNotifyEvent;
+    FOnDblClick: TNotifyEvent;
+    function GetSelected(): Pointer;
+    procedure SetSelected(ANode: Pointer);
+    procedure SetImages(AValue: TImageList);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddChild(AParentNode: Pointer; const AText: string): Pointer;
+    function AddChildImage(AParentNode: Pointer; const AText: string; AImageIdx: Int32): Pointer;
+    procedure Expand(ANode: Pointer);
+    procedure Clear;
+    function GetNodeText(ANode: Pointer): string;
+    property Selected: Pointer read GetSelected write SetSelected;
+    property Images: TImageList read FImages write SetImages;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
+  end;
+
+  TProgressBar = class(TWinControl)
+  private
+    FMin: Int32;
+    FMax: Int32;
+    FPosition: Int32;
+    FMarquee: Boolean;
+    FMarqueeSpeed: Int32;
+    procedure SetMin(AValue: Int32);
+    procedure SetMax(AValue: Int32);
+    procedure SetPosition(AValue: Int32);
+    procedure SetMarquee(AValue: Boolean);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Min: Int32 read FMin write SetMin;
+    property Max: Int32 read FMax write SetMax;
+    property Position: Int32 read FPosition write SetPosition;
+    property Marquee: Boolean read FMarquee write SetMarquee;
+    property MarqueeSpeed: Int32 read FMarqueeSpeed write FMarqueeSpeed;
+  end;
+
+  TTrackBar = class(TWinControl)
+  private
+    FMin: Int32;
+    FMax: Int32;
+    FPosition: Int32;
+    FOnChange: TNotifyEvent;
+    procedure SetMin(AValue: Int32);
+    procedure SetMax(AValue: Int32);
+    function GetPosition(): Int32;
+    procedure SetPosition(AValue: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleHScroll; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Min: Int32 read FMin write SetMin;
+    property Max: Int32 read FMax write SetMax;
+    property Position: Int32 read GetPosition write SetPosition;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TStatusBar = class(TWinControl)
+  private
+    FSimpleText: string;
+    FPanelWidths: array of Int32;
+    FPanelTexts: array of string;
+    procedure SetSimpleText(const AValue: string);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Realign; override;
+    procedure SetPanels(const ALogicalWidths: array of Int32);
+    procedure SetPanelText(APanelIdx: Int32; const AText: string);
+    property SimpleText: string read FSimpleText write SetSimpleText;
+  end;
+
+  TToolButton = class(TSpeedButton)
+  private
+    FStyle: TToolButtonStyle;
+    [Weak] FAction: TAction;
+    procedure SetStyle(AValue: TToolButtonStyle);
+    procedure SetAction(AValue: TAction);
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Click; override;
+    property Style: TToolButtonStyle read FStyle write SetStyle;
+    property Action: TAction read FAction write SetAction;
+  end;
+
+  TToolBar = class(TWinControl)
+  private
+    FButtonWidth: Int32;
+    FButtonHeight: Int32;
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Realign; override;
+    function AddButton(const ACaption: string; AOnClick: TNotifyEvent = nil;
+      AAction: TAction = nil): TToolButton;
+    function AddSeparator(): TToolButton;
+    property ButtonWidth: Int32 read FButtonWidth write FButtonWidth;
+    property ButtonHeight: Int32 read FButtonHeight write FButtonHeight;
+  end;
+
+  TUpDown = class(TWinControl)
+  private
+    FMin: Int32;
+    FMax: Int32;
+    FPosition: Int32;
+    [Weak] FAssociate: TWinControl;
+    procedure SetMin(AValue: Int32);
+    procedure SetMax(AValue: Int32);
+    function GetPosition(): Int32;
+    procedure SetPosition(AValue: Int32);
+    procedure SetAssociate(AValue: TWinControl);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Min: Int32 read FMin write SetMin;
+    property Max: Int32 read FMax write SetMax;
+    property Position: Int32 read GetPosition write SetPosition;
+    property Associate: TWinControl read FAssociate write SetAssociate;
+  end;
+
+  TSpinEdit = class(TWinControl)
+  private
+    FEdit: TEdit;
+    FUpDown: TUpDown;
+    FMin: Int32;
+    FMax: Int32;
+    FValue: Int32;
+    FOnChange: TNotifyEvent;
+    procedure LayoutInner;
+    procedure HandleEditChange(Sender: TObject);
+    procedure SetMin(AValue: Int32);
+    procedure SetMax(AValue: Int32);
+    function GetValue(): Int32;
+    procedure SetValue(AValue: Int32);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); override;
+    procedure Realign; override;
+    property MinValue: Int32 read FMin write SetMin;
+    property MaxValue: Int32 read FMax write SetMax;
+    property Value: Int32 read GetValue write SetValue;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TDateTimePicker = class(TWinControl)
+  private
+    FKind: TDateTimeKind;
+    FYear: UInt16;
+    FMonth: UInt16;
+    FDay: UInt16;
+    FHour: UInt16;
+    FMinute: UInt16;
+    FSecond: UInt16;
+    FOnChange: TNotifyEvent;
+    procedure SyncToHandle;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetDate(AYear, AMouth, ADay: UInt16);
+    procedure GetDate(var AYear, AMonth, ADay: UInt16);
+    function GetDateText(): string;
+    property Kind: TDateTimeKind read FKind write FKind;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TMonthCalendar = class(TWinControl)
+  private
+    FYear: UInt16;
+    FMonth: UInt16;
+    FDay: UInt16;
+    FOnChange: TNotifyEvent;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetDate(AYear, AMonth, ADay: UInt16);
+    procedure GetDate(var AYear, AMonth, ADay: UInt16);
+    function GetDateText(): string;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TRichEdit = class(TWinControl)
+  private
+    FReadOnly: Boolean;
+    FOnChange: TNotifyEvent;
+    procedure SetReadOnly(AValue: Boolean);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Clear;
+    procedure Append(const ALine: string);
+    procedure SetSelection(AStart, AEnd: Int32);
+    procedure SelectAll;
+    procedure SetSelFormat(ABold, AItalic: Boolean; AColor: TColor;
+      const AFace: string = ''; APointSize: Int32 = 0);
+    property ReadOnly: Boolean read FReadOnly write SetReadOnly;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  THotKey = class(TWinControl)
+  private
+    FPendingKey: UInt16;
+    function GetHotKey(): UInt16;
+    procedure SetHotKey(AValue: UInt16);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property HotKey: UInt16 read GetHotKey write SetHotKey;
+  end;
+
+  TLinkLabel = class(TWinControl)
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TImageList = class(TComponent)
+  private
+    FHandle: Pointer;
+    FWidth: Int32;
+    FHeight: Int32;
+    procedure EnsureHandle;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function AddIcon(AHIcon: Pointer): Int32;
+    procedure Clear;
+    function Count(): Int32;
+    function Draw(ACanvas: TCanvas; AX, AY, AIndex: Int32): Boolean;
+    property Handle: Pointer read FHandle;
+    property Width: Int32 read FWidth write FWidth;
+    property Height: Int32 read FHeight write FHeight;
+  end;
+
+  TTabControl = class;
+
+  TTabControlItems = class(TStringItems)
+  private
+    [Weak] FOwnerCtrl: TTabControl;
+  public
+    constructor Create(ACtrl: TTabControl);
+    function Add(const S: string): Int32; override;
+    procedure Clear; override;
+  end;
+
+  TTabControl = class(TWinControl)
+  private
+    FTabs: TTabControlItems;
+    FTabIndex: Int32;
+    FOnChange: TNotifyEvent;
+    function GetTabIndex(): Int32;
+    procedure SetTabIndex(AValue: Int32);
+    procedure InsertWinTab(const ACaption: string);
+    procedure SyncTabs;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function AddTab(const ACaption: string): Int32;
+    property Tabs: TTabControlItems read FTabs;
+    property TabIndex: Int32 read GetTabIndex write SetTabIndex;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  THeaderControl = class(TWinControl)
+  private
+    FCaptions: array of string;
+    FWidths: array of Int32;
+    FOnSectionClick: TNotifyEvent;
+    procedure InsertWinSection(const ACaption: string; AWidth: Int32; AIndex: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddSection(const AText: string; AWidth: Int32 = 120): Int32;
+    function SectionCount(): Int32;
+    function GetSectionText(AIndex: Int32): string;
+    property OnSectionClick: TNotifyEvent read FOnSectionClick write FOnSectionClick;
+  end;
+
+implementation
+
+{ TTabSheet }
+
+constructor TTabSheet.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FTabIndex := -1;
+end;
+
+procedure TTabSheet.SetCaption(const AValue: string);
+var
+  TI: TTCItemW;
+  W: TWideBuf;
+begin
+  inherited SetCaption(AValue);
+  if (FPageControl <> nil) and (FTabIndex >= 0) and (FPageControl.HandleNeeded() <> nil) then
+  begin
+    W := Utf8ToWide(AValue);
+    TI.Mask := TCIF_TEXT;
+    TI.DwState := 0;
+    TI.DwStateMask := 0;
+    TI.Pad0 := 0;
+    TI.PszText := WidePtr(W);
+    TI.CchTextMax := Length(W);
+    TI.IImage := -1;
+    TI.LParam := 0;
+    SendMessageW(FPageControl.HandleNeeded(), TCM_SETITEMW, UInt64(FTabIndex), Int64(@TI));
+  end;
+end;
+
+procedure TTabSheet.SetPageControl(AValue: TPageControl);
+begin
+  if FPageControl = AValue then Exit;
+  FPageControl := AValue;
+  if AValue <> nil then
+    AValue.InsertPage(Self);
+end;
+
+{ TPageControl }
+
+constructor TPageControl.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 320;
+  Height := 240;
+  FActivePageIndex := 0;
+end;
+
+destructor TPageControl.Destroy;
+begin
+  SetLength(FPages, 0);
+  inherited Destroy();
+end;
+
+procedure TPageControl.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysTabControl32';
+  AExStyle := WS_EX_CONTROLPARENT;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or WS_CLIPSIBLINGS or WS_CLIPCHILDREN or TCS_TABS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TPageControl.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SyncPageBounds();
+end;
+
+function TPageControl.AddPage(const ACaption: string): TTabSheet;
+begin
+  Result := TTabSheet.Create(Self);
+  Result.Caption := ACaption;
+  Result.PageControl := Self;
+end;
+
+procedure TPageControl.InsertPage(ASheet: TTabSheet);
+var
+  N: Int;
+  TI: TTCItemW;
+  W: TWideBuf;
+  Idx: Int32;
+begin
+  if ASheet = nil then Exit;
+  N := Length(FPages);
+  SetLength(FPages, N + 1);
+  FPages[N] := ASheet;
+  ASheet.FTabIndex := Int32(N);
+  ASheet.Parent := Self;
+
+  W := Utf8ToWide(ASheet.Caption);
+  TI.Mask := TCIF_TEXT;
+  TI.DwState := 0;
+  TI.DwStateMask := 0;
+  TI.Pad0 := 0;
+  TI.PszText := WidePtr(W);
+  TI.CchTextMax := Length(W);
+  TI.IImage := -1;
+  TI.LParam := 0;
+  Idx := Int32(SendMessageW(HandleNeeded(), TCM_INSERTITEMW, UInt64(N), Int64(@TI)));
+  ASheet.FTabIndex := Idx;
+  ASheet.Visible := (Idx = FActivePageIndex);
+  SyncPageBounds();
+end;
+
+procedure TPageControl.RemovePage(AIndex: Int32);
+var
+  I, N, NextSel: Int32;
+  Sheet: TTabSheet;
+begin
+  N := Int32(Length(FPages));
+  if (AIndex < 0) or (AIndex >= N) then Exit;
+  Sheet := FPages[AIndex];
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TCM_DELETEITEM, UInt64(AIndex), 0);
+  for I := AIndex to N - 2 do
+  begin
+    FPages[I] := FPages[I + 1];
+    FPages[I].FTabIndex := I;
+  end;
+  SetLength(FPages, N - 1);
+  if Sheet <> nil then
+  begin
+    Sheet.FPageControl := nil;
+    Sheet.Parent := nil;
+    Sheet.Free();
+  end;
+  N := Int32(Length(FPages));
+  if N = 0 then
+    FActivePageIndex := -1
+  else
+  begin
+    NextSel := AIndex;
+    if NextSel >= N then NextSel := N - 1;
+    SetActivePageIndex(NextSel);
+  end;
+end;
+
+function TPageControl.PageCount(): Int32;
+begin
+  Result := Int32(Length(FPages));
+end;
+
+function TPageControl.GetPage(AIndex: Int32): TTabSheet;
+begin
+  if (AIndex < 0) or (Int(AIndex) >= Length(FPages)) then Exit(nil);
+  Result := FPages[AIndex];
+end;
+
+function TPageControl.GetActivePage(): TTabSheet;
+begin
+  Result := GetPage(FActivePageIndex);
+end;
+
+procedure TPageControl.SetActivePage(AValue: TTabSheet);
+begin
+  if AValue <> nil then
+    SetActivePageIndex(AValue.FTabIndex);
+end;
+
+procedure TPageControl.ActivatePage(ASel: Int32);
+var
+  I, J: Int;
+  Sheet: TTabSheet;
+  Child: TControl;
+begin
+  if (ASel < 0) or (Int(ASel) >= Length(FPages)) then Exit;
+  FActivePageIndex := ASel;
+  for I := 0 to Length(FPages) - 1 do
+    FPages[I].Visible := (Int32(I) = ASel);
+  SyncPageBounds();
+  Sheet := FPages[ASel];
+  if Sheet.HandleNeeded() <> nil then
+  begin
+    Sheet.BringToFront();
+    InvalidateRect(Sheet.HandleNeeded(), nil, 1);
+    for J := 0 to Sheet.ControlCount() - 1 do
+    begin
+      Child := Sheet.GetControl(J);
+      if Child is TWinControl then
+        TWinControl(Child).Invalidate();
+    end;
+  end;
+end;
+
+procedure TPageControl.SetActivePageIndex(AValue: Int32);
+begin
+  if (AValue < 0) or (Int(AValue) >= Length(FPages)) then Exit;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TCM_SETCURSEL, UInt64(AValue), 0);
+  ActivatePage(AValue);
+end;
+
+procedure TPageControl.SyncPageBounds;
+var
+  H: Pointer;
+  RC: TRect;
+  I, L, T, W, Hgt: Int32;
+begin
+  H := HandleNeeded();
+  if H = nil then Exit;
+  GetClientRect(H, @RC);
+  SendMessageW(H, TCM_ADJUSTRECT, 0, Int64(@RC));
+  L := UnscaleValue(RC.Left) + 2;
+  T := UnscaleValue(RC.Top) + 2;
+  W := UnscaleValue(RC.Right - RC.Left) - 4;
+  Hgt := UnscaleValue(RC.Bottom - RC.Top) - 4;
+  if W < 8 then W := 8;
+  if Hgt < 8 then Hgt := 8;
+  for I := 0 to Length(FPages) - 1 do
+  begin
+    FPages[I].SetBounds(L, T, W, Hgt);
+    FPages[I].Realign();
+  end;
+end;
+
+procedure TPageControl.Realign;
+begin
+  inherited Realign();
+  SyncPageBounds();
+end;
+
+procedure TPageControl.HandleNotify(ANm: PNMHdr);
+var
+  Sel: Int32;
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = TCN_SELCHANGE) then
+  begin
+    Sel := Int32(SendMessageW(HandleNeeded(), TCM_GETCURSEL, 0, 0));
+    ActivatePage(Sel);
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TListView }
+
+constructor TListView.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 300;
+  Height := 200;
+  DoubleBuffered := True;
+  FGridLines := True;
+  FRowSelect := True;
+  FCheckboxes := False;
+  FSmallImages := nil;
+end;
+
+procedure TListView.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysListView32';
+  AExStyle := WS_EX_CLIENTEDGE;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or LVS_REPORT or LVS_SINGLESEL or LVS_SHOWSELALWAYS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TListView.AfterCreateHandle;
+var
+  ExStyle: UInt32;
+begin
+  inherited AfterCreateHandle();
+  ExStyle := 0;
+  if DoubleBuffered then ExStyle := ExStyle or LVS_EX_DOUBLEBUFFER;
+  if FGridLines then ExStyle := ExStyle or LVS_EX_GRIDLINES;
+  if FRowSelect then ExStyle := ExStyle or LVS_EX_FULLROWSELECT;
+  if FCheckboxes then ExStyle := ExStyle or LVS_EX_CHECKBOXES;
+  SendMessageW(HandleNeeded(), LVM_SETEXTENDEDLISTVIEWSTYLE, 0, Int64(ExStyle));
+  if FSmallImages <> nil then
+  begin
+    FSmallImages.EnsureHandle();
+    SendMessageW(HandleNeeded(), LVM_SETIMAGELIST, LVSIL_SMALL, Int64(FSmallImages.Handle));
+  end;
+end;
+
+procedure TListView.SetSmallImages(AValue: TImageList);
+begin
+  FSmallImages := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    if AValue <> nil then
+    begin
+      AValue.EnsureHandle();
+      SendMessageW(HandleNeeded(), LVM_SETIMAGELIST, LVSIL_SMALL, Int64(AValue.Handle));
+    end
+    else
+      SendMessageW(HandleNeeded(), LVM_SETIMAGELIST, LVSIL_SMALL, 0);
+  end;
+end;
+
+procedure TListView.BeginUpdate;
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), WM_SETREDRAW, 0, 0);
+end;
+
+procedure TListView.EndUpdate;
+begin
+  if HandleNeeded() <> nil then
+  begin
+    SendMessageW(HandleNeeded(), WM_SETREDRAW, 1, 0);
+    Invalidate();
+  end;
+end;
+
+procedure TListView.AddColumn(AColIdx: Int32; const ACaption: string; AWidth: Int32);
+var
+  Lvc: TLVColumnW;
+  W: TWideBuf;
+begin
+  W := Utf8ToWide(ACaption);
+  Lvc.Mask := LVCF_FMT or LVCF_WIDTH or LVCF_TEXT or LVCF_SUBITEM;
+  Lvc.Fmt := LVCFMT_LEFT;
+  Lvc.Cx := ScaleValue(AWidth);
+  Lvc.Pad0 := 0;
+  Lvc.PszText := WidePtr(W);
+  Lvc.CchTextMax := Length(W);
+  Lvc.ISubItem := AColIdx;
+  Lvc.IImage := 0;
+  Lvc.IOrder := 0;
+  Lvc.CxMin := 0;
+  Lvc.CxDefault := 0;
+  Lvc.CxIdeal := 0;
+  Lvc.Pad1 := 0;
+  SendMessageW(HandleNeeded(), LVM_INSERTCOLUMNW, UInt64(AColIdx), Int64(@Lvc));
+end;
+
+procedure TListView.SetColumnCaption(AColIdx: Int32; const ACaption: string);
+var
+  Lvc: TLVColumnW;
+  W: TWideBuf;
+begin
+  if HandleNeeded() = nil then Exit;
+  W := Utf8ToWide(ACaption);
+  Lvc.Mask := LVCF_TEXT;
+  Lvc.Fmt := 0;
+  Lvc.Cx := 0;
+  Lvc.Pad0 := 0;
+  Lvc.PszText := WidePtr(W);
+  Lvc.CchTextMax := Length(W);
+  Lvc.ISubItem := AColIdx;
+  Lvc.IImage := 0;
+  Lvc.IOrder := 0;
+  Lvc.CxMin := 0;
+  Lvc.CxDefault := 0;
+  Lvc.CxIdeal := 0;
+  Lvc.Pad1 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETCOLUMNW, UInt64(AColIdx), Int64(@Lvc));
+end;
+
+procedure TListView.DeleteRow(ARow: Int32);
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), LVM_DELETEITEM, UInt64(ARow), 0);
+end;
+
+procedure TListView.EnsureVisible(ARow: Int32);
+begin
+  if (HandleNeeded() <> nil) and (ARow >= 0) then
+    SendMessageW(HandleNeeded(), LVM_ENSUREVISIBLE, UInt64(ARow), 0);
+end;
+
+function TListView.GetTopIndex(): Int32;
+begin
+  if HandleNeeded() = nil then Exit(0);
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETTOPINDEX, 0, 0));
+end;
+
+function TListView.AddRow(const AFirstColText: string): Int32;
+begin
+  Result := AddRowImage(AFirstColText, 0);
+end;
+
+function TListView.AddRowImage(const AFirstColText: string; AImageIdx: Int32): Int32;
+var
+  Lvi: TLVItemW;
+  W: TWideBuf;
+begin
+  W := Utf8ToWide(AFirstColText);
+  if FSmallImages <> nil then Lvi.Mask := LVIF_TEXT or LVIF_IMAGE
+  else Lvi.Mask := LVIF_TEXT;
+  Lvi.IItem := GetItemCount();
+  Lvi.ISubItem := 0;
+  Lvi.State := 0;
+  Lvi.StateMask := 0;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := WidePtr(W);
+  Lvi.CchTextMax := Length(W);
+  Lvi.IImage := AImageIdx;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_INSERTITEMW, 0, Int64(@Lvi)));
+end;
+
+procedure TListView.SetSubItem(ARow, ACol: Int32; const AText: string);
+var
+  Lvi: TLVItemW;
+  W: TWideBuf;
+begin
+  W := Utf8ToWide(AText);
+  Lvi.Mask := LVIF_TEXT;
+  Lvi.IItem := ARow;
+  Lvi.ISubItem := ACol;
+  Lvi.State := 0;
+  Lvi.StateMask := 0;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := WidePtr(W);
+  Lvi.CchTextMax := Length(W);
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETITEMTEXTW, UInt64(ARow), Int64(@Lvi));
+end;
+
+function TListView.GetSubItem(ARow, ACol: Int32): string;
+var
+  Lvi: TLVItemW;
+  Buf: TWideBuf;
+  Len: Int32;
+begin
+  SetLength(Buf, 512);
+  Buf[0] := 0;
+  Lvi.Mask := LVIF_TEXT;
+  Lvi.IItem := ARow;
+  Lvi.ISubItem := ACol;
+  Lvi.State := 0;
+  Lvi.StateMask := 0;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := @Buf[0];
+  Lvi.CchTextMax := 511;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  Len := Int32(SendMessageW(HandleNeeded(), LVM_GETITEMTEXTW, UInt64(ARow), Int64(@Lvi)));
+  Result := WideToUtf8(@Buf[0], Len);
+end;
+
+procedure TListView.Clear;
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), LVM_DELETEALLITEMS, 0, 0);
+end;
+
+function TListView.GetItemChecked(AIndex: Int32): Boolean;
+var
+  St: UInt32;
+begin
+  if HandleNeeded() = nil then Exit(False);
+  St := UInt32(SendMessageW(HandleNeeded(), LVM_GETITEMSTATE, UInt64(AIndex), Int64(LVIS_STATEIMAGEMASK)));
+  Result := ((St shr 12) and 3) = 2;
+end;
+
+procedure TListView.SetItemChecked(AIndex: Int32; AValue: Boolean);
+var
+  Lvi: TLVItemW;
+begin
+  if HandleNeeded() = nil then Exit;
+  Lvi.Mask := LVIF_STATE;
+  Lvi.IItem := AIndex;
+  Lvi.ISubItem := 0;
+  if AValue then Lvi.State := UInt32(2 shl 12)
+  else Lvi.State := UInt32(1 shl 12);
+  Lvi.StateMask := LVIS_STATEIMAGEMASK;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := nil;
+  Lvi.CchTextMax := 0;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETITEMSTATE, UInt64(AIndex), Int64(@Lvi));
+end;
+
+function TListView.GetItemCount(): Int32;
+begin
+  if HandleNeeded() = nil then Exit(0);
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETITEMCOUNT, 0, 0));
+end;
+
+function TListView.GetSelectedIndex(): Int32;
+begin
+  if HandleNeeded() = nil then Exit(-1);
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETNEXTITEM,
+    UInt64($FFFFFFFFFFFFFFFF), Int64(LVNI_SELECTED)));
+end;
+
+procedure TListView.SetSelectedIndex(ARow: Int32);
+var
+  Lvi: TLVItemW;
+begin
+  Lvi.Mask := LVIF_STATE;
+  Lvi.IItem := ARow;
+  Lvi.ISubItem := 0;
+  Lvi.State := LVIS_SELECTED or LVIS_FOCUSED;
+  Lvi.StateMask := LVIS_SELECTED or LVIS_FOCUSED;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := nil;
+  Lvi.CchTextMax := 0;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETITEMSTATE, UInt64(ARow), Int64(@Lvi));
+end;
+
+procedure TListView.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+  ColEv: TLvColumnClickEvent;
+begin
+  if ANm = nil then Exit;
+  if ANm^.Code = LVN_ITEMCHANGED then
+  begin
+    Ev := FOnSelectItem;
+    if Assigned(Ev) then Ev(Self);
+  end
+  else if ANm^.Code = LVN_COLUMNCLICK then
+  begin
+    ColEv := FOnColumnClick;
+    if Assigned(ColEv) then
+      ColEv(Self, PNMListView(ANm)^.ISubItem);
+  end
+  else if ANm^.Code = NM_DBLCLK then
+  begin
+    Ev := FOnDblClick;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TTreeView }
+
+constructor TTreeView.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 220;
+  Height := 240;
+  FImages := nil;
+end;
+
+procedure TTreeView.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysTreeView32';
+  AExStyle := WS_EX_CLIENTEDGE;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or TVS_HASBUTTONS or
+            TVS_HASLINES or TVS_LINESATROOT or TVS_SHOWSELALWAYS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TTreeView.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FImages <> nil then
+  begin
+    FImages.EnsureHandle();
+    SendMessageW(HandleNeeded(), TVM_SETIMAGELIST, TVSIL_NORMAL, Int64(FImages.Handle));
+  end;
+end;
+
+procedure TTreeView.SetImages(AValue: TImageList);
+begin
+  FImages := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    if AValue <> nil then
+    begin
+      AValue.EnsureHandle();
+      SendMessageW(HandleNeeded(), TVM_SETIMAGELIST, TVSIL_NORMAL, Int64(AValue.Handle));
+    end
+    else
+      SendMessageW(HandleNeeded(), TVM_SETIMAGELIST, TVSIL_NORMAL, 0);
+  end;
+end;
+
+function TTreeView.AddChild(AParentNode: Pointer; const AText: string): Pointer;
+begin
+  Result := AddChildImage(AParentNode, AText, 0);
+end;
+
+function TTreeView.AddChildImage(AParentNode: Pointer; const AText: string; AImageIdx: Int32): Pointer;
+var
+  Tvi: TTVInsertStructW;
+  W: TWideBuf;
+begin
+  W := Utf8ToWide(AText);
+  if AParentNode = nil then
+    Tvi.HParent := Pointer(TVI_ROOT_VAL)
+  else
+    Tvi.HParent := AParentNode;
+  Tvi.HInsertAfter := Pointer(TVI_LAST_VAL);
+  if FImages <> nil then Tvi.Item.Mask := TVIF_TEXT or TVIF_IMAGE or TVIF_SELECTEDIMAGE
+  else Tvi.Item.Mask := TVIF_TEXT;
+  Tvi.Item.Pad0 := 0;
+  Tvi.Item.HItem := nil;
+  Tvi.Item.State := 0;
+  Tvi.Item.StateMask := 0;
+  Tvi.Item.PszText := WidePtr(W);
+  Tvi.Item.CchTextMax := Length(W);
+  Tvi.Item.IImage := AImageIdx;
+  Tvi.Item.ISelectedImage := AImageIdx;
+  Tvi.Item.CChildren := 0;
+  Tvi.Item.LParam := 0;
+  Result := Pointer(SendMessageW(HandleNeeded(), TVM_INSERTITEMW, 0, Int64(@Tvi)));
+end;
+
+procedure TTreeView.Expand(ANode: Pointer);
+begin
+  if ANode <> nil then
+    SendMessageW(HandleNeeded(), TVM_EXPAND, UInt64(TVE_EXPAND), Int64(ANode));
+end;
+
+procedure TTreeView.Clear;
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TVM_DELETEITEM, 0, Int64(TVI_ROOT_VAL));
+end;
+
+function TTreeView.GetSelected(): Pointer;
+begin
+  if HandleNeeded() = nil then Exit(nil);
+  Result := Pointer(SendMessageW(HandleNeeded(), TVM_GETNEXTITEM, UInt64(TVGN_CARET), 0));
+end;
+
+procedure TTreeView.SetSelected(ANode: Pointer);
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TVM_SELECTITEM, UInt64(TVGN_CARET), Int64(ANode));
+end;
+
+function TTreeView.GetNodeText(ANode: Pointer): string;
+var
+  Tvi: TTVItemW;
+  Buf: TWideBuf;
+begin
+  if ANode = nil then Exit('');
+  SetLength(Buf, 512);
+  Buf[0] := 0;
+  Tvi.Mask := TVIF_TEXT or TVIF_HANDLE;
+  Tvi.Pad0 := 0;
+  Tvi.HItem := ANode;
+  Tvi.State := 0;
+  Tvi.StateMask := 0;
+  Tvi.PszText := @Buf[0];
+  Tvi.CchTextMax := 511;
+  Tvi.IImage := 0;
+  Tvi.ISelectedImage := 0;
+  Tvi.CChildren := 0;
+  Tvi.LParam := 0;
+  if SendMessageW(HandleNeeded(), TVM_GETITEMW, 0, Int64(@Tvi)) <> 0 then
+    Result := WideToUtf8(@Buf[0], -1)
+  else
+    Result := '';
+end;
+
+procedure TTreeView.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if ANm = nil then Exit;
+  if ANm^.Code = TVN_SELCHANGEDW then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end
+  else if ANm^.Code = NM_DBLCLK then
+  begin
+    Ev := FOnDblClick;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TProgressBar }
+
+constructor TProgressBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 18;
+  FMin := 0;
+  FMax := 100;
+  FPosition := 0;
+  FMarquee := False;
+  FMarqueeSpeed := 30;
+end;
+
+procedure TProgressBar.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'msctls_progress32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE;
+  if FMarquee then AStyle := AStyle or PBS_MARQUEE;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TProgressBar.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SendMessageW(HandleNeeded(), PBM_SETRANGE32, UInt64(FMin), Int64(FMax));
+  SendMessageW(HandleNeeded(), PBM_SETPOS, UInt64(FPosition), 0);
+  if FMarquee then
+    SendMessageW(HandleNeeded(), PBM_SETMARQUEE, 1, Int64(FMarqueeSpeed));
+end;
+
+procedure TProgressBar.SetMarquee(AValue: Boolean);
+var
+  St: Int64;
+  OnFlag: UInt64;
+begin
+  FMarquee := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    St := GetWindowLongPtrW(HandleNeeded(), GWL_STYLE);
+    if AValue then St := St or Int64(PBS_MARQUEE) else St := St and (not Int64(PBS_MARQUEE));
+    SetWindowLongPtrW(HandleNeeded(), GWL_STYLE, St);
+    if AValue then OnFlag := 1 else OnFlag := 0;
+    SendMessageW(HandleNeeded(), PBM_SETMARQUEE, OnFlag, Int64(FMarqueeSpeed));
+  end;
+end;
+
+procedure TProgressBar.SetMin(AValue: Int32);
+begin
+  FMin := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), PBM_SETRANGE32, UInt64(FMin), Int64(FMax));
+end;
+
+procedure TProgressBar.SetMax(AValue: Int32);
+begin
+  FMax := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), PBM_SETRANGE32, UInt64(FMin), Int64(FMax));
+end;
+
+procedure TProgressBar.SetPosition(AValue: Int32);
+begin
+  FPosition := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), PBM_SETPOS, UInt64(FPosition), 0);
+end;
+
+{ TTrackBar }
+
+constructor TTrackBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 150;
+  Height := 30;
+  FMin := 0;
+  FMax := 100;
+  FPosition := 0;
+end;
+
+procedure TTrackBar.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'msctls_trackbar32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or TBS_HORZ or TBS_AUTOTICKS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TTrackBar.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SendMessageW(HandleNeeded(), TBM_SETRANGEMIN, 0, Int64(FMin));
+  SendMessageW(HandleNeeded(), TBM_SETRANGEMAX, 1, Int64(FMax));
+  SendMessageW(HandleNeeded(), TBM_SETPOS, 1, Int64(FPosition));
+end;
+
+procedure TTrackBar.SetMin(AValue: Int32);
+begin
+  FMin := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TBM_SETRANGEMIN, 1, Int64(FMin));
+end;
+
+procedure TTrackBar.SetMax(AValue: Int32);
+begin
+  FMax := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TBM_SETRANGEMAX, 1, Int64(FMax));
+end;
+
+function TTrackBar.GetPosition(): Int32;
+begin
+  if HandleNeeded() <> nil then
+    FPosition := Int32(SendMessageW(HandleNeeded(), TBM_GETPOS, 0, 0));
+  Result := FPosition;
+end;
+
+procedure TTrackBar.SetPosition(AValue: Int32);
+begin
+  FPosition := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TBM_SETPOS, 1, Int64(FPosition));
+end;
+
+procedure TTrackBar.HandleHScroll;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnChange;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+{ TStatusBar }
+
+constructor TStatusBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Height := 22;
+  Align := alBottom;
+end;
+
+procedure TStatusBar.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'msctls_statusbar32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or SBARS_SIZEGRIP;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TStatusBar.AfterCreateHandle;
+var
+  I: Int;
+begin
+  inherited AfterCreateHandle();
+  if Length(FPanelWidths) > 0 then
+    SetPanels(FPanelWidths);
+  for I := 0 to Length(FPanelTexts) - 1 do
+    if FPanelTexts[I] <> '' then
+      SetPanelText(Int32(I), FPanelTexts[I]);
+  if (FSimpleText <> '') and (Length(FPanelTexts) = 0) then
+    SetPanelText(0, FSimpleText);
+end;
+
+procedure TStatusBar.SetSimpleText(const AValue: string);
+begin
+  FSimpleText := AValue;
+  SetPanelText(0, AValue);
+end;
+
+procedure TStatusBar.Realign;
+begin
+  inherited Realign();
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), WM_SIZE, 0, 0);
+end;
+
+procedure TStatusBar.SetPanels(const ALogicalWidths: array of Int32);
+var
+  Parts: array of Int32;
+  I: Int;
+begin
+  if Length(ALogicalWidths) = 0 then Exit;
+  SetLength(FPanelWidths, Length(ALogicalWidths));
+  for I := 0 to Length(ALogicalWidths) - 1 do
+    FPanelWidths[I] := ALogicalWidths[I];
+  if HandleNeeded() = nil then Exit;
+  SetLength(Parts, Length(ALogicalWidths));
+  for I := 0 to Length(ALogicalWidths) - 1 do
+  begin
+    if ALogicalWidths[I] < 0 then
+      Parts[I] := -1
+    else
+      Parts[I] := ScaleValue(ALogicalWidths[I]);
+  end;
+  SendMessageW(HandleNeeded(), SB_SETPARTS, UInt64(Length(Parts)), Int64(@Parts[0]));
+end;
+
+procedure TStatusBar.SetPanelText(APanelIdx: Int32; const AText: string);
+var
+  W: TWideBuf;
+  OldLen, I: Int;
+begin
+  if APanelIdx >= 0 then
+  begin
+    if Int(APanelIdx) >= Length(FPanelTexts) then
+    begin
+      OldLen := Length(FPanelTexts);
+      SetLength(FPanelTexts, Int(APanelIdx) + 1);
+      for I := OldLen to Length(FPanelTexts) - 1 do FPanelTexts[I] := '';
+    end;
+    FPanelTexts[APanelIdx] := AText;
+  end;
+  if HandleNeeded() = nil then Exit;
+  W := Utf8ToWide(AText);
+  SendMessageW(HandleNeeded(), SB_SETTEXTW, UInt64(APanelIdx), Int64(WidePtr(W)));
+end;
+
+var
+  GRichEditLoaded: Boolean;
+
+procedure EnsureRichEditLoaded();
+var
+  WLib: TWideBuf;
+begin
+  if GRichEditLoaded then Exit;
+  GRichEditLoaded := True;
+  WLib := Utf8ToWide('Msftedit.dll');
+  LoadLibraryW(WidePtr(WLib));
+end;
+
+function TwoDigitStr(V: UInt16): string;
+begin
+  if V < 10 then Result := '0' + IntToStrTiny(V)
+  else Result := IntToStrTiny(V);
+end;
+
+{ TToolButton }
+
+constructor TToolButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 74;
+  Height := 26;
+  Flat := True;
+  FStyle := tbsButton;
+  FAction := nil;
+end;
+
+procedure TToolButton.SetStyle(AValue: TToolButtonStyle);
+begin
+  FStyle := AValue;
+  if AValue = tbsSeparator then Width := 10;
+  Invalidate();
+end;
+
+procedure TToolButton.SetAction(AValue: TAction);
+begin
+  FAction := AValue;
+  if AValue <> nil then
+  begin
+    Caption := AValue.Caption;
+    Hint := AValue.Hint;
+    Enabled := AValue.Enabled;
+    Down := AValue.Checked;
+  end;
+end;
+
+procedure TToolButton.Click;
+begin
+  if FStyle = tbsSeparator then Exit;
+  if FStyle = tbsCheck then Down := not Down;
+  if FAction <> nil then
+    FAction.Execute()
+  else
+    inherited Click();
+end;
+
+procedure TToolButton.DoPaint;
+var
+  CX, CH: Int32;
+begin
+  if FStyle = tbsSeparator then
+  begin
+    CH := ClientHeight;
+    CX := ClientWidth div 2;
+    Self.Canvas.Brush.Color := Color;
+    Self.Canvas.FillRect(0, 0, ClientWidth, CH);
+    Self.Canvas.Pen.Width := 1;
+    Self.Canvas.Pen.Color := RGB(196, 200, 208);
+    Self.Canvas.MoveTo(CX, 4);
+    Self.Canvas.LineTo(CX, CH - 4);
+    Self.Canvas.Pen.Color := clWhite;
+    Self.Canvas.MoveTo(CX + 1, 4);
+    Self.Canvas.LineTo(CX + 1, CH - 4);
+  end
+  else
+    inherited DoPaint();
+end;
+
+{ TToolBar }
+
+constructor TToolBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 400;
+  Height := 34;
+  Align := alTop;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  Color := RGB(246, 247, 250);
+  FButtonWidth := 76;
+  FButtonHeight := 26;
+end;
+
+procedure TToolBar.Realign;
+var
+  I, CurX, TopY, BW: Int32;
+  C: TControl;
+begin
+  inherited Realign();
+  CurX := 6;
+  TopY := (ClientHeight - FButtonHeight) div 2;
+  if TopY < 2 then TopY := 2;
+  for I := 0 to ControlCount() - 1 do
+  begin
+    C := GetControl(I);
+    if C is TToolButton then
+    begin
+      if TToolButton(C).Style = tbsSeparator then
+        BW := 10
+      else
+      begin
+        BW := C.Width;
+        if BW < FButtonWidth then BW := FButtonWidth;
+      end;
+      C.SetBounds(CurX, TopY, BW, FButtonHeight);
+      CurX := CurX + BW + 4;
+    end;
+  end;
+end;
+
+function TToolBar.AddButton(const ACaption: string; AOnClick: TNotifyEvent = nil;
+  AAction: TAction = nil): TToolButton;
+begin
+  Result := TToolButton.Create(Self);
+  Result.Parent := Self;
+  Result.Color := Color;
+  Result.Caption := ACaption;
+  if Length(ACaption) * 8 + 20 > FButtonWidth then
+    Result.Width := Length(ACaption) * 8 + 20;
+  if Assigned(AOnClick) then Result.OnClick := AOnClick;
+  if AAction <> nil then Result.Action := AAction;
+  Realign();
+end;
+
+function TToolBar.AddSeparator(): TToolButton;
+begin
+  Result := TToolButton.Create(Self);
+  Result.Parent := Self;
+  Result.Color := Color;
+  Result.Style := tbsSeparator;
+  Realign();
+end;
+
+procedure TToolBar.DoPaint;
+var
+  CW, CH: Int32;
+begin
+  CW := ClientWidth;
+  CH := ClientHeight;
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, CW, CH);
+  Self.Canvas.Pen.Width := 1;
+  Self.Canvas.Pen.Color := RGB(214, 218, 224);
+  Self.Canvas.MoveTo(0, CH - 1);
+  Self.Canvas.LineTo(CW, CH - 1);
+end;
+
+{ TUpDown }
+
+constructor TUpDown.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 18;
+  Height := 24;
+  FMin := 0;
+  FMax := 100;
+  FPosition := 0;
+  FAssociate := nil;
+end;
+
+procedure TUpDown.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'msctls_updown32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or UDS_ARROWKEYS or UDS_NOTHOUSANDS or UDS_SETBUDDYINT;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TUpDown.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FAssociate <> nil then
+    SendMessageW(HandleNeeded(), UDM_SETBUDDY, UInt64(FAssociate.HandleNeeded()), 0);
+  SendMessageW(HandleNeeded(), UDM_SETRANGE32, UInt64(FMin), Int64(FMax));
+  SendMessageW(HandleNeeded(), UDM_SETPOS32, 0, Int64(FPosition));
+end;
+
+procedure TUpDown.SetMin(AValue: Int32);
+begin
+  FMin := AValue;
+  if FPosition < FMin then FPosition := FMin;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), UDM_SETRANGE32, UInt64(FMin), Int64(FMax));
+end;
+
+procedure TUpDown.SetMax(AValue: Int32);
+begin
+  FMax := AValue;
+  if FPosition > FMax then FPosition := FMax;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), UDM_SETRANGE32, UInt64(FMin), Int64(FMax));
+end;
+
+function TUpDown.GetPosition(): Int32;
+begin
+  if HandleNeeded() <> nil then
+    FPosition := Int32(SendMessageW(HandleNeeded(), UDM_GETPOS32, 0, 0));
+  Result := FPosition;
+end;
+
+procedure TUpDown.SetPosition(AValue: Int32);
+begin
+  if AValue < FMin then AValue := FMin;
+  if AValue > FMax then AValue := FMax;
+  FPosition := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), UDM_SETPOS32, 0, Int64(FPosition));
+end;
+
+procedure TUpDown.SetAssociate(AValue: TWinControl);
+begin
+  FAssociate := AValue;
+  if (HandleNeeded() <> nil) and (FAssociate <> nil) then
+    SendMessageW(HandleNeeded(), UDM_SETBUDDY, UInt64(FAssociate.HandleNeeded()), 0);
+end;
+
+{ TSpinEdit }
+
+constructor TSpinEdit.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 96;
+  Height := 24;
+  FMin := 0;
+  FMax := 100;
+  FValue := 0;
+  FEdit := TEdit.Create(Self);
+  FEdit.Parent := Self;
+  FEdit.Text := '0';
+  FEdit.OnChange := @Self.HandleEditChange;
+  FUpDown := TUpDown.Create(Self);
+  FUpDown.Parent := Self;
+  FUpDown.Min := FMin;
+  FUpDown.Max := FMax;
+  FUpDown.Position := FValue;
+  FUpDown.Associate := FEdit;
+  LayoutInner();
+end;
+
+procedure TSpinEdit.LayoutInner;
+var
+  EW: Int32;
+begin
+  if (FEdit = nil) or (FUpDown = nil) then Exit;
+  EW := Width - 18;
+  if EW < 24 then EW := 24;
+  FEdit.SetBounds(0, 0, EW, Height);
+  FUpDown.SetBounds(EW, 0, 18, Height);
+end;
+
+procedure TSpinEdit.SetBounds(ALeft, ATop, AWidth, AHeight: Int32);
+begin
+  inherited SetBounds(ALeft, ATop, AWidth, AHeight);
+  LayoutInner();
+end;
+
+procedure TSpinEdit.Realign;
+begin
+  inherited Realign();
+  LayoutInner();
+end;
+
+procedure TSpinEdit.HandleEditChange(Sender: TObject);
+var
+  Ev: TNotifyEvent;
+begin
+  if FEdit <> nil then
+  begin
+    FValue := Int32(StrToIntTiny(FEdit.Text, FValue));
+    if FValue < FMin then FValue := FMin;
+    if FValue > FMax then FValue := FMax;
+  end;
+  Ev := FOnChange;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TSpinEdit.SetMin(AValue: Int32);
+begin
+  FMin := AValue;
+  if FUpDown <> nil then FUpDown.Min := AValue;
+  if FValue < FMin then SetValue(FMin);
+end;
+
+procedure TSpinEdit.SetMax(AValue: Int32);
+begin
+  FMax := AValue;
+  if FUpDown <> nil then FUpDown.Max := AValue;
+  if FValue > FMax then SetValue(FMax);
+end;
+
+function TSpinEdit.GetValue(): Int32;
+begin
+  if FEdit <> nil then
+    FValue := Int32(StrToIntTiny(FEdit.Text, FValue));
+  if FValue < FMin then FValue := FMin;
+  if FValue > FMax then FValue := FMax;
+  Result := FValue;
+end;
+
+procedure TSpinEdit.SetValue(AValue: Int32);
+begin
+  if AValue < FMin then AValue := FMin;
+  if AValue > FMax then AValue := FMax;
+  FValue := AValue;
+  if FEdit <> nil then FEdit.Text := IntToStrTiny(AValue);
+  if FUpDown <> nil then FUpDown.Position := AValue;
+end;
+
+{ TDateTimePicker }
+
+constructor TDateTimePicker.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 140;
+  Height := 24;
+  FKind := dtkDate;
+  FYear := 2026;
+  FMonth := 12;
+  FDay := 12;
+  FHour := 9;
+  FMinute := 0;
+  FSecond := 0;
+end;
+
+procedure TDateTimePicker.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysDateTimePick32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP;
+  if FKind = dtkTime then AStyle := AStyle or DTS_TIMEFORMAT
+  else AStyle := AStyle or DTS_SHORTDATEFORMAT;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TDateTimePicker.SyncToHandle;
+var
+  St: TSystemTime;
+begin
+  if HandleNeeded() = nil then Exit;
+  St.WYear := FYear;
+  St.WMonth := FMonth;
+  St.WDayOfWeek := 0;
+  St.WDay := FDay;
+  St.WHour := FHour;
+  St.WMinute := FMinute;
+  St.WSecond := FSecond;
+  St.WMilliseconds := 0;
+  SendMessageW(HandleNeeded(), DTM_SETSYSTEMTIME, GDT_VALID, Int64(@St));
+end;
+
+procedure TDateTimePicker.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SyncToHandle();
+end;
+
+procedure TDateTimePicker.SetDate(AYear, AMouth, ADay: UInt16);
+begin
+  FYear := AYear;
+  FMonth := AMouth;
+  FDay := ADay;
+  SyncToHandle();
+end;
+
+procedure TDateTimePicker.GetDate(var AYear, AMonth, ADay: UInt16);
+var
+  St: TSystemTime;
+begin
+  if HandleNeeded() <> nil then
+  begin
+    if SendMessageW(HandleNeeded(), DTM_GETSYSTEMTIME, 0, Int64(@St)) = GDT_VALID then
+    begin
+      FYear := St.WYear;
+      FMonth := St.WMonth;
+      FDay := St.WDay;
+    end;
+  end;
+  AYear := FYear;
+  AMonth := FMonth;
+  ADay := FDay;
+end;
+
+function TDateTimePicker.GetDateText(): string;
+var
+  Y, M, D: UInt16;
+begin
+  Y := FYear; M := FMonth; D := FDay;
+  GetDate(Y, M, D);
+  Result := IntToStrTiny(Y) + '-' + TwoDigitStr(M) + '-' + TwoDigitStr(D);
+end;
+
+procedure TDateTimePicker.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = DTN_DATETIMECHANGE) then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TMonthCalendar }
+
+constructor TMonthCalendar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 230;
+  Height := 170;
+  FYear := 2026;
+  FMonth := 12;
+  FDay := 12;
+end;
+
+procedure TMonthCalendar.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysMonthCal32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or WS_BORDER;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TMonthCalendar.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SetDate(FYear, FMonth, FDay);
+end;
+
+procedure TMonthCalendar.SetDate(AYear, AMonth, ADay: UInt16);
+var
+  St: TSystemTime;
+begin
+  FYear := AYear;
+  FMonth := AMonth;
+  FDay := ADay;
+  if HandleNeeded() = nil then Exit;
+  St.WYear := FYear;
+  St.WMonth := FMonth;
+  St.WDayOfWeek := 0;
+  St.WDay := FDay;
+  St.WHour := 0;
+  St.WMinute := 0;
+  St.WSecond := 0;
+  St.WMilliseconds := 0;
+  SendMessageW(HandleNeeded(), MCM_SETCURSEL, 0, Int64(@St));
+end;
+
+procedure TMonthCalendar.GetDate(var AYear, AMonth, ADay: UInt16);
+var
+  St: TSystemTime;
+begin
+  if (HandleNeeded() <> nil) and (SendMessageW(HandleNeeded(), MCM_GETCURSEL, 0, Int64(@St)) <> 0) then
+  begin
+    FYear := St.WYear;
+    FMonth := St.WMonth;
+    FDay := St.WDay;
+  end;
+  AYear := FYear;
+  AMonth := FMonth;
+  ADay := FDay;
+end;
+
+function TMonthCalendar.GetDateText(): string;
+var
+  Y, M, D: UInt16;
+begin
+  Y := FYear; M := FMonth; D := FDay;
+  GetDate(Y, M, D);
+  Result := IntToStrTiny(Y) + '-' + TwoDigitStr(M) + '-' + TwoDigitStr(D);
+end;
+
+procedure TMonthCalendar.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = MCN_SELCHANGE) then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TRichEdit }
+
+constructor TRichEdit.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  Height := 160;
+  FReadOnly := False;
+end;
+
+procedure TRichEdit.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  EnsureRichEditLoaded();
+  AClassName := 'RICHEDIT50W';
+  AExStyle := WS_EX_CLIENTEDGE;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or WS_VSCROLL or
+            ES_MULTILINE or ES_AUTOVSCROLL or ES_WANTRETURN;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TRichEdit.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FReadOnly then
+    SendMessageW(HandleNeeded(), EM_SETREADONLY, 1, 0);
+end;
+
+procedure TRichEdit.SetReadOnly(AValue: Boolean);
+begin
+  FReadOnly := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    if AValue then SendMessageW(HandleNeeded(), EM_SETREADONLY, 1, 0)
+    else SendMessageW(HandleNeeded(), EM_SETREADONLY, 0, 0);
+  end;
+end;
+
+procedure TRichEdit.Clear;
+begin
+  Text := '';
+end;
+
+procedure TRichEdit.Append(const ALine: string);
+var
+  H: Pointer;
+  Len: Int32;
+  W: TWideBuf;
+  S: string;
+begin
+  H := HandleNeeded();
+  if H = nil then
+  begin
+    Text := Text + ALine + #13#10;
+    Exit;
+  end;
+  Len := GetWindowTextLengthW(H);
+  if Len > 0 then S := #13#10 + ALine else S := ALine;
+  SendMessageW(H, EM_SETSEL, UInt64(Len), Int64(Len));
+  W := Utf8ToWide(S);
+  SendMessageW(H, EM_REPLACESEL, 0, Int64(WidePtr(W)));
+end;
+
+procedure TRichEdit.SetSelection(AStart, AEnd: Int32);
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), EM_SETSEL, UInt64(AStart), Int64(AEnd));
+end;
+
+procedure TRichEdit.SelectAll;
+begin
+  SetSelection(0, -1);
+end;
+
+procedure TRichEdit.SetSelFormat(ABold, AItalic: Boolean; AColor: TColor;
+  const AFace: string = ''; APointSize: Int32 = 0);
+var
+  Cf: TCharFormatW;
+  WFace: TWideBuf;
+  I, N: Int;
+begin
+  if HandleNeeded() = nil then Exit;
+  Cf.CbSize := SizeOf(TCharFormatW);
+  Cf.DwMask := CFM_BOLD or CFM_ITALIC or CFM_COLOR;
+  Cf.DwEffects := 0;
+  if ABold then Cf.DwEffects := Cf.DwEffects or CFE_BOLD;
+  if AItalic then Cf.DwEffects := Cf.DwEffects or CFE_ITALIC;
+  Cf.YHeight := 0;
+  Cf.YOffset := 0;
+  Cf.CrTextColor := AColor;
+  Cf.BCharSet := 1;
+  Cf.BPitchAndFamily := 0;
+  Cf.PadEnd := 0;
+  for I := 0 to 31 do Cf.SzFaceName[I] := 0;
+  if APointSize > 0 then
+  begin
+    Cf.DwMask := Cf.DwMask or CFM_SIZE;
+    Cf.YHeight := APointSize * 20;
+  end;
+  if AFace <> '' then
+  begin
+    Cf.DwMask := Cf.DwMask or CFM_FACE;
+    WFace := Utf8ToWide(AFace);
+    N := Length(WFace);
+    if N > 31 then N := 31;
+    for I := 0 to N - 1 do Cf.SzFaceName[I] := WFace[I];
+  end;
+  SendMessageW(HandleNeeded(), EM_SETCHARFORMAT, SCF_SELECTION, Int64(@Cf));
+end;
+
+procedure TRichEdit.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
+var
+  Ev: TNotifyEvent;
+begin
+  if ANotifyCode = EN_CHANGE then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ THotKey }
+
+constructor THotKey.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 160;
+  Height := 24;
+  FPendingKey := 0;
+end;
+
+procedure THotKey.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'msctls_hotkey32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure THotKey.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FPendingKey <> 0 then
+    SendMessageW(HandleNeeded(), HKM_SETHOTKEY, UInt64(FPendingKey), 0);
+end;
+
+function THotKey.GetHotKey(): UInt16;
+begin
+  if HandleNeeded() <> nil then
+    FPendingKey := UInt16(SendMessageW(HandleNeeded(), HKM_GETHOTKEY, 0, 0));
+  Result := FPendingKey;
+end;
+
+procedure THotKey.SetHotKey(AValue: UInt16);
+begin
+  FPendingKey := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), HKM_SETHOTKEY, UInt64(AValue), 0);
+end;
+
+{ TLinkLabel }
+
+constructor TLinkLabel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 220;
+  Height := 22;
+  Caption := '<a href="#">GUI Link</a>';
+end;
+
+procedure TLinkLabel.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysLink';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TLinkLabel.HandleNotify(ANm: PNMHdr);
+begin
+  if (ANm <> nil) and (ANm^.Code = NM_CLICK) then
+    Click();
+end;
+
+{ TImageList }
+
+constructor TImageList.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FWidth := 16;
+  FHeight := 16;
+  FHandle := nil;
+end;
+
+destructor TImageList.Destroy;
+begin
+  if FHandle <> nil then
+  begin
+    ImageList_Destroy(FHandle);
+    FHandle := nil;
+  end;
+  inherited Destroy();
+end;
+
+procedure TImageList.EnsureHandle;
+begin
+  if FHandle = nil then
+    FHandle := ImageList_Create(FWidth, FHeight, ILC_COLOR32 or ILC_MASK, 4, 4);
+end;
+
+function TImageList.AddIcon(AHIcon: Pointer): Int32;
+begin
+  EnsureHandle();
+  if (FHandle = nil) or (AHIcon = nil) then Exit(-1);
+  Result := ImageList_ReplaceIcon(FHandle, -1, AHIcon);
+end;
+
+procedure TImageList.Clear;
+begin
+  if FHandle <> nil then
+    ImageList_Remove(FHandle, -1);
+end;
+
+function TImageList.Count(): Int32;
+begin
+  if FHandle = nil then Exit(0);
+  Result := ImageList_GetImageCount(FHandle);
+end;
+
+function TImageList.Draw(ACanvas: TCanvas; AX, AY, AIndex: Int32): Boolean;
+begin
+  if (FHandle = nil) or (ACanvas = nil) or (ACanvas.Handle = nil) then Exit(False);
+  Result := ImageList_Draw(FHandle, AIndex, ACanvas.Handle, AX, AY, ILD_NORMAL) <> 0;
+end;
+
+{ TTabControlItems }
+
+constructor TTabControlItems.Create(ACtrl: TTabControl);
+begin
+  inherited Create();
+  FOwnerCtrl := ACtrl;
+end;
+
+function TTabControlItems.Add(const S: string): Int32;
+begin
+  Result := inherited Add(S);
+  if FOwnerCtrl <> nil then
+    FOwnerCtrl.InsertWinTab(S);
+end;
+
+procedure TTabControlItems.Clear;
+begin
+  inherited Clear();
+  if FOwnerCtrl <> nil then
+    FOwnerCtrl.SyncTabs();
+end;
+
+{ TTabControl }
+
+constructor TTabControl.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  Height := 180;
+  FTabs := TTabControlItems.Create(Self);
+  FTabIndex := 0;
+end;
+
+destructor TTabControl.Destroy;
+begin
+  if FTabs <> nil then
+    FTabs.FOwnerCtrl := nil;
+  inherited Destroy();
+end;
+
+procedure TTabControl.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysTabControl32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPSIBLINGS or WS_TABSTOP or TCS_TABS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TTabControl.InsertWinTab(const ACaption: string);
+var
+  Ti: TTCItemW;
+  WT: TWideBuf;
+  Cnt: Int32;
+begin
+  if HandleNeeded() = nil then Exit;
+  WT := Utf8ToWide(ACaption);
+  Ti.Mask := TCIF_TEXT;
+  Ti.DwState := 0;
+  Ti.DwStateMask := 0;
+  Ti.Pad0 := 0;
+  Ti.PszText := WidePtr(WT);
+  Ti.CchTextMax := 0;
+  Ti.IImage := -1;
+  Ti.LParam := 0;
+  Cnt := Int32(SendMessageW(HandleNeeded(), TCM_GETITEMCOUNT, 0, 0));
+  SendMessageW(HandleNeeded(), TCM_INSERTITEMW, UInt64(Cnt), Int64(@Ti));
+end;
+
+procedure TTabControl.SyncTabs;
+var
+  I: Int32;
+begin
+  if HandleNeeded() = nil then Exit;
+  for I := 0 to FTabs.Count() - 1 do
+    InsertWinTab(FTabs.GetString(I));
+  if FTabs.Count() > 0 then
+    SetTabIndex(FTabIndex);
+end;
+
+procedure TTabControl.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SyncTabs();
+end;
+
+function TTabControl.AddTab(const ACaption: string): Int32;
+begin
+  Result := FTabs.Add(ACaption);
+end;
+
+function TTabControl.GetTabIndex(): Int32;
+begin
+  if HandleNeeded() <> nil then
+    FTabIndex := Int32(SendMessageW(HandleNeeded(), TCM_GETCURSEL, 0, 0));
+  Result := FTabIndex;
+end;
+
+procedure TTabControl.SetTabIndex(AValue: Int32);
+begin
+  FTabIndex := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), TCM_SETCURSEL, UInt64(AValue), 0);
+end;
+
+procedure TTabControl.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = TCN_SELCHANGE) then
+  begin
+    FTabIndex := Int32(SendMessageW(HandleNeeded(), TCM_GETCURSEL, 0, 0));
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ THeaderControl }
+
+constructor THeaderControl.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 320;
+  Height := 26;
+end;
+
+procedure THeaderControl.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysHeader32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or HDS_BUTTONS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure THeaderControl.InsertWinSection(const ACaption: string; AWidth: Int32; AIndex: Int32);
+var
+  Hdi: THdItemW;
+  WT: TWideBuf;
+begin
+  if HandleNeeded() = nil then Exit;
+  WT := Utf8ToWide(ACaption);
+  Hdi.Mask := HDI_TEXT or HDI_WIDTH or HDI_FORMAT;
+  Hdi.Cxy := ScaleValue(AWidth);
+  Hdi.PszText := WidePtr(WT);
+  Hdi.Hbm := nil;
+  Hdi.CchTextMax := Length(WT);
+  Hdi.Fmt := HDF_LEFT;
+  Hdi.LParam := 0;
+  Hdi.IImage := 0;
+  Hdi.IOrder := AIndex;
+  Hdi.Typ := 0;
+  Hdi.Pad0 := 0;
+  Hdi.PvFilter := nil;
+  Hdi.State := 0;
+  Hdi.Pad1 := 0;
+  SendMessageW(HandleNeeded(), HDM_INSERTITEMW, UInt64(AIndex), Int64(@Hdi));
+end;
+
+procedure THeaderControl.AfterCreateHandle;
+var
+  I: Int;
+begin
+  inherited AfterCreateHandle();
+  for I := 0 to Length(FCaptions) - 1 do
+    InsertWinSection(FCaptions[I], FWidths[I], Int32(I));
+end;
+
+function THeaderControl.AddSection(const AText: string; AWidth: Int32 = 120): Int32;
+var
+  N: Int;
+begin
+  N := Length(FCaptions);
+  SetLength(FCaptions, N + 1);
+  SetLength(FWidths, N + 1);
+  FCaptions[N] := AText;
+  FWidths[N] := AWidth;
+  if HandleNeeded() <> nil then
+    InsertWinSection(AText, AWidth, Int32(N));
+  Result := Int32(N);
+end;
+
+function THeaderControl.SectionCount(): Int32;
+begin
+  Result := Int32(Length(FCaptions));
+end;
+
+function THeaderControl.GetSectionText(AIndex: Int32): string;
+begin
+  if (AIndex < 0) or (AIndex >= Length(FCaptions)) then Exit('');
+  Result := FCaptions[AIndex];
+end;
+
+procedure THeaderControl.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = HDN_ITEMCLICKW) then
+  begin
+    Ev := FOnSectionClick;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+end.

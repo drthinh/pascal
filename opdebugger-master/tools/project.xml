@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <name>tools</name>
+  <author>Graeme Geldenhuys</author>
+  <license>BSD-3-Clause</license>
+  <description>OPDF diagnostic tools</description>
+
+  <build>
+    <packaging>application</packaging>
+    <mainSource>opdf_dump.pas</mainSource>
+    <executableName>opdf_dump</executableName>
+    <resources>
+      <filtering>true</filtering>
+    </resources>
+  </build>
+
+  <moduleDependencies>
+    <module>../opdf-lib</module>
+    <module>../pdr-adapters</module>
+  </moduleDependencies>
+</project>

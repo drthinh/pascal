@@ -1,0 +1,14 @@
+run
+break test_03_strings.pas:34
+continue
+print MyShortString
+print MyAnsiString
+print MyUnicodeString
+print MyWideString
+print EmptyShort
+print EmptyAnsi
+print EmptyUnicode
+print EmptyWide
+break test_03_strings.pas:40
+continue
+quit

@@ -1,0 +1,2 @@
+myinstance = TMyClass(@$<addr>) { finteger: 42, fboolean: True, fansistring: 'Hello from a class' }
+mynilinstance = nil

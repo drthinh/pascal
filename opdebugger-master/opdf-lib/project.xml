@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <name>opdf-lib</name>
+  <author>Graeme Geldenhuys</author>
+  <license>BSD-3-Clause</license>
+  <description>OPDF binary format definitions and I/O library</description>
+
+  <build>
+    <packaging>library</packaging>
+  </build>
+</project>

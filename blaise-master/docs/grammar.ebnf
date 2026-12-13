@@ -1,0 +1,1857 @@
+(* Blaise Language Grammar — EBNF
+ *
+ * This grammar reflects the language as implemented through Phase 3 of the
+ * Blaise compiler.  It is derived directly from uParser.pas and serves as
+ * the authoritative reference for the parser, language tooling, and future
+ * extensions.
+ *
+ * Notation
+ * --------
+ *   { x }      zero or more repetitions of x
+ *   [ x ]      optional x (zero or one)
+ *   ( x | y )  alternation
+ *   "..."       terminal — literal token text (case-insensitive keywords)
+ *   UPPER       terminal — token class defined in the Tokens section
+ *
+ * The Tokens section defines the terminal vocabulary produced by the lexer.
+ * The Grammar section defines the syntactic structure.
+ *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * TOKENS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(* Literals *)
+(*
+ * Integer literals support four bases.  Underscore separators may appear
+ * between digits (never at the start or end of the digit run, and never
+ * immediately after the base prefix).
+ *
+ *   dec_digit   ::= "0" .. "9"
+ *   hex_digit   ::= "0" .. "9" | "A" .. "F" | "a" .. "f"
+ *   oct_digit   ::= "0" .. "7"
+ *   bin_digit   ::= "0" | "1"
+ *
+ *   digit_seq(d) ::= d { [ "_" ] d }
+ *      (underscore may appear between two digits of kind d, but not
+ *       before the first digit or after the last)
+ *
+ * INT_LIT is one of:
+ *   decimal  :  digit_seq(dec_digit)
+ *   hex      :  "$"  digit_seq(hex_digit)
+ *   octal    :  "&"  digit_seq(oct_digit)
+ *   binary   :  "%"  digit_seq(bin_digit)
+ *
+ * FLOAT_LIT is a decimal-only form (no base prefix):
+ *   digit_seq(dec_digit) "." digit_seq(dec_digit)
+ *       [ ( "e" | "E" ) [ "+" | "-" ] digit_seq(dec_digit) ]
+ *
+ * Underscores are also permitted between digits in the fractional and
+ * exponent parts of FLOAT_LIT, subject to the same adjacency rules.
+ * Underscores may not appear adjacent to the decimal point or the
+ * "e"/"E" exponent marker.
+ *)
+INT_LIT
+    = dec_digit { [ "_" ] dec_digit }
+    | "$" hex_digit { [ "_" ] hex_digit }
+    | "&" oct_digit { [ "_" ] oct_digit }
+    | "%" bin_digit { [ "_" ] bin_digit }
+    ;
+
+FLOAT_LIT
+    = dec_digit { [ "_" ] dec_digit }
+      "."
+      dec_digit { [ "_" ] dec_digit }
+      [ ( "e" | "E" ) [ "+" | "-" ] dec_digit { [ "_" ] dec_digit } ]
+    ;
+
+STRING_LIT    = "'" { char | "''" } "'" ;
+TEXT_BLOCK_LIT = "'''" NEWLINE { any_char | NEWLINE } "'''" ;
+(* TEXT_BLOCK_LIT: opening ''' must be followed immediately by a newline
+   (LF, CR, or CRLF); any other character after ''' falls back to the
+   classic string parse.  Closing ''' must not be followed by another '.
+   The column position of the closing ''' sets the indentation baseline —
+   all content lines are de-dented by that many columns.  Single quotes
+   inside the block need no escaping. *)
+
+(* Identifiers (case-insensitive) *)
+IDENT    = letter { letter | digit | "_" } ;
+
+(* Keywords — all case-insensitive *)
+PROGRAM        = "program"        ;
+UNIT           = "unit"           ;
+INTERFACE      = "interface"      ;
+IMPLEMENTATION = "implementation" ;
+INITIALIZATION = "initialization" ;
+FINALIZATION   = "finalization"   ;
+USES           = "uses"           ;
+TYPE           = "type"           ;
+RECORD         = "record"         ;
+PACKED         = "packed"         ;
+CLASS          = "class"          ;
+VAR            = "var"            ;
+THREADVAR      = "threadvar"      ;
+OUT            = "out"            ;
+BEGIN          = "begin"          ;
+END            = "end"            ;
+IF             = "if"             ;
+THEN           = "then"           ;
+ELSE           = "else"           ;
+WHILE          = "while"          ;
+DO             = "do"             ;
+FOR            = "for"            ;
+TO             = "to"             ;
+DOWNTO         = "downto"         ;
+TRY            = "try"            ;
+EXCEPT         = "except"         ;
+FINALLY        = "finally"        ;
+RAISE          = "raise"          ;
+EXIT           = "exit"           ;
+NIL            = "nil"            ;
+IS             = "is"             ;
+AS             = "as"             ;
+DIV            = "div"            ;
+VIRTUAL        = "virtual"        ;
+OVERRIDE       = "override"       ;
+PROCEDURE      = "procedure"      ;
+FUNCTION       = "function"       ;
+CONSTRUCTOR    = "constructor"    ;
+DESTRUCTOR     = "destructor"     ;
+
+(* Context-sensitive soft keywords — IDENT that is treated as a keyword in a
+ * specific position but may be used as an identifier elsewhere *)
+PROPERTY       = "property" ;   (* only in class bodies *)
+READ           = "read"     ;   (* only in property declarations *)
+WRITE          = "write"    ;   (* only in property declarations *)
+ENUM           = "enum"     ;   (* only after '=' in a type declaration,
+                                   followed by a member name: EnumForm *)
+
+(* Operators and punctuation *)
+ASSIGN        = ":="  ;
+EQUALS        = "="   ;
+NOT_EQUALS    = "<>"  ;
+LESS          = "<"   ;
+GREATER       = ">"   ;
+LESS_EQ       = "<="  ;
+GREATER_EQ    = ">="  ;
+COLON         = ":"   ;
+PLUS          = "+"   ;
+MINUS         = "-"   ;
+STAR          = "*"   ;
+SLASH         = "/"   ;
+LPAREN        = "("   ;
+RPAREN        = ")"   ;
+COMMA         = ","   ;
+SEMICOLON     = ";"   ;
+DOT           = "."   ;
+CARET         = "^"   ;   (* pointer dereference / pointer type prefix *)
+
+(* Ignored by the lexer *)
+WHITESPACE    = { " " | "\t" | "\r" | "\n" } ;
+LINE_COMMENT  = "//" { char } newline ;
+BLOCK_COMMENT = "{" { char } "}" | "(*" { char } "*)" ;
+DIRECTIVE     = "{$" { char } "}" ;   (* compiler directive *)
+
+(* Conditional-compilation directives, handled in the lexer.  Symbols are
+ * case-insensitive.  Predefined: BLAISE (always), and the target's CPU/OS
+ * symbols (CPUX86_64, CPUAMD64, LINUX, UNIX on Linux/x86-64).  The -d/--define
+ * command-line flag and {$DEFINE} add symbols; {$UNDEF} removes them.
+ *
+ *   {$DEFINE sym}            define a symbol
+ *   {$UNDEF sym}             undefine a symbol
+ *   {$IFDEF sym} ... {$ENDIF}
+ *   {$IFDEF sym} ... {$ELSE} ... {$ENDIF}
+ *   {$IFNDEF sym} ... [ {$ELSE} ... ] {$ENDIF}
+ *
+ * IFDEF keeps its body when the symbol is defined (IFNDEF when not); the
+ * optional ELSE branch is taken otherwise.  IFDEF/IFNDEF blocks nest.  There
+ * is deliberately no expression form ({$IF ...}) yet — only symbol presence.
+ * Where they would take effect, {$IF}, {$IFOPT}, {$ELSEIF}, {$IFEND} and an
+ * include ({$I file}, {$INCLUDE file}) are errors (ADR-0115, ADR-0140); in a
+ * skipped branch {$IF} and {$IFOPT} nest like {$IFDEF}, and {$IFEND} closes
+ * one like {$ENDIF}, so code kept for another compiler is skipped whole.
+ * All other directives (e.g. {$H+}, {$I-}, {$mode ...}) are accepted and
+ * ignored. *)
+
+(* File-embedding directives, also handled in the lexer.  Unlike every other
+ * directive these PRODUCE tokens rather than gating them, so they are only
+ * valid in the value position of a constant declaration:
+ *
+ *   {$EMBED 'path'}      expands to the parenthesised byte list of the file,
+ *                        i.e. ( b0, b1, ... ) — an array-of-Byte initialiser
+ *   {$EMBEDSTR 'path'}   expands to a single string literal holding the
+ *                        file's bytes verbatim
+ *
+ * The path is single-quoted and resolved RELATIVE TO THE SOURCE FILE holding
+ * the directive (not the CWD), matching Rust's include_bytes! and Go's
+ * //go:embed; an absolute path is taken as written.  A missing or unreadable
+ * file is a compile-time error.
+ *
+ * EMBEDSTR performs no encoding conversion, newline translation or BOM
+ * stripping, and an interior NUL is preserved (Blaise strings are
+ * length-counted).  EMBED yields unsigned byte values 0..255.
+ *
+ * Because the length is the file's size, an EMBED-initialised constant is
+ * written with the UNBOUNDED array form and the bounds are derived from the
+ * value list:
+ *
+ *   const Icon: array of Byte = {$EMBED 'assets/icon.png'};
+ *   const Page: string        = {$EMBEDSTR 'assets/page.html'};
+ *
+ * See docs/embedded-resources-design.adoc. *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * COMPILATION UNITS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(* A source file is either a program or a unit. *)
+
+Program
+    = PROGRAM IDENT SEMICOLON
+      [ UsesClause ]
+      Block
+      DOT
+    ;
+
+Unit
+    = UNIT UnitName SEMICOLON
+      InterfaceSection
+      ImplementationSection
+      [ InitializationSection ]
+      [ FinalizationSection ]
+      END DOT
+    ;
+
+InterfaceSection
+    = INTERFACE
+      [ UsesClause ]
+      { ConstSection | ProcSignature }
+    ;
+
+ImplementationSection
+    = IMPLEMENTATION
+      [ UsesClause ]
+      { ConstSection | StandaloneDecl }
+    ;
+
+InitializationSection
+    = INITIALIZATION StmtList
+    ;
+
+FinalizationSection
+    = FINALIZATION StmtList
+    ;
+
+(* Unit startup/cleanup code lives ONLY in the INITIALIZATION /
+ * FINALIZATION sections.  The legacy Turbo Pascal / ISO form — a bare
+ * `BEGIN StmtList END DOT` compound statement in place of the
+ * INITIALIZATION section — is deliberately NOT a valid Unit production;
+ * the parser rejects it with a diagnostic pointing at INITIALIZATION.
+ * See language-rationale.adoc, "Unit Initialization" (issue #172). *)
+
+UsesClause
+    = USES UnitName { COMMA UnitName } SEMICOLON
+    ;
+
+UnitName
+    = IDENT { DOT IDENT }
+    ;
+
+(* Dotted unit names map to path-separated files: Generics.Collections →
+ * Generics/Collections.pas.  The dot is part of the name, not a field
+ * access operator; it is valid in the Unit declaration header and in
+ * any UnitName position inside a UsesClause. *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * BLOCK
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+Block
+    = [ TypeSection ]
+      { ConstSection | VarSection | ThreadVarSection | StandaloneDecl }
+      BEGIN StmtList END
+    ;
+
+(* VarSection and StandaloneDecl may be interleaved with each other. *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * TYPE SECTION
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+TypeSection
+    = TYPE TypeDecl { TypeDecl }
+    ;
+
+TypeDecl
+    = IDENT EQUALS TypeDef SEMICOLON
+    | IDENT LESS TypeParamList GREATER EQUALS TypeDef SEMICOLON
+    ;
+
+(* The second form declares a generic type template.  TypeDef must be
+ * RecordDef (→ TGenericRecordDef), ClassDef (→ TGenericTypeDef),
+ * InterfaceDef (→ TGenericInterfaceDef), or ProceduralType
+ * (→ TGenericProcDef, e.g. TGetter<T> = reference to function(): T).
+ * The parser rejects other TypeDef kinds at that position. *)
+
+TypeDef
+    = RecordDef
+    | ClassDef
+    | GenericRecordDef
+    | GenericClassDef
+    | InterfaceDef
+    | GenericInterfaceDef
+    | EnumDef
+    | EnumForm
+    | SetType
+    | ProceduralType
+    | IntSubrange    (* named integer subrange, e.g. TByte = 0..255 *)
+    | EnumSubrange   (* named enum-member subrange, e.g. TSub = zwei..drei *)
+    | TypeName       (* covers ArrayType, pointer alias ^T, simple alias, metaclass *)
+    ;
+
+IntSubrange
+    = [ MINUS ] INT_LIT DOTDOT [ MINUS ] INT_LIT
+    ;
+
+EnumSubrange
+    = IDENT DOTDOT IDENT
+    ;
+
+(* A named integer subrange is an alias to the narrowest STANDARD integer type
+ * that holds both bounds (0..255 -> Byte, -10..10 -> ShortInt, etc.).  Blaise
+ * does not range-check, so the subrange carries no run-time bound enforcement;
+ * the base-type choice exists only to keep record/array element layout correct.
+ *
+ * A named enum-member subrange (TSub = lo..hi where lo, hi are members of the
+ * same enumerated type) has that enum as its base type; the bounds are the
+ * members' ordinals.  Like the integer form it is unchecked — the bounds are
+ * metadata: High/Low of the subrange yield the bound members, and an array
+ * indexed by the subrange spans the subrange's ordinal range (not the full
+ * enum).  A leading IDENT followed by DOTDOT distinguishes this from a simple
+ * type alias. *)
+
+RecordDef
+    = [ PACKED ] RECORD
+      { VisibilitySection | FieldDecl | MethodDecl | PropertyDecl
+      | ClassOperatorDecl | ConstSection | NestedTypeSection }
+      END
+    ;
+
+(* Records may declare properties exactly as classes do (PropertyDecl):
+ * read/write through a field or a method, optionally indexed, `default` or
+ * STATIC.  A method-backed property reads and writes through the record
+ * method, so its receiver must be addressable to be written.
+ *
+ * Records may declare methods alongside fields.  Method bodies are written
+ * out-of-line as TRecordName.MethodName, identical to classes.  An ordinary
+ * record method receives the receiver by pointer (`Self` is a `var` parameter
+ * under the hood); the language gives normal value semantics — assignments
+ * copy the record.  A method declared STATIC (see VisibilitySection /
+ * MethodDecl) receives no `Self` and is the record's factory / namespaced
+ * function form, called as TRecordName.Method(...).  Records may also carry
+ * STATIC VAR / STATIC CONST members.
+ * No constructors, destructors, or virtual methods are allowed in records.
+ *
+ * `packed` is permitted only in front of `record`.  It disables natural
+ * alignment padding between fields and disables tail padding on the record
+ * as a whole, so the record's size equals the cumulative byte size of its
+ * fields.  ARC-managed field types (`string`, class, interface, dynamic
+ * array) keep their natural 8-byte alignment even inside a packed record
+ * because the runtime helpers (`_StringRelease`, `_ClassRelease`, etc.)
+ * perform 64-bit loads through the field pointer.  `packed class` and
+ * `packed array` are rejected as parse errors.
+ *
+ * There are no variant parts: `case` inside a record is rejected with a
+ * message naming the replacement, a kind field and a field for each kind
+ * (ADR-0106, ADR-0140). *)
+
+ClassDef
+    = CLASS [ LPAREN GenericName { COMMA GenericName } RPAREN ]
+             { VisibilitySection | ConstSection | NestedTypeSection
+             | FieldList | MethodDeclList }
+             END
+    ;
+
+NestedTypeSection
+    = TYPE { TypeDecl }
+    ;
+
+(* A `type` section inside a class or record body declares types scoped to the
+ * enclosing type, e.g.
+ *
+ *     TOuter = class
+ *       type TInner = record F: Integer; end;
+ *     end;
+ *
+ * Any type form may be nested (record, class, enum, alias, array, ...).  The
+ * enclosing type acts as a NAMESPACE: the nested type is referred to from
+ * outside as TOuter.TInner, and unqualified as TInner from inside the
+ * enclosing type's own methods and those of its descendants — the same
+ * reachability rule inherited fields follow.
+ *
+ * A nested type takes the visibility of the section it is declared in
+ * (private / strict private / protected / public), enforced exactly as for
+ * fields, methods, properties and consts.
+ *
+ * The section ends at the next member-section keyword, at the first member
+ * that is not a type declaration, or at the body's END.  Because a type decl
+ * (`Name = ...`) and a field (`Name: Type`) both begin with an identifier,
+ * the section is terminated by lookahead for `=` (or `<`, opening a generic
+ * type's parameter list) after the name.
+ *
+ * Nested types are NOT permitted inside an INTERFACE body: neither FPC nor
+ * Delphi allows it, and the interface member grammar has no visibility or
+ * const machinery to extend.  See language-rationale.adoc.
+ *
+ * A nested type may not currently be declared inside a GENERIC template; the
+ * type-argument substitution paths do not yet carry nested declarations. *)
+
+(* A class body is a sequence of members in any order, optionally grouped under
+ * visibility / storage sections.  A VisibilitySection keyword sets the current
+ * visibility (and, with STATIC, the current member-association) for every
+ * member that follows until the next such keyword. *)
+
+VisibilitySection
+    = [ STRICT ] ( PRIVATE | PROTECTED ) [ STATIC ]
+    | ( PUBLIC | PUBLISHED ) [ STATIC ]
+    | STATIC                                   (* STATIC alone keeps current visibility *)
+    ;
+
+(* STATIC as a section qualifier (e.g. `private static`, or a bare `static`
+ * continuing the current visibility) makes every field, const, method, and
+ * property declared until the next section keyword a type-associated (class-
+ * level) member: no implicit Self, a single shared storage slot for vars/
+ * consts.  STATIC may equally be written as a per-member prefix on a single
+ * method or property (see MethodDecl / PropertyDecl).  `private static var`
+ * and `private static const` are the section forms for static fields and
+ * static constants.  There is no `class var` / `class function` /
+ * `class property` — the word `class` is never a member qualifier in Blaise.
+ *
+ * Visibility keywords (PRIVATE/PROTECTED/PUBLIC/PUBLISHED), STRICT and STATIC
+ * are contextual: outside a class/record body they remain usable as
+ * identifiers, except those already reserved elsewhere.  STRICT is only a
+ * keyword immediately before PRIVATE or PROTECTED at the start of a member
+ * section; `strict public`, `strict published` and a bare `strict` are
+ * errors.  Visibility is ENFORCED: PRIVATE is visible only within the
+ * declaring unit; PROTECTED additionally within descendant types; STRICT
+ * PRIVATE only within the declaring type's own methods; STRICT PROTECTED
+ * within the declaring type and its descendants; PUBLIC/PUBLISHED everywhere.
+ * Visibility composes orthogonally with STATIC. *)
+
+GenericName
+    = IDENT [ LESS TypeArgList GREATER ]   (* plain name or generic specialisation *)
+    ;
+
+(* The parser stores the first name in the paren list as ParentName.  During
+ * semantic analysis, if ParentName contains '<' it is resolved as a generic
+ * interface and silently moved to the ImplementsNames list.  Subsequent names
+ * are always treated as implements entries.
+ * Example: class(TObject, IFoo, IBar<Integer>) *)
+
+GenericRecordDef
+    = RECORD                               (* generic template, e.g. record with <T> *)
+      { FieldDecl | MethodDecl }
+      END
+    ;
+
+(* GenericRecordDef is syntactically identical to RecordDef; the distinction
+ * is that it appears after "IDENT < TypeParamList > =" in a TypeDecl.  The
+ * parser creates a TGenericRecordDef AST node wrapping the TRecordTypeDef
+ * body.  Type parameters are substituted at instantiation time (e.g.
+ * TMyVal<Integer>).  Records are value types — no inheritance, no vtable,
+ * no typeinfo — so monomorphized instances produce only field layout and
+ * method bodies, not class metadata. *)
+
+GenericClassDef
+    = CLASS LESS TypeParamList GREATER     (* generic template, e.g. class<T> *)
+      [ LPAREN IDENT RPAREN ]
+      { ConstSection | FieldList }
+      MethodDeclList
+      END
+    ;
+
+(* Interface members are method signatures and properties.  Property
+ * accessors must name methods of the interface (or an inherited one) —
+ * interfaces have no fields, so field-backed accessors cannot exist.
+ * I.Prop reads lower to the getter dispatch; I.Prop := V lowers to the
+ * setter dispatch through the itab. *)
+InterfaceDef
+    = INTERFACE
+      [ LPAREN TypeName RPAREN ]          (* optional parent interface *)
+      { MethodSignature | PropertyDecl }
+      END
+    ;
+
+GenericInterfaceDef
+    = INTERFACE
+      [ LPAREN TypeName RPAREN ]          (* optional parent interface *)
+      { MethodSignature | PropertyDecl }
+      END
+    ;
+
+(* The parent is a TypeName, not a bare IDENT, so it may be unit-qualified
+ * (Unit.IBase) or a GENERIC instantiation — IDeriv<T> = interface(IBase<T>)
+ * forwards this template's parameter to the parent, and interface(IBase<Integer>)
+ * names a concrete instance.  This matches the CLASS parent list, which has
+ * always used TypeName.  At instantiation the parameter is substituted into the
+ * parent name (IBase<T> with T := Integer -> IBase<Integer>) and the parent's
+ * methods are inherited ahead of the template's own. *)
+
+(* GenericInterfaceDef is syntactically identical to InterfaceDef; the distinction
+ * is that it appears after "IDENT < TypeParamList > =" in a TypeDecl.  The parser
+ * creates a TGenericInterfaceDef AST node wrapping the TInterfaceTypeDef body.
+ * Type parameters are substituted at instantiation time (e.g. IFoo<Integer>). *)
+
+FieldList
+    = { FieldDecl }
+    ;
+
+FieldDecl
+    = IdentList COLON TypeName SEMICOLON
+    ;
+
+MethodDeclList
+    = { MethodDecl | PropertyDecl | ClassOperatorDecl }
+    ;
+
+(* Operator overloading — Delphi-style `class operator`, declared inside the
+ * record or class body.  An operator declaration IS a static method
+ * declaration: it receives no implicit Self and takes its operands as
+ * explicit parameters, so mangling, .bif serialisation and codegen reuse the
+ * static-method paths unchanged.
+ *
+ * OperatorName is a CONTEXTUAL identifier set, recognised only in this
+ * position — `operator`, `Add`, `Equal` etc. remain ordinary identifiers
+ * everywhere else (a field named `Operator` still parses).
+ *
+ * Binary operators take exactly two parameters; NEGATIVE (unary minus) takes
+ * exactly one.  A `class operator` may NOT be declared inside a generic
+ * record or class in this release.  IMPLICIT / EXPLICIT conversion operators
+ * are reserved but not accepted.  See docs/language-rationale.adoc and
+ * docs/operator-overloading-design.adoc. *)
+ClassOperatorDecl
+    = CLASS "operator" OperatorName
+      [ LPAREN ParamList RPAREN ]
+      COLON TypeName
+      SEMICOLON
+      { MethodDirective SEMICOLON }
+      [ Block SEMICOLON ]                 (* body absent for the in-type declaration *)
+    ;
+
+OperatorName
+    = "Add" | "Subtract" | "Multiply" | "Divide"
+    | "Equal" | "NotEqual"
+    | "LessThan" | "GreaterThan" | "LessThanOrEqual" | "GreaterThanOrEqual"
+    | "Negative"
+    ;
+
+MethodDecl
+    = [ STATIC ]                          (* per-member static prefix (no implicit Self) *)
+      ( PROCEDURE | FUNCTION | CONSTRUCTOR | DESTRUCTOR ) IDENT
+      [ LESS TypeParamList GREATER ]      (* optional generic type params *)
+      [ LPAREN ParamList RPAREN ]
+      [ COLON TypeName ]                  (* return type for functions *)
+      SEMICOLON
+      { MethodDirective SEMICOLON }
+      [ ( Block | AsmBlock ) SEMICOLON ]  (* body absent for forward, external, or abstract decls *)
+    ;
+
+(* A STATIC method (whether via the per-member prefix here or an enclosing
+ * STATIC VisibilitySection) takes no implicit Self.  CONSTRUCTOR / DESTRUCTOR
+ * may NOT be declared STATIC: Blaise has no type-initialiser construct (no
+ * `class constructor`); eager one-time setup belongs in the unit
+ * initialization / finalization sections.  See language-rationale.adoc. *)
+
+MethodDirective
+    = VIRTUAL
+    | OVERRIDE
+    | ExternalDirective
+    | "overload"                          (* required on every overload of a same-named proc/func/method *)
+    | "nostackframe"                      (* asm body owns the frame; no compiler prologue/epilogue *)
+    | "cdecl"                             (* the platform C calling convention; the ONLY
+                                             calling-convention directive *)
+    | "varargs"                           (* C-variadic external: call sites may pass extra args after
+                                             the declared parameters.  Only valid together with EXTERNAL,
+                                             on a C-convention routine ("cdecl", or implied by
+                                             EXTERNAL StrLit); cannot combine with "overload".
+                                             See language-rationale.adoc. *)
+    | IDENT                               (* inline, abstract, reintroduce, assembler, … -- but NOT
+                                             stdcall, safecall, register or pascal, which are
+                                             rejected; see the note below *)
+    ;
+
+(* Inline-assembler body.  The lexer captures everything between ASM and the
+ * matching END as one opaque token (verbatim GNU/AT&T assembly text); the front
+ * end never tokenises the contents.  Used for the runtime's startup/setjmp/
+ * atomic routines.  Requires the native backend.  See
+ * docs/inline-asm-design.adoc. *)
+AsmBlock
+    = ASM (* verbatim assembly text *) END
+    ;
+
+(* "cdecl" is the only calling-convention directive.  It is recorded on the
+ * declaration (TMethodDecl.CallingConv, carried into TRoutineSig.CallingConv
+ * and the .bif interface metadata).  In directive position the identifiers
+ * stdcall and safecall are rejected with a message pointing to "cdecl", and
+ * register and pascal with a message saying to delete them; elsewhere they
+ * are ordinary identifiers.  See language-rationale.adoc, "Calling-Convention
+ * Directives: `cdecl` Only". *)
+
+ExternalDirective
+    = EXTERNAL [ NAME StrLit ]
+    ;
+
+(* Standalone procedure/function/constructor/destructor — top-level or within a block.
+ * A leading STATIC marks an out-of-line static-method implementation
+ * (`static function TName.Method ...`); it must agree with the in-class
+ * declaration's static-ness and takes no implicit Self. *)
+(* An out-of-line operator body repeats the `class operator` prefix:
+ *   class operator TFoo.Add(const A, B: TFoo): TFoo; begin ... end;
+ * It is matched to its in-type declaration by full signature, exactly as an
+ * overloaded static method is. *)
+StandaloneDecl
+    = ClassOperatorDecl
+    | [ STATIC ]
+      ( PROCEDURE | FUNCTION | CONSTRUCTOR | DESTRUCTOR ) IDENT
+      [ DOT IDENT ]                                          (* TTypeName.MethodName — non-generic class impl *)
+      [ LESS TypeParamList GREATER DOT IDENT ]               (* TName<T>.MethodName  — generic class impl    *)
+      [ LESS TypeParamList GREATER ]                         (* function Identity<T> — generic standalone    *)
+      [ LPAREN ParamList RPAREN ]
+      [ COLON TypeName ]
+      SEMICOLON
+      { MethodDirective SEMICOLON }
+      [ Block SEMICOLON ]                 (* body absent for external declarations *)
+    ;
+
+(* Disambiguation of the three IDENT forms above:
+ *
+ *   IDENT DOT IDENT                       — non-generic class method impl (TFoo.Bar)
+ *   IDENT LESS TypeParamList GREATER DOT IDENT  — generic class method impl (TList<T>.Add)
+ *   IDENT LESS TypeParamList GREATER            — generic standalone function (Identity<T>)
+ *
+ * The parser reads the IDENT, then checks LESS IDENT (GT|COMMA) to enter the
+ * type-param list.  After consuming the closing GREATER it inspects the next
+ * token: DOT → generic class method impl; anything else → generic standalone.
+ * For the non-generic DOT form, DOT is checked before any LESS test. *)
+
+ProcSignature
+    = ( PROCEDURE | FUNCTION ) IDENT
+      [ LPAREN ParamList RPAREN ]
+      [ COLON TypeName ]
+      SEMICOLON
+    ;
+
+MethodSignatureList
+    = { ProcSignature }
+    ;
+
+PropertyDecl
+    = [ STATIC ]                                    (* per-member static prefix *)
+      "property" IDENT
+      [ LBRACKET [ CONST ] IDENT COLON TypeName RBRACKET ]
+                                                   (* optional index parameter;
+                                                      CONST is accepted as in
+                                                      Delphi/FPC *)
+      COLON TypeName
+      [ "read"  IDENT ]
+      [ "write" IDENT ]
+      SEMICOLON
+      [ "default" SEMICOLON ]                      (* default array property *)
+    ;
+
+(* A STATIC property (via the prefix here or an enclosing STATIC section) is
+ * sugar over a STATIC getter/setter or a static var of its type: it occupies
+ * no slot and dispatches with no Self.  A static property's accessors must
+ * themselves be static (methods) or static vars.  It is reached through the
+ * type name, through an instance (which only names the type), or bare inside
+ * any method of the type. *)
+
+(* If the index parameter is present, the property is indexed:
+ *   property Items[Index: Integer]: Pointer read Get write Put;
+ * Indexed reads emit a getter call with one extra argument (the index).
+ * Indexed writes emit a setter call with two extra arguments (index, value).
+ * Only a single index parameter is supported; multiple-index properties
+ * (as in Delphi) are not.
+ *
+ * The optional "default" directive (only meaningful on an indexed property)
+ * marks it as the class's default array property, enabling the Obj[I] sugar:
+ *   property Items[I: Integer]: T read Get write Put; default;
+ * Obj[I] then lowers to Obj.Items[I] (getter on read, setter on write). *)
+
+(* "property", "read", "write" are contextual soft keywords; they may be used
+ * as identifiers outside a class body. *)
+
+ParamList
+    = ParamGroup { SEMICOLON ParamGroup }
+    ;
+
+ParamGroup
+    = [ VAR | OUT | CONST ] IdentList COLON ParamType [ EQUALS DefaultValue ]
+    ;
+
+ParamType
+    = ARRAY OF CONST                         (* heterogeneous variadic list *)
+    | ARRAY OF TypeName
+    | TypeName
+    ;
+
+DefaultValue
+    = IntLiteral
+    | FloatLiteral
+    | StrLiteral
+    | NIL
+    | IDENT                                  (* must resolve to a named constant *)
+    | MINUS ( IntLiteral | FloatLiteral | IDENT )   (* a negated number: -1, -0.5, -K *)
+    ;
+
+(* VAR marks a by-reference parameter; OUT marks a write-only by-reference
+ * parameter (passed by reference exactly like VAR, but flagged as OUT for
+ * tooling/interface metadata); CONST marks a read-only parameter.
+ * ARRAY OF TypeName denotes an open-array parameter using the two-register
+ * ABI: a data pointer and a high-index value passed as separate arguments.
+ *
+ * ARRAY OF CONST is a heterogeneous variadic parameter.  Its element type is
+ * the intrinsic record TVarRec; a call-site bracket literal [a, b, ...] is
+ * boxed into an array of TVarRec (each a VType discriminant + a pointer-sized
+ * VValue) and passed via the same open-array ABI.  The callee reads each
+ * element by switching on VType.  See language-rationale.adoc.
+ *
+ * A DefaultValue is permitted only on a single-name ParamGroup that is not
+ * VAR/OUT and not an open-array.  A call site may omit any trailing
+ * argument whose corresponding ParamGroup carries a DefaultValue; the
+ * compiler fills the missing arguments with a clone of the default
+ * expression.  Where two overloads resolve equally, the candidate
+ * requiring fewer defaulted slots wins (defaulting penalty in
+ * ResolveStandaloneOverload / ResolveMethodOverload). *)
+
+TypeParamList
+    = TypeParam { COMMA TypeParam }
+    ;
+
+(* A constraint binds only the parameter it follows: in TPair<K, V: class>
+ * K is unconstrained.  A named constraint is satisfied by that type, a
+ * descendant class, or -- for an interface -- any type whose values convert
+ * to it (see language-rationale.adoc, "Generic Type-Parameter Constraints"). *)
+TypeParam
+    = IDENT [ COLON TypeConstraint ]
+    ;
+
+TypeConstraint
+    = CLASS
+    | RECORD
+    | IDENT
+    ;
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * CONSTANT SECTION
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+ConstSection
+    = CONST ConstDecl { ConstDecl }
+    ;
+
+ConstDecl
+    = IDENT [ COLON ConstTypeAnnotation ] EQUALS ConstRhs SEMICOLON
+    ;
+
+ConstTypeAnnotation
+    = TypeName                                            (* scalar typed const *)
+    | ARRAY LBRACKET TypeName RBRACKET OF TypeName        (* enum- or Boolean-indexed const *)
+    | ConstArrayType                                      (* range-indexed array const *)
+    | ConstUnboundedArrayType                             (* bounds from the value *)
+    ;
+
+(* Unbounded array const: 'array of T' with no index range.  The bounds are
+ * derived from the value list as 0..Count-1.  Written when stating the length
+ * by hand would be redundant and error-prone — the EMBED case, where the
+ * length is the embedded file's size. *)
+ConstUnboundedArrayType
+    = ARRAY OF TypeName
+    ;
+
+(* Range-indexed array const types, single- or multi-dimensional.  The comma
+ * form (array[L0..H0, L1..H1, ...]) and the nested form (array[L0..H0] of
+ * array[L1..H1] of ...) are equivalent and may be mixed; both desugar to a
+ * nested static-array type.  Enum-indexed const arrays remain single-dimension
+ * (see the ARRAY LBRACKET TypeName ... alternative above). *)
+ConstArrayType
+    = ARRAY LBRACKET ConstArrayRange { COMMA ConstArrayRange } RBRACKET
+      OF ( ConstArrayType | TypeName )
+    ;
+
+ConstArrayRange
+    = ArrayBound DOTDOT ArrayBound
+    ;
+
+ConstRhs
+    = ConstExpr                                           (* scalar value *)
+    | ConstArrayValue                                     (* array value list *)
+    | LBRACKET [ IDENT { COMMA IDENT } ] RBRACKET         (* set value: [a, b] or [] *)
+    | RecordValue                                         (* record constant *)
+    ;
+
+(* Record value: the fields of a record type, named, in declaration order.
+ * A field left out is zero.  A ';' may follow the last field.  A field of a
+ * record type takes a nested RecordValue; a field of a static-array type
+ * takes a parenthesised list of AggregateValue (one element per index, so an
+ * array of records works); a managed field other than a string takes only
+ * nil.  The opening LPAREN IDENT COLON is what tells a RecordValue from an
+ * array value list or a parenthesised expression.
+ *
+ * Accepted wherever a typed constant or a variable initialiser is: at
+ * program or unit level, and in a routine (where its storage is static, as
+ * for any typed constant).  Not in a class or record body.
+ *   const Origin: TPoint = (X: 0; Y: 0);
+ *         Route: TRoute = (Name: 'r1'; Start: (X: 1; Y: 2); Steps: (3, 4, 5));
+ *   var   Cfg: TConfig = (Port: 8080);
+ * A record constant is read-only storage: writing a field or element of it,
+ * assigning it, or passing any part of it as a var or out argument is an
+ * error.  Taking its address is allowed. *)
+RecordValue
+    = LPAREN IDENT COLON AggregateValue
+             { SEMICOLON IDENT COLON AggregateValue } [ SEMICOLON ] RPAREN
+    ;
+
+AggregateValue
+    = RecordValue
+    | LPAREN AggregateValue COMMA AggregateValue { COMMA AggregateValue } RPAREN
+    | NIL
+    | ConstRhs
+    ;
+
+(* Array value list.  A multi-dimensional const nests one parenthesised group
+ * per dimension; values are stored flattened in row-major order. *)
+ConstArrayValue
+    = LPAREN ( ConstArrayValue | ConstExpr )
+             { COMMA ( ConstArrayValue | ConstExpr ) } RPAREN
+    ;
+
+(* A constant value position.  A scalar const may be a string/float literal, a
+ * compile-time integer expression, or a compile-time float expression.
+ *
+ * INTEGER expressions: integer literals, named integer-constant references,
+ * binary operators ( + - * div mod and or xor shl shr ), unary minus, and
+ * parentheses, with the usual operator precedence.
+ *
+ * FLOAT expressions: any expression that contains at least one float literal,
+ * a named float constant, or uses the '/' operator (which always yields a
+ * float result, even with integer operands — matching Delphi/FPC semantics).
+ * Supports the arithmetic operators + - * / div, unary minus, named-constant
+ * references, and parentheses.
+ *
+ * STRING expressions: string literals and named string constants joined by
+ * '+'.
+ *
+ * Every form is folded to a single value by the semantic pass, which resolves
+ * named-constant references and types the result BY ITS OPERANDS: a bare
+ * named-constant reference is an alias with that constant's type, an enum
+ * member gives the enum's type, True / False give Boolean, Ord(X) is X's
+ * ordinal, a typecast T(X) gives T, High(T) / Low(T) of an ordinal type or
+ * static array T give its limits (typed T), and SizeOf(T) gives T's byte
+ * size.  The argument of SizeOf / High / Low names a type or a typed
+ * constant, not a variable.  A constant naming an enum member or a type
+ * declared in the same block is folded after the block's types. *)
+ConstExpr
+    = ConstArithExpr
+    | ( StrLit | IDENT ) { PLUS ( StrLit | IDENT ) }
+                               (* string constant, with concatenation *)
+    | IDENT                    (* named constant / enum member, e.g. True *)
+    ;
+
+(* Arithmetic constant expression — covers both integer and float.  The
+ * semantic pass inspects the AST: if any leaf is a float literal, a named
+ * float constant, or the '/' operator is used, the expression is folded as
+ * a float; otherwise it is folded as an integer. *)
+ConstArithExpr
+    = ConstArithTerm { ( PLUS | MINUS | OR | XOR ) ConstArithTerm }
+    ;
+
+ConstArithTerm
+    = ConstArithFactor { ( STAR | SLASH | DIV | MOD | AND | SHL | SHR ) ConstArithFactor }
+    ;
+
+ConstArithFactor
+    = IntLit
+    | FloatLit
+    | IDENT                        (* named integer or float constant, or an
+                                      enum member *)
+    | IDENT LPAREN ConstArithExpr RPAREN
+                                   (* Ord(X), an ordinal typecast T(X), or
+                                      SizeOf(T) / High(T) / Low(T) *)
+    | MINUS ConstArithFactor       (* unary minus *)
+    | LPAREN ConstArithExpr RPAREN
+    ;
+
+(* ConstDecl supports untyped, scalar-typed, array-typed, and set-typed forms:
+ *   Untyped:      const MaxItems = 100;
+ *   Scalar-typed: const Pi: Double = 3.14159;
+ *   Array-typed:  const Names: array[TWeather] of string = ('Sunny', 'Cloudy', 'Rainy');
+ *                 const Days: array[0..6] of string = ('Sun', 'Mon', ...);
+ *   Multi-dim:    const M: array[0..1, 0..2] of Integer = ((1,2,3), (4,5,6));
+ *                 const N: array[0..1] of array[0..1] of Integer = ((1,2), (3,4));
+ *   Set-typed:    const Primary = [cRed, cBlue];          (* type inferred *)
+ *                 const Both: TDirSet = [dNorth, dEast];  (* type annotated *)
+ *                 const None: TDirSet = [];               (* empty set *)
+ *
+ * A set-valued const lists enum-constant members between brackets.  Members
+ * must all belong to one enum; the const's type is that enum's set type —
+ * either the annotated set type or the inferred 'set of <Enum>'.  The empty
+ * set [] requires a set-type annotation (there is no member to infer from).
+ * The bitmask is folded at compile time and the const is emitted like any
+ * integer set value.
+ *
+ * Array-typed constants accept either an enum type name or an integer
+ * range as the index.  The element count in the value list must exactly
+ * match the number of index positions (enum member count or High-Low+1).
+ * Array consts are emitted as pre-initialised global data sections.
+ *
+ * ConstSection may appear in: program/unit Block, InterfaceSection,
+ * ImplementationSection, standalone procedure/function/method bodies,
+ * and class declaration bodies (class-level constants). *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * VARIABLE SECTION
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+VarSection
+    = VAR VarDecl { VarDecl }
+    ;
+
+ThreadVarSection
+    = THREADVAR VarDecl { VarDecl }
+    ;
+
+(* ThreadVarSection declares thread-local storage variables.  Only allowed
+ * at program/unit scope (not inside procedures).  Each thread gets its own
+ * copy of the variable, created from the declared initialiser when the
+ * VarDecl carries one ( = ConstValue ) and zero-initialised otherwise.
+ * Syntactically identical to VarSection except for the keyword. *)
+
+(* A variable declaration may carry an initialiser ( = ConstValue ).  The
+ * initialiser uses the same value grammar as a typed constant (scalar,
+ * string, set, parenthesised aggregate list, or RecordValue) and is folded at compile
+ * time, then emitted into the data section.  An initialised declaration may
+ * declare only a single name (IdentList must be one IDENT).  NIL initialises
+ * a pointer, PChar, class, interface, metaclass, procedural or dynamic-array
+ * variable; it is checked and emits nothing, as every variable starts zeroed. *)
+VarDecl
+    = IdentList COLON TypeName [ EQUALS ( ConstValue | RecordValue | NIL ) ]
+      SEMICOLON
+    ;
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * SHARED HELPERS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+IdentList
+    = IDENT { COMMA IDENT }
+    ;
+
+(* A procedural type may be written inline in any type position:
+ *     var Error: procedure (nr, line, col: Integer; pos: Int64);
+ * It follows the rules of a named procedural type (structural
+ * compatibility, of object / reference to).  A parameter of an inline
+ * procedural type may not have a default value.  See
+ * language-rationale.adoc "Inline Procedural Types". *)
+TypeName
+    = ArrayType                   (* static array: array[L..H] of T *)
+    | DynArrayType                (* dynamic array: array of T *)
+    | SetType                     (* bit-set over an enum base type *)
+    | ProceduralType              (* inline procedural type *)
+    | CARET TypeName              (* pointer-to type: ^Integer, ^T, ^^T  *)
+    | QualIdent LESS TypeArgList GREATER   (* generic instantiation: TList<Integer> *)
+    | QualIdent                   (* simple type, built-in, or UnitName.TypeName *)
+    ;
+
+(* A type may be written with a unit qualifier, e.g. SysUtils.TFormatSettings,
+ * and the qualifier may itself be dotted (System.SysUtils.TFormatSettings).
+ * The parser reads the full dotted path; a type is always named by its FINAL
+ * component, with the leading components naming a unit already brought in by
+ * the uses clause.  See language-rationale.adoc "Qualified type names". *)
+QualIdent
+    = IDENT { DOT IDENT }
+    ;
+
+(* A static array may declare multiple dimensions either as a comma-separated
+ * index list (ARRAY [L1..H1, L2..H2] OF T) or, equivalently, as nested
+ * single-dimension arrays (ARRAY [L1..H1] OF ARRAY [L2..H2] OF T).  The
+ * comma form is desugared by the parser into the nested form, so the two
+ * are interchangeable.
+ *
+ * Each bound is a ConstArithExpr — an integer literal, a named integer
+ * constant, or a compile-time integer expression (e.g. N-1, 2*K).  The
+ * semantic pass resolves the bound text to an integer value.
+ *
+ * A dimension may instead NAME an ordinal index type (IDENT), in any
+ * position of the comma form: array[Boolean, 0..1], array[0..2, TColor],
+ * array[Byte, TIdx].  A single-dimension array and every dimension of a
+ * multi-dimensional one admit the same index types (below).  Until
+ * 2026-10-23 a multi-dimensional IDENT dimension had to be an enumeration. *)
+ArrayType
+    = ARRAY LBRACKET ArrayIndex { COMMA ArrayIndex } RBRACKET OF TypeName
+    ;
+
+ArrayIndex
+    = ArrayBound DOTDOT ArrayBound
+    | IDENT                                       (* ordinal-indexed *)
+    ;
+
+(* The IDENT form is taken only when the name ends the dimension -- it is
+ * followed by COMMA or RBRACKET.  Otherwise the dimension is a range whose
+ * low bound starts with a name: array[Low(Int8)..High(Int8)], array[N-1..M]. *)
+
+(* The IDENT form names an ORDINAL index type.  Three ordinal kinds are admitted:
+ *   - an enumeration type (array[TColor] of T folds to array[0..N-1] of T,
+ *     where N is the member count),
+ *   - Boolean (array[Boolean] of T folds to array[0..1] of T — a 2-element
+ *     array indexed by False (0) and True (1)), and
+ *   - a NAMED integer subrange (type TIdx = lo..hi;  array[TIdx] of T folds to
+ *     array[lo..hi] of T).  The subrange supplies only the index range; the
+ *     values it yields remain ordinary unchecked integers of the subrange's
+ *     underlying storage type.
+ * See language-rationale.adoc "Array index types". *)
+
+ArrayBound
+    = ConstArithExpr
+    ;
+
+DynArrayType
+    = ARRAY OF TypeName
+    ;
+
+EnumDef
+    = LPAREN EnumMember { COMMA EnumMember } RPAREN
+    ;
+
+EnumMember
+    = IDENT [ EQUALS [ MINUS ] IntLit ]
+    ;
+
+(* When EQUALS is absent, the member's ordinal is the previous member's
+ * ordinal plus one (or zero for the first member).  When EQUALS is present,
+ * the specified integer (optionally negated by MINUS) becomes the ordinal;
+ * subsequent members without EQUALS continue incrementing from that value.
+ * This matches Delphi and FPC semantics. *)
+
+(* The enum ... end form (ADR-0143): members numbered from 0, each of which
+ * may give its display name, the name TEnum.NameOf, TryFromName and FromName
+ * use; a member without one is named by its identifier.  ENUM is a soft
+ * keyword, recognised only when a member name follows, so a type named Enum
+ * still aliases.  No two members may share a name (ASCII case ignored), and a
+ * display name may not be empty.
+ *
+ * TEnum.NameOf(V), TEnum.TryFromName(S, V) and TEnum.FromName(S) apply to
+ * every enumeration type and are ordinary calls in the grammar (a
+ * TypeName.Ident(...) designator); a member of the same name is still
+ * reached without arguments, TEnum.NameOf. *)
+EnumForm
+    = ENUM EnumFormMember { COMMA EnumFormMember } [ SEMICOLON ] END
+    ;
+
+EnumFormMember
+    = IDENT [ EQUALS LPAREN STRING_LIT RPAREN ]
+    ;
+
+(* A set's element type is either an enumeration (named or anonymous inline)
+ * or a small ordinal type (Byte, Boolean).  Inline set types are accepted
+ * anywhere a TypeName appears (var, parameter, record field, …), not only
+ * in a named type declaration — e.g. var S: set of TColour;
+ * var T: set of (a, b, c);  var F: set of Byte;
+ * The anonymous enum form synthesises an enum type whose members become
+ * ordinary enum constants in scope. *)
+SetType
+    = SET OF ( IDENT | EnumDef | Subrange )
+    ;
+
+Subrange
+    = ConstExpr DOTDOT ConstExpr
+    ;
+
+(* The base type must have at most 256 ordinal values.  Storage scales with
+ * the value count:
+ *   <= 32 values  : 4 bytes, a QBE 'w' register bitmask
+ *   <= 64 values  : 8 bytes, a QBE 'l' register bitmask
+ *   <= 256 values : an inline byte-array bitmap of ceil(N/8) bytes (a "jumbo"
+ *                   set), operated on via the _Set* RTL helpers like an
+ *                   aggregate (record/static array)
+ * Value ordinal N maps to bit (N mod 8) of byte (N div 8) in all forms.
+ * Types with more than 256 possible values (e.g. Integer, Word) are rejected
+ * by the semantic analyser — only Byte (256 values), Boolean (2 values),
+ * enumerations with at most 256 members, and integer subranges within
+ * 0..255 are accepted.  The subrange form `set of L..H` (e.g. `set of 0..255`,
+ * `set of 1..10`) sizes the bitmap to H+1 bits; both bounds may be integer
+ * literals, named constants, or constant expressions.  L must be >= 0, H must
+ * be <= 255, and the range must be ascending (H >= L) — a descending or
+ * out-of-range subrange is a semantic error.  Set literals with ordinal base
+ * types accept integer literals and ranges: [1, 2, 10..20]. *)
+
+(* Procedural type — bare or method pointer.
+ *
+ * Without 'of object', the type is a bare function/procedure pointer
+ * stored as a single 8-byte code pointer (QBE 'l').  Sufficient for
+ * callback APIs such as the punit test framework's TTestRun and
+ * TTestSetup hooks.
+ *
+ * With 'of object', the type is a method pointer carrying both a code
+ * pointer and a data pointer (Self).  Storage is a 16-byte block:
+ * Code at offset 0, Data at offset 8.  This layout is byte-for-byte
+ * identical to the intrinsic TMethod record, so the cast TMyMethod(m)
+ * (m: TMethod) is a no-op at the QBE level; the call site loads both
+ * halves and emits 'call code(l data, args...)' — Data is passed as
+ * the implicit first argument so the callee sees it as Self.
+ *
+ * Used by xUnit-style frameworks (fpcunit, fptest) for test-method
+ * dispatch:
+ *     type
+ *       TRunMethod = procedure of object;
+ *     m.Code := MethodAddress(Self, FName);
+ *     m.Data := Self;
+ *     RunMethod := TRunMethod(m);
+ *     RunMethod;                       (* invokes Self.<FName>      *)
+ *
+ * 'reference to procedure/function' declares an anonymous-method
+ * (closure) type: a 16-byte (Code, Env) fat value whose Env half is an
+ * ARC-managed environment record (nil for capture-free closures and
+ * coerced plain routines).  "reference" is a soft keyword — it starts a
+ * reference type only when immediately followed by TO; a type alias to a
+ * type literally named Reference still parses as an identifier.
+ * "reference to" and "of object" are mutually exclusive.
+ * See docs/anonymous-methods-design.adoc.
+ *)
+ProceduralType
+    = [ "reference" TO ]
+      ( ( FUNCTION  [ LPAREN ParamList RPAREN ] COLON TypeName [ OF "object" ] )
+      | ( PROCEDURE [ LPAREN ParamList RPAREN ]                 [ OF "object" ] ) )
+      [ [ SEMICOLON ] "cdecl" ]           (* the C calling convention, part of
+                                             the type; not with OF "object" or
+                                             "reference" TO.  The semicolon is
+                                             taken only when "cdecl" follows
+                                             and is not itself a name (next
+                                             token ':' or ','). *)
+    ;
+
+(* Anonymous procedure/function literal — reachable only from expression
+ * (Factor) context, so it never collides with a type declaration or a
+ * routine declaration.  The body is a full routine block (local
+ * var/const/type sections and nested decls allowed); there is no name and
+ * no trailing semicolon — the literal ends at the body's 'end'.  The
+ * optional WeakCaptureList marks captures promoted as [Weak] environment
+ * fields (cycle-breaking; see docs/anonymous-methods-design.adoc).
+ *)
+AnonMethod
+    = ( PROCEDURE | FUNCTION )
+      [ WeakCaptureList ]
+      [ LPAREN [ ParamList ] RPAREN ]
+      [ COLON TypeName ]                  (* required iff FUNCTION *)
+      Block                               (* full begin..end body *)
+    ;
+
+(* Terse lambda (Phase 9a) — desugars to AnonMethod once the target
+ * 'reference to' type is known (assignment / field / var-init position).
+ * A single-Expression body implies 'Result :=' of that expression for a
+ * function target, or a call statement for a procedure target; bare
+ * identifier parameters take their types from the target. *)
+ArrowLambda
+    = LambdaParams ARROW ( Expression | Block )
+    ;
+LambdaParams
+    = IDENT                               (* single inferred param *)
+    | LPAREN [ InferredOrTypedParams ] RPAREN
+    ;
+InferredOrTypedParams
+    = IDENT { COMMA IDENT }               (* types inferred from target *)
+    | ParamList                           (* or fully typed *)
+    ;
+
+WeakCaptureList
+    = LBRACKET "Weak" Ident { COMMA Ident } RBRACKET
+    ;
+
+(* Set literals use the same bracket notation as array literals.
+   The semantic pass distinguishes them by assignment-target type context:
+   when the LHS is a set type, LBRACKET ExprList RBRACKET is a set literal;
+   otherwise it is an array literal.  An empty LBRACKET RBRACKET takes its
+   meaning from the target: the empty set, an empty open array, or an empty
+   (nil) dynamic array.
+
+   A set element may be a single value or a range `lo .. hi` (issue #105).
+   Both range bounds must be compile-time constants of the set's base type;
+   the semantic pass expands the range into its individual members and
+   rejects a reversed range (low ordinal > high ordinal).  The range form is
+   meaningful only in set context — in array-literal context DOTDOT is a
+   syntax error. *)
+SetLiteral
+    = LBRACKET [ SetElement { COMMA SetElement } ] RBRACKET
+    ;
+
+SetElement
+    = Expr [ DOTDOT Expr ]
+    ;
+
+(* Each type argument is itself a (possibly-generic) type name, so type
+ * arguments nest: TList<TList<Integer>>, TBox<TPair<Integer, string>>. *)
+TypeArgList
+    = GenericName { COMMA GenericName }
+    ;
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * STATEMENTS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+StmtList
+    = { Stmt SEMICOLON } [ Stmt ]
+    ;
+
+Stmt
+    = IfStmt
+    | WhileStmt
+    | ForStmt
+    | TryFinallyStmt
+    | TryExceptStmt
+    | RaiseStmt
+    | ExitStmt
+    | CompoundStmt
+    | BlockVarDeclStmt
+    | PointerWriteStmt
+    | DerefStmt
+    | DerefSubscriptStmt
+    | ExprCallStmt
+    | CallChainStmt
+    | ParenReceiverStmt
+    | StaticSubscriptAssign
+    | CallSubscriptAssign
+    | SubscriptFieldAssign
+    | SubscriptMethodCall
+    | FieldAssignment
+    | MethodCall
+    | Assignment
+    | ProcCall
+    | (* empty *)
+    ;
+
+(* A multi-dimensional element write addresses nested static arrays.  Both the
+ * comma form a[i, j] := v and the chained form a[i][j] := v are accepted and
+ * lower to the same element write through the inner-array address.
+ *
+ * The same single-subscript form also covers an indexed write into a string
+ * (S[I] := <byte>), a PChar (P[I] := <byte>), a dynamic array, and a default
+ * indexed property.  The base kind is resolved by the semantic pass, not the
+ * grammar.  A string byte write accepts any string that is storage --
+ * variable, field (FieldAssignment's Selector form R.S[I] := B), array
+ * element (a[i][j] := B), field-backed property, static variable.  For a string the write is copy-on-write (the buffer is made
+ * uniquely owned before the byte store) — see the "String Subscript S[N]"
+ * section of language-rationale.adoc. *)
+(* Block-scoped variable declaration in statement position (anonymous-
+ * methods design, Phase 4).  Single name, explicit NAMED type (no inline
+ * type constructions, no inference), optional initialiser re-evaluated on
+ * every execution of the statement.  The name is visible from this
+ * statement to the end of the enclosing compound statement and may not
+ * shadow an existing local.  A block-scoped variable captured by an
+ * anonymous method gets a FRESH environment per execution of its block —
+ * the per-iteration loop-snapshot idiom (see language-rationale.adoc). *)
+BlockVarDeclStmt
+    = VAR IDENT COLON TypeName [ ASSIGN Expr ]
+    ;
+
+(* On a string or PChar base the element is a byte, so the value must be
+ * an integer, Chr(N), or a one-character string literal or named constant;
+ * any other string value is a semantic error (language-rationale.adoc,
+ * "Writable subscript"). *)
+StaticSubscriptAssign
+    = IDENT LBRACKET Expr { COMMA Expr } RBRACKET
+            { LBRACKET Expr { COMMA Expr } RBRACKET } ASSIGN Expr
+    ;
+
+(* A write through the default indexed property of what a call returns:
+ *   MkList()[0] := 5;        Factory.Get()[I] := V;
+ * The setter runs on the call's result.  On a class result that is the
+ * object itself; on a record result it is a temporary discarded after the
+ * statement, which is accepted (as in FPC and Delphi) with a warning.  On
+ * a dynamic-array result (GetArr()[1] := 9) the element of the returned,
+ * shared array is written in place; on a static-array or string result
+ * the write would change a temporary and is a semantic error.  The
+ * element may continue as a postfix chain (MkList()[0].Run();). *)
+CallSubscriptAssign
+    = IDENT [ DOT IDENT ] LPAREN [ ArgList ] RPAREN
+      LBRACKET Expr RBRACKET { SubscriptSuffix } ASSIGN Expr
+    ;
+
+(* A statement starting with IDENT LBRACKET Expr RBRACKET that is NOT
+ * directly followed by ASSIGN continues as a postfix chain on the element:
+ * field accesses and further subscripts, terminated by either a field
+ * assignment (SubscriptFieldAssign) or a method call on the element
+ * (SubscriptMethodCall).  Examples:
+ *   a[0].Name := 'x';        a[i].Inner.N := 5;
+ *   a[0].Bump();             a[i].Items.Add(x);
+ *   a[i].Arr[j] := v;        — element write into an array-typed field
+ * A terminating subscript directly over another subscript (a[i][j] := v, or
+ * the comma form a[i, j] := v) is a multi-dimensional element write — see
+ * StaticSubscriptAssign. *)
+SubscriptFieldAssign
+    = IDENT LBRACKET Expr RBRACKET { SubscriptSuffix }
+      DOT IDENT [ LBRACKET Expr { COMMA Expr } RBRACKET ] ASSIGN Expr
+    ;
+
+SubscriptMethodCall
+    = IDENT LBRACKET Expr RBRACKET { SubscriptSuffix }
+      DOT IDENT LPAREN [ ArgList ] RPAREN
+    ;
+
+(* A subscript suffix indexes one or more dimensions.  The comma form
+ * [i, j] is desugared into chained single-index subscripts [i][j], so a
+ * multi-dimensional read a[i, j] and a[i][j] are equivalent. *)
+SubscriptSuffix
+    = DOT IDENT
+    | LBRACKET Expr { COMMA Expr } RBRACKET
+    | CARET
+    ;
+
+(* CARET dereferences a pointer element: Buf[0]^[1] := V, Buf[0]^ := V,
+ * Recs[I]^.F := V.  A chain ending in CARET is a store through that pointer.
+ * Until 2026-10-22 a CARET after a subscript was a parse error (GH #224). *)
+
+IfStmt
+    = IF Expr THEN Stmt [ ELSE Stmt ]
+    ;
+
+WhileStmt
+    = WHILE Expr DO Stmt
+    ;
+
+ForStmt
+    = FOR IDENT ASSIGN Expr ( TO | DOWNTO ) Expr DO Stmt
+    | FOR IDENT IN Expr DO Stmt
+    ;
+
+(* FOR IDENT ASSIGN Expr ( TO | DOWNTO ) Expr is the counted for loop.  IDENT
+ * is a variable of an ordinal type.  Both bounds are evaluated once, before
+ * the first iteration, and the loop leaves when IDENT equals the end value.
+ * After the loop IDENT holds (wrapped to its type):
+ *   - End + 1 after a completed TO loop, End - 1 after a completed DOWNTO
+ *     loop (a Byte loop to 255 leaves 0);
+ *   - the value it had when the loop left by Break, Exit or an exception;
+ *   - Start when the range is empty and the body did not run.
+ * The body may not assign to IDENT, pass it as a var or out argument
+ * (Inc and Dec included), take its address, reuse it as a nested for or
+ * for..in loop's variable, or assign to it in an anonymous method: each is
+ * a compile-time error.  Exit(V) is allowed when IDENT is Result: it
+ * assigns as the routine leaves.  See "The Counted for Loop's Counter" in
+ * docs/language-rationale.adoc. *)
+
+(* FOR IDENT IN Expr is an enhanced for loop.  The element type depends on
+ * the collection expression:
+ *   - Static array (array[L..H] of T):  IDENT must be compatible with T.
+ *   - Class, record or interface with the GetEnumerator protocol (the
+ *     enumerator itself a class, record or interface): IDENT must be
+ *     compatible with the Current property type of the enumerator.
+ *   - String: IDENT type selects iteration mode:
+ *       * Byte — iterates raw UTF-8 bytes (one byte per iteration).
+ *       * Integer — iterates Unicode codepoints (one codepoint per
+ *         iteration, advancing 1–4 bytes via _Utf8DecodeAt).
+ *       * Any other type — compile-time error.
+ *     There is no Char type in Blaise.
+ *   - Set (set of TEnum): IDENT must be an ordinal type; each iteration
+ *     yields one enum member whose bit is set, in ascending ordinal order.
+ *     The set expression is evaluated once before iteration begins. *)
+
+TryFinallyStmt
+    = TRY StmtList FINALLY StmtList END
+    ;
+
+TryExceptStmt
+    = TRY StmtList EXCEPT ExceptBody END
+    ;
+
+ExceptBody
+    = OnClause { ";" OnClause } [ ";" ] [ ELSE StmtList ]
+    | StmtList
+    ;
+
+OnClause
+    = "on" [ IDENT ":" ] TypeRef DO Stmt
+    ;
+
+RaiseStmt
+    = RAISE [ Expr ]
+    ;
+
+(* Exit returns from the current routine.  The optional Exit(X) form is the
+ * function-result shorthand: it assigns X to Result, then returns.  X must be
+ * assignment-compatible with the return type; Exit(X) is only valid inside a
+ * function (a procedure has no Result). *)
+ExitStmt
+    = EXIT [ LPAREN Expr RPAREN ]
+    ;
+
+CompoundStmt
+    = BEGIN StmtList END
+    ;
+
+(* Pointer write: P^ := Expr — store through pointer.  The pointer may be a
+ * call result: GetP()^ := Expr. *)
+PointerWriteStmt
+    = IDENT CARET ASSIGN Expr
+    | IDENT LPAREN [ ArgList ] RPAREN CARET ASSIGN Expr
+    ;
+
+(* An element of the array a pointer addresses, as a statement target:
+ * P^[I] := V, P^[I, J] := V, P^[I].F := V, P^[I][J] := V -- the postfix
+ * chain of SubscriptSuffix after the dereference, ending in an assignment
+ * or a call through it.  Until 2026-10-23 P^[I] parsed as an expression but
+ * not as a statement target. *)
+DerefSubscriptStmt
+    = IDENT CARET LBRACKET Expr { COMMA Expr } RBRACKET { SubscriptSuffix }
+      ( ASSIGN Expr | LPAREN [ ArgList ] RPAREN )
+    ;
+
+(* Statements through a dereferenced pointer: a field write or a method call
+ * on the pointee, P^.Field := Expr, P^.Method(...), GetP()^.Field := Expr,
+ * GetP()^.Method(...).  The same postfix chain applies in expressions, so
+ * P^.Method() is a call, never a field read followed by a call.  A further
+ * dereference continues the chain, as it does in an expression:
+ * P^.Inner^.V := Expr and R.Inner^.V := Expr write through the second
+ * pointer, and so does an element, P^.Arr[I].F := Expr or
+ * P^.Arr[I][J] := Expr (until 2026-12-04 these were parse errors). *)
+DerefStmt
+    = IDENT [ LPAREN [ ArgList ] RPAREN ] CARET DOT IDENT { Selector }
+      ( ASSIGN Expr | [ LPAREN [ ArgList ] RPAREN ] )
+    ;
+
+(* A statement through a call's result: F(args).A.B := Expr,
+ * F(args).Arr[I] := Expr, F(args).M(...). *)
+CallChainStmt
+    = IDENT LPAREN [ ArgList ] RPAREN DOT IDENT { DOT IDENT }
+      ( ASSIGN Expr
+      | LBRACKET Expr RBRACKET ASSIGN Expr
+      | [ LPAREN [ ArgList ] RPAREN ] )
+    ;
+
+(* A call through the procedural VALUE an element or a dereference holds,
+ * as a statement: a procedural array element  Handlers[I](args);  (a bare
+ * procedural type, a method pointer, or a 'reference to'), the same with
+ * further subscripts  Grid[I][J](args);  or  R.Handlers[I](args);  (the
+ * chain must END in a subscript -- a trailing  .IDENT(  is a method call,
+ * SubscriptMethodCall), and a dereferenced pointer to a procedural variable
+ * P^(args);.  The parentheses are mandatory (a bare  Handlers[I];  is not a
+ * statement), exactly as for every other call.  A function's result, if any,
+ * is discarded (and released when it is managed).  The expression form
+ * Handlers[I](args) was already accepted; see language-rationale.adoc,
+ * "Mandatory parentheses on zero-argument calls". *)
+ExprCallStmt
+    = IDENT LBRACKET Expr { COMMA Expr } RBRACKET { SubscriptSuffix }
+      LPAREN [ ArgList ] RPAREN
+    | IDENT DOT IDENT { Selector } LBRACKET Expr { COMMA Expr } RBRACKET
+      { SubscriptSuffix } LPAREN [ ArgList ] RPAREN   (* A.B.Handlers[I](X); *)
+    | IDENT CARET LPAREN [ ArgList ] RPAREN
+    | IDENT LPAREN [ ArgList ] RPAREN LPAREN [ ArgList ] RPAREN { CallSuffix }
+    | IDENT DOT IDENT LPAREN [ ArgList ] RPAREN LPAREN [ ArgList ] RPAREN
+      { CallSuffix }                  (* Obj.GetFn()(X); *)
+    ;
+
+(* The last two ExprCallStmt forms call through the procedural value a CALL
+ * returns: GetFn()(X);  MakeAdder(1)(2)(3);  GetMaker()(7).Show('box');
+ * Obj.GetFn()(X);  (the method form was accepted only as an expression).
+ * After the first call's result is called, the full expression postfix
+ * chain may follow, and the chain must END in a call -- either a further
+ * call through the value (an indirect call) or a method call on it
+ * (DOT IDENT LPAREN ... RPAREN).  A chain ending in a field or subscript is
+ * not a statement.  The result of the final call, if any, is discarded and
+ * released when it is managed. *)
+CallSuffix
+    = LPAREN [ ArgList ] RPAREN
+    | DOT IDENT [ LPAREN [ ArgList ] RPAREN ]
+    | LBRACKET Expr { COMMA Expr } RBRACKET
+    | CARET
+    ;
+
+FieldAssignment
+    = IDENT DOT IDENT { Selector } ASSIGN Expr
+    ;
+
+(* A statement on a parenthesised receiver, as in FPC and Delphi:
+ * (a as TB).FX := v,  (a as TB).Items[I] := v,  (O as TChild).Run(X);.
+ * The postfix chain after the parentheses must have at least one link and,
+ * without ':=', must END in a call, as for CallChainStmt.  Until 2026-10-22
+ * only the single-field assignment was accepted.  (X as T).Free() releases
+ * and nils X itself, as TC(X).Free() does; see language-rationale.adoc,
+ * "Free Through a Cast". *)
+ParenReceiverStmt
+    = LPAREN Expr RPAREN CallSuffix { CallSuffix } [ ASSIGN Expr ]
+    ;
+
+(* A Selector continues an l-value path after the first member: a further
+ * .Field, an [Index] subscript (indexed property or array-typed field
+ * element), or a .Method(...) call whose result is itself selected into.
+ * This covers chains such as  Self.FStack[0].Count := value  and
+ * r.A[0] := 10 — the subscript-then-field chain the parser added in
+ * baf5079.  See language-rationale.adoc "Chained l-value assignment". *)
+Selector
+    = DOT IDENT
+    | LBRACKET Expr { COMMA Expr } RBRACKET
+    | DOT IDENT LPAREN [ ArgList ] RPAREN
+    ;
+
+(* A comma index list is the chained form spelt shorter, after a field as
+ * after a variable: R.G[I, J] := V is R.G[I][J] := V.  Until 2026-10-22 a
+ * comma after a field's first index was a parse error, in a statement and in
+ * an expression alike. *)
+
+(* Any sequence of Selectors may follow the first member, including a field
+ * or a further subscript after an element: A.B.Arr[I].F := V and
+ * A.B.Grid[I][J] := V.  (The parser accepted these only after a plain
+ * IDENT DOT IDENT base until 2026-10-17; past a chained base it stopped at
+ * the element with "Expected ':='".) *)
+
+MethodCall
+    = IDENT DOT IDENT
+      [ LESS TypeArgList GREATER ]            (* explicit args for a generic method *)
+      LPAREN [ ArgList ] RPAREN
+    ;
+
+(* Generic method call: Obj.Method<Integer>(args).  The optional
+ * LESS TypeArgList GREATER supplies explicit type arguments for a method that
+ * declares its own type parameters (MethodDecl's [ LESS TypeParamList GREATER ]).
+ * The parser folds the type args into the method name (Method<Integer>) and the
+ * semantic pass monomorphises the method on first use.  The leading-'<' is
+ * disambiguated from a comparison by the same two-token lookahead used for
+ * generic free-function calls.  Both the inline-body method form and the
+ * out-of-line impl  function TOwner.Method<T>(...)  are supported.  The rule
+ * holds in statement and expression position alike, and the leading IDENT may
+ * name a type: TOwner.Method<T>(...) calls a static generic method.  Inside
+ * the owner's methods the unqualified Method<T>(...) is the generic routine
+ * call form (IDENT LESS TypeArgList GREATER LPAREN ...), resolved against the
+ * owner's methods first.
+ *
+ * The type arguments of a generic method or generic function may be omitted:
+ * Obj.Method(args) and Func(args) are the plain call forms, and the semantic
+ * pass infers the type arguments from the argument types (language-rationale,
+ * "Generic Type-Argument Inference from Arguments").  There is no IDENT
+ * NOTEQUALS LPAREN form: 'F <> (X)' is a comparison. *)
+
+(* Semantic disambiguation of  IDENT DOT IDENT  in Stmt:
+ *   - Followed by ASSIGN or LBRACKET ASSIGN → FieldAssignment (plain or indexed)
+ *   - Otherwise                              → MethodCall
+ *
+ * The LBRACKET Expr RBRACKET ASSIGN form covers two cases, disambiguated by
+ * the semantic pass: when the member is an indexed property the subscript is
+ * the property index (setter call); when the member is an ARRAY-TYPED FIELD
+ * (dynamic or static) the subscript selects the element to assign:
+ *   r.A[0] := 10;    c.Buf[i] := b;    Self.A[1] := x;
+ * The same applies after a chain (c.N.A[0] := 7 — see MethodCall chains) and
+ * to a bare implicit-Self field inside a method (A[0] := v parses as
+ * StaticSubscriptAssign and resolves to the Self field).
+ *
+ * When IDENT DOT IDENT is followed by LBRACKET in a READ position, the parser
+ * checks whether the member is an indexed property (symbol table lookup).  If
+ * it is, LBRACKET Expr RBRACKET is consumed as the index; the result is an
+ * indexed property access. *)
+
+Assignment
+    = IDENT ASSIGN Expr
+    ;
+
+ProcCall
+    = IDENT LPAREN [ ArgList ] RPAREN
+    ;
+
+ArgList
+    = Expr { COMMA Expr }
+    ;
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * EXPRESSIONS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(* The lowest level holds the comparisons, IN, IS and AS.  It is
+ * non-associative: an expression has at most one of them, so `A = B = C`
+ * and `O is T = True` need parentheses.  QualIdent is the target type name,
+ * optionally unit-qualified (O is nsu.EMine) so a program can test for a used
+ * unit's class when it declares a namesake of its own. *)
+Expr
+    = Additive [ ( EQUALS | NOT_EQUALS | LESS | GREATER | LESS_EQ | GREATER_EQ | IN ) Additive
+               | ( IS | AS ) QualIdent ]
+    ;
+
+(* A Comparison of two records is a call of the record's declared comparison
+ * operator (Equal, NotEqual, LessThan, ...); with no such operator it is a
+ * semantic error.  Static arrays have no comparison operators.  A class
+ * compares by identity under = and <>. *)
+
+Additive
+    = Term { ( PLUS | MINUS | OR ) Term }
+    ;
+
+(* MOD takes integer or float operands; a float X mod Y is the remainder
+ * truncated towards zero (C fmod), typed like the other float arithmetic.
+ * DIV takes integers only; SLASH is real division. *)
+Term
+    = Factor { ( STAR | SLASH | DIV | MOD | AND | XOR | SHL | SHR | SAR ) Factor }
+    ;
+
+Factor
+    = INT_LIT
+    | STRING_LIT
+    | TEXT_BLOCK_LIT
+    | NIL
+    | ArrayLiteral
+    | AnonMethod                                       (* anonymous-method (closure) literal *)
+    | AddrOf
+    | NOT Factor                                       (* Boolean or bitwise NOT *)
+    | MINUS Factor                                     (* unary minus: IEEE negation; a record's Negative operator *)
+    | INHERITED IDENT LPAREN [ ArgList ] RPAREN        (* inherited function call in expr position; parens mandatory *)
+    | "Supports" LPAREN Expr COMMA IDENT [ COMMA IDENT ] RPAREN  (* compiler intrinsic *)
+    | IDENT DOT IDENT [ LBRACKET Expr { COMMA Expr } RBRACKET ]  (* indexed property / element read *)
+               LPAREN [ ArgList ] RPAREN               (* constructor/method call *)
+    | IDENT DOT IDENT                                  (* field read *)
+    | IDENT LESS TypeArgList GREATER LPAREN [ ArgList ] RPAREN   (* generic func call *)
+    | IDENT LPAREN [ ArgList ] RPAREN                  (* func call, type cast *)
+    | IDENT                                            (* variable read *)
+    | LPAREN Expr RPAREN
+    ;
+
+AddrOf
+    = AT Factor
+    ;
+
+ArrayLiteral
+    = LBRACKET Expr { COMMA Expr } RBRACKET
+    ;
+
+(* ArrayLiteral takes its type from its context.  Passed to an open-array
+ * formal it is a stack-allocated temporary; its element type is inferred from
+ * the first element and all elements must match (integer constants also bind
+ * to any integer element type).  Given a dynamic-array type -- assigned to a
+ * dynamic-array variable, field or Result, passed to a dynamic-array formal,
+ * or nested as an element of one -- it builds a fresh dynamic array, each
+ * element checked against the element type as an assignment would be.
+ * Elsewhere [] has no element type and is a semantic error.
+ * The postfix subscript Expr[N] is not available on an ArrayLiteral directly. *)
+
+(* Pointer dereference P^ is a postfix on any Factor result:
+ *
+ *   Deref
+ *       = Factor CARET
+ *       ;
+ *
+ * For simplicity this is shown as a postfix suffix on Factor above rather
+ * than a separate rule; the parser handles it by wrapping the parsed Factor
+ * in a TDerefExpr node when CARET follows.
+ *
+ * Type cast: TypeName LPAREN Expr RPAREN — parsed as an IDENT followed by
+ * LPAREN, identical to a function call.  The semantic pass distinguishes casts
+ * from calls by checking whether the symbol resolves to a type or a function.
+ * A cast to an INTERFACE type, IFoo(X), is a checked conversion: X must be
+ * assignable to IFoo (nil, IFoo or a descendant interface, or a class that
+ * implements IFoo); anything else is an error -- 'X as IFoo' is the run-time
+ * query.  See language-rationale.adoc, "Converting to an Interface".
+ *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * BUILT-IN PROCEDURES, FUNCTIONS, AND TYPES
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(*
+ * Built-in procedures (recognised by the code generator, not the parser):
+ *
+ *   WriteLn  ( [ WriteArg { "," WriteArg } ] )  — print with trailing newline
+ *   Write    ( WriteArg { "," WriteArg } )      — print without newline
+ *   FreeMem  ( Pointer )    — calls libc free()
+ *   New      ( var P: ^T )  — P := zeroed storage for one T
+ *   Dispose  ( P: ^T )      — release T's managed content, then free P
+ *            (procedure forms only; FPC's function form P := New(PT) and
+ *            the constructor forms New(P, Init) are not supported)
+ *   Move     ( Source, Dest, Count )
+ *            — copy Count bytes from the variable Source to the variable
+ *              Dest, overlap-safe (memmove); Count <= 0 copies nothing.
+ *              Source and Dest are any variables (identifier, field, P^,
+ *              array element), passed by address.  Neither may hold
+ *              reference-counted data (string, class, interface, dynamic
+ *              array, 'reference to', or a record/static array containing
+ *              one): that is a compile-time error.  Count is an integer.
+ *   FillByte ( Dest, Count, Value )
+ *            — set Count bytes of the variable Dest to Value; Count <= 0
+ *              writes nothing.  Dest follows the Move rules above.  Value
+ *              is an integer; a constant must be in 0..255, a variable
+ *              contributes its low byte.  (FillChar is rejected with a
+ *              message naming FillByte: Blaise has no Char type.)
+ *)
+
+(* An argument of Write / WriteLn may carry a field width and, for a real
+ * value, a number of decimal places.  The value is right-justified in Width
+ * characters (a negative Width left-justifies); Decimals prints a real in
+ * fixed point.  Both are integer expressions.  The parser accepts the colon
+ * forms ONLY inside the argument list of Write / WriteLn. *)
+WriteArg      = Expr [ ":" Width [ ":" Decimals ] ] ;
+Width         = Expr ;
+Decimals      = Expr ;
+
+(*
+ *
+ * Built-in functions (recognised by the code generator):
+ *
+ *   Supports  ( Obj, IntfType ) : Boolean
+ *             — returns True if Obj's class implements IntfType.
+ *               Obj must be a class or interface reference;
+ *               IntfType is a type name (not a runtime value).
+ *   Supports  ( Obj, IntfType, out OutVar ) : Boolean
+ *             — same as above; on success also assigns Obj and its
+ *               itab for IntfType to OutVar's fat-pointer slots (ARC).
+ *               OutVar must be a variable of an interface type.
+ *
+ *   GetMem    ( Integer ) : Pointer    — calls libc malloc()
+ *   ReallocMem( Pointer, Integer ) : Pointer  — calls libc realloc()
+ *   MethodAddress( Obj, Name )  : Pointer  — published-method lookup
+ *   ClassCreate  ( Cls, ...args ) : Cls.BaseClass
+ *                              — runtime construction from a metaclass
+ *                                value; lowers to _ClassCreate(Cls)
+ *                                followed by a vtable-indirect call to
+ *                                the constructor on Cls.BaseClass.
+ *   Low  ( Ordinal | Array | String ) : T  — for ordinal type/expression
+ *                                             returns lower bound of T;
+ *                                             0 for open/dynamic arrays and
+ *                                             strings; LowBound for static
+ *                                             arrays.  Float types: error.
+ *   High ( Ordinal | Array | String ) : T  — for ordinal type/expression
+ *                                             returns upper bound of T;
+ *                                             HighBound for static arrays;
+ *                                             high-index slot for open arrays;
+ *                                             Length(S)-1 for strings (runtime).
+ *                                             Float types: error.
+ *
+ * Built-in types (pre-populated in the symbol table).  An alias is the
+ * same type as the name it aliases (a transparent alias), not a distinct
+ * type of equal width; see docs/type-standardisation-design.adoc.
+ *
+ *   Integer   — 32-bit signed integer   (QBE type: w)
+ *               Alias: Int32
+ *   Int64     — 64-bit signed integer   (QBE type: l)
+ *               Alias: Int (pointer-sized signed; 64-bit on every target)
+ *   UInt32    — 32-bit unsigned integer (QBE type: w)
+ *               Alias: Cardinal
+ *   UInt64    — 64-bit unsigned integer (QBE type: l)
+ *               Aliases: UInt (pointer-sized unsigned), QWord, PtrUInt
+ *   SmallInt  — 16-bit signed integer   (QBE type: w, stored as h)
+ *               Alias: Int16
+ *   Word      — 16-bit unsigned integer (QBE type: w, stored as h)
+ *               Alias: UInt16
+ *   Boolean   — 1-byte boolean          (QBE type: w; 0 = false, 1 = true)
+ *   Byte      — 8-bit unsigned integer  (QBE type: w, stored as b)
+ *               Alias: UInt8
+ *   Int8      — 8-bit signed integer (stored as one byte)
+ *   Double    — 64-bit IEEE 754 float
+ *               Aliases: Float64, Float (always 64-bit, never platform-sized)
+ *   Single    — 32-bit IEEE 754 float
+ *               Alias: Float32
+ *   String    — ARC-managed UTF-8 string pointer (QBE type: l)
+ *   Pointer   — untyped pointer         (QBE type: l)
+ *   ^T        — typed pointer to T; created on demand (QBE type: l)
+ *
+ * Integer literal typing rules (untyped constant promotion):
+ *
+ *   - Decimal/hex/oct/bin literal whose value fits in [MinInt32..MaxInt32]
+ *     resolves to Integer.
+ *   - Literal in [MinInt64..MaxInt64] but outside Int32 range resolves
+ *     to Int64.
+ *   - Literal in (MaxInt64..MaxUInt64] resolves to UInt64.  The bit
+ *     pattern is preserved; signedness is selected by the type.
+ *   - A minus sign followed by the literal 9223372036854775808 (2^63) is
+ *     the single Int64 literal Low(Int64), wherever a literal is written:
+ *     expressions, constants, subrange bounds and casts.  Without the rule
+ *     its magnitude would be a UInt64 and the negation a UInt64.
+ *   - Negating any other UInt64 constant of 2^63 or more has no Int64
+ *     value and is an error; it is never folded by wrapping the pattern.
+ *   - Mixing Int64 and UInt64 in an arithmetic or comparison expression
+ *     requires an explicit cast (UInt64(x) / Int64(x)).  All other
+ *     integer types widen implicitly into both.
+ *   - Planned: context-typed literals defaulting to Int replace the
+ *     magnitude rule above (docs/type-standardisation-design.adoc, D4).
+ *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * SEMANTIC DISAMBIGUATION NOTES
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(*
+ * IDENT LPAREN ArgList RPAREN in Factor:
+ *   - Symbol resolves to a function/procedure → function call
+ *   - Symbol resolves to a type → type cast (e.g. Integer(x), Pointer(p))
+ *
+ * IDENT DOT IDENT in Factor:
+ *   - Left IDENT resolves to a type symbol → constructor call (TypeName.Create)
+ *   - Left side is a class reference (a metaclass variable, field, element
+ *     or call result) and right IDENT is a constructor name → metaclass
+ *     constructor dispatch (_ClassCreate + vtable-indirect call to the
+ *     most-derived Create body)
+ *   - Left side is a class reference and right IDENT is a static method →
+ *     static call on the reference's declared class (receiver not evaluated)
+ *   - Left IDENT resolves to a class variable → class field read
+ *   - Left IDENT resolves to a record variable → record field read
+ *
+ * IDENT DOT IDENT in Stmt:
+ *   - Followed by ASSIGN → FieldAssignment (record/class field write)
+ *   - Otherwise → MethodCall.  TypeName.Create(args); with the result
+ *     discarded constructs and releases (as the class-reference form).  A
+ *     constructor called on an INSTANCE is rejected, except one constructor
+ *     calling another on Self (Self.Create(...) or bare Create(...)) inside
+ *     a constructor body.
+ *
+ * Generic instantiation vs. comparison:
+ *   IDENT LESS ... is disambiguated by two-token lookahead.  LESS is treated
+ *   as opening a type-arg list only when both: (a) the token after LESS is an
+ *   IDENT, and (b) the token after that is GREATER or COMMA.  Otherwise LESS
+ *   is a comparison operator (e.g. "if A < B then").
+ *
+ * Diamond operator (type-argument inference):
+ *   IDENT NOTEQUALS DOT ... is parsed as IDENT '<>' DOT — the lexer folds '<>'
+ *   into a single tkNotEquals token.  When '<>' appears as generic type args in
+ *   an assignment RHS constructor call (TFoo<>.Create), the semantic pass infers
+ *   all type arguments from the declared type of the LHS variable.
+ *   Only valid in assignment context; the LHS must be a concrete generic
+ *   instantiation whose base name matches the constructor type name.
+ *   Examples:
+ *     var S: TStack<string>;   S := TStack<>.Create;
+ *     var D: TDictionary<string,Integer>;  D := TDictionary<>.Create;
+ *
+ * Virtual dispatch vs. static call:
+ *   Determined at semantic time from the VTableSlot field on the resolved
+ *   method declaration.  Grammar is identical for both cases.
+ *
+ * Interface method call:
+ *   IDENT DOT IDENT where the left IDENT resolves to an interface variable.
+ *   Generates an indirect call through the itab pointer at the appropriate slot.
+ *)
+
+
+(* ═══════════════════════════════════════════════════════════════════════════
+ * ARC IMPLICIT OPERATIONS
+ * ═══════════════════════════════════════════════════════════════════════════ *)
+
+(*
+ * The compiler inserts reference-counting calls automatically.
+ * These are not visible in source syntax but are part of the language semantics.
+ *
+ * String assignment:
+ *   _StringAddRef  ( new_value )
+ *   _StringRelease ( old_value )
+ *   store new_value → target
+ *
+ * Block exit — for every String variable in scope:
+ *   _StringRelease ( variable )
+ *
+ * Exception path (try/finally, try/except):
+ *   _StringRelease called and slot zeroed on exception unwind.
+ *
+ * String literal layout: { w -1, w len, w cap, b "data", b 0 }
+ *   refcount = -1 → immortal (never released); char data starts at ptr+12.
+ *)

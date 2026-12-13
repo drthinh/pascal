@@ -1,0 +1,36 @@
+{
+  GUI Umbrella Unit - GUI-Style Object Pascal Class Library for Blaise
+}
+unit gui;
+
+interface
+
+uses
+  gui.win32,
+  gui.classes,
+  gui.graphics,
+  gui.controls,
+  gui.menus,
+  gui.stdctrls,
+  gui.buttons,
+  gui.extctrls,
+  gui.actnlist,
+  gui.grids,
+  gui.comctrls,
+  gui.dialogs,
+  gui.forms,
+  gui.inifiles,
+  gui.registry,
+  gui.shell,
+  gui.mask;
+
+function GuiVersion(): string;
+
+implementation
+
+function GuiVersion(): string;
+begin
+  Result := 'GUI 0.6.0 (Object Pascal Win32 GUI + ComCtl6 + PerMonitorV2)';
+end;
+
+end.

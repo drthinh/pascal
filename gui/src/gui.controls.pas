@@ -1,0 +1,1417 @@
+{
+  GUI Controls - Object Pascal Win32 GUI Hierarchy (TControl, TWinControl)
+  Full Per-Monitor V2 HiDPI Scaling, TAlign/TAnchors Layout Engine, TCanvas Double-Buffering
+}
+unit gui.controls;
+
+interface
+
+uses
+  gui.win32,
+  gui.classes,
+  gui.graphics;
+
+const
+  mrNone   = 0;
+  mrOk     = 1;
+  mrCancel = 2;
+  mrAbort  = 3;
+  mrRetry  = 4;
+  mrIgnore = 5;
+  mrYes    = 6;
+  mrNo     = 7;
+  mrAll    = 8;
+
+type
+  TAlign = (alNone, alTop, alBottom, alLeft, alRight, alClient);
+  TAnchorKind = (akLeft, akTop, akRight, akBottom);
+  TAnchors = set of TAnchorKind;
+  TCursor = (crDefault, crArrow, crIBeam, crWait, crCross, crHandPoint,
+    crSizeAll, crNo, crSizeWE, crSizeNS);
+
+  TWinControl = class;
+
+  TSizeConstraints = class
+  private
+    FMinWidth: Int32;
+    FMinHeight: Int32;
+    FMaxWidth: Int32;
+    FMaxHeight: Int32;
+  public
+    property MinWidth: Int32 read FMinWidth write FMinWidth;
+    property MinHeight: Int32 read FMinHeight write FMinHeight;
+    property MaxWidth: Int32 read FMaxWidth write FMaxWidth;
+    property MaxHeight: Int32 read FMaxHeight write FMaxHeight;
+  end;
+
+  TControl = class(TComponent)
+  private
+    [Weak] FParent: TWinControl;
+    FLeft: Int32;
+    FTop: Int32;
+    FWidth: Int32;
+    FHeight: Int32;
+    FAlign: TAlign;
+    FAnchors: TAnchors;
+    FRightMargin: Int32;
+    FBottomMargin: Int32;
+    FVisible: Boolean;
+    FEnabled: Boolean;
+    FCaption: string;
+    FColor: TColor;
+    FFont: TFont;
+    FParentFont: Boolean;
+    FConstraints: TSizeConstraints;
+    FCursor: TCursor;
+    FCursorId: UInt64;
+    FHint: string;
+    FShowHint: Boolean;
+    FOnClick: TNotifyEvent;
+    FOnResize: TNotifyEvent;
+    FOnMouseDown: TMouseEvent;
+    FOnMouseMove: TMouseMoveEvent;
+    FOnMouseUp: TMouseEvent;
+    FOnMouseLeave: TNotifyEvent;
+    procedure HandleFontChanged(Sender: TObject);
+    procedure SetCursor(AValue: TCursor);
+  protected
+    procedure SetParent(AValue: TWinControl); virtual;
+    procedure SetLeft(AValue: Int32); virtual;
+    procedure SetTop(AValue: Int32); virtual;
+    procedure SetWidth(AValue: Int32); virtual;
+    procedure SetHeight(AValue: Int32); virtual;
+    procedure SetAlign(AValue: TAlign); virtual;
+    procedure SetVisible(AValue: Boolean); virtual;
+    procedure SetEnabled(AValue: Boolean); virtual;
+    procedure SetCaption(const AValue: string); virtual;
+    function GetCaption(): string; virtual;
+    procedure SetColor(AValue: TColor); virtual;
+    procedure SetHint(const AValue: string); virtual;
+    procedure SetShowHint(AValue: Boolean); virtual;
+    procedure SyncHintToHandle; virtual;
+    procedure UpdateMargins; virtual;
+    procedure ApplyFontToHandle; virtual;
+    procedure UpdatePhysicalBounds; virtual;
+    procedure NotifyParentModalResult(ARes: Int32);
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); virtual;
+    procedure DoMouseMove(AX, AY: Int32); virtual;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); virtual;
+    procedure DoMouseLeave; virtual;
+    procedure DoResize; virtual;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function EffectiveDpi(): UInt32; virtual;
+    function ScaleValue(AValue: Int32): Int32;
+    function UnscaleValue(AValue: Int32): Int32;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); virtual;
+    procedure Invalidate; virtual;
+    procedure Update; virtual;
+    procedure Click; virtual;
+    procedure BringToFront; virtual;
+    procedure SendToBack; virtual;
+    property Parent: TWinControl read FParent write SetParent;
+    property Left: Int32 read FLeft write SetLeft;
+    property Top: Int32 read FTop write SetTop;
+    property Width: Int32 read FWidth write SetWidth;
+    property Height: Int32 read FHeight write SetHeight;
+    property Align: TAlign read FAlign write SetAlign;
+    property Anchors: TAnchors read FAnchors write FAnchors;
+    property Visible: Boolean read FVisible write SetVisible;
+    property Enabled: Boolean read FEnabled write SetEnabled;
+    property Caption: string read GetCaption write SetCaption;
+    property Text: string read GetCaption write SetCaption;
+    property Color: TColor read FColor write SetColor;
+    property Font: TFont read FFont;
+    property ParentFont: Boolean read FParentFont write FParentFont;
+    property Constraints: TSizeConstraints read FConstraints;
+    property Cursor: TCursor read FCursor write SetCursor;
+    property CursorId: UInt64 read FCursorId write FCursorId;
+    property Hint: string read FHint write SetHint;
+    property ShowHint: Boolean read FShowHint write SetShowHint;
+    property OnClick: TNotifyEvent read FOnClick write FOnClick;
+    property OnResize: TNotifyEvent read FOnResize write FOnResize;
+    property OnMouseDown: TMouseEvent read FOnMouseDown write FOnMouseDown;
+    property OnMouseMove: TMouseMoveEvent read FOnMouseMove write FOnMouseMove;
+    property OnMouseUp: TMouseEvent read FOnMouseUp write FOnMouseUp;
+    property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
+  end;
+
+  TWinControl = class(TControl)
+  private
+    FHandle: Pointer;
+    FControls: array of TControl;
+    FCurrentDpi: UInt32;
+    FDoubleBuffered: Boolean;
+    FCustomPaint: Boolean;
+    FTrackingLeave: Boolean;
+    FModalResult: Int32;
+    FCanvas: TCanvas;
+    FOnPaint: TNotifyEvent;
+    FOnKeyDown: TKeyEvent;
+    FCreatingHandle: Boolean;
+    procedure InsertControl(ACtrl: TControl);
+    procedure RemoveControl(ACtrl: TControl);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); virtual;
+    procedure AfterCreateHandle; virtual;
+    procedure CreateHandle; virtual;
+    procedure RecreateFont;
+    procedure ApplyFontToHandle; override;
+    procedure UpdatePhysicalBounds; override;
+    procedure SyncHintToHandle; override;
+    procedure SetParent(AValue: TWinControl); override;
+    procedure SetVisible(AValue: Boolean); override;
+    procedure SetEnabled(AValue: Boolean); override;
+    procedure SetCaption(const AValue: string); override;
+    function GetCaption(): string; override;
+    function GetClientWidth(): Int32; virtual;
+    function GetClientHeight(): Int32; virtual;
+    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;
+    procedure HandleNotify(ANm: PNMHdr); virtual;
+    procedure HandleHScroll; virtual;
+    procedure HandleHScrollCode(ACode, AThumbPos: Int32); virtual;
+    procedure HandleVScrollCode(ACode, AThumbPos: Int32); virtual;
+    procedure HandleTimer(ATimerId: UInt64); virtual;
+    procedure HandleContextMenu(AXScreen, AYScreen: Int32); virtual;
+    procedure HandleKeyDown(AVKey: UInt16); virtual;
+    function HandleCloseQuery(): Boolean; virtual;
+    procedure HandleDestroy; virtual;
+    procedure DoPaint; virtual;
+    procedure ChangeScale(ANewDpi: UInt32); virtual;
+    property CustomPaint: Boolean read FCustomPaint write FCustomPaint;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function EffectiveDpi(): UInt32; override;
+    function HandleNeeded(): Pointer;
+    procedure Realign; virtual;
+    procedure SetFocus; virtual;
+    procedure Invalidate; override;
+    procedure Update; override;
+    procedure Refresh; virtual;
+    procedure BringToFront; override;
+    procedure SendToBack; override;
+    function ControlCount(): Int32;
+    function GetControl(AIndex: Int32): TControl;
+    property Handle: Pointer read HandleNeeded;
+    property CurrentDpi: UInt32 read FCurrentDpi write FCurrentDpi;
+    property ClientWidth: Int32 read GetClientWidth;
+    property ClientHeight: Int32 read GetClientHeight;
+    property DoubleBuffered: Boolean read FDoubleBuffered write FDoubleBuffered;
+    property ModalResult: Int32 read FModalResult write FModalResult;
+    property Canvas: TCanvas read FCanvas;
+    property OnPaint: TNotifyEvent read FOnPaint write FOnPaint;
+    property OnKeyDown: TKeyEvent read FOnKeyDown write FOnKeyDown;
+  end;
+
+procedure EnsureGuiInitialized();
+function FindWinControl(AHwnd: Pointer): TWinControl;
+function GetMainFormHwnd(): Pointer;
+procedure SetMainFormHwnd(AHwnd: Pointer);
+procedure IncOpenTopLevelForms();
+procedure DecOpenTopLevelForms();
+function GetOpenTopLevelForms(): Int32;
+function LoadAppExeIcon(ASmall: Boolean): Pointer;
+
+implementation
+
+var
+  GGuiInitialized: Boolean;
+  GFormClass: TWideBuf;
+  GPanelClass: TWideBuf;
+  GHwndKeys: array of Pointer;
+  GHwndVals: array of TWinControl;
+  GHwndCount: Int;
+  GHwndTombstones: Int;
+  GMainFormHwnd: Pointer;
+  GOpenTopLevelForms: Int32;
+  GToolTipHwnd: Pointer;
+
+procedure TrackLeaveFor(AHwnd: Pointer);
+var
+  Tme: TTrackMouseEvent;
+begin
+  Tme.CbSize := SizeOf(TTrackMouseEvent);
+  Tme.DwFlags := TME_LEAVE;
+  Tme.HwndTrack := AHwnd;
+  Tme.DwHoverTime := 0;
+  Tme.Pad0 := 0;
+  TrackMouseEvent(@Tme);
+end;
+
+procedure EnsureToolTipWindow();
+var
+  WCls, WEmpty: TWideBuf;
+begin
+  if GToolTipHwnd <> nil then Exit;
+  WCls := Utf8ToWide('tooltips_class32');
+  WEmpty := Utf8ToWide('');
+  GToolTipHwnd := CreateWindowExW(0, WidePtr(WCls), WidePtr(WEmpty),
+    WS_POPUP or TTS_ALWAYSTIP or TTS_NOPREFIX,
+    CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+    nil, nil, GetModuleHandleW(nil), nil);
+  if GToolTipHwnd <> nil then
+    SendMessageW(GToolTipHwnd, TTM_ACTIVATE, 1, 0);
+end;
+
+function HwndHash(H: Pointer): UInt64;
+begin
+  Result := (UInt64(H) shr 4) * UInt64(11400714819323198485);
+end;
+
+procedure RehashHwndMap(ANewCap: Int);
+var
+  OldKeys: array of Pointer;
+  OldVals: array of TWinControl;
+  NewKeys: array of Pointer;
+  NewVals: array of TWinControl;
+  I, OldLen, Slot: Int;
+  Mask: UInt64;
+  K, Tomb: Pointer;
+begin
+  Tomb := Pointer(1);
+  OldKeys := GHwndKeys;
+  OldVals := GHwndVals;
+  OldLen := Length(OldKeys);
+  SetLength(NewKeys, ANewCap);
+  SetLength(NewVals, ANewCap);
+  for I := 0 to ANewCap - 1 do
+  begin
+    NewKeys[I] := nil;
+    NewVals[I] := nil;
+  end;
+  Mask := UInt64(ANewCap - 1);
+  GHwndCount := 0;
+  GHwndTombstones := 0;
+  for I := 0 to OldLen - 1 do
+  begin
+    K := OldKeys[I];
+    if (K <> nil) and (K <> Tomb) and (OldVals[I] <> nil) then
+    begin
+      Slot := Int(HwndHash(K) and Mask);
+      while NewKeys[Slot] <> nil do
+        Slot := (Slot + 1) and Int(Mask);
+      NewKeys[Slot] := K;
+      NewVals[Slot] := OldVals[I];
+      Inc(GHwndCount);
+    end;
+  end;
+  GHwndKeys := NewKeys;
+  GHwndVals := NewVals;
+end;
+
+procedure RegisterWinControl(ACtrl: TWinControl);
+var
+  Cap, Slot, FirstTomb, NewCap: Int;
+  Mask: UInt64;
+  Key, Cur, Tomb: Pointer;
+begin
+  if (ACtrl = nil) or (ACtrl.FHandle = nil) then Exit;
+  Key := ACtrl.FHandle;
+  Tomb := Pointer(1);
+  Cap := Length(GHwndKeys);
+  if Cap = 0 then
+  begin
+    RehashHwndMap(64);
+    Cap := 64;
+  end
+  else if (GHwndCount + GHwndTombstones + 1) * 10 >= Cap * 7 then
+  begin
+    if GHwndCount * 2 >= Cap then NewCap := Cap * 2 else NewCap := Cap;
+    RehashHwndMap(NewCap);
+    Cap := NewCap;
+  end;
+  Mask := UInt64(Cap - 1);
+  Slot := Int(HwndHash(Key) and Mask);
+  FirstTomb := -1;
+  while True do
+  begin
+    Cur := GHwndKeys[Slot];
+    if Cur = Key then
+    begin
+      GHwndVals[Slot] := ACtrl;
+      Exit;
+    end;
+    if Cur = nil then
+    begin
+      if FirstTomb >= 0 then
+      begin
+        Slot := FirstTomb;
+        Dec(GHwndTombstones);
+      end;
+      GHwndKeys[Slot] := Key;
+      GHwndVals[Slot] := ACtrl;
+      Inc(GHwndCount);
+      Exit;
+    end;
+    if (Cur = Tomb) and (FirstTomb < 0) then
+      FirstTomb := Slot;
+    Slot := (Slot + 1) and Int(Mask);
+  end;
+end;
+
+procedure UnregisterWinControl(ACtrl: TWinControl);
+var
+  Cap, Slot, Steps: Int;
+  Mask: UInt64;
+  Key, Cur: Pointer;
+begin
+  if (ACtrl = nil) or (ACtrl.FHandle = nil) then Exit;
+  Cap := Length(GHwndKeys);
+  if Cap = 0 then Exit;
+  Key := ACtrl.FHandle;
+  Mask := UInt64(Cap - 1);
+  Slot := Int(HwndHash(Key) and Mask);
+  Steps := 0;
+  while Steps < Cap do
+  begin
+    Cur := GHwndKeys[Slot];
+    if Cur = nil then Exit;
+    if Cur = Key then
+    begin
+      GHwndKeys[Slot] := Pointer(1);
+      GHwndVals[Slot] := nil;
+      Dec(GHwndCount);
+      Inc(GHwndTombstones);
+      Exit;
+    end;
+    Slot := (Slot + 1) and Int(Mask);
+    Inc(Steps);
+  end;
+end;
+
+function FindWinControl(AHwnd: Pointer): TWinControl;
+var
+  Cap, Slot, Steps: Int;
+  Mask: UInt64;
+  Cur: Pointer;
+begin
+  if AHwnd = nil then Exit(nil);
+  Cap := Length(GHwndKeys);
+  if Cap = 0 then Exit(nil);
+  Mask := UInt64(Cap - 1);
+  Slot := Int(HwndHash(AHwnd) and Mask);
+  Steps := 0;
+  while Steps < Cap do
+  begin
+    Cur := GHwndKeys[Slot];
+    if Cur = nil then Exit(nil);
+    if Cur = AHwnd then Exit(GHwndVals[Slot]);
+    Slot := (Slot + 1) and Int(Mask);
+    Inc(Steps);
+  end;
+  Result := nil;
+end;
+
+function GetMainFormHwnd(): Pointer; begin Result := GMainFormHwnd; end;
+procedure SetMainFormHwnd(AHwnd: Pointer); begin GMainFormHwnd := AHwnd; end;
+procedure IncOpenTopLevelForms(); begin Inc(GOpenTopLevelForms); end;
+procedure DecOpenTopLevelForms(); begin if GOpenTopLevelForms > 0 then Dec(GOpenTopLevelForms); end;
+function GetOpenTopLevelForms(): Int32; begin Result := GOpenTopLevelForms; end;
+
+function LoWord32(V: UInt64): UInt32; begin Result := UInt32(V and $FFFF); end;
+function HiWord32(V: UInt64): UInt32; begin Result := UInt32((V shr 16) and $FFFF); end;
+function SignedLo16(V: Int64): Int32;
+var
+  U: Int32;
+begin
+  U := Int32(V and $FFFF);
+  if U >= $8000 then U := U - $10000;
+  Result := U;
+end;
+function SignedHi16(V: Int64): Int32;
+var
+  U: Int32;
+begin
+  U := Int32((V shr 16) and $FFFF);
+  if U >= $8000 then U := U - $10000;
+  Result := U;
+end;
+
+function WinControlWndProc(AHwnd: Pointer; AMsg: UInt32;
+  AWParam: UInt64; ALParam: Int64): Int64; cdecl;
+var
+  Ctrl, Child: TWinControl;
+  PS: TPaintStruct;
+  RC: TRect;
+  SuggRect: PRect;
+  MMI: PMinMaxInfo;
+  Hdc, MemDc, MemBmp, OldBmp, Brush: Pointer;
+  W, H: Int32;
+  NewDpi: UInt32;
+begin
+  Ctrl := FindWinControl(AHwnd);
+  if Ctrl <> nil then
+  begin
+    if AMsg = WM_COMMAND then
+    begin
+      if ALParam = 0 then
+        Ctrl.HandleCommand(0, LoWord32(AWParam), 0)
+      else
+      begin
+        Child := FindWinControl(Pointer(ALParam));
+        if Child <> nil then
+          Child.HandleCommand(HiWord32(AWParam), LoWord32(AWParam), ALParam);
+      end;
+      Exit(0);
+    end
+    else if AMsg = WM_NOTIFY then
+    begin
+      if ALParam <> 0 then
+      begin
+        Child := FindWinControl(PNMHdr(ALParam)^.HwndFrom);
+        if Child <> nil then
+          Child.HandleNotify(PNMHdr(ALParam));
+      end;
+    end
+    else if AMsg = WM_HSCROLL then
+    begin
+      if ALParam <> 0 then
+      begin
+        Child := FindWinControl(Pointer(ALParam));
+        if Child <> nil then
+        begin
+          Child.HandleHScroll();
+          Child.HandleHScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
+        end;
+      end
+      else
+        Ctrl.HandleHScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
+    end
+    else if AMsg = WM_VSCROLL then
+    begin
+      if ALParam <> 0 then
+      begin
+        Child := FindWinControl(Pointer(ALParam));
+        if Child <> nil then
+          Child.HandleVScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
+      end
+      else
+        Ctrl.HandleVScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
+    end
+    else if AMsg = WM_SETCURSOR then
+    begin
+      if Ctrl.FCursorId <> 0 then
+      begin
+        Win32SetCursor(LoadCursorW(nil, Ctrl.FCursorId));
+        Exit(1);
+      end;
+    end
+    else if AMsg = WM_ERASEBKGND then
+    begin
+      if Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint)) then
+        Exit(1);
+    end
+    else if AMsg = WM_PAINT then
+    begin
+      if Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint) then
+      begin
+        Hdc := BeginPaint(AHwnd, @PS);
+        GetClientRect(AHwnd, @RC);
+        W := RC.Right - RC.Left;
+        H := RC.Bottom - RC.Top;
+        if W < 1 then W := 1;
+        if H < 1 then H := 1;
+        Brush := CreateSolidBrush(Ctrl.Color);
+        if Ctrl.FDoubleBuffered then
+        begin
+          MemDc := CreateCompatibleDC(Hdc);
+          MemBmp := CreateCompatibleBitmap(Hdc, W, H);
+          OldBmp := SelectObject(MemDc, MemBmp);
+          gui.win32.FillRect(MemDc, @RC, Brush);
+          DeleteObject(Brush);
+          Ctrl.FCanvas.Bind(MemDc, Ctrl.EffectiveDpi());
+          Ctrl.DoPaint();
+          Ctrl.FCanvas.Bind(nil, 96);
+          BitBlt(Hdc, 0, 0, W, H, MemDc, 0, 0, SRCCOPY);
+          SelectObject(MemDc, OldBmp);
+          DeleteObject(MemBmp);
+          DeleteDC(MemDc);
+        end
+        else
+        begin
+          gui.win32.FillRect(Hdc, @RC, Brush);
+          DeleteObject(Brush);
+          Ctrl.FCanvas.Bind(Hdc, Ctrl.EffectiveDpi());
+          Ctrl.DoPaint();
+          Ctrl.FCanvas.Bind(nil, 96);
+        end;
+        EndPaint(AHwnd, @PS);
+        Exit(0);
+      end;
+    end
+    else if AMsg = WM_SIZE then
+    begin
+      Ctrl.Realign();
+      Ctrl.DoResize();
+    end
+    else if AMsg = WM_DPICHANGED then
+    begin
+      NewDpi := LoWord32(AWParam);
+      if ALParam <> 0 then
+      begin
+        SuggRect := PRect(ALParam);
+        SetWindowPos(AHwnd, nil, SuggRect^.Left, SuggRect^.Top,
+          SuggRect^.Right - SuggRect^.Left, SuggRect^.Bottom - SuggRect^.Top,
+          SWP_NOZORDER or SWP_NOACTIVATE);
+      end;
+      Ctrl.ChangeScale(NewDpi);
+      Ctrl.Realign();
+      Exit(0);
+    end
+    else if AMsg = WM_GETMINMAXINFO then
+    begin
+      if ALParam <> 0 then
+      begin
+        MMI := PMinMaxInfo(ALParam);
+        if Ctrl.Constraints.MinWidth > 0 then
+          MMI^.MinTrackSize.X := Ctrl.ScaleValue(Ctrl.Constraints.MinWidth);
+        if Ctrl.Constraints.MinHeight > 0 then
+          MMI^.MinTrackSize.Y := Ctrl.ScaleValue(Ctrl.Constraints.MinHeight);
+        if Ctrl.Constraints.MaxWidth > 0 then
+          MMI^.MaxTrackSize.X := Ctrl.ScaleValue(Ctrl.Constraints.MaxWidth);
+        if Ctrl.Constraints.MaxHeight > 0 then
+          MMI^.MaxTrackSize.Y := Ctrl.ScaleValue(Ctrl.Constraints.MaxHeight);
+      end;
+    end
+    else if AMsg = WM_LBUTTONDOWN then
+      Ctrl.DoMouseDown(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
+    else if AMsg = WM_RBUTTONDOWN then
+      Ctrl.DoMouseDown(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
+    else if AMsg = WM_MOUSEMOVE then
+    begin
+      if (not Ctrl.FTrackingLeave) and Assigned(Ctrl.FOnMouseLeave) then
+      begin
+        Ctrl.FTrackingLeave := True;
+        TrackLeaveFor(AHwnd);
+      end;
+      Ctrl.DoMouseMove(Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)));
+    end
+    else if AMsg = WM_MOUSELEAVE then
+    begin
+      Ctrl.FTrackingLeave := False;
+      Ctrl.DoMouseLeave();
+    end
+    else if AMsg = WM_LBUTTONUP then
+      Ctrl.DoMouseUp(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
+    else if AMsg = WM_RBUTTONUP then
+      Ctrl.DoMouseUp(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
+    else if AMsg = WM_CONTEXTMENU then
+      Ctrl.HandleContextMenu(SignedLo16(ALParam), SignedHi16(ALParam))
+    else if AMsg = WM_KEYDOWN then
+      Ctrl.HandleKeyDown(UInt16(AWParam))
+    else if AMsg = WM_SETCURSOR then
+    begin
+      if ((UInt64(ALParam) and $FFFF) = HTCLIENT) and (Ctrl.FCursorId <> 0) then
+      begin
+        Win32SetCursor(LoadCursorW(nil, Ctrl.FCursorId));
+        Exit(1);
+      end;
+    end
+    else if AMsg = WM_TIMER then
+    begin
+      Ctrl.HandleTimer(AWParam);
+      Exit(0);
+    end
+    else if AMsg = WM_CLOSE then
+    begin
+      if Ctrl.HandleCloseQuery() then
+        DestroyWindow(AHwnd);
+      Exit(0);
+    end
+    else if AMsg = WM_DESTROY then
+    begin
+      Ctrl.HandleDestroy();
+      Exit(0);
+    end;
+  end;
+  Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);
+end;
+
+function LoadAppExeIcon(ASmall: Boolean): Pointer;
+var
+  HInst, HIcon: Pointer;
+  W, H: Int32;
+  WName: TWideBuf;
+begin
+  HInst := GetModuleHandleW(nil);
+  if ASmall then
+  begin
+    W := GetSystemMetrics(SM_CXSMICON);
+    H := GetSystemMetrics(SM_CYSMICON);
+  end
+  else
+  begin
+    W := GetSystemMetrics(SM_CXICON);
+    H := GetSystemMetrics(SM_CYICON);
+  end;
+  if W <= 0 then begin if ASmall then W := 16 else W := 32; end;
+  if H <= 0 then begin if ASmall then H := 16 else H := 32; end;
+
+  HIcon := LoadImageW(HInst, Pointer(1), IMAGE_ICON, W, H, LR_SHARED);
+  if HIcon = nil then
+  begin
+    WName := Utf8ToWide('MAINICON');
+    HIcon := LoadImageW(HInst, WidePtr(WName), IMAGE_ICON, W, H, LR_SHARED);
+  end;
+  if HIcon = nil then
+    HIcon := LoadIconW(nil, IDI_APPLICATION);
+  Result := HIcon;
+end;
+
+procedure EnsureGuiInitialized();
+var
+  Icc: TInitCommonControlsEx;
+  WC: TWndClassExW;
+  HInst: Pointer;
+begin
+  if GGuiInitialized then Exit;
+  GGuiInitialized := True;
+  SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+  Icc.Size := SizeOf(TInitCommonControlsEx);
+  Icc.ICC := ICC_WIN95_CLASSES or ICC_DATE_CLASSES or ICC_STANDARD_CLASSES or ICC_LINK_CLASS;
+  InitCommonControlsEx(@Icc);
+
+  HInst := GetModuleHandleW(nil);
+  GFormClass := Utf8ToWide('GuiWindowForm');
+  GPanelClass := Utf8ToWide('GuiWindowPanel');
+
+  WC.Size := SizeOf(TWndClassExW);
+  WC.Style := CS_HREDRAW or CS_VREDRAW or CS_DBLCLKS;
+  WC.WndProc := Pointer(@WinControlWndProc);
+  WC.ClsExtra := 0;
+  WC.WndExtra := 0;
+  WC.Instance := HInst;
+  WC.Icon := LoadAppExeIcon(False);
+  WC.Cursor := LoadCursorW(nil, IDC_ARROW);
+  WC.Background := Pointer(COLOR_BTNFACE + 1);
+  WC.MenuName := nil;
+  WC.ClassName := WidePtr(GFormClass);
+  WC.IconSm := LoadAppExeIcon(True);
+  RegisterClassExW(@WC);
+
+  WC.Icon := nil;
+  WC.ClassName := WidePtr(GPanelClass);
+  RegisterClassExW(@WC);
+end;
+
+{ TControl }
+
+constructor TControl.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FLeft := 0;
+  FTop := 0;
+  FWidth := 100;
+  FHeight := 25;
+  FAlign := alNone;
+  FAnchors := [akLeft, akTop];
+  FVisible := True;
+  FEnabled := True;
+  FColor := clBtnFace;
+  FParentFont := True;
+  FFont := TFont.Create();
+  FFont.OnChange := @Self.HandleFontChanged;
+  FConstraints := TSizeConstraints.Create();
+  FCursor := crDefault;
+  FCursorId := 0;
+  FHint := '';
+  FShowHint := True;
+end;
+
+destructor TControl.Destroy;
+begin
+  if FParent <> nil then
+    FParent.RemoveControl(Self);
+  FConstraints.Free();
+  FFont.Free();
+  inherited Destroy();
+end;
+
+procedure TControl.HandleFontChanged(Sender: TObject);
+begin
+  FParentFont := False;
+  ApplyFontToHandle();
+end;
+
+procedure TControl.SetCursor(AValue: TCursor);
+begin
+  FCursor := AValue;
+  case AValue of
+    crArrow:     FCursorId := IDC_ARROW;
+    crIBeam:     FCursorId := IDC_IBEAM;
+    crWait:      FCursorId := IDC_WAIT;
+    crCross:     FCursorId := IDC_CROSS;
+    crHandPoint: FCursorId := IDC_HAND;
+    crSizeAll:   FCursorId := IDC_SIZEALL;
+    crNo:        FCursorId := IDC_NO;
+    crSizeWE:    FCursorId := IDC_SIZEWE;
+    crSizeNS:    FCursorId := IDC_SIZENS;
+  else
+    FCursorId := 0;
+  end;
+end;
+
+function TControl.EffectiveDpi(): UInt32;
+begin
+  if FParent <> nil then
+    Result := FParent.EffectiveDpi()
+  else
+  begin
+    Result := GetDpiForSystem();
+    if Result < 96 then Result := 96;
+  end;
+end;
+
+function TControl.ScaleValue(AValue: Int32): Int32;
+var
+  D: UInt32;
+begin
+  D := EffectiveDpi();
+  if D = 96 then Exit(AValue);
+  Result := MulDiv(AValue, Int32(D), 96);
+end;
+
+function TControl.UnscaleValue(AValue: Int32): Int32;
+var
+  D: UInt32;
+begin
+  D := EffectiveDpi();
+  if D = 96 then Exit(AValue);
+  Result := MulDiv(AValue, 96, Int32(D));
+end;
+
+procedure TControl.UpdateMargins;
+begin
+  if FParent <> nil then
+  begin
+    FRightMargin := FParent.ClientWidth - (FLeft + FWidth);
+    FBottomMargin := FParent.ClientHeight - (FTop + FHeight);
+  end;
+end;
+
+procedure TControl.SetParent(AValue: TWinControl);
+begin
+  if FParent = AValue then Exit;
+  if FParent <> nil then
+    FParent.RemoveControl(Self);
+  FParent := AValue;
+  if FParent <> nil then
+  begin
+    FParent.InsertControl(Self);
+    if FParentFont then
+      FFont.Assign(FParent.Font);
+    UpdateMargins();
+    if FAlign <> alNone then
+      FParent.Realign();
+  end;
+end;
+
+procedure TControl.SetLeft(AValue: Int32);
+begin
+  SetBounds(AValue, FTop, FWidth, FHeight);
+end;
+
+procedure TControl.SetTop(AValue: Int32);
+begin
+  SetBounds(FLeft, AValue, FWidth, FHeight);
+end;
+
+procedure TControl.SetWidth(AValue: Int32);
+begin
+  SetBounds(FLeft, FTop, AValue, FHeight);
+end;
+
+procedure TControl.SetHeight(AValue: Int32);
+begin
+  SetBounds(FLeft, FTop, FWidth, AValue);
+end;
+
+procedure TControl.SetAlign(AValue: TAlign);
+begin
+  if FAlign = AValue then Exit;
+  FAlign := AValue;
+  if FParent <> nil then
+    FParent.Realign();
+end;
+
+procedure TControl.SetVisible(AValue: Boolean); begin FVisible := AValue; end;
+procedure TControl.SetEnabled(AValue: Boolean); begin FEnabled := AValue; end;
+procedure TControl.SetCaption(const AValue: string); begin FCaption := AValue; end;
+function TControl.GetCaption(): string; begin Result := FCaption; end;
+procedure TControl.SetColor(AValue: TColor); begin FColor := AValue; Invalidate(); end;
+procedure TControl.SetHint(const AValue: string); begin FHint := AValue; SyncHintToHandle(); end;
+procedure TControl.SetShowHint(AValue: Boolean);
+begin
+  if FShowHint = AValue then Exit;
+  FShowHint := AValue;
+  SyncHintToHandle();
+end;
+procedure TControl.SyncHintToHandle; begin end;
+procedure TControl.ApplyFontToHandle; begin end;
+procedure TControl.UpdatePhysicalBounds; begin end;
+
+procedure TControl.SetBounds(ALeft, ATop, AWidth, AHeight: Int32);
+begin
+  if (FConstraints.MinWidth > 0) and (AWidth < FConstraints.MinWidth) then
+    AWidth := FConstraints.MinWidth;
+  if (FConstraints.MinHeight > 0) and (AHeight < FConstraints.MinHeight) then
+    AHeight := FConstraints.MinHeight;
+  if (FConstraints.MaxWidth > 0) and (AWidth > FConstraints.MaxWidth) then
+    AWidth := FConstraints.MaxWidth;
+  if (FConstraints.MaxHeight > 0) and (AHeight > FConstraints.MaxHeight) then
+    AHeight := FConstraints.MaxHeight;
+  FLeft := ALeft;
+  FTop := ATop;
+  FWidth := AWidth;
+  FHeight := AHeight;
+  UpdatePhysicalBounds();
+  UpdateMargins();
+end;
+
+procedure TControl.Invalidate; begin end;
+procedure TControl.Update; begin end;
+procedure TControl.BringToFront; begin end;
+procedure TControl.SendToBack; begin end;
+
+procedure TControl.NotifyParentModalResult(ARes: Int32);
+var
+  P: TWinControl;
+begin
+  P := FParent;
+  if P = nil then
+  begin
+    if Self is TWinControl then
+      TWinControl(Self).ModalResult := ARes;
+    Exit;
+  end;
+  while P.Parent <> nil do
+    P := P.Parent;
+  P.ModalResult := ARes;
+end;
+
+procedure TControl.Click;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnClick;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TControl.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  Ev: TMouseEvent;
+begin
+  Ev := FOnMouseDown;
+  if Assigned(Ev) then Ev(Self, AButton, [], AX, AY);
+end;
+
+procedure TControl.DoMouseMove(AX, AY: Int32);
+var
+  Ev: TMouseMoveEvent;
+begin
+  Ev := FOnMouseMove;
+  if Assigned(Ev) then Ev(Self, [], AX, AY);
+end;
+
+procedure TControl.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+var
+  Ev: TMouseEvent;
+begin
+  Ev := FOnMouseUp;
+  if Assigned(Ev) then Ev(Self, AButton, [], AX, AY);
+end;
+
+procedure TControl.DoMouseLeave;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnMouseLeave;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TControl.DoResize;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnResize;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+{ TWinControl }
+
+constructor TWinControl.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FHandle := nil;
+  FCurrentDpi := GetDpiForSystem();
+  if FCurrentDpi < 96 then FCurrentDpi := 96;
+  FDoubleBuffered := False;
+  FCustomPaint := False;
+  FTrackingLeave := False;
+  FModalResult := 0;
+  FCanvas := TCanvas.Create();
+  FCreatingHandle := False;
+end;
+
+destructor TWinControl.Destroy;
+begin
+  SetLength(FControls, 0);
+  if FHandle <> nil then
+  begin
+    UnregisterWinControl(Self);
+    DestroyWindow(FHandle);
+    FHandle := nil;
+  end;
+  FCanvas.Free();
+  inherited Destroy();
+end;
+
+function TWinControl.EffectiveDpi(): UInt32;
+begin
+  if FParent <> nil then
+    Result := FParent.EffectiveDpi()
+  else
+  begin
+    if FCurrentDpi < 96 then FCurrentDpi := 96;
+    Result := FCurrentDpi;
+  end;
+end;
+
+procedure TWinControl.InsertControl(ACtrl: TControl);
+var
+  I, N: Int;
+begin
+  if ACtrl = nil then Exit;
+  for I := 0 to Length(FControls) - 1 do
+    if FControls[I] = ACtrl then Exit;
+  N := Length(FControls);
+  SetLength(FControls, N + 1);
+  FControls[N] := ACtrl;
+end;
+
+procedure TWinControl.RemoveControl(ACtrl: TControl);
+var
+  I, J, N: Int;
+begin
+  N := Length(FControls);
+  for I := 0 to N - 1 do
+    if FControls[I] = ACtrl then
+    begin
+      for J := I to N - 2 do
+        FControls[J] := FControls[J + 1];
+      SetLength(FControls, N - 1);
+      Exit;
+    end;
+end;
+
+function TWinControl.ControlCount(): Int32;
+begin
+  Result := Int32(Length(FControls));
+end;
+
+function TWinControl.GetControl(AIndex: Int32): TControl;
+begin
+  if (AIndex < 0) or (Int(AIndex) >= Length(FControls)) then Exit(nil);
+  Result := FControls[AIndex];
+end;
+
+procedure TWinControl.GetWindowParams(var AClassName: string;
+  var AExStyle, AStyle: UInt32; var AParentHwnd: Pointer);
+begin
+  AClassName := 'GuiWindowPanel';
+  AExStyle := WS_EX_CONTROLPARENT;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TWinControl.AfterCreateHandle;
+var
+  I: Int;
+begin
+  ApplyFontToHandle();
+  SyncHintToHandle();
+  if not Enabled then
+    EnableWindow(FHandle, 0);
+  for I := 0 to Length(FControls) - 1 do
+    if FControls[I] is TWinControl then
+      TWinControl(FControls[I]).HandleNeeded();
+  Realign();
+end;
+
+procedure TWinControl.CreateHandle;
+var
+  ClsName: string;
+  ExStyle, Style, WinDpi: UInt32;
+  ParentHwnd: Pointer;
+  WCls, WCap: TWideBuf;
+begin
+  if (FHandle <> nil) or FCreatingHandle then Exit;
+  FCreatingHandle := True;
+  try
+    EnsureGuiInitialized();
+    ClsName := 'GuiWindowPanel';
+    ExStyle := 0;
+    Style := WS_CHILD or WS_VISIBLE;
+    ParentHwnd := nil;
+    GetWindowParams(ClsName, ExStyle, Style, ParentHwnd);
+    if (Parent = nil) and ((Style and WS_CHILD) <> 0) then Exit;
+    WCls := Utf8ToWide(ClsName);
+    WCap := Utf8ToWide(FCaption);
+    FHandle := CreateWindowExW(
+      ExStyle,
+      WidePtr(WCls),
+      WidePtr(WCap),
+      Style,
+      ScaleValue(Left), ScaleValue(Top), ScaleValue(Width), ScaleValue(Height),
+      ParentHwnd,
+      nil,
+      GetModuleHandleW(nil),
+      nil);
+    if FHandle <> nil then
+    begin
+      RegisterWinControl(Self);
+      if Parent = nil then
+      begin
+        WinDpi := GetDpiForWindow(FHandle);
+        if WinDpi >= 96 then FCurrentDpi := WinDpi;
+      end;
+      AfterCreateHandle();
+    end;
+  finally
+    FCreatingHandle := False;
+  end;
+end;
+
+function TWinControl.HandleNeeded(): Pointer;
+begin
+  if FHandle = nil then
+    CreateHandle();
+  Result := FHandle;
+end;
+
+procedure TWinControl.RecreateFont;
+begin
+  ApplyFontToHandle();
+end;
+
+procedure TWinControl.ApplyFontToHandle;
+var
+  FH: Pointer;
+begin
+  if FHandle = nil then Exit;
+  FH := Font.CreateHandleForDpi(EffectiveDpi());
+  if FH <> nil then
+    SendMessageW(FHandle, WM_SETFONT, UInt64(FH), 1);
+end;
+
+procedure TWinControl.UpdatePhysicalBounds;
+begin
+  if FHandle <> nil then
+    MoveWindow(FHandle, ScaleValue(Left), ScaleValue(Top),
+      ScaleValue(Width), ScaleValue(Height), 1);
+end;
+
+procedure TWinControl.SetParent(AValue: TWinControl);
+var
+  NeedCreate: Boolean;
+begin
+  inherited SetParent(AValue);
+  NeedCreate := (AValue <> nil) and (AValue.FHandle <> nil);
+  if NeedCreate and (FHandle = nil) then
+    HandleNeeded();
+  if FHandle <> nil then
+    UpdatePhysicalBounds();
+end;
+
+procedure TWinControl.SetVisible(AValue: Boolean);
+begin
+  inherited SetVisible(AValue);
+  if FHandle <> nil then
+  begin
+    if AValue then ShowWindow(FHandle, SW_SHOW)
+    else ShowWindow(FHandle, SW_HIDE);
+  end;
+  if Self.Parent <> nil then
+    Self.Parent.Realign();
+end;
+
+procedure TWinControl.SetEnabled(AValue: Boolean);
+var
+  E: Int32;
+begin
+  inherited SetEnabled(AValue);
+  if FHandle <> nil then
+  begin
+    if AValue then E := 1 else E := 0;
+    EnableWindow(FHandle, E);
+  end;
+end;
+
+procedure TWinControl.SetCaption(const AValue: string);
+var
+  W: TWideBuf;
+begin
+  inherited SetCaption(AValue);
+  if FHandle <> nil then
+  begin
+    W := Utf8ToWide(AValue);
+    SetWindowTextW(FHandle, WidePtr(W));
+  end;
+end;
+
+function TWinControl.GetCaption(): string;
+var
+  Len: Int32;
+  Buf: TWideBuf;
+begin
+  if FHandle = nil then Exit(inherited GetCaption());
+  Len := GetWindowTextLengthW(FHandle);
+  if Len <= 0 then Exit('');
+  SetLength(Buf, Len + 1);
+  Len := GetWindowTextW(FHandle, @Buf[0], Len + 1);
+  Result := WideToUtf8(@Buf[0], Len);
+end;
+
+function TWinControl.GetClientWidth(): Int32;
+var
+  RC: TRect;
+begin
+  if FHandle = nil then Exit(Width);
+  GetClientRect(FHandle, @RC);
+  Result := UnscaleValue(RC.Right - RC.Left);
+end;
+
+function TWinControl.GetClientHeight(): Int32;
+var
+  RC: TRect;
+begin
+  if FHandle = nil then Exit(Height);
+  GetClientRect(FHandle, @RC);
+  Result := UnscaleValue(RC.Bottom - RC.Top);
+end;
+
+procedure TWinControl.Realign;
+var
+  RL, RT, RR, RB, CW, CH: Int32;
+  I: Int;
+  C: TControl;
+  NL, NT, NW, NH: Int32;
+begin
+  if FHandle = nil then Exit;
+  CW := GetClientWidth();
+  CH := GetClientHeight();
+  RL := 0; RT := 0; RR := CW; RB := CH;
+
+  for I := 0 to Length(FControls) - 1 do
+  begin
+    C := FControls[I];
+    if not C.Visible then Continue;
+    if C.Align = alTop then
+    begin
+      C.SetBounds(RL, RT, RR - RL, C.Height);
+      if C is TWinControl then TWinControl(C).Realign();
+      RT := RT + C.Height;
+    end
+    else if C.Align = alBottom then
+    begin
+      C.SetBounds(RL, RB - C.Height, RR - RL, C.Height);
+      if C is TWinControl then TWinControl(C).Realign();
+      RB := RB - C.Height;
+    end
+    else if C.Align = alLeft then
+    begin
+      C.SetBounds(RL, RT, C.Width, RB - RT);
+      if C is TWinControl then TWinControl(C).Realign();
+      RL := RL + C.Width;
+    end
+    else if C.Align = alRight then
+    begin
+      C.SetBounds(RR - C.Width, RT, C.Width, RB - RT);
+      if C is TWinControl then TWinControl(C).Realign();
+      RR := RR - C.Width;
+    end;
+  end;
+
+  for I := 0 to Length(FControls) - 1 do
+  begin
+    C := FControls[I];
+    if not C.Visible then Continue;
+    if C.Align = alClient then
+    begin
+      C.SetBounds(RL, RT, RR - RL, RB - RT);
+      if C is TWinControl then TWinControl(C).Realign();
+    end
+    else if C.Align = alNone then
+    begin
+      if (akLeft in C.Anchors) and (akRight in C.Anchors) then
+      begin
+        NL := C.Left;
+        NW := CW - C.FRightMargin - NL;
+      end
+      else if (akRight in C.Anchors) and (not (akLeft in C.Anchors)) then
+      begin
+        NW := C.Width;
+        NL := CW - C.FRightMargin - NW;
+      end
+      else
+      begin
+        NL := C.Left;
+        NW := C.Width;
+      end;
+
+      if (akTop in C.Anchors) and (akBottom in C.Anchors) then
+      begin
+        NT := C.Top;
+        NH := CH - C.FBottomMargin - NT;
+      end
+      else if (akBottom in C.Anchors) and (not (akTop in C.Anchors)) then
+      begin
+        NH := C.Height;
+        NT := CH - C.FBottomMargin - NH;
+      end
+      else
+      begin
+        NT := C.Top;
+        NH := C.Height;
+      end;
+
+      if (NL <> C.Left) or (NT <> C.Top) or (NW <> C.Width) or (NH <> C.Height) then
+      begin
+        if NW < 8 then NW := 8;
+        if NH < 8 then NH := 8;
+        C.FLeft := NL;
+        C.FTop := NT;
+        C.FWidth := NW;
+        C.FHeight := NH;
+        C.UpdatePhysicalBounds();
+      end;
+    end;
+  end;
+end;
+
+procedure TWinControl.ChangeScale(ANewDpi: UInt32);
+var
+  I: Int;
+begin
+  if ANewDpi < 96 then ANewDpi := 96;
+  FCurrentDpi := ANewDpi;
+  ApplyFontToHandle();
+  if FParent <> nil then
+    UpdatePhysicalBounds();
+  for I := 0 to Length(FControls) - 1 do
+  begin
+    if FControls[I] is TWinControl then
+      TWinControl(FControls[I]).ChangeScale(ANewDpi)
+    else
+      FControls[I].UpdatePhysicalBounds();
+  end;
+end;
+
+procedure TWinControl.SetFocus;
+begin
+  if HandleNeeded() <> nil then
+    gui.win32.SetFocus(FHandle);
+end;
+
+procedure TWinControl.Invalidate;
+begin
+  if FHandle <> nil then
+    InvalidateRect(FHandle, nil, 0);
+end;
+
+procedure TWinControl.Update;
+begin
+  if FHandle <> nil then
+    UpdateWindow(FHandle);
+end;
+
+procedure TWinControl.Refresh;
+begin
+  Invalidate();
+  Update();
+end;
+
+procedure TWinControl.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); begin end;
+procedure TWinControl.HandleNotify(ANm: PNMHdr); begin end;
+procedure TWinControl.HandleHScroll; begin end;
+procedure TWinControl.HandleTimer(ATimerId: UInt64); begin end;
+procedure TWinControl.HandleContextMenu(AXScreen, AYScreen: Int32); begin end;
+procedure TWinControl.HandleKeyDown(AVKey: UInt16);
+var
+  Ev: TKeyEvent;
+begin
+  Ev := FOnKeyDown;
+  if Assigned(Ev) then Ev(Self, AVKey, []);
+end;
+function TWinControl.HandleCloseQuery(): Boolean; begin Result := True; end;
+procedure TWinControl.HandleDestroy;
+begin
+  UnregisterWinControl(Self);
+  FHandle := nil;
+end;
+
+procedure TWinControl.DoPaint;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnPaint;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TWinControl.SyncHintToHandle;
+var
+  Ti: TToolInfoW;
+  W: TWideBuf;
+begin
+  if FHandle = nil then Exit;
+  EnsureToolTipWindow();
+  if GToolTipHwnd = nil then Exit;
+  Ti.CbSize := SizeOf(TToolInfoW);
+  Ti.UFlags := TTF_IDISHWND or TTF_SUBCLASS;
+  Ti.Hwnd := FHandle;
+  Ti.UId := UInt64(FHandle);
+  Ti.Rect.Left := 0;
+  Ti.Rect.Top := 0;
+  Ti.Rect.Right := 0;
+  Ti.Rect.Bottom := 0;
+  Ti.HInst := nil;
+  Ti.LParam := 0;
+  Ti.LpReserved := nil;
+  if FShowHint and (Length(FHint) > 0) then
+  begin
+    W := Utf8ToWide(FHint);
+    Ti.LpszText := WidePtr(W);
+    if SendMessageW(GToolTipHwnd, TTM_ADDTOOLW, 0, Int64(@Ti)) = 0 then
+      SendMessageW(GToolTipHwnd, TTM_UPDATETIPTEXTW, 0, Int64(@Ti));
+  end
+  else
+  begin
+    W := Utf8ToWide('');
+    Ti.LpszText := WidePtr(W);
+    SendMessageW(GToolTipHwnd, TTM_UPDATETIPTEXTW, 0, Int64(@Ti));
+  end;
+end;
+
+procedure TWinControl.BringToFront;
+begin
+  if HandleNeeded() <> nil then
+    SetWindowPos(FHandle, Pointer(HWND_TOP), 0, 0, 0, 0,
+      SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE);
+end;
+
+procedure TWinControl.SendToBack;
+begin
+  if HandleNeeded() <> nil then
+    SetWindowPos(FHandle, Pointer(HWND_BOTTOM), 0, 0, 0, 0,
+      SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE);
+end;
+
+procedure TWinControl.HandleHScrollCode(ACode, AThumbPos: Int32); begin end;
+procedure TWinControl.HandleVScrollCode(ACode, AThumbPos: Int32); begin end;
+
+end.

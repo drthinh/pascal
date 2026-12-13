@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <name>blaise</name>
+  <version>0.17.0-SNAPSHOT</version>
+  <author>Graeme Geldenhuys</author>
+  <license>Apache-2.0 WITH Swift-exception</license>
+
+  <build>
+    <packaging>pom</packaging>
+  </build>
+
+  <modules>
+    <module activeByDefault="false">stdlib</module>
+    <module activeByDefault="false">bindings</module>
+    <module>compiler</module>
+    <module>tools/migration-analyser</module>
+    <module>tools/kanban</module>
+    <module>tools/bif-coverage</module>
+    <module>tools/flag-coverage</module>
+    <module>tools/blaise-guard</module>
+    <module>tools/bindgen</module>
+  </modules>
+
+  <compilers>
+    <compiler>
+      <name>blaise</name>
+      <minimumVersion>0.16.2</minimumVersion>
+    </compiler>
+  </compilers>
+
+  <profiles>
+    <profile>
+      <id>debug</id>
+      <defines>
+        <define>DEBUG</define>
+      </defines>
+      <compilerOptions>
+        <option>--debug</option>
+        <option>--debug-opdf</option>
+      </compilerOptions>
+    </profile>
+    <profile>
+      <id>release</id>
+      <defines>
+        <define>RELEASE</define>
+      </defines>
+    </profile>
+  </profiles>
+
+</project>

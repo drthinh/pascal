@@ -1,0 +1,751 @@
+= OPDF Design Decisions & Improvements
+:toc: left
+:toclevels: 4
+:sectnums:
+:version: 1.0.0
+:date: 2025-12-15
+
+== Overview
+
+This document captures key design decisions for the OPDF (Object Pascal Debug Format) and PDR (Pascal Debug Reference) debugger project, incorporating improvements beyond the initial Gemini discussion.
+
+== Repository & Build Structure
+
+=== Decision: PasBuild Multi-Module Layout
+
+**Chosen Approach**: Use PasBuild's multi-module convention for the debugger/library repository.
+
+**Structure**:
+
+----
+opdebugger/                          # Aggregator (packaging=pom)
+├── project.xml                      # Aggregator config
+├── docs/                            # Documentation
+│   ├── opdf-specification.adoc
+│   ├── analysis.adoc
+│   ├── implementation-plan.adoc
+│   ├── design-decisions.adoc
+│   └── progress.adoc
+├── opdf-lib/                        # Library module (packaging=library)
+│   ├── project.xml
+│   └── src/main/pascal/
+│       ├── opdf_types.pas           # Core OPDF structures and constants
+│       ├── opdf_io.pas              # Reader/writer for binary OPDF format
+│       ├── opdf_demangle.pas        # FPC symbol name demangling
+│       └── elf_reader.pas           # ELF64 section extraction
+├── pdr-core/                        # Library module (packaging=library)
+│   ├── project.xml
+│   └── src/main/pascal/
+│       ├── pdr_ports.pas            # Port interfaces and shared types
+│       ├── pdr_engine.pas           # Core debugger engine
+│       ├── pdr_typesys.pas          # Type system (Strategy pattern)
+│       └── pdr_symbols.pas          # Symbol helper utilities
+├── pdr-adapters/                    # Library module (packaging=library)
+│   ├── project.xml
+│   └── src/main/pascal/
+│       ├── pdr_opdf_adapter.pas     # OPDF reader adapter (IDebugInfoReader)
+│       ├── pdr_linux_ptrace.pas     # Linux ptrace (IProcessController)
+│       └── pdr_arch_adapters.pas    # x86/x86_64 adapters (IArchAdapter)
+├── pdr-cli/                         # Application module (packaging=application)
+│   ├── project.xml
+│   └── src/main/pascal/
+│       └── pdr_main.pas             # CLI entry point and REPL
+├── tools/                           # Application module (packaging=application)
+│   ├── project.xml
+│   └── src/main/pascal/
+│       └── opdf_dump.pas            # OPDF section diagnostic tool (Pascal)
+└── tests/                           # Integration tests (27 automated)
+    └── integration/
+        ├── run_tests.sh      # Test runner
+        ├── test_01_primitives.pas   # Test program source
+        ├── test_01_primitives.commands  # Debugger commands
+        ├── test_01_primitives.expected  # Expected output
+        └── ...                      # test_01 through test_27
+----
+
+**Root project.xml**:
+
+[source,xml]
+----
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <name>opdebugger</name>
+  <version>0.3.0</version>
+  <author>Graeme Geldenhuys</author>
+  <license>BSD-3-Clause</license>
+
+  <build>
+    <packaging>pom</packaging>
+  </build>
+
+  <modules>
+    <module>opdf-lib</module>
+    <module>pdr-core</module>
+    <module>pdr-adapters</module>
+    <module>pdr-cli</module>
+    <module>tools</module>
+  </modules>
+</project>
+----
+
+**Benefits**:
+
+* Automatic dependency resolution (pdr-core → opdf-lib)
+* Built-in test runner (`pasbuild test`)
+* Consistent build across development machines
+* Easy CI/CD integration
+* Module-level compilation (`pasbuild compile -m pdr-core`)
+
+=== Code Sharing with FPC
+
+**Decision**: Manual copy initially, symlink for development convenience.
+
+**FPC Integration**:
+
+----
+freepascal/fpc/                      # FPC repository
+├── compiler/
+│   ├── dbgdwarf.pas
+│   └── dbgopdf.pas                  # OPDF writer (imports shared code)
+└── packages/
+    └── opdf/                        # Symlink → opdebugger/opdf-lib/
+        └── src/main/pascal/
+            └── ogopdf.pas           # Symlinked shared definitions
+----
+
+**Workflow**:
+
+Development phase:
+```bash
+# In FPC repo
+cd packages/
+ln -s /path/to/opdebugger/opdf-lib/src/main/pascal opdf
+
+# In dbgopdf.pas
+uses
+  {$I ../packages/opdf/ogopdf.pas}
+```
+
+Release phase:
+```bash
+# Copy files into FPC for upstream submission
+cp opdebugger/opdf-lib/src/main/pascal/*.pas fpc/packages/opdf/
+```
+
+**Rationale**: Symlink allows rapid development without manual copying; copy for clean upstream submission.
+
+NOTE: During implementation, the symlink approach was not used. The FPC compiler's `dbgopdf.pas` has its own self-contained implementation of OPDF record emission — it does not import any units from opdf-lib. The two sides share the binary format as defined in the OPDF specification but maintain independent code. The relevant FPC compiler files are `dbgopdf.pas` (main debug writer) and `dbgopdf_typemap.pas` (type ID allocation), both in the `compiler/` directory on the `feature/opdf-support` branch. A future possibility is to integrate opdf-lib into the FPC source tree as the single source of truth for the OPDF format.
+
+== Architecture Pattern
+
+=== Decision: Hexagonal Architecture (Ports & Adapters)
+
+**Core Principles**:
+
+* **Domain Core**: Pure business logic, no platform dependencies
+* **Ports**: Interfaces defining contracts (`IProcessController`, `IDebugInfoReader`)
+* **Adapters**: Platform/format-specific implementations
+* **Dependency Injection**: Compose system at startup
+
+**Key Patterns Applied**:
+
+. **Strategy Pattern**: Type evaluators (`ITypeEvaluator`)
+. **Factory Pattern**: Platform controller creation
+. **Command Pattern**: CLI commands
+. **Adapter Pattern**: Debug info readers, process controllers
+
+**Benefits**:
+
+* **Testability**: Mock adapters for unit tests
+* **Platform Independence**: Add FreeBSD/Windows/macOS without core changes
+* **Format Flexibility**: Support DWARF alongside OPDF
+* **UI Flexibility**: CLI, TUI, IDE integrations share core
+
+**Directory Mapping**:
+
+----
+Domain Core (Hexagon):
+  pdr-core/src/main/pascal/
+    ├── pdr_engine.pas        # Orchestration
+    ├── pdr_typesys.pas       # Type evaluation (Strategy)
+    └── pdr_symbols.pas       # Symbol resolution
+
+Ports (Interfaces):
+  pdr-core/src/main/pascal/
+    └── pdr_ports.pas         # All interfaces
+
+Adapters:
+  pdr-adapters/src/main/pascal/
+    ├── pdr_opdf_adapter.pas      # IDebugInfoReader impl
+    ├── pdr_linux_ptrace.pas      # IProcessController impl
+    └── pdr_arch_adapters.pas     # IArchAdapter impls
+
+UI Adapter:
+  pdr-cli/src/main/pascal/
+    └── pdr_main.pas          # Uses ICommandHandler port
+----
+
+== OPDF Field Sizing
+
+=== Decision: Future-Proof Data Type Widths
+
+**Problem**: Initial OPDF record definitions used minimal sizes (`Word` for TypeID, `Byte` for NameLen) that could overflow with generic-heavy codebases or deeply qualified type names.
+
+**Solution**: Widen key fields before the format stabilises.
+
+[cols="2,2,2,3"]
+|===
+| Field | Original | Updated | Reason
+
+| `RecType` | `Byte` | `Byte` (unchanged) | 256 record types sufficient (currently 20)
+| `RecSize` | `Word` (64KB) | `Cardinal` (4GB) | Large classes with generics can exceed 64KB
+| `TypeID` | `Word` (65K) | `Cardinal` (~4.3 billion) | Large projects with generics may need 100K+ type IDs
+| `NameLen` | `Byte` (255) | `Word` (65K) | Qualified generic names can exceed 255 chars
+| `FieldCount` | `Word` | `Cardinal` | Consistency with RecSize; auto-generated classes can have 1000+ fields
+| `Address` | `QWord` | `QWord` (unchanged) | 64-bit addresses
+|===
+
+**Storage overhead**: 13-20% increase in debug section size (acceptable; debug info is stripped from production binaries).
+
+All changes are reflected in `opdf-specification.adoc` (v0.3.0) and implemented in both `opdf_types.pas` and `dbgopdf.pas`.
+
+== 32-bit vs 64-bit Support
+
+=== Decision: Architecture Metadata in OPDF
+
+**Problem**: Original specification didn't account for pointer size differences.
+
+**Solution**: Add architecture fields to `TOPDFHeader`:
+
+[source,pascal]
+----
+TOPDFHeader = packed record
+  Magic: array[0..3] of Char;  // 'OPDF'
+  Version: Word;               // Format version
+  BuildID: TGUID;              // UUID for binary linking
+  TargetArch: Byte;            // NEW: Architecture ID
+  PointerSize: Byte;           // NEW: 4 or 8 bytes
+  TotalRecords: Cardinal;      // Number of records
+  Flags: Cardinal;             // Feature flags
+end;
+----
+
+**Architecture IDs**:
+
+[cols="1,2,1"]
+|===
+|ID |Architecture |Pointer Size
+
+|1
+|i386 (32-bit x86)
+|4 bytes
+
+|2
+|x86_64 (64-bit x86)
+|8 bytes
+
+|3
+|ARM (32-bit)
+|4 bytes
+
+|4
+|AArch64 (64-bit ARM)
+|8 bytes
+
+|5
+|PowerPC (32-bit)
+|4 bytes
+
+|6
+|PowerPC64
+|8 bytes
+|===
+
+**Architecture Adapter Pattern**:
+
+[source,pascal]
+----
+type
+  IArchAdapter = interface
+    ['{45678901-4567-4567-4567-456789012345}']
+    function GetPointerSize: Byte;
+    function ReadPointer(Address: QWord; out Ptr: QWord): Boolean;
+    function GetCallingConvention: TCallingConvention;
+  end;
+
+  TArchX86Adapter = class(TInterfacedObject, IArchAdapter)
+    function GetPointerSize: Byte;  // Returns 4
+  end;
+
+  TArchX86_64Adapter = class(TInterfacedObject, IArchAdapter)
+    function GetPointerSize: Byte;  // Returns 8
+  end;
+----
+
+**Debugger Initialization**:
+
+[source,pascal]
+----
+// Read OPDF header
+OPDFHeader := ReadHeader(BinaryPath);
+
+// Create appropriate architecture adapter
+case OPDFHeader.TargetArch of
+  1: ArchAdapter := TArchX86Adapter.Create(ProcessController);
+  2: ArchAdapter := TArchX86_64Adapter.Create(ProcessController);
+  else
+    raise Exception.Create('Unsupported architecture');
+end;
+----
+
+**Testing Strategy**:
+
+* Current: 64-bit only (x86_64 Linux)
+* Planned: Add 32-bit support (i386), test both architectures
+* Future: ARM support
+
+== External vs Embedded Debug Info
+
+=== Decision: External .opdf Files for MVP
+
+**Rationale**:
+
+. **Simpler Implementation**
+   - No ELF/PE section manipulation
+   - No linker integration required
+   - Just write file: `program.opdf`
+
+. **Faster Development Iteration**
+   - Regenerate debug info without recompiling binary
+   - Easier format debugging
+
+. **Natural Migration Path**
+   - External format proves the spec
+   - Embedding is "just" different I/O later
+
+**MVP Workflow**:
+
+```bash
+# Compile program (no special flags yet)
+fpc myprogram.pas
+
+# Generate external OPDF (standalone tool)
+./opdf_generator myprogram > myprogram.opdf
+
+# Debug
+./pdr myprogram  # PDR automatically finds myprogram.opdf
+```
+
+**Future: Embedded Support**:
+
+The final implementation uses embedded OPDF in an `.opdf` ELF section:
+
+```bash
+# Compile with OPDF embedded
+fpc -gopdf myprogram.pas  # Embeds .opdf section
+
+# PDR automatically checks for embedded first
+./pdr myprogram  # Uses embedded .opdf section
+```
+
+**Debugger Loader Logic**:
+
+[source,pascal]
+----
+function TOPDFLoader.Load(const BinaryPath: String): Boolean;
+begin
+  // Check for embedded section
+  if HasEmbeddedOPDF(BinaryPath) then
+    Exit(LoadEmbedded(BinaryPath));
+
+  // Not found
+  Result := False;
+end;
+----
+
+NOTE: The external .opdf approach was abandoned during implementation. FPC's debug information generator emits line information during code generation using assembler labels, which the linker resolves to final addresses. An external post-compilation tool cannot access these labels, making accurate line-to-address mapping unreliable. The project moved directly to embedded OPDF via FPC compiler integration (`-gO` flag), where OPDF records are emitted into the assembler list alongside existing debug generators and benefit from the same linker label resolution. The standalone `opdf_generator` tool has been removed.
+
+== Vertical Slice Workflow
+
+=== Decision: Type-by-Type Implementation
+
+**Workflow Per Type**:
+
+----
+┌─────────────────────────────────────────────────────────────┐
+│ Iteration N: Implement Type X                               │
+├─────────────────────────────────────────────────────────────┤
+│ 1. Update Specification                                     │
+│    └─ docs/opdf-specification.adoc                          │
+│                                                             │
+│ 2. Add to Shared Library                                    │
+│    ├─ opdf-lib/src/main/pascal/opdf_types.pas               │
+│    │    └─ Add TDefTypeX record                             │
+│    └─ opdf-lib/src/main/pascal/opdf_io.pas                  │
+│         └─ Add ReadTypeX() method                           │
+│                                                             │
+│ 3. Update FPC Compiler                                      │
+│    └─ compiler/dbgopdf.pas                                  │
+│         └─ Emit REC_TYPEX in appendsym/appenddef            │
+│                                                             │
+│ 4. Write Integration Test                                   │
+│    ├─ tests/integration/test_typeX.pas (test program)       │
+│    ├─ tests/integration/test_typeX.commands (PDR commands)  │
+│    └─ tests/integration/test_typeX.expected (expected out)  │
+│                                                             │
+│ 5. Implement Parser                                         │
+│    └─ pdr-adapters/src/main/pascal/pdr_opdf_adapter.pas     │
+│         └─ Parse recTypeX records                           │
+│                                                             │
+│ 6. Implement Evaluator (Strategy)                           │
+│    └─ pdr-core/src/main/pascal/pdr_typesys.pas              │
+│         ├─ Create TTypeXEvaluator : ITypeEvaluator          │
+│         └─ Register evaluator                               │
+│                                                             │
+│ 7. Test End-to-End                                          │
+│    ├─ pasbuild test -m pdr-core (unit tests)                │
+│    ├─ pasbuild compile (full build)                         │
+│    └─ ./tests/integration/run_tests.sh test_typeX           │
+│         └─ PASS ✓                                           │
+│                                                             │
+│ 8. Document & Commit                                        │
+│    ├─ Update CHANGELOG.adoc                                 │
+│    └─ git commit -m "Add Type X support"                    │
+└─────────────────────────────────────────────────────────────┘
+----
+
+**Type Implementation Order** (original plan):
+
+. Integer (LongInt, Boolean)
+. ShortString, AnsiString
+. Pointer, Class, Property (field-backed)
+. Dynamic arrays, Sets, Generics, Property (getter/setter)
+
+NOTE: All types listed above have been implemented, with the exception of Generics. All type categories (primitives, floats, enums, sets, strings, pointers, static and dynamic arrays, records, classes, interfaces, and properties including method-backed) are complete.
+
+**Benefits**:
+
+* Each iteration delivers complete, testable functionality
+* Easy to parallelize (multiple contributors work on different types)
+* Incremental validation reduces debugging complexity
+* Clear progress tracking
+
+== Design Pattern Details
+
+=== Strategy Pattern: Type Evaluators
+
+**Problem**: Different types require different evaluation logic.
+
+**Solution**: Each type has its own evaluator implementing `ITypeEvaluator`.
+
+[source,pascal]
+----
+type
+  ITypeEvaluator = interface
+    function Evaluate(const VarInfo: TVariableInfo;
+                     Controller: IProcessController;
+                     ArchAdapter: IArchAdapter): TVariableValue;
+  end;
+
+  TPrimitiveEvaluator = class(TInterfacedObject, ITypeEvaluator)
+    // Evaluates Integer, Boolean, Char
+  end;
+
+  TShortStringEvaluator = class(TInterfacedObject, ITypeEvaluator)
+    // Reads length byte, then characters
+  end;
+
+  TAnsiStringEvaluator = class(TInterfacedObject, ITypeEvaluator)
+    // Follows pointer, reads heap metadata
+  end;
+----
+
+**Registration**:
+
+[source,pascal]
+----
+procedure TTypeSystem.RegisterDefaultEvaluators;
+begin
+  RegisterEvaluator('Integer', TPrimitiveEvaluator.Create);
+  RegisterEvaluator('LongInt', TPrimitiveEvaluator.Create);
+  RegisterEvaluator('ShortString', TShortStringEvaluator.Create);
+  RegisterEvaluator('AnsiString', TAnsiStringEvaluator.Create);
+  // Extensible: users can add custom evaluators
+end;
+----
+
+**Benefit**: Adding new type = implement evaluator + register. No core changes.
+
+=== Command Pattern: CLI Commands
+
+**Problem**: Multiple commands with different behaviors.
+
+**Solution**: Each command is an object implementing `ICommand`.
+
+[source,pascal]
+----
+type
+  ICommand = interface
+    function Execute(const Args: TArray<String>): Boolean;
+    function GetHelp: String;
+  end;
+
+  TPrintCommand = class(TInterfacedObject, ICommand)
+  private
+    FEngine: ICommandHandler;
+  public
+    constructor Create(AEngine: ICommandHandler);
+    function Execute(const Args: TArray<String>): Boolean;
+    function GetHelp: String;
+  end;
+----
+
+**CLI Loop**:
+
+[source,pascal]
+----
+procedure TCLIDebugger.ProcessCommand(const Input: String);
+var
+  Parts: TStringArray;
+  CmdName: String;
+  Cmd: ICommand;
+begin
+  Parts := Input.Split([' ']);
+  CmdName := Parts[0];
+
+  if FCommands.TryGetValue(CmdName, Cmd) then
+    Cmd.Execute(Copy(Parts, 1, Length(Parts) - 1))
+  else
+    WriteLn('Unknown command: ', CmdName);
+end;
+----
+
+**Benefit**: Easy to add new commands without modifying core loop.
+
+NOTE: During implementation, a simpler approach was adopted. `TCLIDebugger.ProcessCommand` uses a single `case` statement dispatching on the command string, with each branch directly calling the appropriate `ICommandHandler` method on the engine. Since the CLI is intentionally a thin client — most commands are one-liners delegating to the engine — the additional abstraction of per-command classes was unnecessary. The important architectural boundary (engine vs. UI) is enforced by the `ICommandHandler` port interface. The Command Pattern remains a viable option if command handling grows more complex (e.g. undo/redo, macro recording, or command composition).
+
+=== Factory Pattern: Platform Controllers
+
+**Problem**: Need different `IProcessController` per platform.
+
+**Solution**: Factory function selects implementation.
+
+[source,pascal]
+----
+function CreateProcessController: IProcessController;
+begin
+  {$IFDEF LINUX}
+  Result := TLinuxPtraceAdapter.Create;
+  {$ENDIF}
+  {$IFDEF FREEBSD}
+  Result := TFreeBSDPtraceAdapter.Create;
+  {$ENDIF}
+  {$IFDEF WINDOWS}
+  Result := TWindowsDebugAdapter.Create;
+  {$ENDIF}
+  {$IFDEF DARWIN}
+  Result := TMacOSMachAdapter.Create;
+  {$ENDIF}
+end;
+----
+
+**Benefit**: Platform detection centralized; main code platform-agnostic.
+
+== Testing Strategy
+
+=== Unit Tests (Mock Adapters)
+
+Each module has tests in `src/test/pascal/`:
+
+[source,pascal]
+----
+unit test_typesys;
+
+uses
+  fpcunit, pdr_typesys, pdr_ports;
+
+type
+  TMockProcessController = class(TInterfacedObject, IProcessController)
+  private
+    FMemory: array[0..1023] of Byte;
+  public
+    procedure SetMemory(Address: QWord; const Data; Size: Cardinal);
+    function ReadMemory(Address: QWord; Size: Cardinal; out Buffer): Boolean;
+    // ... other methods stubbed
+  end;
+
+  TTestTypeSystem = class(TTestCase)
+  published
+    procedure TestEvaluateInteger;
+    procedure TestEvaluateShortString;
+  end;
+----
+
+**Run**: `pasbuild test -m pdr-core`
+
+=== Integration Tests
+
+Located in `tests/integration/`:
+
+```
+test_01_primitives.pas        # Target program
+test_01_primitives.commands   # PDR commands to run
+test_01_primitives.expected   # Expected output
+```
+
+**Test Script**: `run_tests.sh`
+
+```bash
+#!/bin/bash
+
+# Compile test program with embedded OPDF
+ppcx64 @fpc.cfg -gO test_01_primitives.pas
+
+# Run PDR with commands, filter output, compare with expected
+./pdr-cli/target/pdr test_01_primitives < test_01_primitives.commands \
+  | grep -E '<filter pattern>' > actual_output.txt
+
+diff actual_output.txt test_01_primitives.expected
+```
+
+NOTE: The test runner uses the built `ppcx64` compiler directly (not the `fpc` driver) with a specific `fpc.cfg` to ensure the correct unit paths and the locally built compiler are used.
+
+== Build Commands Reference
+
+=== Development Workflow
+
+```bash
+# Full build (all modules in dependency order)
+pasbuild compile
+
+# Build specific module
+pasbuild compile -m pdr-core
+
+# Run all tests
+pasbuild test
+
+# Run tests for specific module
+pasbuild test -m pdr-core
+
+# View dependency graph
+pasbuild compile -v
+
+# Debug build
+pasbuild compile -p debug
+
+# Release build
+pasbuild compile -p release
+
+# Clean all
+pasbuild clean
+
+# Package for distribution
+pasbuild package
+```
+
+=== Module Dependencies
+
+----
+opdf-lib (no dependencies)
+  ↓
+pdr-core (depends on: opdf-lib)
+  ↓
+pdr-adapters (depends on: pdr-core, opdf-lib)
+  ↓
+pdr-cli (depends on: pdr-adapters, pdr-core, opdf-lib)
+----
+
+PasBuild automatically resolves transitive dependencies.
+
+== Hash-Based TypeID Allocation
+
+=== Decision: FNV-1a Hash for Deterministic TypeIDs
+
+**Problem**: TypeIDs were allocated sequentially (1, 2, 3...) per compiler invocation. When separately compiled modules (e.g. a framework and an application) were linked together, their OPDF sections were concatenated in the ELF `.opdf` section. Both compilations started from TypeID 1, so the same TypeID value mapped to completely different types across compilation boundaries. The debugger's remap infrastructure (`FTypeIDRemap`, `FHeaderTypeIDRemap`, `RemapTypeID`, `ResolveTypeCollision`) attempted to resolve these at load time, but no single remap strategy worked reliably for all cases.
+
+**Solution**: Hash each type's canonical mangled name using FNV-1a (32-bit) to produce its TypeID. The same type name produces the same hash regardless of which compilation emitted it. Cross-compilation collisions are eliminated at the source.
+
+**Implementation**:
+
+* `dbgopdf_typemap.pas` — `TTypeMapper.GetTypeID` calls `FNV1aHash(key)` for named types (where `key` is the mangled name) instead of incrementing a sequential counter. Anonymous types with a valid `GetTypeName` result are also hashed; truly anonymous types (no name or `<`-prefixed placeholders) fall back to sequential allocation from the reserved range `$F0000000`+.
+* `pdr_opdf_adapter.pas` — The `TTypeMap` is replaced with an open-addressing hash table (linear probing, power-of-two capacity) to support hash-based TypeIDs spanning the full 32-bit range. The remap infrastructure (`FTypeIDRemap`, `FHeaderTypeIDRemap`, `RemapTypeID`) is removed. A minimal collision-remap array handles the extremely rare case of two different types hashing to the same value.
+
+**Collision probability** (FNV-1a 32-bit, birthday bound):
+
+* 10,000 types: ~0.01 expected collisions
+* 50,000 types: ~0.3 expected collisions
+* 100,000 types: ~1.2 expected collisions
+
+The `ResolveTypeCollision` safety net allocates a synthetic TypeID from the `$80000000`+ range for the rare collision case.
+
+**Trade-offs**:
+
+* Cross-references (ParentTypeID, PointerTo, ElementTypeID, BaseTypeID, field TypeIDs) are resolved naturally — the compiler calls `G_TypeMapper.GetTypeID(def)` for every referenced type, which returns the same deterministic hash.
+* The debugger's deduplication logic is greatly simplified: same TypeID + same name = skip (common case); same TypeID + different name = hash collision (allocate synthetic ID).
+* No OPDF version bump required — the format is pre-release and all binaries are recompiled.
+
+== Platform Support Matrix
+
+[cols="1,1,1,2,1"]
+|===
+|Platform |Binary Format |Status |Adapter Module |Complexity
+
+|Linux
+|ELF
+|**Implemented**
+|pdr_linux_ptrace.pas
+|Low
+
+|FreeBSD
+|ELF
+|Planned
+|pdr_freebsd_ptrace.pas
+|Low
+
+|Windows
+|PE/COFF
+|Planned
+|pdr_windows_debug.pas
+|Medium
+
+|macOS
+|Mach-O
+|Planned
+|pdr_macos_mach.pas
+|High (code signing)
+|===
+
+**32-bit vs 64-bit**: All platforms supported for both (via `IArchAdapter`). Currently only x86_64 is implemented.
+
+== Key Improvements Over Initial Design
+
+. **PasBuild Integration**: Professional build system with dependency management
+. **Architecture Metadata**: Explicit pointer size and architecture in OPDF header
+. **Hexagonal Architecture**: Clean separation, testability, extensibility
+. **Strategy Pattern**: Extensible type evaluation system
+. **Command Pattern**: Modular CLI command system
+. **32-bit/64-bit Support**: Architecture adapters handle pointer size differences
+. **Embedded Debug Info**: OPDF records emitted directly by the FPC compiler into the binary
+. **Mock Testing**: Unit tests without requiring real processes
+. **Clear Module Boundaries**: Core, adapters, UI separated
+
+== Implementation Status
+
+The project has progressed well beyond the original plan:
+
+* PasBuild multi-module structure is in place and working
+* FPC compiler integration is complete (`-gO` flag on the `feature/opdf-support` branch)
+* All type categories are implemented: primitives, floats, enums, sets, strings, pointers, arrays, records, classes, interfaces
+* 27 integration tests passing
+* Debugger features: locals, inspect, array slices, set variable, conditional breakpoints, display, hardware watchpoints, method call injection, exception metadata, compile-time constants, step over/into
+* Hash-based TypeID allocation (FNV-1a) eliminates cross-compilation TypeID collisions
+* `opdf_dump` diagnostic tool rewritten in Object Pascal (replaced original Python version)
+
+== References
+
+* PasBuild Multi-Module Tutorial: https://github.com/graemeg/PasBuild/blob/master/docs/multi-module-tutorial.adoc[pasbuild/docs/multi-module-tutorial.adoc]
+* Hexagonal Architecture: Alistair Cockburn (2005)
+* xref:opdf-specification.adoc[OPDF Specification]
+* xref:progress.adoc[Progress Tracker]
+* xref:feature-specs.adoc[Feature Specifications]
+* xref:analysis.adoc[Strategic Analysis]

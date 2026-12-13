@@ -1,0 +1,6 @@
+.pbuild-cache/
+bin/
+*.o
+*.exe
+*.log
+pascal_ide.ini

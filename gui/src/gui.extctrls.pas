@@ -1,0 +1,1332 @@
+{
+  GUI ExtCtrls - Object Pascal Extended Controls:
+  TPanel, TPaintBox, TTimer, TSplitter, TRadioGroup, TCheckListBox,
+  TBevel, TShape, TLabeledEdit, TScrollBox, TImage
+}
+unit gui.extctrls;
+
+interface
+
+uses
+  gui.win32,
+  gui.classes,
+  gui.graphics,
+  gui.controls,
+  gui.stdctrls;
+
+type
+  TBevelShape = (bsBox, bsFrame, bsTopLine, bsBottomLine, bsLeftLine, bsRightLine);
+  TShapeType = (stRectangle, stSquare, stRoundRect, stRoundSquare, stEllipse, stCircle);
+  TLabelPosition = (lpAbove, lpLeft);
+
+  TPanel = class(TWinControl)
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TPaintBox = class(TWinControl)
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TTimer = class(TComponent)
+  private
+    FInterval: UInt32;
+    FEnabled: Boolean;
+    FInTick: Boolean;
+    FTimerHandleId: UInt64;
+    FOnTimer: TNotifyEvent;
+    procedure SetEnabled(AValue: Boolean);
+    procedure SetInterval(AValue: UInt32);
+    procedure UpdateTimer;
+    procedure FireTimer;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Interval: UInt32 read FInterval write SetInterval;
+    property Enabled: Boolean read FEnabled write SetEnabled;
+    property OnTimer: TNotifyEvent read FOnTimer write FOnTimer;
+  end;
+
+  TSplitter = class(TWinControl)
+  private
+    FDragging: Boolean;
+    FDragStart: Int32;
+    FStartSize: Int32;
+    [Weak] FTargetCtrl: TControl;
+    function FindTargetControl(): TControl;
+  protected
+    procedure SetAlign(AValue: TAlign); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TRadioGroup = class(TWinControl)
+  private
+    FItems: array of string;
+    FButtons: array of TRadioButton;
+    FItemIndex: Int32;
+    FColumns: Int32;
+    procedure RelayoutRadios;
+    procedure HandleRadioClick(Sender: TObject);
+    procedure SetItemIndex(AValue: Int32);
+    procedure SetColumns(AValue: Int32);
+  protected
+    procedure SetCaption(const AValue: string); override;
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); override;
+    procedure Realign; override;
+    function AddItem(const AText: string): Int32;
+    procedure Clear;
+    function ItemCount(): Int32;
+    function GetItem(AIndex: Int32): string;
+    property ItemIndex: Int32 read FItemIndex write SetItemIndex;
+    property Columns: Int32 read FColumns write SetColumns;
+  end;
+
+  TCheckListBox = class(TWinControl)
+  private
+    FInternalSync: Boolean;
+    FOnClickCheck: TNotifyEvent;
+    function GetItemCount(): Int32;
+    function GetItemIndex(): Int32;
+    procedure SetItemIndex(AValue: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddItem(const AText: string; AChecked: Boolean = False): Int32;
+    procedure Clear;
+    function GetItem(AIndex: Int32): string;
+    function GetChecked(AIndex: Int32): Boolean;
+    procedure SetChecked(AIndex: Int32; AValue: Boolean);
+    property ItemCount: Int32 read GetItemCount;
+    property ItemIndex: Int32 read GetItemIndex write SetItemIndex;
+    property OnClickCheck: TNotifyEvent read FOnClickCheck write FOnClickCheck;
+  end;
+
+  TBevel = class(TWinControl)
+  private
+    FShape: TBevelShape;
+    procedure SetShape(AValue: TBevelShape);
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Shape: TBevelShape read FShape write SetShape;
+  end;
+
+  TShape = class(TWinControl)
+  private
+    FShape: TShapeType;
+    FBrush: TBrush;
+    FPen: TPen;
+    procedure SetShape(AValue: TShapeType);
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Shape: TShapeType read FShape write SetShape;
+    property Brush: TBrush read FBrush;
+    property Pen: TPen read FPen;
+  end;
+
+  TLabeledEdit = class(TWinControl)
+  private
+    FLabel: TLabel;
+    FEdit: TEdit;
+    FLabelPosition: TLabelPosition;
+    FLabelSpacing: Int32;
+    FOnChange: TNotifyEvent;
+    procedure LayoutInner;
+    procedure HandleEditChange(Sender: TObject);
+    procedure SetLabelPosition(AValue: TLabelPosition);
+    procedure SetLabelSpacing(AValue: Int32);
+    function GetReadOnly(): Boolean;
+    procedure SetReadOnly(AValue: Boolean);
+  protected
+    procedure SetCaption(const AValue: string); override;
+    function GetCaption(): string; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); override;
+    procedure Realign; override;
+    property EditLabel: TLabel read FLabel;
+    property Edit: TEdit read FEdit;
+    property LabelPosition: TLabelPosition read FLabelPosition write SetLabelPosition;
+    property LabelSpacing: Int32 read FLabelSpacing write SetLabelSpacing;
+    property ReadOnly: Boolean read GetReadOnly write SetReadOnly;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TScrollBox = class(TWinControl)
+  private
+    FHorzPos: Int32;
+    FVertPos: Int32;
+    FHorzRange: Int32;
+    FVertRange: Int32;
+    procedure SyncScrollBars;
+    procedure ShiftChildren(ADx, ADy: Int32);
+    procedure SetHorzPos(AValue: Int32);
+    procedure SetVertPos(AValue: Int32);
+    procedure SetHorzRange(AValue: Int32);
+    procedure SetVertRange(AValue: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleHScrollCode(ACode, AThumbPos: Int32); override;
+    procedure HandleVScrollCode(ACode, AThumbPos: Int32); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property HorzPosition: Int32 read FHorzPos write SetHorzPos;
+    property VertPosition: Int32 read FVertPos write SetVertPos;
+    property HorzRange: Int32 read FHorzRange write SetHorzRange;
+    property VertRange: Int32 read FVertRange write SetVertRange;
+  end;
+
+  TImage = class(TWinControl)
+  private
+    FBitmap: Pointer;
+    FImgW: Int32;
+    FImgH: Int32;
+    FStretch: Boolean;
+    FCenter: Boolean;
+    FProportional: Boolean;
+    procedure ClearBitmap;
+    procedure SetStretch(AValue: Boolean);
+    procedure SetCenter(AValue: Boolean);
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function LoadFromFile(const AFileName: string): Boolean;
+    procedure Clear;
+    property PictureWidth: Int32 read FImgW;
+    property PictureHeight: Int32 read FImgH;
+    property Stretch: Boolean read FStretch write SetStretch;
+    property Center: Boolean read FCenter write SetCenter;
+    property Proportional: Boolean read FProportional write FProportional;
+  end;
+
+implementation
+
+var
+  GTimers: array of TTimer;
+
+procedure TimerCallback(AHwnd: Pointer; AMsg: UInt32;
+  AIdEvent: UInt64; ADwTime: UInt32); cdecl;
+var
+  I: Int;
+begin
+  for I := 0 to Length(GTimers) - 1 do
+    if (GTimers[I] <> nil) and (GTimers[I].FTimerHandleId = AIdEvent) then
+    begin
+      GTimers[I].FireTimer();
+      Exit;
+    end;
+end;
+
+procedure RegisterTimer(ATimer: TTimer);
+var
+  I, N: Int;
+begin
+  for I := 0 to Length(GTimers) - 1 do
+    if GTimers[I] = ATimer then Exit;
+  N := Length(GTimers);
+  SetLength(GTimers, N + 1);
+  GTimers[N] := ATimer;
+end;
+
+procedure UnregisterTimer(ATimer: TTimer);
+var
+  I, J, N: Int;
+begin
+  N := Length(GTimers);
+  for I := 0 to N - 1 do
+    if GTimers[I] = ATimer then
+    begin
+      for J := I to N - 2 do
+        GTimers[J] := GTimers[J + 1];
+      GTimers[N - 1] := nil;
+      SetLength(GTimers, N - 1);
+      Exit;
+    end;
+end;
+
+{ TPanel }
+
+constructor TPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 185;
+  Height := 41;
+end;
+
+{ TPaintBox }
+
+constructor TPaintBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 160;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  Color := clWindow;
+end;
+
+{ TTimer }
+
+constructor TTimer.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FInterval := 1000;
+  FEnabled := False;
+  FInTick := False;
+  FTimerHandleId := 0;
+  RegisterTimer(Self);
+end;
+
+destructor TTimer.Destroy;
+begin
+  FEnabled := False;
+  UpdateTimer();
+  UnregisterTimer(Self);
+  inherited Destroy();
+end;
+
+procedure TTimer.FireTimer;
+var
+  Ev: TNotifyEvent;
+begin
+  if FInTick or (not FEnabled) then Exit;
+  FInTick := True;
+  try
+    Ev := FOnTimer;
+    if Assigned(Ev) then Ev(Self);
+  finally
+    FInTick := False;
+  end;
+end;
+
+procedure TTimer.UpdateTimer;
+begin
+  if FTimerHandleId <> 0 then
+  begin
+    KillTimer(nil, FTimerHandleId);
+    FTimerHandleId := 0;
+  end;
+  if FEnabled and (FInterval > 0) then
+    FTimerHandleId := SetTimer(nil, 0, FInterval, Pointer(@TimerCallback));
+end;
+
+procedure TTimer.SetEnabled(AValue: Boolean);
+begin
+  if (FEnabled <> AValue) or (AValue and (FTimerHandleId = 0)) then
+  begin
+    FEnabled := AValue;
+    UpdateTimer();
+  end;
+end;
+
+procedure TTimer.SetInterval(AValue: UInt32);
+begin
+  if (FInterval <> AValue) or (FEnabled and (FTimerHandleId = 0)) then
+  begin
+    FInterval := AValue;
+    UpdateTimer();
+  end;
+end;
+
+{ TSplitter }
+
+constructor TSplitter.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 5;
+  Height := 5;
+  Align := alLeft;
+  CursorId := IDC_SIZEWE;
+  Color := RGB(224, 226, 230);
+  FDragging := False;
+end;
+
+procedure TSplitter.SetAlign(AValue: TAlign);
+begin
+  inherited SetAlign(AValue);
+  if (AValue = alTop) or (AValue = alBottom) then
+    CursorId := IDC_SIZENS
+  else
+    CursorId := IDC_SIZEWE;
+end;
+
+function TSplitter.FindTargetControl(): TControl;
+var
+  I, MyIdx: Int;
+  C: TControl;
+begin
+  if Parent = nil then Exit(nil);
+  MyIdx := -1;
+  for I := 0 to Parent.ControlCount() - 1 do
+    if Parent.GetControl(I) = Self then
+    begin
+      MyIdx := I;
+      Break;
+    end;
+
+  { Prefer the nearest preceding visible non-splitter sibling with matching Align }
+  if MyIdx > 0 then
+  begin
+    for I := MyIdx - 1 downto 0 do
+    begin
+      C := Parent.GetControl(I);
+      if C.Visible and (not (C is TSplitter)) and (C.Align = Align) then
+        Exit(C);
+    end;
+  end;
+
+  for I := MyIdx + 1 to Parent.ControlCount() - 1 do
+  begin
+    C := Parent.GetControl(I);
+    if (C <> Self) and C.Visible and (not (C is TSplitter)) and (C.Align = Align) then
+      Exit(C);
+  end;
+  Result := nil;
+end;
+
+procedure TSplitter.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  PT: TPoint;
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if AButton <> mbLeft then Exit;
+  FTargetCtrl := FindTargetControl();
+  if FTargetCtrl = nil then Exit;
+  GetCursorPos(@PT);
+  FDragging := True;
+  if (Align = alTop) or (Align = alBottom) then
+  begin
+    FDragStart := PT.Y;
+    FStartSize := FTargetCtrl.Height;
+  end
+  else
+  begin
+    FDragStart := PT.X;
+    FStartSize := FTargetCtrl.Width;
+  end;
+  SetCapture(Handle);
+end;
+
+procedure TSplitter.DoMouseMove(AX, AY: Int32);
+var
+  PT: TPoint;
+  Delta, NewSz, MaxSz: Int32;
+begin
+  inherited DoMouseMove(AX, AY);
+  if (not FDragging) or (FTargetCtrl = nil) then Exit;
+  GetCursorPos(@PT);
+  if (Align = alTop) or (Align = alBottom) then
+  begin
+    Delta := UnscaleValue(PT.Y - FDragStart);
+    if Align = alBottom then Delta := -Delta;
+    NewSz := FStartSize + Delta;
+    if Self.Parent <> nil then MaxSz := Self.Parent.ClientHeight - 140 else MaxSz := 600;
+    if MaxSz < 60 then MaxSz := 60;
+    if NewSz < 60 then NewSz := 60;
+    if NewSz > MaxSz then NewSz := MaxSz;
+    FTargetCtrl.Height := NewSz;
+  end
+  else
+  begin
+    Delta := UnscaleValue(PT.X - FDragStart);
+    if Align = alRight then Delta := -Delta;
+    NewSz := FStartSize + Delta;
+    if Self.Parent <> nil then MaxSz := Self.Parent.ClientWidth - 180 else MaxSz := 600;
+    if MaxSz < 60 then MaxSz := 60;
+    if NewSz < 60 then NewSz := 60;
+    if NewSz > MaxSz then NewSz := MaxSz;
+    FTargetCtrl.Width := NewSz;
+  end;
+  if Self.Parent <> nil then
+  begin
+    Self.Parent.Realign();
+    Self.Parent.Update();
+  end;
+end;
+
+procedure TSplitter.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+begin
+  if FDragging then
+  begin
+    FDragging := False;
+    FTargetCtrl := nil;
+    ReleaseCapture();
+  end;
+  inherited DoMouseUp(AButton, AX, AY);
+end;
+
+procedure TSplitter.DoPaint;
+begin
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, ClientWidth, ClientHeight);
+end;
+
+{ TRadioGroup }
+
+constructor TRadioGroup.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 120;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  Color := clBtnFace;
+  FItemIndex := -1;
+  FColumns := 1;
+end;
+
+destructor TRadioGroup.Destroy;
+begin
+  SetLength(FButtons, 0);
+  SetLength(FItems, 0);
+  inherited Destroy();
+end;
+
+procedure TRadioGroup.SetCaption(const AValue: string);
+begin
+  inherited SetCaption(AValue);
+  Invalidate();
+end;
+
+procedure TRadioGroup.SetBounds(ALeft, ATop, AWidth, AHeight: Int32);
+begin
+  inherited SetBounds(ALeft, ATop, AWidth, AHeight);
+  RelayoutRadios();
+end;
+
+procedure TRadioGroup.Realign;
+begin
+  inherited Realign();
+  RelayoutRadios();
+end;
+
+procedure TRadioGroup.HandleRadioClick(Sender: TObject);
+var
+  I: Int;
+begin
+  for I := 0 to Length(FButtons) - 1 do
+  begin
+    if FButtons[I] = Sender then
+    begin
+      FItemIndex := Int32(I);
+      Click();
+      Exit;
+    end;
+  end;
+end;
+
+procedure TRadioGroup.RelayoutRadios;
+var
+  Cols, N, I, ColIdx, RowIdx, Rows, ColW, RowH, X0, Y0: Int32;
+begin
+  N := Int32(Length(FButtons));
+  if N = 0 then Exit;
+  Cols := FColumns;
+  if Cols < 1 then Cols := 1;
+  Rows := (N + Cols - 1) div Cols;
+  if Rows < 1 then Rows := 1;
+  ColW := (ClientWidth - 20) div Cols;
+  if ColW < 40 then ColW := 40;
+  RowH := (ClientHeight - 26) div Rows;
+  if RowH < 20 then RowH := 20;
+  if RowH > 26 then RowH := 26;
+  for I := 0 to N - 1 do
+  begin
+    ColIdx := I mod Cols;
+    RowIdx := I div Cols;
+    X0 := 10 + ColIdx * ColW;
+    Y0 := 20 + RowIdx * RowH;
+    FButtons[I].SetBounds(X0, Y0, ColW - 4, RowH - 2);
+  end;
+end;
+
+function TRadioGroup.AddItem(const AText: string): Int32;
+var
+  N: Int;
+  Rb: TRadioButton;
+begin
+  N := Length(FItems);
+  SetLength(FItems, N + 1);
+  FItems[N] := AText;
+  Rb := TRadioButton.Create(Self);
+  Rb.Parent := Self;
+  Rb.Caption := AText;
+  Rb.GroupStart := (N = 0);
+  Rb.OnClick := @Self.HandleRadioClick;
+  SetLength(FButtons, N + 1);
+  FButtons[N] := Rb;
+  RelayoutRadios();
+  Result := Int32(N);
+end;
+
+procedure TRadioGroup.Clear;
+var
+  I: Int;
+begin
+  for I := 0 to Length(FButtons) - 1 do
+    FButtons[I].Free();
+  SetLength(FButtons, 0);
+  SetLength(FItems, 0);
+  FItemIndex := -1;
+end;
+
+function TRadioGroup.ItemCount(): Int32;
+begin
+  Result := Int32(Length(FItems));
+end;
+
+function TRadioGroup.GetItem(AIndex: Int32): string;
+begin
+  if (AIndex < 0) or (Int(AIndex) >= Length(FItems)) then Exit('');
+  Result := FItems[AIndex];
+end;
+
+procedure TRadioGroup.SetItemIndex(AValue: Int32);
+var
+  I: Int;
+begin
+  FItemIndex := AValue;
+  for I := 0 to Length(FButtons) - 1 do
+    FButtons[I].Checked := (Int32(I) = AValue);
+end;
+
+procedure TRadioGroup.SetColumns(AValue: Int32);
+begin
+  if AValue < 1 then AValue := 1;
+  FColumns := AValue;
+  RelayoutRadios();
+end;
+
+procedure TRadioGroup.DoPaint;
+var
+  CW, CH, TxtW: Int32;
+begin
+  CW := ClientWidth;
+  CH := ClientHeight;
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, CW, CH);
+  Self.Canvas.Pen.Color := RGB(196, 200, 208);
+  Self.Canvas.Pen.Width := 1;
+  Self.Canvas.RoundRect(0, 7, CW, CH, 4, 4);
+  if Length(Caption) > 0 then
+  begin
+    TxtW := Length(Caption) * 7 + 8;
+    if TxtW > CW - 16 then TxtW := CW - 16;
+    Self.Canvas.Brush.Color := Color;
+    Self.Canvas.FillRect(8, 0, 8 + TxtW, 16);
+    Self.Canvas.Font.Assign(Font);
+    Self.Canvas.TextOut(11, 0, Caption);
+  end;
+end;
+
+{ TCheckListBox }
+
+constructor TCheckListBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 140;
+  FInternalSync := False;
+end;
+
+procedure TCheckListBox.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysListView32';
+  AExStyle := WS_EX_CLIENTEDGE;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or LVS_LIST or LVS_SINGLESEL or LVS_SHOWSELALWAYS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TCheckListBox.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SendMessageW(HandleNeeded(), LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
+    Int64(LVS_EX_CHECKBOXES or LVS_EX_DOUBLEBUFFER or LVS_EX_FULLROWSELECT));
+end;
+
+function TCheckListBox.AddItem(const AText: string; AChecked: Boolean = False): Int32;
+var
+  Lvi: TLVItemW;
+  W: TWideBuf;
+begin
+  W := Utf8ToWide(AText);
+  Lvi.Mask := LVIF_TEXT;
+  Lvi.IItem := GetItemCount();
+  Lvi.ISubItem := 0;
+  Lvi.State := 0;
+  Lvi.StateMask := 0;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := WidePtr(W);
+  Lvi.CchTextMax := Length(W);
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  FInternalSync := True;
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_INSERTITEMW, 0, Int64(@Lvi)));
+  if AChecked and (Result >= 0) then
+    SetChecked(Result, True);
+  FInternalSync := False;
+end;
+
+procedure TCheckListBox.Clear;
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), LVM_DELETEALLITEMS, 0, 0);
+end;
+
+function TCheckListBox.GetItemCount(): Int32;
+begin
+  if HandleNeeded() = nil then Exit(0);
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETITEMCOUNT, 0, 0));
+end;
+
+function TCheckListBox.GetItem(AIndex: Int32): string;
+var
+  Lvi: TLVItemW;
+  Buf: TWideBuf;
+begin
+  if HandleNeeded() = nil then Exit('');
+  SetLength(Buf, 512);
+  Lvi.Mask := LVIF_TEXT;
+  Lvi.IItem := AIndex;
+  Lvi.ISubItem := 0;
+  Lvi.State := 0;
+  Lvi.StateMask := 0;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := @Buf[0];
+  Lvi.CchTextMax := 512;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_GETITEMTEXTW, UInt64(AIndex), Int64(@Lvi));
+  Result := WideToUtf8(@Buf[0], -1);
+end;
+
+function TCheckListBox.GetChecked(AIndex: Int32): Boolean;
+var
+  St: UInt32;
+begin
+  if HandleNeeded() = nil then Exit(False);
+  St := UInt32(SendMessageW(HandleNeeded(), LVM_GETITEMSTATE, UInt64(AIndex), Int64(LVIS_STATEIMAGEMASK)));
+  Result := ((St shr 12) and 3) = 2;
+end;
+
+procedure TCheckListBox.SetChecked(AIndex: Int32; AValue: Boolean);
+var
+  Lvi: TLVItemW;
+begin
+  if HandleNeeded() = nil then Exit;
+  FInternalSync := True;
+  Lvi.Mask := LVIF_STATE;
+  Lvi.IItem := AIndex;
+  Lvi.ISubItem := 0;
+  if AValue then Lvi.State := UInt32(2 shl 12)
+  else Lvi.State := UInt32(1 shl 12);
+  Lvi.StateMask := LVIS_STATEIMAGEMASK;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := nil;
+  Lvi.CchTextMax := 0;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETITEMSTATE, UInt64(AIndex), Int64(@Lvi));
+  FInternalSync := False;
+end;
+
+function TCheckListBox.GetItemIndex(): Int32;
+begin
+  if HandleNeeded() = nil then Exit(-1);
+  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETNEXTITEM, UInt64($FFFFFFFF), Int64(LVNI_SELECTED)));
+end;
+
+procedure TCheckListBox.SetItemIndex(AValue: Int32);
+var
+  Lvi: TLVItemW;
+begin
+  if HandleNeeded() = nil then Exit;
+  Lvi.Mask := LVIF_STATE;
+  Lvi.IItem := AValue;
+  Lvi.ISubItem := 0;
+  Lvi.State := LVIS_SELECTED or LVIS_FOCUSED;
+  Lvi.StateMask := LVIS_SELECTED or LVIS_FOCUSED;
+  Lvi.Pad0 := 0;
+  Lvi.PszText := nil;
+  Lvi.CchTextMax := 0;
+  Lvi.IImage := 0;
+  Lvi.LParam := 0;
+  Lvi.IIndent := 0;
+  Lvi.IGroupId := 0;
+  Lvi.CColumns := 0;
+  Lvi.Pad1 := 0;
+  Lvi.PuColumns := nil;
+  Lvi.PiColFmt := nil;
+  Lvi.IGroup := 0;
+  Lvi.Pad2 := 0;
+  SendMessageW(HandleNeeded(), LVM_SETITEMSTATE, UInt64(AValue), Int64(@Lvi));
+end;
+
+procedure TCheckListBox.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if FInternalSync then Exit;
+  if (ANm <> nil) and (ANm^.Code = LVN_ITEMCHANGED) then
+  begin
+    Ev := FOnClickCheck;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TBevel }
+
+constructor TBevel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 160;
+  Height := 48;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  FShape := bsBox;
+end;
+
+procedure TBevel.SetShape(AValue: TBevelShape);
+begin
+  if FShape <> AValue then
+  begin
+    FShape := AValue;
+    Invalidate();
+  end;
+end;
+
+procedure TBevel.DoPaint;
+var
+  CW, CH: Int32;
+  ShadowCol, HiCol: TColor;
+begin
+  CW := ClientWidth;
+  CH := ClientHeight;
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, CW, CH);
+  ShadowCol := RGB(164, 168, 174);
+  HiCol := clWhite;
+  Self.Canvas.Pen.Width := 1;
+  case FShape of
+    bsBox:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.MoveTo(0, CH - 1);
+        Self.Canvas.LineTo(0, 0);
+        Self.Canvas.LineTo(CW - 1, 0);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.MoveTo(CW - 1, 1);
+        Self.Canvas.LineTo(CW - 1, CH - 1);
+        Self.Canvas.LineTo(0, CH - 1);
+      end;
+    bsFrame:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.Rectangle(0, 0, CW - 1, CH - 1);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.Rectangle(1, 1, CW, CH);
+      end;
+    bsTopLine:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.MoveTo(0, 0);
+        Self.Canvas.LineTo(CW, 0);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.MoveTo(0, 1);
+        Self.Canvas.LineTo(CW, 1);
+      end;
+    bsBottomLine:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.MoveTo(0, CH - 2);
+        Self.Canvas.LineTo(CW, CH - 2);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.MoveTo(0, CH - 1);
+        Self.Canvas.LineTo(CW, CH - 1);
+      end;
+    bsLeftLine:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.MoveTo(0, 0);
+        Self.Canvas.LineTo(0, CH);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.MoveTo(1, 0);
+        Self.Canvas.LineTo(1, CH);
+      end;
+    bsRightLine:
+      begin
+        Self.Canvas.Pen.Color := ShadowCol;
+        Self.Canvas.MoveTo(CW - 2, 0);
+        Self.Canvas.LineTo(CW - 2, CH);
+        Self.Canvas.Pen.Color := HiCol;
+        Self.Canvas.MoveTo(CW - 1, 0);
+        Self.Canvas.LineTo(CW - 1, CH);
+      end;
+  end;
+end;
+
+{ TShape }
+
+constructor TShape.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 65;
+  Height := 65;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  FShape := stRectangle;
+  FBrush := TBrush.Create();
+  FBrush.Color := clWhite;
+  FPen := TPen.Create();
+  FPen.Color := clBlack;
+  FPen.Width := 1;
+end;
+
+destructor TShape.Destroy;
+begin
+  FPen.Free();
+  FBrush.Free();
+  inherited Destroy();
+end;
+
+procedure TShape.SetShape(AValue: TShapeType);
+begin
+  if FShape <> AValue then
+  begin
+    FShape := AValue;
+    Invalidate();
+  end;
+end;
+
+procedure TShape.DoPaint;
+var
+  CW, CH, S, X, Y, W, H: Int32;
+begin
+  CW := ClientWidth;
+  CH := ClientHeight;
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, CW, CH);
+  X := 1;
+  Y := 1;
+  W := CW - 2;
+  H := CH - 2;
+  if W < 4 then W := 4;
+  if H < 4 then H := 4;
+  if (FShape = stSquare) or (FShape = stRoundSquare) or (FShape = stCircle) then
+  begin
+    if W < H then S := W else S := H;
+    X := (CW - S) div 2;
+    Y := (CH - S) div 2;
+    W := S;
+    H := S;
+  end;
+  Self.Canvas.Brush.Color := FBrush.Color;
+  Self.Canvas.Pen.Color := FPen.Color;
+  Self.Canvas.Pen.Width := FPen.Width;
+  Self.Canvas.Pen.Style := FPen.Style;
+  if (FShape = stEllipse) or (FShape = stCircle) then
+    Self.Canvas.Ellipse(X, Y, X + W, Y + H)
+  else if (FShape = stRoundRect) or (FShape = stRoundSquare) then
+    Self.Canvas.RoundRect(X, Y, X + W, Y + H, W div 4, H div 4)
+  else
+    Self.Canvas.Rectangle(X, Y, X + W, Y + H);
+end;
+
+{ TLabeledEdit }
+
+constructor TLabeledEdit.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 44;
+  FLabelPosition := lpAbove;
+  FLabelSpacing := 3;
+  FLabel := TLabel.Create(Self);
+  FLabel.Parent := Self;
+  FLabel.Caption := 'Label';
+  FEdit := TEdit.Create(Self);
+  FEdit.Parent := Self;
+  FEdit.OnChange := @Self.HandleEditChange;
+  LayoutInner();
+end;
+
+procedure TLabeledEdit.HandleEditChange(Sender: TObject);
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnChange;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TLabeledEdit.LayoutInner;
+var
+  CW, CH, LW, LH: Int32;
+begin
+  if (FLabel = nil) or (FEdit = nil) then Exit;
+  CW := Width;
+  CH := Height;
+  if FLabelPosition = lpAbove then
+  begin
+    LH := 18;
+    FLabel.SetBounds(0, 0, CW, LH);
+    FEdit.SetBounds(0, LH + FLabelSpacing, CW, CH - (LH + FLabelSpacing));
+  end
+  else
+  begin
+    LW := CW div 3;
+    if LW < 48 then LW := 48;
+    FLabel.SetBounds(0, 4, LW, CH - 4);
+    FEdit.SetBounds(LW + FLabelSpacing, 0, CW - LW - FLabelSpacing, CH);
+  end;
+end;
+
+procedure TLabeledEdit.SetLabelPosition(AValue: TLabelPosition);
+begin
+  FLabelPosition := AValue;
+  LayoutInner();
+end;
+
+procedure TLabeledEdit.SetLabelSpacing(AValue: Int32);
+begin
+  FLabelSpacing := AValue;
+  LayoutInner();
+end;
+
+procedure TLabeledEdit.SetCaption(const AValue: string);
+begin
+  if FEdit <> nil then FEdit.Text := AValue;
+end;
+
+function TLabeledEdit.GetCaption(): string;
+begin
+  if FEdit <> nil then Result := FEdit.Text
+  else Result := '';
+end;
+
+function TLabeledEdit.GetReadOnly(): Boolean;
+begin
+  if FEdit <> nil then Result := FEdit.ReadOnly
+  else Result := False;
+end;
+
+procedure TLabeledEdit.SetReadOnly(AValue: Boolean);
+begin
+  if FEdit <> nil then FEdit.ReadOnly := AValue;
+end;
+
+procedure TLabeledEdit.SetBounds(ALeft, ATop, AWidth, AHeight: Int32);
+begin
+  inherited SetBounds(ALeft, ATop, AWidth, AHeight);
+  LayoutInner();
+end;
+
+procedure TLabeledEdit.Realign;
+begin
+  inherited Realign();
+  LayoutInner();
+end;
+
+{ TScrollBox }
+
+constructor TScrollBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 240;
+  Height := 160;
+  FHorzPos := 0;
+  FVertPos := 0;
+  FHorzRange := 400;
+  FVertRange := 400;
+end;
+
+procedure TScrollBox.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'GuiWindowPanel';
+  AExStyle := WS_EX_CONTROLPARENT or WS_EX_CLIENTEDGE;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or WS_HSCROLL or WS_VSCROLL;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TScrollBox.SyncScrollBars;
+var
+  Si: TScrollInfo;
+begin
+  if HandleNeeded() = nil then Exit;
+  Si.CbSize := SizeOf(TScrollInfo);
+  Si.FMask := SIF_RANGE or SIF_PAGE or SIF_POS;
+  Si.NMin := 0;
+  Si.NMax := FHorzRange;
+  Si.NPage := UInt32(ClientWidth);
+  Si.NPos := FHorzPos;
+  Si.NTrackPos := FHorzPos;
+  SetScrollInfo(HandleNeeded(), SB_HORZ, @Si, 1);
+
+  Si.NMax := FVertRange;
+  Si.NPage := UInt32(ClientHeight);
+  Si.NPos := FVertPos;
+  Si.NTrackPos := FVertPos;
+  SetScrollInfo(HandleNeeded(), SB_VERT, @Si, 1);
+end;
+
+procedure TScrollBox.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SyncScrollBars();
+end;
+
+procedure TScrollBox.ShiftChildren(ADx, ADy: Int32);
+var
+  I: Int;
+  C: TControl;
+begin
+  if (ADx = 0) and (ADy = 0) then Exit;
+  for I := 0 to ControlCount() - 1 do
+  begin
+    C := GetControl(I);
+    C.SetBounds(C.Left + ADx, C.Top + ADy, C.Width, C.Height);
+  end;
+  Invalidate();
+end;
+
+procedure TScrollBox.SetHorzPos(AValue: Int32);
+var
+  MaxP, OldP: Int32;
+begin
+  MaxP := FHorzRange - ClientWidth;
+  if MaxP < 0 then MaxP := 0;
+  if AValue < 0 then AValue := 0;
+  if AValue > MaxP then AValue := MaxP;
+  OldP := FHorzPos;
+  FHorzPos := AValue;
+  ShiftChildren(OldP - FHorzPos, 0);
+  SyncScrollBars();
+end;
+
+procedure TScrollBox.SetVertPos(AValue: Int32);
+var
+  MaxP, OldP: Int32;
+begin
+  MaxP := FVertRange - ClientHeight;
+  if MaxP < 0 then MaxP := 0;
+  if AValue < 0 then AValue := 0;
+  if AValue > MaxP then AValue := MaxP;
+  OldP := FVertPos;
+  FVertPos := AValue;
+  ShiftChildren(0, OldP - FVertPos);
+  SyncScrollBars();
+end;
+
+procedure TScrollBox.SetHorzRange(AValue: Int32);
+begin
+  FHorzRange := AValue;
+  SyncScrollBars();
+end;
+
+procedure TScrollBox.SetVertRange(AValue: Int32);
+begin
+  FVertRange := AValue;
+  SyncScrollBars();
+end;
+
+procedure TScrollBox.HandleHScrollCode(ACode, AThumbPos: Int32);
+var
+  NP: Int32;
+begin
+  NP := FHorzPos;
+  case ACode of
+    SB_LINEUP: NP := FHorzPos - 16;
+    SB_LINEDOWN: NP := FHorzPos + 16;
+    SB_PAGEUP: NP := FHorzPos - 64;
+    SB_PAGEDOWN: NP := FHorzPos + 64;
+    SB_THUMBPOSITION, SB_THUMBTRACK: NP := AThumbPos;
+  end;
+  SetHorzPos(NP);
+end;
+
+procedure TScrollBox.HandleVScrollCode(ACode, AThumbPos: Int32);
+var
+  NP: Int32;
+begin
+  NP := FVertPos;
+  case ACode of
+    SB_LINEUP: NP := FVertPos - 16;
+    SB_LINEDOWN: NP := FVertPos + 16;
+    SB_PAGEUP: NP := FVertPos - 64;
+    SB_PAGEDOWN: NP := FVertPos + 64;
+    SB_THUMBPOSITION, SB_THUMBTRACK: NP := AThumbPos;
+  end;
+  SetVertPos(NP);
+end;
+
+{ TImage }
+
+constructor TImage.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 160;
+  Height := 120;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  FBitmap := nil;
+  FImgW := 0;
+  FImgH := 0;
+  FStretch := False;
+  FCenter := True;
+  FProportional := False;
+end;
+
+destructor TImage.Destroy;
+begin
+  ClearBitmap();
+  inherited Destroy();
+end;
+
+procedure TImage.ClearBitmap;
+begin
+  if FBitmap <> nil then
+  begin
+    DeleteObject(FBitmap);
+    FBitmap := nil;
+  end;
+  FImgW := 0;
+  FImgH := 0;
+end;
+
+procedure TImage.Clear;
+begin
+  ClearBitmap();
+  Invalidate();
+end;
+
+function TImage.LoadFromFile(const AFileName: string): Boolean;
+var
+  W: TWideBuf;
+  HBmp: Pointer;
+  Br: TBitmapRec;
+begin
+  W := Utf8ToWide(AFileName);
+  HBmp := LoadImageW(nil, WidePtr(W), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
+  if HBmp = nil then Exit(False);
+  ClearBitmap();
+  FBitmap := HBmp;
+  if GetObjectW(FBitmap, SizeOf(TBitmapRec), @Br) <> 0 then
+  begin
+    FImgW := Br.BmWidth;
+    FImgH := Br.BmHeight;
+  end;
+  Invalidate();
+  Result := True;
+end;
+
+procedure TImage.SetStretch(AValue: Boolean);
+begin
+  FStretch := AValue;
+  Invalidate();
+end;
+
+procedure TImage.SetCenter(AValue: Boolean);
+begin
+  FCenter := AValue;
+  Invalidate();
+end;
+
+procedure TImage.DoPaint;
+var
+  CW, CH, DX, DY, DW, DH: Int32;
+  MemDC, OldObj: Pointer;
+begin
+  CW := ClientWidth;
+  CH := ClientHeight;
+  Self.Canvas.Brush.Color := Color;
+  Self.Canvas.FillRect(0, 0, CW, CH);
+  if (FBitmap <> nil) and (FImgW > 0) and (FImgH > 0) then
+  begin
+    MemDC := CreateCompatibleDC(Self.Canvas.Handle);
+    if MemDC <> nil then
+    begin
+      OldObj := SelectObject(MemDC, FBitmap);
+      if FStretch then
+      begin
+        DX := 0;
+        DY := 0;
+        DW := MulDiv(CW, Int32(EffectiveDpi()), 96);
+        DH := MulDiv(CH, Int32(EffectiveDpi()), 96);
+        SetStretchBltMode(Self.Canvas.Handle, HALFTONE);
+        StretchBlt(Self.Canvas.Handle, DX, DY, DW, DH, MemDC, 0, 0, FImgW, FImgH, SRCCOPY);
+      end
+      else
+      begin
+        DW := FImgW;
+        DH := FImgH;
+        if FCenter then
+        begin
+          DX := (MulDiv(CW, Int32(EffectiveDpi()), 96) - DW) div 2;
+          DY := (MulDiv(CH, Int32(EffectiveDpi()), 96) - DH) div 2;
+        end
+        else
+        begin
+          DX := 0;
+          DY := 0;
+        end;
+        BitBlt(Self.Canvas.Handle, DX, DY, DW, DH, MemDC, 0, 0, SRCCOPY);
+      end;
+      SelectObject(MemDC, OldObj);
+      DeleteDC(MemDC);
+    end;
+  end;
+  inherited DoPaint();
+end;
+
+end.

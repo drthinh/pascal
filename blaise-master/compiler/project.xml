@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project>
+  <name>blaise-compiler</name>
+
+  <build>
+    <packaging>application</packaging>
+    <mainSource>Blaise.pas</mainSource>
+    <executableName>blaise</executableName>
+    <unitPaths>
+      <!-- RTL units (runtime.*) now live in this module's own source dir;
+           only stdlib remains a separate unit-path. -->
+      <path>../stdlib/src/main/pascal</path>
+    </unitPaths>
+  </build>
+
+  <test>
+    <testSource>TestRunner.pas</testSource>
+    <unitPaths>
+      <path>../stdlib/src/main/pascal</path>
+    </unitPaths>
+  </test>
+
+</project>

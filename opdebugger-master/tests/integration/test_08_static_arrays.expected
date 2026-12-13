@@ -1,0 +1,3 @@
+IntArray = array[0..4] of LongInt = [10, 20, 30, 40, 50]
+CharArray = array[1..3] of AnsiChar = [a, b, c]
+StringArray = array[0..2] of AnsiString(0) = ['hello', 'world', 'array']

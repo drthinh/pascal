@@ -1,0 +1,22 @@
+Pascal Windows x64 SDK & Clean-Room Extensions
+Copyright (c) 2026 Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)
+
+---
+
+Blaise — An Object Pascal Compiler
+Copyright 2026 Graeme Geldenhuys
+Licensed under the Apache License, Version 2.0 (see LICENSES/Apache-2.0.txt).
+
+This distribution contains Windows x64 SDK extensions (`pascal.exe`, Win32 .res/.rc
+resource merging, icon & manifest embedding, canonical {$R} / {$APPTYPE} directives,
+precompiled .a archive resolution, PE writer/linker optimizations, and deep runtime
+optimizations) authored by Nguyễn Đức Thịnh.
+
+---
+
+OPDebugger (pdr, pdr-dap, opdf_dump)
+Copyright (c) 2025-2026, Graeme Geldenhuys
+Licensed under the BSD 3-Clause License (LICENSES/BSD-3-Clause.txt).
+
+This distribution contains Windows x86-64 debugging adapter, PE ASLR slide handling,
+and stdio/icon adaptations.

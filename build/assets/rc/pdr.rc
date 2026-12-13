@@ -1,0 +1,21 @@
+1 VERSIONINFO
+FILEVERSION 0,5,0,0
+PRODUCTVERSION 0,5,0,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)"
+      VALUE "FileDescription", "OPDF Command-Line Debugger (pdr)"
+      VALUE "FileVersion", "0.5.0.0"
+      VALUE "LegalCopyright", "Copyright (c) 2025-2026 Graeme Geldenhuys / SDK: Nguyễn Đức Thịnh"
+      VALUE "ProductName", "Pascal Windows x64 SDK"
+      VALUE "ProductVersion", "0.5.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

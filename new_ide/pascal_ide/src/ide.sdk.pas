@@ -1,0 +1,1122 @@
+{
+  SDK Compiler & Tool Integration Backend for Pascal Win64 IDE:
+  - pascal.exe --check --diagnostics=json (live syntax/semantic diagnostics)
+  - pascal.exe --emit-xref (Go to Definition / Find Usages)
+  - pascal.exe --emit-tokens (buffer token extraction for Autocomplete)
+  - libinfo.exe --search (SDK .a library API browser & Autocomplete)
+  - pbuild.exe build / run / test / init-gui / init-console
+  - Workspace Find in Files
+}
+unit ide.sdk;
+
+interface
+
+uses
+  Json.Types,
+  Json.Parser,
+  gui.win32,
+  gui.classes,
+  ide.proc,
+  ide.i18n;
+
+type
+  TSdkPaths = record
+    Valid: Boolean;
+    SdkRoot: string;
+    PascalExe: string;
+    PbuildExe: string;
+    LibInfoExe: string;
+    Frm2PasExe: string;
+    RccExe: string;
+    PdrDapExe: string;
+    LibDir: string;
+    RtlLib: string;
+    StdlibLib: string;
+    GuiLib: string;
+  end;
+
+  TProjectInfo = record
+    Valid: Boolean;
+    HasIniFile: Boolean;
+    IniPath: string;
+    BaseDir: string;
+    Name: string;
+    MainFile: string;
+    OutputFile: string;
+    ProjType: string;
+    Mode: string;
+    UnitPaths: TStringArray;
+  end;
+
+  TDiagItem = record
+    Severity: string;
+    Kind: string;
+    Message: string;
+    FilePath: string;
+    UnitName: string;
+    Line: Int32;
+    Col: Int32;
+  end;
+  TDiagList = array of TDiagItem;
+
+  TXrefEntry = record
+    FilePath: string;
+    Line: Int32;
+    Col: Int32;
+    Ident: string;
+    Kind: string;
+    UnitName: string;
+    QualifiedSym: string;
+  end;
+  TXrefList = array of TXrefEntry;
+
+  TApiEntry = record
+    LibName: string;
+    UnitName: string;
+    Kind: string;
+    SymbolName: string;
+    RawLine: string;
+  end;
+  TApiList = array of TApiEntry;
+
+  TSearchMatch = record
+    FilePath: string;
+    Line: Int32;
+    Col: Int32;
+    Preview: string;
+  end;
+  TSearchMatchList = array of TSearchMatch;
+
+function DiscoverSdkPaths(out ASdk: TSdkPaths): Boolean;
+function LoadProjectIni(const AIniPath: string; out AInfo: TProjectInfo): Boolean;
+function OpenWorkspaceFolder(const ADir: string; out AInfo: TProjectInfo): Boolean;
+function CreateDefaultProjectIni(const ADir, AName, AMainFile: string;
+  AIsGui: Boolean; out AIniPath: string): Boolean;
+
+function CheckFileDiagnostics(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; out ADiags: TDiagList; out ARawLog: string): Boolean;
+
+function RunPbuild(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
+  out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+function RunPbuildYield(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
+  AOnYield: TIdleYieldProc; out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+function CompileSingleFile(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; const AMode: string; AOnYield: TIdleYieldProc;
+  out AOutExe, AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+
+function CreateNewProject(const ASdk: TSdkPaths; AIsGui: Boolean;
+  const ADir: string; out AOutput: string): Boolean;
+function CreateNewProjectEx(const ASdk: TSdkPaths; AIsGui: Boolean;
+  const AProjName, AParentDir, AMode: string; out AIniPath, AOutput: string): Boolean;
+function DescribeBuildFlags(const AMode: string): string;
+function FormatBuildSummary(ALang: TIdeLang; const AAction, AExePath: string;
+  AExitCode: Int32; AElapsedMs: Int64; const ADiags: TDiagList): string;
+
+function AnalyzeXref(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; out AXrefs: TXrefList): Boolean;
+
+function FindDefinition(const ASdk: TSdkPaths; const ASourceFile, AProjectDir: string;
+  const AUnitPaths: TStringArray; ALine1, ACol1: Int32; const AIdent: string;
+  out ATargetFile: string; out ATargetLine: Int32): Boolean;
+
+function FindUsages(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; ALine1, ACol1: Int32; const AIdent: string;
+  out AMatches: TSearchMatchList): Boolean;
+
+function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
+  out AResults: TApiList): Boolean;
+
+function CollectCompletions(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; const APrefix: string): string;
+
+procedure SearchInWorkspace(const ARootDir, ANeedle: string;
+  out AMatches: TSearchMatchList);
+
+implementation
+
+function IsSdkRootDir(const ADir: string): Boolean;
+begin
+  Result := FileExistsW(PathJoin(ADir, 'bin\pascal.exe')) and
+            FileExistsW(PathJoin(ADir, 'bin\pbuild.exe'));
+end;
+
+function DiscoverSdkPaths(out ASdk: TSdkPaths): Boolean;
+var
+  ExeDir, Cand, Root: string;
+  I: Int;
+begin
+  ASdk.Valid := False;
+  ASdk.SdkRoot := '';
+  ExeDir := GetExeDirPath();
+  Root := '';
+
+  { Probe relative layouts from bin\pascal_ide.exe and workspace }
+  for I := 0 to 5 do
+  begin
+    case I of
+      0: Cand := PathJoin(ExeDir, '..\..\release\pascal-win64');
+      1: Cand := PathJoin(ExeDir, '..\..\..\release\pascal-win64');
+      2: Cand := PathJoin(ExeDir, '..\release\pascal-win64');
+      3: Cand := PathJoin(ExeDir, '..');
+      4: Cand := ExeDir;
+    else
+      Cand := 'D:\projects\pascal\blaise\release\pascal-win64';
+    end;
+    if (Cand <> '') and IsSdkRootDir(Cand) then
+    begin
+      Root := Cand;
+      Break;
+    end;
+  end;
+
+  if Root = '' then Exit(False);
+
+  ASdk.Valid := True;
+  ASdk.SdkRoot := Root;
+  ASdk.PascalExe := PathJoin(Root, 'bin\pascal.exe');
+  ASdk.PbuildExe := PathJoin(Root, 'bin\pbuild.exe');
+  ASdk.LibInfoExe := PathJoin(Root, 'bin\libinfo.exe');
+  ASdk.Frm2PasExe := PathJoin(Root, 'bin\frm2pas.exe');
+  ASdk.RccExe := PathJoin(Root, 'bin\rcc.exe');
+  ASdk.PdrDapExe := PathJoin(Root, 'bin\pdr-dap.exe');
+  ASdk.LibDir := PathJoin(Root, 'lib');
+  ASdk.RtlLib := PathJoin(Root, 'lib\librtl.a');
+  ASdk.StdlibLib := PathJoin(Root, 'lib\libstdlib.a');
+  ASdk.GuiLib := PathJoin(Root, 'lib\libgui.a');
+  Result := True;
+end;
+
+function LoadProjectIni(const AIniPath: string; out AInfo: TProjectInfo): Boolean;
+var
+  Txt, Line, Key, Val, FullU: string;
+  Lines: TStringArray;
+  I, EqP, N: Int;
+begin
+  AInfo.Valid := False;
+  AInfo.HasIniFile := False;
+  AInfo.IniPath := NormalizeBackslashes(AIniPath);
+  AInfo.BaseDir := ExtractFileDir(AInfo.IniPath);
+  AInfo.Name := '';
+  AInfo.MainFile := '';
+  AInfo.OutputFile := '';
+  AInfo.ProjType := 'gui';
+  AInfo.Mode := 'minimal';
+  SetLength(AInfo.UnitPaths, 0);
+
+  if not ReadFileUtf8(AInfo.IniPath, Txt) then Exit(False);
+  SplitLines(Txt, Lines);
+  for I := 0 to Length(Lines) - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    if (Line = '') or (Line[0] = '#') or (Line[0] = ';') then Continue;
+    EqP := Pos('=', Line);
+    if EqP <= 0 then Continue;
+    Key := LowerAsciiStr(Trim(Copy(Line, 0, EqP)));
+    Val := Trim(Copy(Line, EqP + 1, Length(Line) - EqP - 1));
+    if Key = 'name' then AInfo.Name := Val
+    else if Key = 'main' then AInfo.MainFile := PathJoin(AInfo.BaseDir, Val)
+    else if Key = 'output' then AInfo.OutputFile := PathJoin(AInfo.BaseDir, Val)
+    else if Key = 'type' then AInfo.ProjType := LowerAsciiStr(Val)
+    else if Key = 'mode' then AInfo.Mode := LowerAsciiStr(Val)
+    else if Key = 'unit-path' then
+    begin
+      FullU := PathJoin(AInfo.BaseDir, Val);
+      N := Length(AInfo.UnitPaths);
+      SetLength(AInfo.UnitPaths, N + 1);
+      AInfo.UnitPaths[N] := FullU;
+    end;
+  end;
+  AInfo.Valid := (AInfo.MainFile <> '');
+  AInfo.HasIniFile := AInfo.Valid;
+  Result := AInfo.Valid;
+end;
+
+function OpenWorkspaceFolder(const ADir: string; out AInfo: TProjectInfo): Boolean;
+var
+  Dir, CandIni: string;
+  Ents: TDirEntryList;
+  I: Int32;
+  Ext: string;
+begin
+  Dir := NormalizeBackslashes(Trim(ADir));
+  if (Dir = '') or (not DirExistsW(Dir)) then Exit(False);
+
+  CandIni := PathJoin(Dir, 'project.ini');
+  if FileExistsW(CandIni) and LoadProjectIni(CandIni, AInfo) then
+    Exit(True);
+
+  AInfo.Valid := True;
+  AInfo.HasIniFile := False;
+  AInfo.IniPath := '';
+  AInfo.BaseDir := Dir;
+  AInfo.Name := ExtractFileNameOnly(Dir);
+  if AInfo.Name = '' then AInfo.Name := 'Workspace';
+  AInfo.MainFile := '';
+  AInfo.OutputFile := '';
+  AInfo.ProjType := 'workspace';
+  AInfo.Mode := 'minimal';
+  SetLength(AInfo.UnitPaths, 1);
+  AInfo.UnitPaths[0] := Dir;
+  if DirExistsW(PathJoin(Dir, 'src')) then
+  begin
+    SetLength(AInfo.UnitPaths, 2);
+    AInfo.UnitPaths[1] := PathJoin(Dir, 'src');
+  end;
+
+  Ents := ListDirEntries(Dir);
+  for I := 0 to Length(Ents) - 1 do
+    if not Ents[I].IsDir then
+    begin
+      Ext := ExtractFileExtLower(Ents[I].Name);
+      if (Ext = '.pas') and (AInfo.MainFile = '') then
+        AInfo.MainFile := Ents[I].FullPath;
+    end;
+  if (AInfo.MainFile = '') and DirExistsW(PathJoin(Dir, 'src')) then
+  begin
+    Ents := ListDirEntries(PathJoin(Dir, 'src'));
+    for I := 0 to Length(Ents) - 1 do
+      if (not Ents[I].IsDir) and (ExtractFileExtLower(Ents[I].Name) = '.pas') then
+      begin
+        AInfo.MainFile := Ents[I].FullPath;
+        Break;
+      end;
+  end;
+  Result := True;
+end;
+
+function CreateDefaultProjectIni(const ADir, AName, AMainFile: string;
+  AIsGui: Boolean; out AIniPath: string): Boolean;
+var
+  Dir, RelMain, SafeName, OutRel, TypeStr, Content: string;
+begin
+  Result := False;
+  Dir := NormalizeBackslashes(Trim(ADir));
+  if (Dir = '') or (not DirExistsW(Dir)) then Exit(False);
+  AIniPath := PathJoin(Dir, 'project.ini');
+  SafeName := Trim(AName);
+  if SafeName = '' then SafeName := ExtractFileNameOnly(Dir);
+  if SafeName = '' then SafeName := 'pascal_app';
+
+  RelMain := NormalizeBackslashes(AMainFile);
+  if (Length(RelMain) > Length(Dir) + 1) and
+     (LowerAsciiStr(Copy(RelMain, 0, Length(Dir))) = LowerAsciiStr(Dir)) then
+    RelMain := Copy(RelMain, Length(Dir) + 1, Length(RelMain) - Length(Dir) - 1)
+  else if RelMain = '' then
+    RelMain := 'main.pas';
+
+  if AIsGui then TypeStr := 'gui' else TypeStr := 'console';
+  OutRel := 'bin\' + SafeName + '.exe';
+  Content :=
+    '# Object Pascal Project (Windows x64)' + #10 +
+    'name=' + SafeName + #10 +
+    'main=' + RelMain + #10 +
+    'output=' + OutRel + #10 +
+    'type=' + TypeStr + #10 +
+    'mode=minimal' + #10;
+  if DirExistsW(PathJoin(Dir, 'src')) then
+    Content := Content + 'unit-path=src' + #10;
+  Result := WriteFileUtf8(AIniPath, Content);
+end;
+
+function BuildUnitPathArgs(const ASourceFile: string; const AUnitPaths: TStringArray): string;
+var
+  I: Int;
+  SrcDir: string;
+begin
+  Result := '';
+  SrcDir := ExtractFileDir(ASourceFile);
+  if SrcDir <> '' then
+    Result := Result + ' --unit-path "' + SrcDir + '"';
+  for I := 0 to Length(AUnitPaths) - 1 do
+    if AUnitPaths[I] <> '' then
+      Result := Result + ' --unit-path "' + AUnitPaths[I] + '"';
+end;
+
+function ParseDiagJsonLine(const ALine, ADefaultFile: string; out AItem: TDiagItem): Boolean;
+var
+  P: TJSONParser;
+  D: TJSONData;
+  Obj: TJSONObject;
+  F: TJSONData;
+begin
+  Result := False;
+  if (Length(ALine) < 2) or (ALine[0] <> '{') then Exit(False);
+  AItem.Severity := 'error';
+  AItem.Kind := '';
+  AItem.Message := '';
+  AItem.FilePath := ADefaultFile;
+  AItem.UnitName := '';
+  AItem.Line := 1;
+  AItem.Col := 1;
+
+  P := TJSONParser.Create(ALine);
+  D := nil;
+  try
+    try
+      D := P.Parse();
+    except
+      D := nil;
+    end;
+    if (D = nil) or (not (D is TJSONObject)) then Exit(False);
+    Obj := TJSONObject(D);
+    F := Obj.Find('severity'); if F <> nil then AItem.Severity := F.AsString;
+    F := Obj.Find('kind'); if F <> nil then AItem.Kind := F.AsString;
+    F := Obj.Find('message'); if F <> nil then AItem.Message := F.AsString;
+    F := Obj.Find('unit'); if F <> nil then AItem.UnitName := F.AsString;
+    F := Obj.Find('line'); if F <> nil then AItem.Line := Int32(F.AsInt64);
+    F := Obj.Find('col'); if F <> nil then AItem.Col := Int32(F.AsInt64);
+    F := Obj.Find('file'); if (F <> nil) and (F.AsString <> '') then AItem.FilePath := F.AsString;
+    Result := (AItem.Message <> '');
+  finally
+    if D <> nil then D.Free();
+    P.Free();
+  end;
+end;
+
+function ParseDigitsBeforeSpace(const S: string; AStart: Int; out ANum: Int32): Boolean;
+var
+  I, N, Val: Int;
+begin
+  Result := False;
+  ANum := 0;
+  N := Length(S);
+  I := AStart;
+  while (I < N) and (S[I] = ' ') do Inc(I);
+  if (I >= N) or (Ord(S[I]) < Ord('0')) or (Ord(S[I]) > Ord('9')) then Exit(False);
+  Val := 0;
+  while (I < N) and (Ord(S[I]) >= Ord('0')) and (Ord(S[I]) <= Ord('9')) do
+  begin
+    Val := Val * 10 + (Ord(S[I]) - Ord('0'));
+    Inc(I);
+  end;
+  ANum := Int32(Val);
+  Result := True;
+end;
+
+procedure ParseTextErrorLine(const ALine, ADefaultFile: string; var ADiags: TDiagList);
+var
+  PLine, PCol, PIn, N: Int;
+  LnNum, ColNum: Int32;
+  UnitStr: string;
+  Item: TDiagItem;
+begin
+  if (StrPosCI(ALine, 'error:') < 0) and (StrPosCI(ALine, 'Compiler error') < 0) and
+     (StrPosCI(ALine, 'Syntax error') < 0) and (StrPosCI(ALine, 'Semantic error') < 0) and
+     (StrPosCI(ALine, 'pe linker error') < 0) and (StrPosCI(ALine, 'warning:') < 0) and
+     (not StrStartsWithCI(Trim(ALine), 'Error:')) then
+    Exit;
+
+  if StrPosCI(ALine, 'warning:') >= 0 then Item.Severity := 'warning'
+  else Item.Severity := 'error';
+  Item.Kind := 'compiler';
+  Item.Message := Trim(ALine);
+  Item.FilePath := ADefaultFile;
+  Item.UnitName := '';
+  Item.Line := 1;
+  Item.Col := 1;
+
+  PLine := Pos('at line ', ALine);
+  if PLine >= 0 then
+  begin
+    if ParseDigitsBeforeSpace(ALine, PLine + 8, LnNum) then Item.Line := LnNum;
+    PCol := Pos(' col ', ALine);
+    if (PCol > PLine) and ParseDigitsBeforeSpace(ALine, PCol + 5, ColNum) then Item.Col := ColNum;
+    PIn := Pos(' in ', ALine);
+    if PIn > PLine then
+    begin
+      UnitStr := Trim(Copy(ALine, PIn + 4, Length(ALine) - PIn - 4));
+      Item.UnitName := UnitStr;
+      if FileExistsW(UnitStr) then
+        Item.FilePath := UnitStr;
+    end;
+  end;
+
+  N := Length(ADiags);
+  SetLength(ADiags, N + 1);
+  ADiags[N] := Item;
+end;
+
+function CheckFileDiagnostics(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; out ADiags: TDiagList; out ARawLog: string): Boolean;
+var
+  Args, OutTxt: string;
+  ExCode: Int32;
+  Lines: TStringArray;
+  I, Cnt: Int;
+  Item: TDiagItem;
+begin
+  SetLength(ADiags, 0);
+  ARawLog := '';
+  if (not ASdk.Valid) or (not FileExistsW(ASourceFile)) then Exit(False);
+
+  Args := '--check --diagnostics=json --source "' + NormalizeBackslashes(ASourceFile) + '"' +
+          BuildUnitPathArgs(ASourceFile, AUnitPaths);
+  if not RunCommandCapture(ASdk.PascalExe, Args, ExtractFileDir(ASourceFile), OutTxt, ExCode) then
+    Exit(False);
+
+  ARawLog := OutTxt;
+  SplitLines(OutTxt, Lines);
+  Cnt := 0;
+  SetLength(ADiags, Length(Lines));
+  for I := 0 to Length(Lines) - 1 do
+  begin
+    if ParseDiagJsonLine(Trim(Lines[I]), ASourceFile, Item) then
+    begin
+      ADiags[Cnt] := Item;
+      Inc(Cnt);
+    end;
+  end;
+  SetLength(ADiags, Cnt);
+  Result := (ExCode = 0);
+end;
+
+function RunPbuild(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
+  out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+begin
+  Result := RunPbuildYield(ASdk, AAction, AIniPath, AModeOverride, nil, AOutput, ADiags, AExitCode);
+end;
+
+function RunPbuildYield(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
+  AOnYield: TIdleYieldProc; out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+var
+  Args, WorkDir: string;
+  Lines: TStringArray;
+  I: Int;
+begin
+  AOutput := '';
+  SetLength(ADiags, 0);
+  AExitCode := -1;
+  if (not ASdk.Valid) or (not FileExistsW(AIniPath)) then Exit(False);
+
+  Args := AAction;
+  if (AModeOverride <> '') and (AAction = 'build') then
+    Args := Args + ' --' + AModeOverride + ' --force';
+  Args := Args + ' "' + NormalizeBackslashes(AIniPath) + '"';
+  WorkDir := ExtractFileDir(AIniPath);
+
+  Result := RunCommandCaptureYield(ASdk.PbuildExe, Args, WorkDir, AOnYield, AOutput, AExitCode);
+  SplitLines(AOutput, Lines);
+  for I := 0 to Length(Lines) - 1 do
+    ParseTextErrorLine(Lines[I], '', ADiags);
+end;
+
+function CompileSingleFile(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; const AMode: string; AOnYield: TIdleYieldProc;
+  out AOutExe, AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
+var
+  SrcDir, BinDir, BaseName, Args: string;
+  Lines: TStringArray;
+  I: Int;
+begin
+  AOutExe := '';
+  AOutput := '';
+  SetLength(ADiags, 0);
+  AExitCode := -1;
+  if (not ASdk.Valid) or (not FileExistsW(ASourceFile)) then Exit(False);
+
+  SrcDir := ExtractFileDir(ASourceFile);
+  BinDir := PathJoin(SrcDir, 'bin');
+  EnsureDirW(BinDir);
+  BaseName := ExtractFileNameOnly(ASourceFile);
+  if Length(BaseName) > 4 then
+    BaseName := Copy(BaseName, 0, Length(BaseName) - 4);
+  AOutExe := PathJoin(BinDir, BaseName + '.exe');
+
+  Args := '--source "' + NormalizeBackslashes(ASourceFile) + '" --output "' + AOutExe + '"' +
+          BuildUnitPathArgs(ASourceFile, AUnitPaths);
+  if AMode = 'debug' then Args := Args + ' --debug --debug-opdf -O0'
+  else if AMode = 'fast' then Args := Args + ' -O3'
+  else Args := Args + ' -Os --minimal-startup';
+
+  Result := RunCommandCaptureYield(ASdk.PascalExe, Args, SrcDir, AOnYield, AOutput, AExitCode);
+  SplitLines(AOutput, Lines);
+  for I := 0 to Length(Lines) - 1 do
+    ParseTextErrorLine(Lines[I], ASourceFile, ADiags);
+end;
+
+function CreateNewProject(const ASdk: TSdkPaths; AIsGui: Boolean;
+  const ADir: string; out AOutput: string): Boolean;
+var
+  Cmd, Args: string;
+  ExCode: Int32;
+begin
+  AOutput := '';
+  if not ASdk.Valid then Exit(False);
+  EnsureDirW(ADir);
+  if AIsGui then Cmd := 'init-gui' else Cmd := 'init-console';
+  Args := Cmd + ' "' + NormalizeBackslashes(ADir) + '"';
+  if not RunCommandCapture(ASdk.PbuildExe, Args, ExtractFileDir(ADir), AOutput, ExCode) then
+    Exit(False);
+  Result := (ExCode = 0);
+end;
+
+function CreateNewProjectEx(const ASdk: TSdkPaths; AIsGui: Boolean;
+  const AProjName, AParentDir, AMode: string; out AIniPath, AOutput: string): Boolean;
+var
+  TargetDir, IniTxt, NewTxt, Line, SafeName, UseMode, MainPas: string;
+  Lines: TStringArray;
+  I: Int;
+begin
+  AOutput := '';
+  AIniPath := '';
+  SafeName := Trim(AProjName);
+  if SafeName = '' then SafeName := 'my_pascal_app';
+  TargetDir := PathJoin(NormalizeBackslashes(AParentDir), SafeName);
+  EnsureDirW(TargetDir);
+
+  CreateNewProject(ASdk, AIsGui, TargetDir, AOutput);
+  AIniPath := PathJoin(TargetDir, 'project.ini');
+  UseMode := LowerAsciiStr(Trim(AMode));
+  if (UseMode <> 'debug') and (UseMode <> 'fast') then UseMode := 'minimal';
+
+  if FileExistsW(AIniPath) and ReadFileUtf8(AIniPath, IniTxt) then
+  begin
+    SplitLines(IniTxt, Lines);
+    NewTxt := '';
+    for I := 0 to Length(Lines) - 1 do
+    begin
+      Line := Lines[I];
+      if StrStartsWithCI(Trim(Line), 'name=') then
+        Line := 'name=' + SafeName
+      else if StrStartsWithCI(Trim(Line), 'mode=') then
+        Line := 'mode=' + UseMode;
+      NewTxt := NewTxt + Line + #10;
+    end;
+    WriteFileUtf8(AIniPath, NewTxt);
+    Exit(True);
+  end;
+
+  { Fallback project scaffold if pbuild init failed }
+  MainPas := PathJoin(TargetDir, 'main.pas');
+  if not FileExistsW(MainPas) then
+    WriteFileUtf8(MainPas,
+      'program ' + SafeName + ';' + #10 +
+      'begin' + #10 +
+      '  WriteLn(''Hello from ' + SafeName + ''');' + #10 +
+      'end.' + #10);
+  Result := CreateDefaultProjectIni(TargetDir, SafeName, MainPas, False, AIniPath);
+end;
+
+function DescribeBuildFlags(const AMode: string): string;
+var
+  LowM: string;
+begin
+  LowM := LowerAsciiStr(Trim(AMode));
+  if LowM = 'debug' then
+    Result := '-O0 --debug --debug-opdf (OPDF symbols + ARC leak check)'
+  else if LowM = 'fast' then
+    Result := '-O3 (maximum speed)'
+  else
+    Result := '-Os --minimal-startup (compact binary)';
+end;
+
+function FormatBuildSummary(ALang: TIdeLang; const AAction, AExePath: string;
+  AExitCode: Int32; AElapsedMs: Int64; const ADiags: TDiagList): string;
+var
+  I, ErrCnt, WarnCnt: Int32;
+  SzBytes, SzKB: Int64;
+  SizePart: string;
+begin
+  ErrCnt := 0;
+  WarnCnt := 0;
+  for I := 0 to Length(ADiags) - 1 do
+  begin
+    if LowerAsciiStr(ADiags[I].Severity) = 'error' then Inc(ErrCnt)
+    else Inc(WarnCnt);
+  end;
+
+  SizePart := '';
+  if (AExitCode = 0) and (AExePath <> '') and FileExistsW(AExePath) then
+  begin
+    SzBytes := GetFileSizeBytes(AExePath);
+    if SzBytes >= 0 then
+    begin
+      SzKB := (SzBytes + 512) div 1024;
+      if ALang = langVi then
+        SizePart := ' | Tệp xuất: ' + ExtractFileNameOnly(AExePath) + ' (' +
+          IntToStrTiny(SzKB) + ' KB / ' + IntToStrTiny(SzBytes) + ' bytes)'
+      else
+        SizePart := ' | Output: ' + ExtractFileNameOnly(AExePath) + ' (' +
+          IntToStrTiny(SzKB) + ' KB / ' + IntToStrTiny(SzBytes) + ' bytes)';
+    end;
+  end;
+
+  if ALang = langVi then
+  begin
+    if AExitCode = 0 then
+      Result := '[THÀNH CÔNG] ' + AAction + ' hoàn tất trong ' + IntToStrTiny(AElapsedMs) + ' ms | ' +
+        IntToStrTiny(ErrCnt) + ' lỗi, ' + IntToStrTiny(WarnCnt) + ' cảnh báo' + SizePart
+    else
+      Result := '[THẤT BẠI] ' + AAction + ' dừng với mã thoát ' + IntToStrTiny(AExitCode) + ' (' +
+        IntToStrTiny(AElapsedMs) + ' ms) | ' + IntToStrTiny(ErrCnt) + ' lỗi, ' +
+        IntToStrTiny(WarnCnt) + ' cảnh báo';
+  end
+  else
+  begin
+    if AExitCode = 0 then
+      Result := '[SUCCESS] ' + AAction + ' finished in ' + IntToStrTiny(AElapsedMs) + ' ms | ' +
+        IntToStrTiny(ErrCnt) + ' error(s), ' + IntToStrTiny(WarnCnt) + ' warning(s)' + SizePart
+    else
+      Result := '[FAILED] ' + AAction + ' exited with code ' + IntToStrTiny(AExitCode) + ' (' +
+        IntToStrTiny(AElapsedMs) + ' ms) | ' + IntToStrTiny(ErrCnt) + ' error(s), ' +
+        IntToStrTiny(WarnCnt) + ' warning(s)';
+  end;
+end;
+
+function AnalyzeXref(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; out AXrefs: TXrefList): Boolean;
+var
+  TmpFile, Args, OutTxt, Txt: string;
+  ExCode: Int32;
+  Lines, Cols: TStringArray;
+  I, Cnt, Cap: Int;
+  WFile: TWideBuf;
+  Ent: TXrefEntry;
+begin
+  SetLength(AXrefs, 0);
+  if (not ASdk.Valid) or (not FileExistsW(ASourceFile)) then Exit(False);
+
+  TmpFile := PathJoin(GetTempDirPath(), 'pascal_ide_xref_' + IntToStrTiny(Int64(GetTickCount64() and $FFFF)) + '.tsv');
+  Args := '--check --source "' + NormalizeBackslashes(ASourceFile) + '"' +
+          BuildUnitPathArgs(ASourceFile, AUnitPaths) +
+          ' --emit-xref "' + TmpFile + '"';
+  RunCommandCapture(ASdk.PascalExe, Args, ExtractFileDir(ASourceFile), OutTxt, ExCode);
+
+  if not FileExistsW(TmpFile) then Exit(False);
+  try
+    if not ReadFileUtf8(TmpFile, Txt) then Exit(False);
+    SplitLines(Txt, Lines);
+    Cap := Length(Lines);
+    SetLength(AXrefs, Cap);
+    Cnt := 0;
+    for I := 0 to Cap - 1 do
+    begin
+      if Trim(Lines[I]) = '' then Continue;
+      SplitTab(Lines[I], Cols);
+      if Length(Cols) < 7 then Continue;
+      Ent.FilePath := Cols[0];
+      Ent.Line := Int32(StrToIntTiny(Cols[1]));
+      Ent.Col := Int32(StrToIntTiny(Cols[2]));
+      Ent.Ident := Cols[3];
+      Ent.Kind := Cols[4];
+      Ent.UnitName := Cols[5];
+      Ent.QualifiedSym := Cols[6];
+      AXrefs[Cnt] := Ent;
+      Inc(Cnt);
+    end;
+    SetLength(AXrefs, Cnt);
+    Result := (Cnt > 0);
+  finally
+    WFile := Utf8ToWide(TmpFile);
+    DeleteFileW(WidePtr(WFile));
+  end;
+end;
+
+procedure CollectPasFilesRecursive(const ADir: string; ADepth: Int; var AFiles: TStringArray);
+var
+  Ents: TDirEntryList;
+  I, N: Int;
+  Ext: string;
+begin
+  if ADepth > 4 then Exit;
+  Ents := ListDirEntries(ADir);
+  for I := 0 to Length(Ents) - 1 do
+  begin
+    if Ents[I].IsDir then
+    begin
+      if (Ents[I].Name <> 'bin') and (Ents[I].Name <> '.pbuild-cache') and (Ents[I].Name[0] <> '.') then
+        CollectPasFilesRecursive(Ents[I].FullPath, ADepth + 1, AFiles);
+    end
+    else
+    begin
+      Ext := ExtractFileExtLower(Ents[I].Name);
+      if Ext = '.pas' then
+      begin
+        N := Length(AFiles);
+        SetLength(AFiles, N + 1);
+        AFiles[N] := Ents[I].FullPath;
+      end;
+    end;
+  end;
+end;
+
+function IsIdentChar(B: UInt8): Boolean;
+begin
+  Result := ((B >= Ord('A')) and (B <= Ord('Z'))) or
+            ((B >= Ord('a')) and (B <= Ord('z'))) or
+            ((B >= Ord('0')) and (B <= Ord('9'))) or
+            (B = Ord('_'));
+end;
+
+function LineDefinesDecl(const ALine, ASym: string): Boolean;
+var
+  T, LowT, LowSym: string;
+  P, EndIdx: Int;
+begin
+  T := Trim(ALine);
+  if T = '' then Exit(False);
+  LowT := LowerAsciiStr(T);
+  LowSym := LowerAsciiStr(ASym);
+  P := Pos(LowSym, LowT);
+  if P < 0 then Exit(False);
+  { Reject calls/assignments unless declaration keyword or type = class/record }
+  if (StrStartsWithCI(T, 'procedure ') or StrStartsWithCI(T, 'function ') or
+      StrStartsWithCI(T, 'constructor ') or StrStartsWithCI(T, 'destructor ')) then
+  begin
+    if P > 0 then
+    begin
+      EndIdx := P + Length(LowSym);
+      if (EndIdx >= Length(LowT)) or (not IsIdentChar(UInt8(LowT[EndIdx]))) then
+        Exit(True);
+    end;
+  end;
+  if (Pos(LowSym + ' =', LowT) >= 0) or (Pos(LowSym + '=', LowT) >= 0) or
+     (Pos(LowSym + ':', LowT) >= 0) or (Pos(LowSym + ' :', LowT) >= 0) then
+  begin
+    if (P = 0) or (not IsIdentChar(UInt8(LowT[P - 1]))) then
+      Exit(True);
+  end;
+  Result := False;
+end;
+
+function FindDefinition(const ASdk: TSdkPaths; const ASourceFile, AProjectDir: string;
+  const AUnitPaths: TStringArray; ALine1, ACol1: Int32; const AIdent: string;
+  out ATargetFile: string; out ATargetLine: Int32): Boolean;
+var
+  Xrefs: TXrefList;
+  I, J, BestDist, Dist: Int;
+  SymLeaf, DotSym, Txt: string;
+  SearchFiles: TStringArray;
+  Lines: TStringArray;
+begin
+  ATargetFile := '';
+  ATargetLine := 1;
+  SymLeaf := AIdent;
+
+  if AnalyzeXref(ASdk, ASourceFile, AUnitPaths, Xrefs) then
+  begin
+    BestDist := 1000000;
+    for I := 0 to Length(Xrefs) - 1 do
+    begin
+      if (Xrefs[I].Line = ALine1) and
+         ((UpperAsciiStr(Xrefs[I].Ident) = UpperAsciiStr(AIdent)) or (AIdent = '')) then
+      begin
+        Dist := Abs(Int(Xrefs[I].Col) - Int(ACol1));
+        if Dist < BestDist then
+        begin
+          BestDist := Dist;
+          if Xrefs[I].QualifiedSym <> '' then SymLeaf := Xrefs[I].QualifiedSym
+          else SymLeaf := Xrefs[I].Ident;
+        end;
+      end;
+    end;
+  end;
+
+  if SymLeaf = '' then Exit(False);
+  { Keep both qualified (TFoo.Bar) and short (Bar) forms }
+  DotSym := SymLeaf;
+  I := Pos('.', SymLeaf);
+  if I >= 0 then
+    DotSym := Copy(SymLeaf, I + 1, Length(SymLeaf) - I - 1);
+
+  SetLength(SearchFiles, 1);
+  SearchFiles[0] := NormalizeBackslashes(ASourceFile);
+  if AProjectDir <> '' then
+    CollectPasFilesRecursive(AProjectDir, 0, SearchFiles);
+  for I := 0 to Length(AUnitPaths) - 1 do
+    if AUnitPaths[I] <> '' then
+      CollectPasFilesRecursive(AUnitPaths[I], 0, SearchFiles);
+
+  for I := 0 to Length(SearchFiles) - 1 do
+  begin
+    if not ReadFileUtf8(SearchFiles[I], Txt) then Continue;
+    SplitLines(Txt, Lines);
+    for J := 0 to Length(Lines) - 1 do
+    begin
+      if LineDefinesDecl(Lines[J], SymLeaf) or
+         ((DotSym <> SymLeaf) and LineDefinesDecl(Lines[J], DotSym)) then
+      begin
+        ATargetFile := SearchFiles[I];
+        ATargetLine := Int32(J) + 1;
+        Exit(True);
+      end;
+    end;
+  end;
+  Result := False;
+end;
+
+function FindUsages(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; ALine1, ACol1: Int32; const AIdent: string;
+  out AMatches: TSearchMatchList): Boolean;
+var
+  Xrefs: TXrefList;
+  I, BestDist, Dist, Cnt: Int;
+  TargetQSym, Txt: string;
+  Lines: TStringArray;
+  M: TSearchMatch;
+begin
+  SetLength(AMatches, 0);
+  if not AnalyzeXref(ASdk, ASourceFile, AUnitPaths, Xrefs) then Exit(False);
+
+  TargetQSym := AIdent;
+  BestDist := 1000000;
+  for I := 0 to Length(Xrefs) - 1 do
+  begin
+    if (Xrefs[I].Line = ALine1) and
+       ((UpperAsciiStr(Xrefs[I].Ident) = UpperAsciiStr(AIdent)) or (AIdent = '')) then
+    begin
+      Dist := Abs(Int(Xrefs[I].Col) - Int(ACol1));
+      if Dist < BestDist then
+      begin
+        BestDist := Dist;
+        if Xrefs[I].QualifiedSym <> '' then TargetQSym := Xrefs[I].QualifiedSym
+        else TargetQSym := Xrefs[I].Ident;
+      end;
+    end;
+  end;
+
+  if TargetQSym = '' then Exit(False);
+  ReadFileUtf8(ASourceFile, Txt);
+  SplitLines(Txt, Lines);
+
+  SetLength(AMatches, Length(Xrefs));
+  Cnt := 0;
+  for I := 0 to Length(Xrefs) - 1 do
+  begin
+    if (UpperAsciiStr(Xrefs[I].QualifiedSym) = UpperAsciiStr(TargetQSym)) or
+       (UpperAsciiStr(Xrefs[I].Ident) = UpperAsciiStr(TargetQSym)) then
+    begin
+      M.FilePath := Xrefs[I].FilePath;
+      M.Line := Xrefs[I].Line;
+      M.Col := Xrefs[I].Col;
+      if (Xrefs[I].Line >= 1) and (Int(Xrefs[I].Line) <= Length(Lines)) then
+        M.Preview := Trim(Lines[Xrefs[I].Line - 1])
+      else
+        M.Preview := Xrefs[I].Kind + ' ' + Xrefs[I].QualifiedSym;
+      AMatches[Cnt] := M;
+      Inc(Cnt);
+    end;
+  end;
+  SetLength(AMatches, Cnt);
+  Result := (Cnt > 0);
+end;
+
+procedure AppendLibInfoSearch(const ALibInfoExe, ALibPath, ALibLabel, AQuery: string;
+  var AResults: TApiList);
+var
+  Args, OutTxt, L, Rest, UnitStr, KindStr, SymStr: string;
+  ExCode: Int32;
+  Lines: TStringArray;
+  I, N, P1, P2: Int;
+  Ent: TApiEntry;
+begin
+  if not FileExistsW(ALibPath) then Exit;
+  Args := '--search "' + AQuery + '" "' + NormalizeBackslashes(ALibPath) + '"';
+  if not RunCommandCapture(ALibInfoExe, Args, '', OutTxt, ExCode) then Exit;
+  SplitLines(OutTxt, Lines);
+  for I := 0 to Length(Lines) - 1 do
+  begin
+    L := Trim(Lines[I]);
+    if (L = '') or (L[0] <> '[') then Continue;
+    P1 := Pos('] ', L);
+    if P1 < 0 then Continue;
+    Rest := Trim(Copy(L, P1 + 2, Length(L) - P1 - 2));
+    P2 := Pos(' ', Rest);
+    if P2 < 0 then Continue;
+    UnitStr := Copy(Rest, 0, P2);
+    Rest := Trim(Copy(Rest, P2 + 1, Length(Rest) - P2 - 1));
+    P2 := Pos(' ', Rest);
+    if P2 >= 0 then
+    begin
+      KindStr := Copy(Rest, 0, P2);
+      SymStr := Trim(Copy(Rest, P2 + 1, Length(Rest) - P2 - 1));
+    end
+    else
+    begin
+      KindStr := 'symbol';
+      SymStr := Rest;
+    end;
+    Ent.LibName := ALibLabel;
+    Ent.UnitName := UnitStr;
+    Ent.Kind := KindStr;
+    Ent.SymbolName := SymStr;
+    Ent.RawLine := L;
+    N := Length(AResults);
+    SetLength(AResults, N + 1);
+    AResults[N] := Ent;
+  end;
+end;
+
+function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
+  out AResults: TApiList): Boolean;
+var
+  Q: string;
+begin
+  SetLength(AResults, 0);
+  Q := Trim(AQuery);
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Q = '') then Exit(False);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.GuiLib, 'libgui.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.StdlibLib, 'libstdlib.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.RtlLib, 'librtl.a', Q, AResults);
+  Result := Length(AResults) > 0;
+end;
+
+procedure AddUniqueWord(var AList: TStringArray; const AWord: string);
+var
+  I, N: Int;
+begin
+  if Length(AWord) < 2 then Exit;
+  for I := 0 to Length(AList) - 1 do
+    if UpperAsciiStr(AList[I]) = UpperAsciiStr(AWord) then Exit;
+  N := Length(AList);
+  SetLength(AList, N + 1);
+  AList[N] := AWord;
+end;
+
+function CollectCompletions(const ASdk: TSdkPaths; const ASourceFile: string;
+  const AUnitPaths: TStringArray; const APrefix: string): string;
+const
+  CKWs: array[0..35] of string = (
+    'begin', 'end', 'procedure', 'function', 'constructor', 'destructor',
+    'class', 'record', 'interface', 'property', 'program', 'unit', 'uses',
+    'const', 'type', 'var', 'if', 'then', 'else', 'for', 'while', 'repeat',
+    'until', 'case', 'try', 'finally', 'except', 'raise', 'Exit', 'Result',
+    'Boolean', 'Int32', 'Int64', 'UInt32', 'UInt64', 'string'
+  );
+var
+  TmpTok, Args, OutTxt, Txt, TokName: string;
+  ExCode: Int32;
+  Lines, Cols, Words: TStringArray;
+  ApiRes: TApiList;
+  I, J: Int;
+  WFile: TWideBuf;
+  TmpStr: string;
+begin
+  Result := '';
+  SetLength(Words, 0);
+
+  for I := 0 to High(CKWs) do
+    if (APrefix = '') or StrStartsWithCI(CKWs[I], APrefix) then
+      AddUniqueWord(Words, CKWs[I]);
+
+  { Extract live buffer identifiers via pascal --emit-tokens }
+  if ASdk.Valid and FileExistsW(ASourceFile) then
+  begin
+    TmpTok := PathJoin(GetTempDirPath(), 'pascal_ide_tok_' + IntToStrTiny(Int64(GetTickCount64() and $FFFF)) + '.tsv');
+    Args := '--source "' + NormalizeBackslashes(ASourceFile) + '" --emit-tokens "' + TmpTok + '"';
+    RunCommandCapture(ASdk.PascalExe, Args, ExtractFileDir(ASourceFile), OutTxt, ExCode);
+    if FileExistsW(TmpTok) then
+    begin
+      try
+        if ReadFileUtf8(TmpTok, Txt) then
+        begin
+          SplitLines(Txt, Lines);
+          for I := 0 to Length(Lines) - 1 do
+          begin
+            SplitTab(Lines[I], Cols);
+            if (Length(Cols) >= 4) and (Cols[2] = 'identifier') then
+            begin
+              TokName := Cols[3];
+              if (APrefix = '') or StrStartsWithCI(TokName, APrefix) then
+                AddUniqueWord(Words, TokName);
+            end;
+          end;
+        end;
+      finally
+        WFile := Utf8ToWide(TmpTok);
+        DeleteFileW(WidePtr(WFile));
+      end;
+    end;
+  end;
+
+  { Query SDK .a symbols matching prefix via libinfo.exe }
+  if Length(APrefix) >= 2 then
+  begin
+    if QueryLibInfo(ASdk, APrefix, ApiRes) then
+    begin
+      for I := 0 to Length(ApiRes) - 1 do
+      begin
+        TokName := ApiRes[I].SymbolName;
+        { Strip signature parens or dot prefix for clean insertion }
+        J := Pos('(', TokName);
+        if J > 0 then TokName := Copy(TokName, 0, J);
+        J := Pos('.', TokName);
+        if J >= 0 then
+          AddUniqueWord(Words, Copy(TokName, J + 1, Length(TokName) - J - 1))
+        else
+          AddUniqueWord(Words, TokName);
+        if Length(Words) >= 80 then Break;
+      end;
+    end;
+  end;
+
+  { Sort alphabetically (case-insensitive) for Scintilla AutoC }
+  for I := 0 to Length(Words) - 2 do
+    for J := I + 1 to Length(Words) - 1 do
+      if UpperAsciiStr(Words[J]) < UpperAsciiStr(Words[I]) then
+      begin
+        TmpStr := Words[I];
+        Words[I] := Words[J];
+        Words[J] := TmpStr;
+      end;
+
+  for I := 0 to Length(Words) - 1 do
+  begin
+    if I > 0 then Result := Result + ' ';
+    Result := Result + Words[I];
+  end;
+end;
+
+procedure SearchFileWorker(const ARootDir, ANeedle: string; ADepth: Int; var AMatches: TSearchMatchList);
+var
+  Ents: TDirEntryList;
+  I, J, P, N: Int;
+  Ext, Txt: string;
+  Lines: TStringArray;
+  M: TSearchMatch;
+begin
+  if (ADepth > 4) or (Length(AMatches) >= 300) then Exit;
+  Ents := ListDirEntries(ARootDir);
+  for I := 0 to Length(Ents) - 1 do
+  begin
+    if Length(AMatches) >= 300 then Break;
+    if Ents[I].IsDir then
+    begin
+      if (Ents[I].Name <> 'bin') and (Ents[I].Name <> '.pbuild-cache') and (Ents[I].Name[0] <> '.') then
+        SearchFileWorker(Ents[I].FullPath, ANeedle, ADepth + 1, AMatches);
+    end
+    else
+    begin
+      Ext := ExtractFileExtLower(Ents[I].Name);
+      if (Ext = '.pas') or (Ext = '.frm') or (Ext = '.rc') or (Ext = '.ini') or (Ext = '.md') then
+      begin
+        if not ReadFileUtf8(Ents[I].FullPath, Txt) then Continue;
+        SplitLines(Txt, Lines);
+        for J := 0 to Length(Lines) - 1 do
+        begin
+          P := StrPosCI(Lines[J], ANeedle);
+          if P >= 0 then
+          begin
+            M.FilePath := Ents[I].FullPath;
+            M.Line := Int32(J) + 1;
+            M.Col := Int32(P) + 1;
+            M.Preview := Trim(Lines[J]);
+            N := Length(AMatches);
+            SetLength(AMatches, N + 1);
+            AMatches[N] := M;
+            if Length(AMatches) >= 300 then Break;
+          end;
+        end;
+      end;
+    end;
+  end;
+end;
+
+procedure SearchInWorkspace(const ARootDir, ANeedle: string; out AMatches: TSearchMatchList);
+begin
+  SetLength(AMatches, 0);
+  if (ARootDir = '') or (ANeedle = '') then Exit;
+  SearchFileWorker(ARootDir, ANeedle, 0, AMatches);
+end;
+
+end.

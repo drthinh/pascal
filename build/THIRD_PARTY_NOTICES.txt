@@ -1,0 +1,33 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+=============================================
+
+This toolchain distribution incorporates components from the following projects.
+Original license texts are stored verbatim in the LICENSES/ directory.
+
+1. Pascal Windows x64 SDK, Clean-Room Win32 Tools & GUI Framework
+   Author / Maintainer: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)
+   Files: pascal.exe (Windows extensions), pbuild.exe, libinfo.exe, rcc.exe,
+          frm2pas.exe, assets\*.ico, gui\*, docs\*
+   Authorship: Original clean-room Win32 implementation built strictly against public
+   Win32 API specifications (PE/COFF, .RES, VERSIONINFO, Common Controls v6, GDI).
+   No third-party UI source code, binary assets, or restricted trademarks are
+   included or required.
+
+2. Blaise — An Object Pascal Compiler
+   Files: blaise.exe, pascal.exe, bundled librtl*.a / libstdlib.a archives
+   Copyright: Copyright 2026 Graeme Geldenhuys
+   License: Apache License, Version 2.0 (LICENSES/Apache-2.0.txt)
+   Modifications by Nguyễn Đức Thịnh: Added Win32 .res resource stream merging
+   (--res / --rc / --icon-base / default GUI icon fallback), frm2pas.exe (--frm),
+   canonical {$R *.frm|*.rc|*.res|*.ico} and {$APPTYPE GUI|CONSOLE} directives,
+   precompiled .a RTL/Stdlib resolution (--rtl-lib / blaise.cfg), ExternalLib/CallingConv
+   .blaise.iface round-trip, UTF-8 BOM stripping, runtime allocator/string/weak-ref
+   optimizations, and Windows x86-64 specialized build (pascal.exe).
+
+3. OPDebugger (PDR, PDR-DAP, OPDF Dump)
+   Files: pdr.exe, pdr-dap.exe, opdf_dump.exe
+   Copyright: Copyright (c) 2025-2026, Graeme Geldenhuys
+   License: BSD 3-Clause License (LICENSES/BSD-3-Clause.txt)
+   Modifications: Native Win32/Win64 Debug API support (pdr_windows_debug.pas),
+   Windows DAP stdio redirection, CLI help handling, PE image ASLR base detection,
+   and dedicated application icons/VERSIONINFO.

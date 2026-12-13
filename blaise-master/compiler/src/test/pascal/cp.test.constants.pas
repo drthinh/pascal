@@ -1,0 +1,1255 @@
+{
+  Blaise - An Object Pascal Compiler
+  Copyright (c) 2026 Graeme Geldenhuys
+  SPDX-License-Identifier: Apache-2.0 WITH Swift-exception
+  Licensed under the Apache License v2.0 with Runtime Library Exception.
+  See LICENSE file in the project root for full license terms.
+}
+
+unit cp.test.constants;
+
+interface
+
+uses
+  Classes, SysUtils, blaise.testing,
+  uLexer, uParser, uAST, uSemantic, cp.test.harness, uSymbolTable;
+
+type
+  TConstTests = class(TTestCase)
+  private
+    function ParseUnit(const ASrc: string): TUnit;
+    function IRContains(const AIR, AFragment: string): Boolean;
+  published
+    { a constant of a NAMED array type whose first element is not a single
+      token, (-1, 2), is a value list: only a one-token first element was
+      seen as one, so it was "Expected ')' but got ','" (GH #274) }
+    procedure TestSemantic_NamedArrayConst_NegativeFirstElement;
+    { a constant of a named MULTI-dimensional array type holds the product
+      of its dimensions' extents, as the inline form does; it reported
+      "has 4 element(s) but type 'TGrid' expects 2" }
+    procedure TestSemantic_NamedMultiDimArrayConst_CountsEveryDimension;
+    { a constant of a named type whose value opens with a parenthesised
+      operand, ((1 + 2) * 3), is an expression, not a value list; a lone
+      row, ((1, 2)), is a value list }
+    procedure TestSemantic_NamedConst_ParenOperandVersusRow;
+    { const A = UInt64(-1) is a UInt64, Int8(200) an Int8, ...: the
+      literal-only cast fast path folded the value and dropped the type, so
+      X := A with X: UInt64 was a type mismatch, and a cast of a named
+      constant or an expression did not parse
+      (BUG-20261113-uint64-cast-const-type) }
+    procedure TestConstCast_TakesTheCastType;
+    procedure TestConstCast_OfNamedConstAndExpression_Folds;
+    { a classic name (Word) is a type only with ClassicPascalTypes, in a
+      constant cast as anywhere else: the hint names the unit }
+    procedure TestConstCast_ClassicNameWithoutUnit_Hints;
+    { an expression over a UInt64 constant is a UInt64 and folds unsigned:
+      UInt64(-1) div 2 was 0 (a signed -1 div 2) and UInt64(-1) xor 1 an
+      Int64 (BUG-20261127-uint64-const-expr-signed) }
+    procedure TestConstExpr_UInt64Operand_TypedAndFoldedUnsigned;
+    { an ident-led bit-op constant follows operator precedence, as a
+      literal-led one does: A or 2 and 0 is A or (2 and 0) }
+    procedure TestConstExpr_IdentLedBitOps_FollowPrecedence;
+    { a logical expression over Boolean constants is a Boolean, and not is
+      the logical not }
+    procedure TestConstExpr_BooleanOps_TypedBoolean;
+    { a const array's data directive follows the element type's real width
+      for EVERY spelling of it -- builtin aliases (Int16, UInt16, QWord,
+      PtrUInt) and user aliases alike; arm64 matched only the classic names
+      and stored the rest as 4-byte .word }
+    procedure TestCodegen_ConstArray_AliasElementWidths;
+    { a routine-local array const is a private data item }
+    procedure TestCodegen_LocalArrayConst_PrivateDataLabel;
+    { an array const local to a NESTED routine -- in a procedure or in a
+      method -- is defined too, not only referenced }
+    procedure TestCodegen_NestedRoutineArrayConst_Defined;
+    { Exported interface constant is visible in importing program }
+    procedure TestExportedConstVisibleInProgram;
+    { Integer constant in program scope }
+    { Negative integer constant }
+    { String constant in program scope }
+    { Integer constant in unit interface section is parsed }
+    procedure TestIntConstInUnitInterface;
+    { Integer constant in unit implementation section is parsed }
+    procedure TestIntConstInUnitImpl;
+    { Implementation-section constant is usable in a method body in that unit }
+    procedure TestImplConstUsableInMethodBody;
+    { Constant used in assignment }
+    { Constant used as WriteLn argument }
+    { Multiple constants in one const block }
+    { Two const blocks in same scope }
+    { Local constant inside a standalone procedure }
+    { Local constant inside a standalone function }
+    { Local constant inside a class method }
+    { Constant in a class declaration section (class-level constant) }
+
+    { Typed constants — const Name: Type = Value }
+    procedure TestTypedConst_TypeAnnotationPreserved;
+    procedure TestTypedConst_InUnit;
+    { BUG-20261124-sizeof-type-in-const: SizeOf(<type>) folds to the type's
+      byte size, a record declared in the same block included. }
+    procedure TestConstFold_SizeOfType;
+    { BUG-20261124-high-type-array-bound: High/Low of every integer kind,
+      Boolean, an enum and a subrange fold to the type's limits (High(UInt64)
+      typed UInt64), and serve as array bounds, a low bound included. }
+    procedure TestConstFold_HighLowOfTypes;
+    procedure TestArrayBound_HighLowOfType;
+    procedure TestArrayConstBound_HighLowOfType;
+    { a classic name is reported with its replacement (D11), a variable with
+      the fix, rather than "not a compile-time integer" }
+    procedure TestConstFold_HighOfClassicName_Hints;
+    procedure TestConstFold_SizeOfVariable_Rejected;
+
+    { Array-of-enum typed constants }
+    procedure TestArrayConst_StringElements_Parses;
+    procedure TestArrayConst_IntElements_Parses;
+    procedure TestArrayConst_WrongElementCount_Error;
+
+    { Range-indexed array constants: array[Low..High] of T = (...) }
+    procedure TestArrayConst_RangeIndexed_Parses;
+    procedure TestArrayConst_RangeIndexed_WrongCount_Error;
+
+    { Multi-dimensional range-indexed const arrays }
+    procedure TestArrayConst_MultiDim_CommaForm_Parses;
+    procedure TestArrayConst_MultiDim_NestedForm_Parses;
+    procedure TestArrayConst_MultiDim_WrongCount_Error;
+
+    { Named type alias array constants (issue #113) }
+    procedure TestArrayConst_NamedAlias_Parses;
+    procedure TestArrayConst_NamedAlias_WrongCount_Error;
+    { A const of a NAMED static-array type left ArrayElemType empty, so the
+      data emitters on both ISAs wrote every element as a 4-byte integer:
+      string / enum / Double elements failed to assemble ("K" is not a valid
+      integer value) and Byte / Int64 ones silently had the wrong width
+      (found via GH #233). }
+    procedure TestArrayConst_NamedAlias_ElementTypeDrivesData;
+
+    { Class-level array constants }
+
+    { Function-local typed array constants — must emit a data item in the
+      data section, not just reference $Name from the function body. }
+
+    { Integer-type typecast in const initialiser — TypeName(Lit) and
+      TypeName(-Lit) — applies bit-width truncation with sign-extension
+      for signed targets.  Both scalar and array-element positions. }
+
+    { Bit-op chains in const initialisers — or/and/xor/shl/shr applied
+      to integer literals, named constants, or a mix.  Folded to a
+      single integer at semantic time. }
+
+    { Compile-time integer constant expressions (issue #96) — arithmetic
+      operators, precedence, parentheses, and forward const references }
+
+    { Compile-time floating-point constant expressions (issue #108) }
+    { GH #195 — bit operators inside a FLOAT constant expression.  They fold
+      as Int64 (not Double), which the 1 shl 53 case depends on. }
+
+    { A value that starts with an identifier is an expression folded by type:
+      an alias keeps its referent's type, an enum member gives its enum,
+      True gives Boolean, and string / float / integer expressions fold as
+      such.  The parser sent every one to the string-concat path: B = A
+      with an integer A was an empty STRING. }
+    procedure TestSemantic_ConstIdentValue_TypedByReferent;
+  end;
+
+implementation
+
+function TConstTests.ParseUnit(const ASrc: string): TUnit;
+var
+  L: TLexer;
+  P: TParser;
+begin
+  L := TLexer.Create(ASrc);
+  P := TParser.Create(L);
+  try
+    Result := P.ParseUnit();
+  finally
+    P.Free();
+    L.Free();
+  end;
+end;
+
+function TConstTests.IRContains(const AIR, AFragment: string): Boolean;
+begin
+  Result := Pos(AFragment, AIR) > 0;
+end;
+
+procedure TConstTests.TestExportedConstVisibleInProgram;
+const
+  UnitSrc =
+    '''
+        unit MyConsts;
+        interface
+        const
+          dupAccept = 0;
+          dupIgnore = 1;
+          dupError  = 2;
+        implementation
+        end.
+        ''';
+  ProgSrc =
+    '''
+        program TestP;
+        uses MyConsts;
+        var x: Int;
+        begin
+          x := dupIgnore
+        end.
+        ''';
+var
+  U:    TUnit;
+  Prog: TProgram;
+  SA:   TSemanticAnalyser;
+  L:    TLexer;
+  P:    TParser;
+begin
+  L := TLexer.Create(UnitSrc);
+  P := TParser.Create(L);
+  U := P.ParseUnit();
+  P.Free(); L.Free();
+
+  L := TLexer.Create(ProgSrc);
+  P := TParser.Create(L);
+  Prog := P.Parse();
+  P.Free(); L.Free();
+
+  SA := TSemanticAnalyser.Create();
+  try
+    SA.AnalyseUnitForExport(U);
+    { If dupIgnore is not in global scope, Analyse will raise ESemanticError }
+    SA.Analyse(Prog);
+    AssertNotNull('Program should analyse without error', Prog.SymbolTable);
+  finally
+    SA.Free();
+    Prog.Free();
+    U.Free();
+  end;
+end;
+
+procedure TConstTests.TestIntConstInUnitInterface;
+var
+  U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+        unit MyConsts;
+        interface
+        const
+          dupAccept = 0;
+          dupIgnore = 1;
+          dupError  = 2;
+        implementation
+        end.
+        '''
+  );
+  try
+    AssertEquals('Interface const block should have 3 entries',
+      3, U.IntfBlock.ConstDecls.Count);
+    AssertEquals('First const name', 'dupAccept',
+      TConstDecl(U.IntfBlock.ConstDecls.Items[0]).Name);
+    AssertEquals('First const value', 0,
+      TConstDecl(U.IntfBlock.ConstDecls.Items[0]).IntVal);
+    AssertEquals('Second const name', 'dupIgnore',
+      TConstDecl(U.IntfBlock.ConstDecls.Items[1]).Name);
+    AssertEquals('Third const name', 'dupError',
+      TConstDecl(U.IntfBlock.ConstDecls.Items[2]).Name);
+    AssertEquals('Third const value', 2,
+      TConstDecl(U.IntfBlock.ConstDecls.Items[2]).IntVal);
+  finally
+    U.Free();
+  end;
+end;
+
+procedure TConstTests.TestIntConstInUnitImpl;
+var
+  U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+        unit MyConsts;
+        interface
+        implementation
+        const
+          InternalVal = 42;
+        end.
+        '''
+  );
+  try
+    AssertEquals('Impl const block should have 1 entry',
+      1, U.ImplBlock.ConstDecls.Count);
+    AssertEquals('Impl const name', 'InternalVal',
+      TConstDecl(U.ImplBlock.ConstDecls.Items[0]).Name);
+    AssertEquals('Impl const value', 42,
+      TConstDecl(U.ImplBlock.ConstDecls.Items[0]).IntVal);
+  finally
+    U.Free();
+  end;
+end;
+
+procedure TConstTests.TestImplConstUsableInMethodBody;
+const
+  UnitSrc =
+    '''
+        unit Checker;
+        interface
+        function GetLimit: Int;
+        implementation
+        const
+          Limit = 99;
+        function GetLimit: Int;
+        begin
+          Result := Limit
+        end;
+        end.
+        ''';
+var
+  U:  TUnit;
+  SA: TSemanticAnalyser;
+begin
+  U  := ParseUnit(UnitSrc);
+  SA := TSemanticAnalyser.Create();
+  try
+    { AnalyseUnitForExport raises ESemanticError if Limit is not resolved }
+    SA.AnalyseUnitForExport(U);
+    AssertNotNull('Unit should analyse without error', U);
+  finally
+    SA.Free();
+    U.Free();
+  end;
+end;
+
+{ ------------------------------------------------------------------ }
+{ Typed constants                                                      }
+{ ------------------------------------------------------------------ }
+
+procedure TConstTests.TestTypedConst_TypeAnnotationPreserved;
+var
+  L:  TLexer;
+  P:  TParser;
+  Pr: TProgram;
+  SA: TSemanticAnalyser;
+  Sym: TSymbol;
+begin
+  L  := TLexer.Create('program Test; const Pi: Float64 = 3.14; begin end.');
+  P  := TParser.Create(L);
+  Pr := P.Parse();
+  SA := TSemanticAnalyser.Create();
+  try
+    SA.Analyse(Pr);
+    Sym := Pr.SymbolTable.Lookup('Pi');
+    AssertNotNil('Pi symbol exists', Sym);
+    AssertEquals('Pi is Float64', 'Float64', Sym.TypeDesc.Name);
+  finally
+    SA.Free(); Pr.Free(); P.Free(); L.Free();
+  end;
+end;
+
+procedure TConstTests.TestTypedConst_InUnit;
+var
+  U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit MyMath;
+    interface
+    const Pi: Float64 = 3.14159265358979;
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  U.Free();
+end;
+
+{ ------------------------------------------------------------------ }
+{ Array-of-enum typed constants                                        }
+{ ------------------------------------------------------------------ }
+
+procedure TConstTests.TestArrayConst_StringElements_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    type TWeather = (wtSunny, wtCloudy, wtRainy);
+    const WeatherNames: array[TWeather] of string = ('Sunny', 'Cloudy', 'Rainy');
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_IntElements_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    type TDir = (dNorth, dSouth, dEast, dWest);
+    const DirCost: array[TDir] of Int32 = (1, 1, 2, 2);
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_WrongElementCount_Error;
+var
+  L:  TLexer;
+  P:  TParser;
+  Pr: TProgram;
+  SA: TSemanticAnalyser;
+  GotError: Boolean;
+begin
+  GotError := False;
+  L  := TLexer.Create(
+    '''
+    program P;
+    type TWeather = (wtSunny, wtCloudy, wtRainy);
+    const WeatherNames: array[TWeather] of string = ('Sunny', 'Cloudy');
+    begin end.
+    ''');
+  P  := TParser.Create(L);
+  Pr := P.Parse();
+  SA := TSemanticAnalyser.Create();
+  try
+    try
+      SA.Analyse(Pr);
+    except
+      on E: ESemanticError do GotError := True;
+    end;
+  finally
+    SA.Free(); Pr.Free(); P.Free(); L.Free();
+  end;
+  AssertTrue('wrong count raises error', GotError);
+end;
+
+procedure TConstTests.TestArrayConst_RangeIndexed_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    const Days: array[0..6] of string = ('Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat');
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_RangeIndexed_WrongCount_Error;
+var
+  L:  TLexer;
+  P:  TParser;
+  Pr: TProgram;
+  SA: TSemanticAnalyser;
+  GotError: Boolean;
+begin
+  GotError := False;
+  L  := TLexer.Create(
+    '''
+    program P;
+    const Vals: array[0..3] of Int32 = (10, 20);
+    begin end.
+    ''');
+  P  := TParser.Create(L);
+  Pr := P.Parse();
+  SA := TSemanticAnalyser.Create();
+  try
+    try
+      SA.Analyse(Pr);
+    except
+      on E: ESemanticError do GotError := True;
+    end;
+  finally
+    SA.Free(); Pr.Free(); P.Free(); L.Free();
+  end;
+  AssertTrue('wrong count raises error', GotError);
+end;
+
+procedure TConstTests.TestArrayConst_MultiDim_CommaForm_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    const M: array[0..1, 0..2] of Int32 = ((1, 2, 3), (4, 5, 6));
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  AssertEquals('six flat elements', 6,
+    TConstDecl(U.IntfBlock.ConstDecls.Items[0]).ArrayElements.Count);
+  AssertEquals('two dimensions', 2,
+    TConstDecl(U.IntfBlock.ConstDecls.Items[0]).ArrayDimLows.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_MultiDim_NestedForm_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    const M: array[0..1] of array[0..1] of Int32 = ((10, 20), (30, 40));
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('four flat elements', 4,
+    TConstDecl(U.IntfBlock.ConstDecls.Items[0]).ArrayElements.Count);
+  AssertEquals('two dimensions', 2,
+    TConstDecl(U.IntfBlock.ConstDecls.Items[0]).ArrayDimLows.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_MultiDim_WrongCount_Error;
+var
+  L:  TLexer;
+  P:  TParser;
+  Pr: TProgram;
+  SA: TSemanticAnalyser;
+  GotError: Boolean;
+begin
+  GotError := False;
+  L  := TLexer.Create(
+    '''
+    program P;
+    const M: array[0..1, 0..1] of Int32 = ((1, 2, 3), (4, 5, 6));
+    begin end.
+    ''');
+  P  := TParser.Create(L);
+  Pr := P.Parse();
+  SA := TSemanticAnalyser.Create();
+  try
+    try
+      SA.Analyse(Pr);
+    except
+      on E: ESemanticError do GotError := True;
+    end;
+  finally
+    SA.Free(); Pr.Free(); P.Free(); L.Free();
+  end;
+  AssertTrue('wrong element count raises error', GotError);
+end;
+
+procedure TConstTests.TestArrayConst_NamedAlias_Parses;
+var U: TUnit;
+begin
+  U := ParseUnit(
+    '''
+    unit W;
+    interface
+    type TArr = array[0..2] of Int;
+    const A: TArr = (10, 20, 30);
+    implementation
+    end.
+    ''');
+  AssertNotNull('unit parsed', U);
+  AssertEquals('one const decl', 1, U.IntfBlock.ConstDecls.Count);
+  U.Free();
+end;
+
+procedure TConstTests.TestArrayConst_NamedAlias_WrongCount_Error;
+var
+  L:  TLexer;
+  P:  TParser;
+  Pr: TProgram;
+  SA: TSemanticAnalyser;
+  GotError: Boolean;
+begin
+  GotError := False;
+  L  := TLexer.Create(
+    '''
+    program P;
+    type TArr = array[0..3] of Int;
+    const Vals: TArr = (10, 20);
+    begin end.
+    ''');
+  P  := TParser.Create(L);
+  Pr := P.Parse();
+  SA := TSemanticAnalyser.Create();
+  try
+    try
+      SA.Analyse(Pr);
+    except
+      on E: ESemanticError do
+        GotError := True;
+    end;
+  finally
+    SA.Free(); Pr.Free(); P.Free(); L.Free();
+  end;
+  AssertTrue('wrong element count raises error', GotError);
+end;
+
+procedure TConstTests.TestCodegen_LocalArrayConst_PrivateDataLabel;
+const
+  Src = '''
+    program P;
+    function DayName(D: Int): string;
+    const Days: array[1..2] of string = ('Sat', 'Sun');
+    begin
+      Result := Days[D]
+    end;
+    procedure Tbl;
+    const Vals: array[0..2] of Int32 = (100, 200, 300);
+    begin
+      WriteLn(Vals[1])
+    end;
+    begin
+      WriteLn(DayName(1));
+      Tbl()
+    end.
+    ''';
+var
+  I: Int;
+  T, AsmText: string;
+begin
+  { Each routine-local array const gets its own mangled __bac_<n>_<Name>
+    data label -- two routines may declare the same name -- and the label
+    is NOT exported: only one compile unit ever references it.  A run
+    cannot tell an exported label from a private one. }
+  for I := 0 to 1 do
+  begin
+    if I = 0 then T := TargetX86_64 else T := TargetArm64;
+    AsmText := GenAsm(Src, T);
+    AssertTrue(T + ': Days data item', Pos('_Days:', AsmText) >= 0);
+    AssertTrue(T + ': Vals data item', Pos('_Vals:', AsmText) >= 0);
+    AssertTrue(T + ': mangled local label', Pos('__bac_', AsmText) >= 0);
+    AssertTrue(T + ': local array const not exported',
+      Pos('.globl __bac_', AsmText) < 0);
+  end;
+end;
+
+procedure TConstTests.TestCodegen_NestedRoutineArrayConst_Defined;
+const
+  Src = '''
+    program P;
+    type
+      TC = class
+        procedure M;
+      end;
+    procedure Outer;
+      procedure Inner;
+      const Names: array[0..1] of string = ('a', 'b');
+        procedure Deeper;
+        const Codes: array[0..1] of Int32 = (7, 9);
+        begin
+          WriteLn(Codes[1])
+        end;
+      begin
+        WriteLn(Names[1]);
+        Deeper()
+      end;
+    begin
+      Inner()
+    end;
+    procedure TC.M;
+      procedure Helper;
+      const Words: array[0..1] of string = ('x', 'y');
+      begin
+        WriteLn(Words[0])
+      end;
+    begin
+      Helper()
+    end;
+    begin
+      Outer();
+      TC.Create().M()
+    end.
+    ''';
+var
+  I: Int;
+  T, AsmText: string;
+begin
+  { The labels were referenced and never defined, so the link failed with
+    an undefined __bac_<n>_<Name>. }
+  for I := 0 to 1 do
+  begin
+    if I = 0 then T := TargetX86_64 else T := TargetArm64;
+    AsmText := GenAsm(Src, T);
+    AssertTrue(T + ': Names defined', Pos('_Names:', AsmText) >= 0);
+    AssertTrue(T + ': Codes defined', Pos('_Codes:', AsmText) >= 0);
+    AssertTrue(T + ': Words defined', Pos('_Words:', AsmText) >= 0);
+  end;
+end;
+
+procedure TConstTests.TestArrayConst_NamedAlias_ElementTypeDrivesData;
+const
+  StrSrc =
+    '''
+    program P;
+    type TG = array[0..1] of string;
+    const cG: TG = ('K', 'M');
+    var I: Int;
+    begin
+      I := 1;
+      WriteLn(cG[I])
+    end.
+    ''';
+  ByteSrc =
+    '''
+    program P;
+    type TB = array[0..1] of Byte;
+    const cB: TB = (7, 250);
+    var I: Int;
+    begin
+      I := 1;
+      WriteLn(cB[I])
+    end.
+    ''';
+  EnumSrc =
+    '''
+    program P;
+    type
+      TColor = (cRed, cGreen, cBlue);
+      TC = array[0..1] of TColor;
+    const cC: TC = (cBlue, cGreen);
+    var I: Int;
+    begin
+      I := 1;
+      WriteLn(Ord(cC[I]))
+    end.
+    ''';
+begin
+  AssertEquals('string elements are string-literal pointers', '',
+    AsmMissing(StrSrc, #9'.quad __s', #9'.quad __bce_'));
+  AssertEquals('Byte elements are one byte wide', '',
+    AsmMissing(ByteSrc, #9'.byte 250', #9'.byte 250'));
+  AssertEquals('enum elements fold to their ordinals', '',
+    AsmMissing(EnumSrc, ' 2' + #10, ' 2' + #10));
+  AssertTrue('x86-64: no bare enum member in the data',
+    Pos(' cBlue', GenAsm(EnumSrc, TargetX86_64)) < 0);
+  AssertTrue('arm64: no bare enum member in the data',
+    Pos(' cBlue', GenAsm(EnumSrc, TargetArm64)) < 0);
+end;
+
+procedure TConstTests.TestSemantic_ConstIdentValue_TypedByReferent;
+const
+  Src = '''
+    program P;
+    type
+      TE = (eA, eB, eC);
+    const
+      A = 5;
+      B = A;
+      C = A + 1;
+      F = 2.5;
+      G = F;
+      S = 'x';
+      T = S + 'y';
+      KB = True;
+      KE = eB;
+      KT: TE = eC;
+      KO = Ord(eC);
+    var I: Int32; D: Float64; Str: string; Bo: Boolean; E: TE;
+    begin
+      I := B;
+      I := C;
+      D := G;
+      Str := T;
+      Bo := KB;
+      E := KE;
+      E := KT;
+      I := KO;
+    end.
+    ''';
+var
+  L: TLexer;
+  P: TParser;
+  Prog: TProgram;
+  SA: TSemanticAnalyser;
+
+  function Rhs(AIdx: Int): TIdentExpr;
+  begin
+    Result := TIdentExpr(TAssignment(Prog.Block.Stmts.Items[AIdx]).Expr);
+  end;
+
+begin
+  L := TLexer.Create(Src);
+  P := TParser.Create(L);
+  try
+    Prog := P.Parse();
+  finally
+    P.Free();
+    L.Free();
+  end;
+  SA := TSemanticAnalyser.Create();
+  try
+    SA.Analyse(Prog);
+    AssertEquals('B type', 'Int32', Rhs(0).ResolvedType.Name);
+    AssertEquals('B value', 5, Int32(Rhs(0).ConstValue));
+    AssertEquals('C value', 6, Int32(Rhs(1).ConstValue));
+    AssertEquals('G type', 'Float64', Rhs(2).ResolvedType.Name);
+    AssertEquals('T text', 'xy', Rhs(3).ConstString);
+    AssertEquals('KB type', 'Boolean', Rhs(4).ResolvedType.Name);
+    AssertEquals('KE type', 'TE', Rhs(5).ResolvedType.Name);
+    AssertEquals('KE value', 1, Int32(Rhs(5).ConstValue));
+    AssertEquals('KT type', 'TE', Rhs(6).ResolvedType.Name);
+    AssertEquals('KT value', 2, Int32(Rhs(6).ConstValue));
+    AssertEquals('KO value', 2, Int32(Rhs(7).ConstValue));
+  finally
+    SA.Free();
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestCodegen_ConstArray_AliasElementWidths;
+const
+  Src = '''
+    program P;
+    type
+      TMyHalf = Int16;
+    const
+      A: array[0..1] of Int16 = (11, 12);
+      B: array[0..1] of UInt16 = (21, 22);
+      C: array[0..1] of UInt64 = (31, 32);
+      D: array[0..1] of UInt = (41, 42);
+      E: array[0..1] of TMyHalf = (51, 52);
+    var I: Int;
+    begin
+      I := 1;
+      WriteLn(A[I], B[I], C[I], D[I], E[I])
+    end.
+    ''';
+begin
+  AssertEquals('Int16', '', AsmMissing(Src, #9'.word 11', #9'.hword 11'));
+  AssertEquals('UInt16', '', AsmMissing(Src, #9'.word 21', #9'.hword 21'));
+  AssertEquals('UInt64', '', AsmMissing(Src, #9'.quad 31', #9'.quad 31'));
+  AssertEquals('UInt64', '', AsmMissing(Src, #9'.quad 41', #9'.quad 41'));
+  AssertEquals('user alias of Int16', '',
+    AsmMissing(Src, #9'.word 51', #9'.hword 51'));
+end;
+
+function ConstIntVal(AProg: TProgram; const AName: string): Int64;
+var
+  I: Int;
+begin
+  for I := 0 to AProg.Block.ConstDecls.Count - 1 do
+    if SameText(TConstDecl(AProg.Block.ConstDecls.Items[I]).Name, AName) then
+      Exit(TConstDecl(AProg.Block.ConstDecls.Items[I]).IntVal);
+  raise Exception.Create('no constant ' + AName);
+end;
+
+function TypeSize(AProg: TProgram; const AName: string): Int;
+var
+  I: Int;
+  TD: TTypeDecl;
+begin
+  for I := 0 to AProg.Block.TypeDecls.Count - 1 do
+  begin
+    TD := TTypeDecl(AProg.Block.TypeDecls.Items[I]);
+    if SameText(TD.Name, AName) and (TD.ResolvedDesc <> nil) then
+      Exit(TTypeDesc(TD.ResolvedDesc).ByteSize());
+  end;
+  raise Exception.Create('no resolved type ' + AName);
+end;
+
+procedure TConstTests.TestConstFold_SizeOfType;
+const
+  Src = '''
+    program P;
+    type
+      TR = record
+        A: array[0..2] of Int32;
+        B: Byte;
+      end;
+    const
+      KR = SizeOf(TR);
+      K64 = SizeOf(Int64);
+      KB = SizeOf(Byte);
+    type
+      TK = array[0..K64 - 1] of Byte;
+    begin
+    end.
+    ''';
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse(Src);
+  try
+    AssertEquals('SizeOf(record)', 16, ConstIntVal(Prog, 'KR'));
+    AssertEquals('SizeOf(Int64)', 8, ConstIntVal(Prog, 'K64'));
+    AssertEquals('SizeOf(Byte)', 1, ConstIntVal(Prog, 'KB'));
+    AssertEquals('array sized on a SizeOf const', 8, TypeSize(Prog, 'TK'));
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestConstFold_HighLowOfTypes;
+const
+  Src = '''
+    program P;
+    type
+      TE = (eA = -2, eB, eC = 5);
+      TSub = 3..9;
+    const
+      HI8 = High(Int8);    LI8 = Low(Int8);
+      HU8 = High(Byte);    LU8 = Low(Byte);
+      HI16 = High(Int16);  LI16 = Low(Int16);
+      HU16 = High(UInt16); LU16 = Low(UInt16);
+      HI32 = High(Int32);  LI32 = Low(Int32);
+      HU32 = High(UInt32); LU32 = Low(UInt32);
+      HI64 = High(Int64);  LI64 = Low(Int64);
+      HU64 = High(UInt64); LU64 = Low(UInt64);
+      HB = High(Boolean);  LB = Low(Boolean);
+      HE = High(TE);       LEn = Low(TE);
+      HS = High(TSub);     LS = Low(TSub);
+    begin
+      if HU64 > 0 then WriteLn(HU64);
+    end.
+    ''';
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse(Src);
+  try
+    AssertEquals('High(Int8)', 127, ConstIntVal(Prog, 'HI8'));
+    AssertEquals('Low(Int8)', -128, ConstIntVal(Prog, 'LI8'));
+    AssertEquals('High(Byte)', 255, ConstIntVal(Prog, 'HU8'));
+    AssertEquals('Low(Byte)', 0, ConstIntVal(Prog, 'LU8'));
+    AssertEquals('High(Int16)', 32767, ConstIntVal(Prog, 'HI16'));
+    AssertEquals('Low(Int16)', -32768, ConstIntVal(Prog, 'LI16'));
+    AssertEquals('High(UInt16)', 65535, ConstIntVal(Prog, 'HU16'));
+    AssertEquals('Low(UInt16)', 0, ConstIntVal(Prog, 'LU16'));
+    AssertEquals('High(Int32)', 2147483647, ConstIntVal(Prog, 'HI32'));
+    AssertEquals('Low(Int32)', -2147483648, ConstIntVal(Prog, 'LI32'));
+    AssertEquals('High(UInt32)', 4294967295, ConstIntVal(Prog, 'HU32'));
+    AssertEquals('Low(UInt32)', 0, ConstIntVal(Prog, 'LU32'));
+    AssertEquals('High(Int64)', 9223372036854775807, ConstIntVal(Prog, 'HI64'));
+    AssertTrue('Low(Int64)', ConstIntVal(Prog, 'LI64') = -9223372036854775807 - 1);
+    { the all-ones bit pattern, typed UInt64 (the comparison with 0 above
+      would be False for an Int64 -1) }
+    AssertEquals('High(UInt64) bit pattern', -1, ConstIntVal(Prog, 'HU64'));
+    AssertEquals('Low(UInt64)', 0, ConstIntVal(Prog, 'LU64'));
+    AssertEquals('High(Boolean)', 1, ConstIntVal(Prog, 'HB'));
+    AssertEquals('Low(Boolean)', 0, ConstIntVal(Prog, 'LB'));
+    AssertEquals('High(enum) = its max ordinal', 5, ConstIntVal(Prog, 'HE'));
+    AssertEquals('Low(enum) = its min ordinal', -2, ConstIntVal(Prog, 'LEn'));
+    AssertEquals('High(subrange)', 9, ConstIntVal(Prog, 'HS'));
+    AssertEquals('Low(subrange)', 3, ConstIntVal(Prog, 'LS'));
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestArrayBound_HighLowOfType;
+const
+  Src = '''
+    program P;
+    type
+      TE = (eA = -2, eB, eC = 5);
+      TA = array[0..High(Byte)] of Byte;
+      TB = array[Low(Int8)..High(Int8)] of Byte;
+      TC = array[Low(TE)..High(TE)] of Byte;
+      TR = record
+        F: array[1..High(Int8)] of Byte;
+      end;
+    begin
+    end.
+    ''';
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse(Src);
+  try
+    AssertEquals('array[0..High(Byte)]', 256, TypeSize(Prog, 'TA'));
+    AssertEquals('array[Low(Int8)..High(Int8)]', 256, TypeSize(Prog, 'TB'));
+    AssertEquals('array[Low(TE)..High(TE)]', 8, TypeSize(Prog, 'TC'));
+    AssertEquals('record field array[1..High(Int8)]', 127, TypeSize(Prog, 'TR'));
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestArrayConstBound_HighLowOfType;
+const
+  Src = '''
+    program P;
+    type
+      TE = (eA, eB, eC);
+    const
+      A: array[Low(TE)..High(TE)] of Int32 = (10, 20, 30);
+      M: array[Low(Int8)..Low(Int8) + 1, TE] of Int32 = ((1, 2, 3), (4, 5, 6));
+    begin
+    end.
+    ''';
+begin
+  { parsed as ranges, not as dimensions named Low; three and two elements }
+  AssertEquals('Low(TE)..High(TE) and Low(Int8).. dimensions', '',
+    SemanticError(Src));
+end;
+
+procedure TConstTests.TestConstFold_HighOfClassicName_Hints;
+var
+  Err: string;
+begin
+  Err := SemanticError('program P; const H = High(Word); begin end.');
+  AssertTrue('names the type: ' + Err, Pos('Unknown type ''Word''', Err) >= 0);
+  AssertTrue('suggests UInt16: ' + Err, Pos('use UInt16', Err) >= 0);
+end;
+
+procedure TConstTests.TestConstFold_SizeOfVariable_Rejected;
+var
+  Err: string;
+begin
+  Err := SemanticError('''
+    program P;
+    procedure Q;
+    var
+      V: Int64;
+    begin
+      V := 0;
+      begin end;
+    end;
+    var
+      G: Int64;
+    procedure R;
+    const
+      K = SizeOf(G);
+    begin
+    end;
+    begin
+    end.
+    ''');
+  AssertTrue('asks for a type: ' + Err, Pos('takes a type, but ''G'' is a variable', Err) >= 0);
+end;
+
+function ConstSymType(AProg: TProgram; const AName: string): string;
+var
+  I: Int;
+  CD: TConstDecl;
+begin
+  Result := '';
+  for I := 0 to AProg.Block.ConstDecls.Count - 1 do
+  begin
+    CD := TConstDecl(AProg.Block.ConstDecls.Items[I]);
+    if SameText(CD.Name, AName) then
+      Exit(CD.TypeName);
+  end;
+end;
+
+procedure TConstTests.TestConstCast_TakesTheCastType;
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse('''
+    program P;
+    const
+      A = UInt64(-1);
+      B = UInt32(-10);
+      C = Int8(200);
+      D = Byte(300);
+      E = Int16(-1);
+    var
+      X: UInt64; Y: UInt32; Z: Int8; W: Byte; V: Int16;
+    begin
+      X := A; Y := B; Z := C; W := D; V := E
+    end.
+    ''');
+  try
+    AssertEquals('UInt64(-1)', 'UInt64', ConstSymType(Prog, 'A'));
+    AssertEquals('UInt32(-10)', 'UInt32', ConstSymType(Prog, 'B'));
+    AssertEquals('Int8(200)', 'Int8', ConstSymType(Prog, 'C'));
+    AssertEquals('Byte(300)', 'Byte', ConstSymType(Prog, 'D'));
+    AssertEquals('Int16(-1)', 'Int16', ConstSymType(Prog, 'E'));
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestConstCast_OfNamedConstAndExpression_Folds;
+begin
+  AssertEquals('accepted', '', SemanticError('''
+    program P;
+    const
+      M = -1;
+      A = UInt64(M);
+      B = UInt64(-1 + 0);
+      C = UInt32(M) shr 4;
+    var
+      X: UInt64;
+    begin
+      X := A; X := B; X := C
+    end.
+    '''));
+end;
+
+procedure TConstTests.TestConstCast_ClassicNameWithoutUnit_Hints;
+var
+  Msg: string;
+begin
+  Msg := SemanticError('''
+    program P;
+    const A = Word(70000);
+    begin
+      WriteLn(A)
+    end.
+    ''');
+  AssertTrue('unknown type with the ClassicPascalTypes hint, got: ' + Msg,
+    (Pos('Unknown type ''Word''', Msg) >= 0) and
+    (Pos('ClassicPascalTypes', Msg) >= 0));
+end;
+
+procedure TConstTests.TestConstExpr_UInt64Operand_TypedAndFoldedUnsigned;
+var
+  Prog: TProgram;
+  I: Int;
+  CD: TConstDecl;
+  Want: string;
+begin
+  Prog := Analyse('''
+    program P;
+    const
+      M = High(UInt64);
+      A = UInt64(-1) div 2;
+      B = UInt64(-1) mod 10;
+      C = UInt64(-1) xor 1;
+      D = M div 3;
+      E = M shr 60;
+    var X: UInt64;
+    begin
+      X := A; X := B; X := C; X := D; X := E
+    end.
+    ''');
+  try
+    for I := 0 to Prog.Block.ConstDecls.Count - 1 do
+    begin
+      CD := TConstDecl(Prog.Block.ConstDecls.Items[I]);
+      AssertEquals(CD.Name + ' typed', 'UInt64', CD.TypeName);
+      if CD.Name = 'A' then Want := '9223372036854775807'
+      else if CD.Name = 'B' then Want := '5'
+      else if CD.Name = 'C' then Want := '-2'
+      else if CD.Name = 'D' then Want := '6148914691236517205'
+      else if CD.Name = 'E' then Want := '15'
+      else Want := '-1';
+      AssertEquals(CD.Name + ' value bits', Want, IntToStr(CD.IntVal));
+    end;
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestConstExpr_IdentLedBitOps_FollowPrecedence;
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse('''
+    program P;
+    const
+      A = 1;
+      B = A or 2 and 0;
+      C = 1 or 2 and 0;
+    begin
+    end.
+    ''');
+  try
+    AssertEquals('ident-led', 1, TConstDecl(Prog.Block.ConstDecls.Items[1]).IntVal);
+    AssertEquals('literal-led', 1, TConstDecl(Prog.Block.ConstDecls.Items[2]).IntVal);
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestConstExpr_BooleanOps_TypedBoolean;
+var
+  Prog: TProgram;
+begin
+  Prog := Analyse('''
+    program P;
+    const
+      T = True;
+      F = False;
+      X = T or F;
+      Y = T and not F;
+      Z = not T;
+    var B: Boolean;
+    begin
+      B := X; B := Y; B := Z
+    end.
+    ''');
+  try
+    AssertEquals('X', 1, TConstDecl(Prog.Block.ConstDecls.Items[2]).IntVal);
+    AssertEquals('Y', 1, TConstDecl(Prog.Block.ConstDecls.Items[3]).IntVal);
+    AssertEquals('Z', 0, TConstDecl(Prog.Block.ConstDecls.Items[4]).IntVal);
+  finally
+    Prog.Free();
+  end;
+end;
+
+procedure TConstTests.TestSemantic_NamedArrayConst_NegativeFirstElement;
+begin
+  AssertEquals('named type, negative first element', '', SemanticError('''
+    program P;
+    type
+      TArr = array[0..1] of Int;
+    const
+      CNeg: TArr = (-1, 2);
+      CBits: TArr = (1 shl 3, 2);
+    var
+      V: TArr = (-7, 8);
+    begin
+      WriteLn(CNeg[0] + CBits[0] + V[0])
+    end.
+    '''));
+end;
+
+procedure TConstTests.TestSemantic_NamedMultiDimArrayConst_CountsEveryDimension;
+begin
+  AssertEquals('array[0..1, 0..2]', '', SemanticError('''
+    program P;
+    type
+      TGrid = array[0..1, 0..2] of Int;
+      TNest = array[1..2] of array[0..1] of Byte;
+    const
+      G: TGrid = ((1, -2, 3), (-4, 5, 6));
+      N: TNest = ((7, 8), (9, 10));
+    begin
+      WriteLn(G[1, 0] + N[2, 1])
+    end.
+    '''));
+  AssertTrue('a short list is still rejected',
+    Pos('has 4 element(s) but type ''TGrid'' expects 6', SemanticError('''
+    program P;
+    type
+      TGrid = array[0..1, 0..2] of Int;
+    const
+      G: TGrid = ((1, 2), (3, 4));
+    begin
+      WriteLn(G[0, 0])
+    end.
+    ''')) >= 0);
+end;
+
+procedure TConstTests.TestSemantic_NamedConst_ParenOperandVersusRow;
+begin
+  AssertEquals('paren operand and one-row value', '', SemanticError('''
+    program P;
+    type
+      TInt = Int;
+      TRow = array[0..0, 0..1] of Int;
+    const
+      A: TInt = ((1 + 2) * 3);
+      R: TRow = ((4, -5));
+    begin
+      WriteLn(A + R[0, 1])
+    end.
+    '''));
+end;
+
+initialization
+  RegisterTest(TConstTests);
+
+end.

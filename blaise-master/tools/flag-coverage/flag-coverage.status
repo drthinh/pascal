@@ -1,0 +1,42 @@
+# flag-coverage status - one line per codegen annotation flag.
+# Format: <TClass>.<Field>  <x86_64> <arm64>
+#   a number = how many times that backend reads the flag
+#   unused   = that backend deliberately never reads it
+#
+# A DROP below the recorded count fails the check: an arm was
+# deleted, or a rename orphaned the flag.  A RISE is fine -
+# refresh with --reset and commit alongside the change.
+#
+# A count is a SIGNAL, not a verdict.  Zero can be legitimate
+# (the shape is handled through another route), and non-zero
+# does not prove every path is covered - IsArrayAccess read 2
+# in arm64 while its READ path was still missing.  See the
+# header comment in FlagCoverage.pas.
+#
+# Regenerate with: flag-coverage --reset
+
+TFieldAccessExpr.FieldInfo                247  141
+TFieldAccessExpr.IsConstant               10  23
+TFieldAccessExpr.IsConstructorCall        10  18
+TFieldAccessExpr.IsClassAccess            54  13
+TFieldAccessExpr.IsImplicitSelf           54  34
+TFieldAccessExpr.IsMethodCall             4  4
+TFieldAccessExpr.IsInterfaceCall          2  2
+TFieldAccessExpr.IsGlobal                 30  5
+TFieldAccessExpr.IsClassNameAccess        1  2
+TFieldAccessExpr.IsClassTypeAccess        1  1
+TFieldAccessExpr.IsBuiltinToString        1  1
+TFieldAccessExpr.IsVarParam               149  112
+TFieldAccessExpr.PropIndexExpr            26  25
+TFieldAccessExpr.IsCharAccess             2  2
+TFieldAccessExpr.IsArrayAccess            12  6
+TFieldAccessExpr.IsClassVarRead           6  7
+TFieldAccessExpr.IsStaticPropGet          10  7
+TMethodCallExpr.IsConstructorCall         10  18
+TMethodCallExpr.IsMetaclassDispatch       4  4
+TMethodCallExpr.IsStaticCall              7  7
+TMethodCallExpr.IsGlobal                  30  5
+TMethodCallExpr.IsVarParam                149  112
+TMethodCallExpr.IsBuiltinToString         1  1
+TMethodCallExpr.IsBuiltinInheritsFrom     1  1
+TMethodCallExpr.IsProcFieldCall           8  10

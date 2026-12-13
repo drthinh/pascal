@@ -1689,7 +1689,8 @@ begin
   end
   else
     SizeChanged := False;
-  Result := SizeChanged;
+  Result := SizeChanged and (FHandle <> nil) and
+    (GetWindowLongPtrW(FHandle, GWLP_WNDPROC) = Int64(@WinControlWndProc));
 end;
 
 procedure TWinControl.Realign;

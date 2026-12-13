@@ -1,4 +1,4 @@
-{ Generated automatically by frm2pas 1.4.1 - DO NOT EDIT MANUALLY }
+{ Generated automatically by frm2pas 1.3.0 - DO NOT EDIT MANUALLY }
 unit layout_form_ui;
 
 interface
@@ -9,7 +9,7 @@ uses
   gui.comctrls, gui.dialogs, gui.forms, gui.mask,
   gui.d2d,
   ui.theme, ui.layout, ui.animate, ui.widgets,
-  flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays,
+  flat.controls, flat.nav, flat.ribbon,
   ui2d.charts, ui2d.scene;
 
 type

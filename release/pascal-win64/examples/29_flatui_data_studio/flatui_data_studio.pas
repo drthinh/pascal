@@ -56,6 +56,7 @@ type
     ToolbarFlex: TUiFlexLayout;
     TxtFilter: TFlatTextBox;
     SegView: TFlatSegmentedControl;
+    RightSplit: TUiSplitLayout;
     DataGrid: TFlatDataGrid;
     DetailFrame: TDetailCardFrameBase;
     SqlGridProbe: TFlatDataGrid;
@@ -248,8 +249,8 @@ var
   TabData, TabTheme, G1, G2, G3: Int32;
 begin
   Self.Caption := 'Example 29 — FlatUI Wave 3 Data Studio (DataGrid, ListBox, TreeView + TFrame)';
-  Self.Width := 1200;
-  Self.Height := 800;
+  Self.Width := 1100;
+  Self.Height := 700;
   Self.Color := UiCurrentTheme().Background;
   Self.Position := poScreenCenter;
   UiThemeManager().Subscribe(@Self.OnThemeChanged);
@@ -314,7 +315,7 @@ begin
   TreeHeader.Parent := LeftDock;
   TreeHeader.Title := 'Workspace & Pipeline';
   TreeHeader.Subtitle := 'TFlatTreeView + MultiSelect TFlatListBox';
-  LeftDock.DockTop(TreeHeader, 36);
+  LeftDock.DockTop(TreeHeader, 48);
 
   LeftSplit := TUiSplitLayout.Create(LeftDock);
   LeftSplit.Parent := LeftDock;
@@ -365,15 +366,23 @@ begin
   ToolbarFlex.AddFixed(SegView, 260);
   CenterDock.DockTop(ToolbarFlex, 34);
 
-  DetailFrame := TDetailCardFrameBase.Create(CenterDock);
-  DetailFrame.Parent := CenterDock;
-  CenterDock.DockBottom(DetailFrame, 148);
+  RightSplit := TUiSplitLayout.Create(CenterDock);
+  RightSplit.Parent := CenterDock;
+  RightSplit.Orientation := uoVertical;
+  RightSplit.Ratio := 0.66;
+  RightSplit.MinPane1 := 140;
+  RightSplit.MinPane2 := 124;
+  CenterDock.DockCenter(RightSplit);
 
-  DataGrid := TFlatDataGrid.Create(CenterDock);
-  DataGrid.Parent := CenterDock;
+  DataGrid := TFlatDataGrid.Create(RightSplit.Pane1);
+  DataGrid.Parent := RightSplit.Pane1;
+  DataGrid.Align := alClient;
   DataGrid.OnSelectRow := @Self.OnGridSelectRow;
   DataGrid.OnSort := @Self.OnGridSort;
-  CenterDock.DockCenter(DataGrid);
+
+  DetailFrame := TDetailCardFrameBase.Create(RightSplit.Pane2);
+  DetailFrame.Parent := RightSplit.Pane2;
+  DetailFrame.Align := alClient;
 
   SqlGridProbe := TFlatDataGrid.Create(Self);
   SqlGridProbe.Parent := nil;
@@ -454,16 +463,20 @@ begin
       Application.ProcessMessages();
 
       { 6. Resize & anti-clipping verification }
-      F.Width := 680; F.Height := 500;
+      F.Width := 900; F.Height := 620;
       Application.ProcessMessages();
-      if F.DetailFrame.Width > F.CenterDock.ClientWidth then Halt(20);
-      if F.TxtFilter.EditControl.Left + F.TxtFilter.EditControl.Width > F.TxtFilter.ClientWidth then Halt(21);
+      if (F.DataGrid.Width <= 100) or (F.DataGrid.Height < 100) then Halt(20);
+      if F.DetailFrame.Height < 100 then Halt(21);
+      if F.DetailFrame.Width > F.CenterDock.ClientWidth then Halt(22);
+      if (F.TxtFilter.EditControl.Left + F.TxtFilter.EditControl.Width > F.TxtFilter.ClientWidth) or
+         (F.TxtFilter.EditControl.Top + F.TxtFilter.EditControl.Height > F.TxtFilter.ClientHeight) then Halt(23);
 
-      F.Width := 1320; F.Height := 840;
+      F.Width := 1180; F.Height := 740;
       Application.ProcessMessages();
-      if (F.DataGrid.Width <= 100) or (F.DetailFrame.Width > F.CenterDock.ClientWidth) then Halt(22);
+      if (F.DataGrid.Width <= 100) or (F.DataGrid.Height < 140) or
+         (F.DetailFrame.Width > F.CenterDock.ClientWidth) then Halt(24);
 
-      F.Width := 1200; F.Height := 800;
+      F.Width := 1100; F.Height := 700;
       Application.ProcessMessages();
 
       F.Hide();

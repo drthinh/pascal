@@ -790,17 +790,20 @@ begin
     D.Clear(UiColorToD2D(OuterBg, 255));
     W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
     H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
-    if W < H then R := W * 0.44 else R := H * 0.44;
+    D.PushClip(0.0, 0.0, W, H);
+    if W < H then R := W * 0.42 else R := H * 0.42;
+    if R < 4.0 then R := 4.0;
     Cx := W * 0.5;
     Cy := H * 0.5;
     D.FillEllipse(Cx, Cy, R, R, UiColorToD2D(FAvatarColor, 255));
     D.DrawText(FInitials, Cx - R, Cy - R, Cx + R, Cy + R,
       UiColorToD2D(clWhite, 255), Th.FontName, R * 0.68, True, False, dtaCenter, dvaMiddle, False);
-    if FShowStatusDot then
+    if FShowStatusDot and (R >= 10.0) then
     begin
       D.FillEllipse(Cx + R * 0.68, Cy + R * 0.68, 5.5, 5.5, UiColorToD2D(OuterBg, 255));
       D.FillEllipse(Cx + R * 0.68, Cy + R * 0.68, 4.0, 4.0, UiColorToD2D(FStatusColor, 255));
     end;
+    D.PopClip();
   finally
     D.EndPaint();
   end;

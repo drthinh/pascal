@@ -1567,14 +1567,43 @@ end;
 
 procedure TFlatSearchBox.Realign;
 var
-  EW, EH: Int32;
+  LeftPad, RightPad, EW, EH, EY, AvailH: Int32;
 begin
   if (Handle = nil) or (FEdit = nil) then Exit;
-  EW := ClientWidth - 60;
-  if EW < 32 then EW := 32;
-  EH := ClientHeight - 12;
-  if EH < 18 then EH := 18;
-  FEdit.SetBounds(30, (ClientHeight - EH) div 2, EW, EH);
+  if ClientWidth >= 76 then
+  begin
+    LeftPad := 28;
+    RightPad := 28;
+  end
+  else if ClientWidth >= 48 then
+  begin
+    LeftPad := 24;
+    RightPad := 6;
+  end
+  else
+  begin
+    LeftPad := 4;
+    RightPad := 4;
+  end;
+  EW := ClientWidth - LeftPad - RightPad;
+  if EW < 8 then EW := 8;
+  if LeftPad + EW > ClientWidth then EW := ClientWidth - LeftPad;
+  if EW < 4 then EW := 4;
+
+  AvailH := ClientHeight;
+  EH := AvailH - 10;
+  if EH > AvailH - 4 then EH := AvailH - 4;
+  if (EH < 12) and (AvailH >= 14) then EH := 12;
+  if EH > AvailH then EH := AvailH;
+  if EH < 4 then EH := 4;
+  EY := (AvailH - EH) div 2;
+  if EY < 1 then EY := 1;
+  if EY + EH > AvailH then
+  begin
+    EY := AvailH - EH;
+    if EY < 0 then begin EY := 0; EH := AvailH; if EH < 1 then EH := 1; end;
+  end;
+  FEdit.SetBounds(LeftPad, EY, EW, EH);
 end;
 
 procedure TFlatSearchBox.DoResize;

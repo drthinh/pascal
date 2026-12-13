@@ -928,22 +928,27 @@ begin
 
         for C := 0 to Length(FCols) - 1 do
         begin
+          if (FColWs[C] <= 2.0) or (FColX[C] > W - 10.0) or (FColX[C] + FColWs[C] < 2.0) then Continue;
           if C < Length(FRows[BRow].Cells) then
             CellTxt := FRows[BRow].Cells[C].Text
           else
             CellTxt := '';
 
+          D.PushClip(FColX[C], Y1, FColX[C] + FColWs[C], Y2);
           if (C < Length(FRows[BRow].Cells)) and (FRows[BRow].Cells[C].HasBadge or (FCols[C].Kind = fckBadge)) then
           begin
             if FRows[BRow].Cells[C].HasBadge then
               AccentClr := FlatVariantAccent(FRows[BRow].Cells[C].BadgeVariant, Th)
             else
               AccentClr := Th.Primary;
-            D.FillRoundRect(FColX[C] + 4.0, Y1 + 5.0, FColX[C] + FColWs[C] - 10.0, Y2 - 5.0, 10.0, 10.0,
-              UiColorToD2D(UiBlendColor(Th.Surface, AccentClr, 0.18), 255));
-            D.DrawText(CellTxt, FColX[C] + 6.0, Y1, FColX[C] + FColWs[C] - 12.0, Y2,
-              UiColorToD2D(AccentClr, 255), Th.FontName, Float32(Th.FontSize - 1), True, False,
-              dtaCenter, dvaMiddle, False);
+            if FColWs[C] > 18.0 then
+            begin
+              D.FillRoundRect(FColX[C] + 4.0, Y1 + 5.0, FColX[C] + FColWs[C] - 10.0, Y2 - 5.0, 10.0, 10.0,
+                UiColorToD2D(UiBlendColor(Th.Surface, AccentClr, 0.18), 255));
+              D.DrawText(CellTxt, FColX[C] + 6.0, Y1, FColX[C] + FColWs[C] - 12.0, Y2,
+                UiColorToD2D(AccentClr, 255), Th.FontName, Float32(Th.FontSize - 1), True, False,
+                dtaCenter, dvaMiddle, False);
+            end;
           end
           else if FCols[C].Kind = fckProgress then
           begin
@@ -964,15 +969,21 @@ begin
               D.DrawText(IntToStr(Round(FV)) + '%', FColX[C] + 8.0 + BarW, Y1, FColX[C] + FColWs[C] - 4.0, Y2,
                 UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), False, False,
                 dtaRight, dvaMiddle, False);
-            end;
+            end
+            else
+              D.DrawText(IntToStr(Round(FV)) + '%', FColX[C] + 2.0, Y1, FColX[C] + FColWs[C] - 4.0, Y2,
+                UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), False, False,
+                dtaCenter, dvaMiddle, False);
           end
           else
           begin
             Fg := Th.TextPrimary;
-            D.DrawText(CellTxt, FColX[C] + 4.0, Y1, FColX[C] + FColWs[C] - 8.0, Y2,
-              UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (BRow = FSelectedRow), False,
-              FCols[C].Align, dvaMiddle, False);
+            if FColWs[C] > 14.0 then
+              D.DrawText(CellTxt, FColX[C] + 4.0, Y1, FColX[C] + FColWs[C] - 8.0, Y2,
+                UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (BRow = FSelectedRow), False,
+                FCols[C].Align, dvaMiddle, False);
           end;
+          D.PopClip();
         end;
       end;
     end;
@@ -1341,26 +1352,34 @@ begin
           BadgeW := Float32(Length(FItems[I].Badge)) * 7.5 + 16.0;
           if BadgeW < 42.0 then BadgeW := 42.0;
           if BadgeW > 110.0 then BadgeW := 110.0;
-          BadgeClr := FlatVariantAccent(FItems[I].BadgeVariant, Th);
-          D.FillRoundRect(W - 18.0 - BadgeW, Y1 + Float32(FItemHeight) * 0.5 - 10.0,
-            W - 18.0, Y1 + Float32(FItemHeight) * 0.5 + 10.0, 10.0, 10.0,
-            UiColorToD2D(UiBlendColor(Th.Surface, BadgeClr, 0.18), 255));
-          D.DrawText(FItems[I].Badge, W - 18.0 - BadgeW, Y1, W - 18.0, Y2,
-            UiColorToD2D(BadgeClr, 255), Th.FontName, Float32(Th.FontSize - 1), True, False, dtaCenter, dvaMiddle, False);
-          TextR := W - 26.0 - BadgeW;
+          if (TextR - TextL) >= (BadgeW + 40.0) then
+          begin
+            BadgeClr := FlatVariantAccent(FItems[I].BadgeVariant, Th);
+            D.FillRoundRect(W - 18.0 - BadgeW, Y1 + Float32(FItemHeight) * 0.5 - 10.0,
+              W - 18.0, Y1 + Float32(FItemHeight) * 0.5 + 10.0, 10.0, 10.0,
+              UiColorToD2D(UiBlendColor(Th.Surface, BadgeClr, 0.18), 255));
+            D.DrawText(FItems[I].Badge, W - 18.0 - BadgeW, Y1, W - 18.0, Y2,
+              UiColorToD2D(BadgeClr, 255), Th.FontName, Float32(Th.FontSize - 1), True, False, dtaCenter, dvaMiddle, False);
+            TextR := W - 26.0 - BadgeW;
+          end;
         end;
 
-        if FItems[I].Subtitle <> '' then
+        if TextR > TextL + 4.0 then
         begin
-          D.DrawText(FItems[I].Title, TextL, Y1 + 5.0, TextR, Y1 + Float32(FItemHeight) * 0.52,
-            UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), True, False, dtaLeft, dvaBottom, False);
-          D.DrawText(FItems[I].Subtitle, TextL, Y1 + Float32(FItemHeight) * 0.54, TextR, Y2 - 4.0,
-            UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), False, False, dtaLeft, dvaTop, False);
-        end
-        else
-        begin
-          D.DrawText(FItems[I].Title, TextL, Y1, TextR, Y2,
-            UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), FItems[I].Selected, False, dtaLeft, dvaMiddle, False);
+          D.PushClip(TextL, Y1, TextR, Y2);
+          if FItems[I].Subtitle <> '' then
+          begin
+            D.DrawText(FItems[I].Title, TextL, Y1 + 5.0, TextR, Y1 + Float32(FItemHeight) * 0.52,
+              UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), True, False, dtaLeft, dvaBottom, False);
+            D.DrawText(FItems[I].Subtitle, TextL, Y1 + Float32(FItemHeight) * 0.54, TextR, Y2 - 4.0,
+              UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), False, False, dtaLeft, dvaTop, False);
+          end
+          else
+          begin
+            D.DrawText(FItems[I].Title, TextL, Y1, TextR, Y2,
+              UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), FItems[I].Selected, False, dtaLeft, dvaMiddle, False);
+          end;
+          D.PopClip();
         end;
       end;
     end;
@@ -1747,17 +1766,25 @@ begin
       begin
         BadgeW := Float32(Length(FNodes[NodeI].Badge)) * 7.0 + 14.0;
         if BadgeW < 28.0 then BadgeW := 28.0;
-        D.FillRoundRect(W - 14.0 - BadgeW, Y1 + Float32(FRowHeight) * 0.5 - 9.0,
-          W - 14.0, Y1 + Float32(FRowHeight) * 0.5 + 9.0, 9.0, 9.0,
-          UiColorToD2D(UiBlendColor(Th.Surface, Th.Primary, 0.16), 255));
-        D.DrawText(FNodes[NodeI].Badge, W - 14.0 - BadgeW, Y1, W - 14.0, Y2,
-          UiColorToD2D(Th.Primary, 255), Th.FontName, Float32(Th.FontSize - 1), True, False, dtaCenter, dvaMiddle, False);
-        TextR := W - 20.0 - BadgeW;
+        if (TextR - XStart) >= (BadgeW + 32.0) then
+        begin
+          D.FillRoundRect(W - 14.0 - BadgeW, Y1 + Float32(FRowHeight) * 0.5 - 9.0,
+            W - 14.0, Y1 + Float32(FRowHeight) * 0.5 + 9.0, 9.0, 9.0,
+            UiColorToD2D(UiBlendColor(Th.Surface, Th.Primary, 0.16), 255));
+          D.DrawText(FNodes[NodeI].Badge, W - 14.0 - BadgeW, Y1, W - 14.0, Y2,
+            UiColorToD2D(Th.Primary, 255), Th.FontName, Float32(Th.FontSize - 1), True, False, dtaCenter, dvaMiddle, False);
+          TextR := W - 20.0 - BadgeW;
+        end;
       end;
 
-      D.DrawText(FNodes[NodeI].Caption, XStart, Y1, TextR, Y2,
-        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize),
-        (FNodes[NodeI].Id = FSelectedId), False, dtaLeft, dvaMiddle, False);
+      if TextR > XStart + 4.0 then
+      begin
+        D.PushClip(XStart, Y1, TextR, Y2);
+        D.DrawText(FNodes[NodeI].Caption, XStart, Y1, TextR, Y2,
+          UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize),
+          (FNodes[NodeI].Id = FSelectedId), False, dtaLeft, dvaMiddle, False);
+        D.PopClip();
+      end;
     end;
 
     DrawSlimScrollbar(D, W - 2.0, 4.0, H - 4.0, FScrollY, Int32(Length(FVisible)) * FRowHeight, Self.ClientHeight - 8, Th);

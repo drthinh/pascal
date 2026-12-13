@@ -161,6 +161,8 @@ type
   public
     [Weak] Ctrl: TControl;
     Side: TUiDockSide;
+    DesiredSize: Int32;
+    LastAssignedSize: Int32;
   end;
 
   TUiDockLayout = class(TPanel)
@@ -525,7 +527,7 @@ begin
   Height := 48;
   FDirection := uoHorizontal;
   FGap := 8;
-  FEdges := UiEdges(8);
+  FEdges := UiEdges(0);
   FCrossAlign := uaCenter;
   FJustify := ujStart;
   SetLength(FSlots, 0);
@@ -1153,14 +1155,22 @@ end;
 
 procedure TUiDockLayout.AddDockEntry(ACtrl: TControl; ASide: TUiDockSide);
 var
-  I, N: Int;
+  I, N, InitSz: Int32;
 begin
   if ACtrl = nil then Exit;
   if ACtrl.Parent <> Self then ACtrl.Parent := Self;
+  case ASide of
+    udTop, udBottom: InitSz := ACtrl.Height;
+    udLeft, udRight: InitSz := ACtrl.Width;
+  else
+    InitSz := 0;
+  end;
   for I := 0 to Length(FDocks) - 1 do
     if FDocks[I].Ctrl = ACtrl then
     begin
       FDocks[I].Side := ASide;
+      FDocks[I].DesiredSize := InitSz;
+      FDocks[I].LastAssignedSize := -1;
       Realign();
       Exit;
     end;
@@ -1169,6 +1179,8 @@ begin
   FDocks[N] := TDockItem.Create();
   FDocks[N].Ctrl := ACtrl;
   FDocks[N].Side := ASide;
+  FDocks[N].DesiredSize := InitSz;
+  FDocks[N].LastAssignedSize := -1;
   Realign();
 end;
 
@@ -1220,11 +1232,14 @@ end;
 
 procedure TUiDockLayout.Realign;
 var
-  L, T, R, B, CW, CH: Int32;
+  L, T, R, B, CW, CH, CurSz, AvailW, AvailH, SumV, SumH, CountV, CountH: Int32;
+  MinCenterW, MinCenterH, MaxV, MaxH: Int32;
+  HasCenter: Boolean;
   I: Int;
   C: TControl;
   HDwp: Pointer;
   Resized: array of Boolean;
+  BaseSz: array of Int32;
 begin
   if Handle = nil then Exit;
   L := FEdges.Left;
@@ -1233,6 +1248,57 @@ begin
   B := ClientHeight - FEdges.Bottom;
   if R < L then R := L;
   if B < T then B := T;
+
+  HasCenter := False;
+  SumV := 0;
+  SumH := 0;
+  CountV := 0;
+  CountH := 0;
+  SetLength(BaseSz, Length(FDocks));
+  for I := 0 to Length(FDocks) - 1 do
+  begin
+    BaseSz[I] := 0;
+    C := FDocks[I].Ctrl;
+    if (C = nil) or (not C.Visible) then Continue;
+    case FDocks[I].Side of
+      udCenter: HasCenter := True;
+      udTop, udBottom:
+        begin
+          CurSz := C.Height;
+          if (FDocks[I].LastAssignedSize >= 0) and (CurSz = FDocks[I].LastAssignedSize) then
+            CurSz := FDocks[I].DesiredSize
+          else
+            FDocks[I].DesiredSize := CurSz;
+          if CurSz < 0 then CurSz := 0;
+          BaseSz[I] := CurSz;
+          Inc(SumV, CurSz);
+          Inc(CountV);
+        end;
+      udLeft, udRight:
+        begin
+          CurSz := C.Width;
+          if (FDocks[I].LastAssignedSize >= 0) and (CurSz = FDocks[I].LastAssignedSize) then
+            CurSz := FDocks[I].DesiredSize
+          else
+            FDocks[I].DesiredSize := CurSz;
+          if CurSz < 0 then CurSz := 0;
+          BaseSz[I] := CurSz;
+          Inc(SumH, CurSz);
+          Inc(CountH);
+        end;
+    end;
+  end;
+
+  AvailH := B - T;
+  AvailW := R - L;
+  MinCenterH := 120;
+  if AvailH < 180 then MinCenterH := (AvailH * 45) div 100;
+  MinCenterW := 160;
+  if AvailW < 240 then MinCenterW := (AvailW * 45) div 100;
+  MaxV := AvailH - MinCenterH - CountV * FGap;
+  if MaxV < 0 then MaxV := 0;
+  MaxH := AvailW - MinCenterW - CountH * FGap;
+  if MaxH < 0 then MaxH := 0;
 
   SetLength(Resized, Length(FDocks));
   for I := 0 to Length(FDocks) - 1 do Resized[I] := False;
@@ -1246,25 +1312,45 @@ begin
     case FDocks[I].Side of
       udTop:
         begin
-          CH := C.Height;
+          CH := BaseSz[I];
+          if HasCenter and (SumV > MaxV) and (SumV > 0) then
+            CH := (CH * MaxV) div SumV;
+          if CH > B - T then CH := B - T;
+          if CH < 0 then CH := 0;
+          FDocks[I].LastAssignedSize := CH;
           Resized[I] := LayoutPlaceChild(HDwp, C, L, T, R - L, CH);
           T := T + CH + FGap;
         end;
       udBottom:
         begin
-          CH := C.Height;
+          CH := BaseSz[I];
+          if HasCenter and (SumV > MaxV) and (SumV > 0) then
+            CH := (CH * MaxV) div SumV;
+          if CH > B - T then CH := B - T;
+          if CH < 0 then CH := 0;
+          FDocks[I].LastAssignedSize := CH;
           Resized[I] := LayoutPlaceChild(HDwp, C, L, B - CH, R - L, CH);
           B := B - CH - FGap;
         end;
       udLeft:
         begin
-          CW := C.Width;
+          CW := BaseSz[I];
+          if HasCenter and (SumH > MaxH) and (SumH > 0) then
+            CW := (CW * MaxH) div SumH;
+          if CW > R - L then CW := R - L;
+          if CW < 0 then CW := 0;
+          FDocks[I].LastAssignedSize := CW;
           Resized[I] := LayoutPlaceChild(HDwp, C, L, T, CW, B - T);
           L := L + CW + FGap;
         end;
       udRight:
         begin
-          CW := C.Width;
+          CW := BaseSz[I];
+          if HasCenter and (SumH > MaxH) and (SumH > 0) then
+            CW := (CW * MaxH) div SumH;
+          if CW > R - L then CW := R - L;
+          if CW < 0 then CW := 0;
+          FDocks[I].LastAssignedSize := CW;
           Resized[I] := LayoutPlaceChild(HDwp, C, R - CW, T, CW, B - T);
           R := R - CW - FGap;
         end;

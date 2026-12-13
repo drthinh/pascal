@@ -1,17 +1,17 @@
 object DetailCardFrame: TFrame
   Width = 680
-  Height = 148
+  Height = 128
   object DetailStack: TUiStackLayout
     Align = alClient
     Orientation = uoVertical
-    Gap = 8
-    Padding = 8
+    Gap = 6
+    Padding = 6
     object HeaderFlex: TUiFlexLayout
-      Height = 46
+      Height = 44
       Direction = uoHorizontal
       Gap = 10
       object RowAvatar: TFlatAvatar
-        FixedSize = 42
+        FixedSize = 40
         Initials = 'DB'
         ShowStatusDot = True
       end
@@ -23,11 +23,11 @@ object DetailCardFrame: TFrame
       end
     end
     object RowChips: TFlatChipBar
-      Height = 32
+      Height = 30
       Items = ('FlatUI', 'SQLite', 'Direct2D')
     end
     object RowProgress: TFlatProgressBar
-      Height = 24
+      Height = 22
       Position = 75
       ShowPercent = True
     end

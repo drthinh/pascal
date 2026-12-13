@@ -253,6 +253,7 @@ begin
   if FActiveTab <> AValue then
   begin
     FActiveTab := AValue;
+    FGeomDirty := True;
     Invalidate();
     Ev := FOnTabChange;
     if Assigned(Ev) then Ev(Self, FActiveTab, FTabs[FActiveTab].Title);
@@ -270,6 +271,7 @@ begin
   FTabs[N].Title := ATitle;
   SetLength(FTabs[N].Groups, 0);
   if FActiveTab < 0 then FActiveTab := 0;
+  FGeomDirty := True;
   Invalidate();
   Result := Int32(N);
 end;
@@ -283,6 +285,7 @@ begin
   SetLength(FTabs[ATabIdx].Groups, N + 1);
   FTabs[ATabIdx].Groups[N].Title := ATitle;
   SetLength(FTabs[ATabIdx].Groups[N].Items, 0);
+  FGeomDirty := True;
   Invalidate();
   Result := Int32(N);
 end;
@@ -303,6 +306,7 @@ begin
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].IsToggle := AIsToggle;
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].Checked := False;
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].Enabled := True;
+  FGeomDirty := True;
   Invalidate();
   Result := Int32(N);
 end;
@@ -323,6 +327,7 @@ begin
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].IsToggle := AIsToggle;
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].Checked := False;
   FTabs[ATabIdx].Groups[AGroupIdx].Items[N].Enabled := True;
+  FGeomDirty := True;
   Invalidate();
   Result := Int32(N);
 end;
@@ -370,6 +375,7 @@ begin
   FQatItems[N].CmdId := ACmdId;
   FQatItems[N].Icon := AIcon;
   FQatItems[N].Hint := AHint;
+  FGeomDirty := True;
   Invalidate();
   Result := Int32(N);
 end;
@@ -385,6 +391,7 @@ var
   X, TabW, Gx, MaxColW, ItemW, BodyTop, MaxScroll, ViewW, OffsetX: Float32;
   InSmallCol: Boolean;
 begin
+  if (not FGeomDirty) and (Abs(W - FGeomW) < 0.5) then Exit;
   if FShowFileTab then X := 66.0 else X := 8.0;
   if Length(FQatItems) > 0 then
   begin

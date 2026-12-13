@@ -248,13 +248,21 @@ begin
     H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
     if FAccentColor <> 0 then Acc := FAccentColor else Acc := Th.Primary;
 
-    D.FillRoundRect(0.0, 6.0, 4.0, H - 10.0, 2.0, 2.0, UiColorToD2D(Acc, 255));
-    D.DrawText(FTitle, 12.0, 4.0, W - 8.0, 26.0, UiColorToD2D(Th.TextPrimary, 255),
-      Th.FontName, 13.0, True, False, dtaLeft, dvaMiddle, False);
-    if FSubtitle <> '' then
-      D.DrawText(FSubtitle, 12.0, 26.0, W - 8.0, H - 6.0, UiColorToD2D(Th.TextSecondary, 255),
+    D.PushClip(0.0, 0.0, W, H);
+    if H > 16.0 then
+      D.FillRoundRect(0.0, 6.0, 4.0, H - 8.0, 2.0, 2.0, UiColorToD2D(Acc, 255));
+    if (FSubtitle <> '') and (H >= 40.0) then
+    begin
+      D.DrawText(FTitle, 12.0, 4.0, W - 8.0, 26.0, UiColorToD2D(Th.TextPrimary, 255),
+        Th.FontName, 13.0, True, False, dtaLeft, dvaMiddle, False);
+      D.DrawText(FSubtitle, 12.0, 26.0, W - 8.0, H - 4.0, UiColorToD2D(Th.TextSecondary, 255),
         Th.FontName, 9.5, False, False, dtaLeft, dvaTop, False);
+    end
+    else
+      D.DrawText(FTitle, 12.0, 2.0, W - 8.0, H - 4.0, UiColorToD2D(Th.TextPrimary, 255),
+        Th.FontName, 13.0, True, False, dtaLeft, dvaMiddle, False);
     D.DrawLine(0.0, H - 1.5, W, H - 1.5, UiColorToD2D(Th.Border, 180), 1.0);
+    D.PopClip();
   finally
     D.EndPaint();
   end;

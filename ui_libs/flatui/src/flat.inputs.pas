@@ -336,23 +336,36 @@ end;
 
 procedure TFlatTextBox.Realign;
 var
-  LeftPad, RightPad, BoxH, EW, EH: Int32;
+  LeftPad, RightPad, BoxH, EW, EH, EY: Int32;
 begin
   if (Handle = nil) or (FEdit = nil) then Exit;
-  if FIcon <> fiNone then LeftPad := 30 else LeftPad := 10;
-  if FShowClearButton then RightPad := 28 else RightPad := 10;
+  if FIcon <> fiNone then LeftPad := 28 else LeftPad := 10;
+  if FShowClearButton then RightPad := 26 else RightPad := 10;
   if FErrorText <> '' then BoxH := ClientHeight - 16 else BoxH := ClientHeight;
-  if BoxH < 24 then BoxH := 24;
-  if ClientWidth < LeftPad + RightPad + 16 then
+  if BoxH < 8 then BoxH := 8;
+  if ClientWidth < LeftPad + RightPad + 24 then
   begin
-    LeftPad := 4;
+    if (FIcon <> fiNone) and (ClientWidth >= 56) then LeftPad := 24 else LeftPad := 4;
     RightPad := 4;
   end;
   EW := ClientWidth - LeftPad - RightPad;
   if EW < 8 then EW := 8;
-  EH := BoxH - 12;
-  if EH < 18 then EH := 18;
-  FEdit.SetBounds(LeftPad, (BoxH - EH) div 2, EW, EH);
+  if LeftPad + EW > ClientWidth then EW := ClientWidth - LeftPad;
+  if EW < 4 then EW := 4;
+
+  EH := BoxH - 10;
+  if EH > BoxH - 4 then EH := BoxH - 4;
+  if (EH < 12) and (BoxH >= 14) then EH := 12;
+  if EH > BoxH then EH := BoxH;
+  if EH < 4 then EH := 4;
+  EY := (BoxH - EH) div 2;
+  if EY < 1 then EY := 1;
+  if EY + EH > BoxH then
+  begin
+    EY := BoxH - EH;
+    if EY < 0 then begin EY := 0; EH := BoxH; if EH < 1 then EH := 1; end;
+  end;
+  FEdit.SetBounds(LeftPad, EY, EW, EH);
 end;
 
 procedure TFlatTextBox.DoResize;

@@ -237,23 +237,42 @@ end;
 
 procedure TForm.AfterCreateHandle;
 var
-  SX, SY, PW, PH, OX, OY, OW, OH: Int32;
+  SX, SY, PW, PH, OX, OY, OW, OH, MaxW, MaxH: Int32;
   ORect: TRect;
   OwnerH: Pointer;
+  Clamped: Boolean;
 begin
   inherited AfterCreateHandle();
   IncOpenTopLevelForms();
   if GetMainFormHwnd() = nil then
     SetMainFormHwnd(HandleNeeded());
+  SX := GetSystemMetrics(SM_CXSCREEN);
+  SY := GetSystemMetrics(SM_CYSCREEN);
+  MaxW := SX - 24;
+  MaxH := SY - 64;
+  if MaxW < 320 then MaxW := 320;
+  if MaxH < 240 then MaxH := 240;
   PW := ScaleValue(Width);
   PH := ScaleValue(Height);
+  Clamped := False;
+  if PW > MaxW then begin PW := MaxW; Clamped := True; end;
+  if PH > MaxH then begin PH := MaxH; Clamped := True; end;
   if (FPosition = poScreenCenter) or (FPosition = poDesktopCenter) then
   begin
-    SX := GetSystemMetrics(SM_CXSCREEN);
-    SY := GetSystemMetrics(SM_CYSCREEN);
-    SetWindowPos(HandleNeeded(), nil, (SX - PW) div 2, (SY - PH) div 2,
-      0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
+    OX := (SX - PW) div 2;
+    OY := (SY - PH) div 2;
+    if OX < 8 then OX := 8;
+    if OY < 8 then OY := 8;
+    if Clamped then
+      SetWindowPos(HandleNeeded(), nil, OX, OY, PW, PH,
+        SWP_NOZORDER or SWP_NOACTIVATE)
+    else
+      SetWindowPos(HandleNeeded(), nil, OX, OY, 0, 0,
+        SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
   end
+  else if Clamped then
+    SetWindowPos(HandleNeeded(), nil, 0, 0, PW, PH,
+      SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE)
   else if FPosition = poMainFormCenter then
   begin
     OwnerH := GetMainFormHwnd();

@@ -43,6 +43,13 @@ type
     TabX1, TabX2: Float32;
   end;
 
+  TQatItem = record
+    CmdId: Int32;
+    Icon: TFlatIcon;
+    Hint: string;
+    X1, X2: Float32;
+  end;
+
   TFlatRibbon = class(TD2DPaintBox)
   private
     FFileLabel: string;
@@ -51,8 +58,11 @@ type
     FHeaderHeight: Int32;
     FBodyHeight: Int32;
     FTabs: array of TRibbonTab;
+    FQatItems: array of TQatItem;
     FActiveTab: Int32;
     FHoverTab: Int32;
+    FHoverQat: Int32;
+    FHoverHint: string;
     FHoverFile: Boolean;
     FHoverCollapse: Boolean;
     FHoverGroupIdx: Int32;
@@ -67,7 +77,7 @@ type
     procedure SetActiveTab(AValue: Int32);
     procedure ComputeGeometry(W: Float32);
     procedure HitTest(AX, AY: Int32; out AOnFile, AOnCollapse: Boolean;
-      out ATabHit, AGrpHit, AItemHit: Int32);
+      out AQatHit, ATabHit, AGrpHit, AItemHit: Int32);
   protected
     procedure DoPaint; override;
     procedure DoMouseMove(AX, AY: Int32); override;
@@ -86,7 +96,10 @@ type
     procedure SetItemChecked(ACmdId: Int32; AChecked: Boolean);
     procedure SetItemEnabled(ACmdId: Int32; AEnabled: Boolean);
     function IsItemChecked(ACmdId: Int32): Boolean;
+    function AddQuickAction(ACmdId: Int32; AIcon: TFlatIcon; const AHint: string = ''): Int32;
+    function QuickActionCount(): Int32;
     function TabCount(): Int32;
+    property HoverHint: string read FHoverHint;
     property FileLabel: string read FFileLabel write FFileLabel;
     property ShowFileTab: Boolean read FShowFileTab write FShowFileTab;
     property Collapsed: Boolean read FCollapsed write SetCollapsed;
@@ -133,17 +146,30 @@ type
     FLeftText: string;
     FCenterText: string;
     FRightText: string;
+    FShowZoom: Boolean;
+    FZoomPercent: Int32;
+    FZoomDragging: Boolean;
+    FOnZoomChange: TNotifyEvent;
     procedure SetLeftText(const AValue: string);
     procedure SetCenterText(const AValue: string);
     procedure SetRightText(const AValue: string);
+    procedure SetShowZoom(AValue: Boolean);
+    procedure SetZoomPercent(AValue: Int32);
+    procedure UpdateZoomFromTrackX(AX: Int32);
   protected
     procedure DoPaint; override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     property LeftText: string read FLeftText write SetLeftText;
     property CenterText: string read FCenterText write SetCenterText;
     property RightText: string read FRightText write SetRightText;
+    property ShowZoom: Boolean read FShowZoom write SetShowZoom;
+    property ZoomPercent: Int32 read FZoomPercent write SetZoomPercent;
+    property OnZoomChange: TNotifyEvent read FOnZoomChange write FOnZoomChange;
   end;
 
 implementation
@@ -164,12 +190,15 @@ begin
   FShowFileTab := True;
   FActiveTab := -1;
   FHoverTab := -1;
+  FHoverQat := -1;
+  FHoverHint := '';
   FHoverFile := False;
   FHoverCollapse := False;
   FHoverGroupIdx := -1;
   FHoverItemIdx := -1;
   FPressedGroupIdx := -1;
   FPressedItemIdx := -1;
+  SetLength(FQatItems, 0);
   SetLength(FTabs, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -317,6 +346,25 @@ begin
   Result := False;
 end;
 
+function TFlatRibbon.AddQuickAction(ACmdId: Int32; AIcon: TFlatIcon;
+  const AHint: string = ''): Int32;
+var
+  N: Int;
+begin
+  N := Length(FQatItems);
+  SetLength(FQatItems, N + 1);
+  FQatItems[N].CmdId := ACmdId;
+  FQatItems[N].Icon := AIcon;
+  FQatItems[N].Hint := AHint;
+  Invalidate();
+  Result := Int32(N);
+end;
+
+function TFlatRibbon.QuickActionCount(): Int32;
+begin
+  Result := Int32(Length(FQatItems));
+end;
+
 procedure TFlatRibbon.ComputeGeometry(W: Float32);
 var
   T, G, I, SmallRow: Int32;
@@ -324,6 +372,16 @@ var
   InSmallCol: Boolean;
 begin
   if FShowFileTab then X := 66.0 else X := 8.0;
+  if Length(FQatItems) > 0 then
+  begin
+    for I := 0 to Length(FQatItems) - 1 do
+    begin
+      FQatItems[I].X1 := X;
+      FQatItems[I].X2 := X + 24.0;
+      X := X + 26.0;
+    end;
+    X := X + 6.0;
+  end;
   for T := 0 to Length(FTabs) - 1 do
   begin
     TabW := Float32(Length(FTabs[T].Title)) * 7.6 + 26.0;
@@ -397,13 +455,14 @@ begin
 end;
 
 procedure TFlatRibbon.HitTest(AX, AY: Int32; out AOnFile, AOnCollapse: Boolean;
-  out ATabHit, AGrpHit, AItemHit: Int32);
+  out AQatHit, ATabHit, AGrpHit, AItemHit: Int32);
 var
   T, G, I: Int32;
   Fx, Fy, W: Float32;
 begin
   AOnFile := False;
   AOnCollapse := False;
+  AQatHit := -1;
   ATabHit := -1;
   AGrpHit := -1;
   AItemHit := -1;
@@ -418,6 +477,12 @@ begin
       AOnFile := True;
       Exit;
     end;
+    for I := 0 to Int32(Length(FQatItems)) - 1 do
+      if (Fx >= FQatItems[I].X1) and (Fx <= FQatItems[I].X2) then
+      begin
+        AQatHit := I;
+        Exit;
+      end;
     if Fx >= W - 32.0 then
     begin
       AOnCollapse := True;
@@ -451,19 +516,25 @@ end;
 procedure TFlatRibbon.DoMouseMove(AX, AY: Int32);
 var
   OnF, OnC: Boolean;
-  TH, GH, IH: Int32;
+  QH, TH, GH, IH: Int32;
+  NewHint: string;
 begin
   inherited DoMouseMove(AX, AY);
   ComputeGeometry(Float32(ClientWidth));
-  HitTest(AX, AY, OnF, OnC, TH, GH, IH);
-  if (OnF <> FHoverFile) or (OnC <> FHoverCollapse) or (TH <> FHoverTab) or
-     (GH <> FHoverGroupIdx) or (IH <> FHoverItemIdx) then
+  HitTest(AX, AY, OnF, OnC, QH, TH, GH, IH);
+  NewHint := '';
+  if QH >= 0 then NewHint := FQatItems[QH].Hint
+  else if (GH >= 0) and (IH >= 0) then NewHint := FTabs[FActiveTab].Groups[GH].Items[IH].Caption;
+  if (OnF <> FHoverFile) or (OnC <> FHoverCollapse) or (QH <> FHoverQat) or (TH <> FHoverTab) or
+     (GH <> FHoverGroupIdx) or (IH <> FHoverItemIdx) or (NewHint <> FHoverHint) then
   begin
     FHoverFile := OnF;
     FHoverCollapse := OnC;
+    FHoverQat := QH;
     FHoverTab := TH;
     FHoverGroupIdx := GH;
     FHoverItemIdx := IH;
+    FHoverHint := NewHint;
     Invalidate();
   end;
 end;
@@ -471,12 +542,12 @@ end;
 procedure TFlatRibbon.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
 var
   OnF, OnC: Boolean;
-  TH, GH, IH: Int32;
+  QH, TH, GH, IH: Int32;
 begin
   inherited DoMouseDown(AButton, AX, AY);
   if AButton <> mbLeft then Exit;
   ComputeGeometry(Float32(ClientWidth));
-  HitTest(AX, AY, OnF, OnC, TH, GH, IH);
+  HitTest(AX, AY, OnF, OnC, QH, TH, GH, IH);
   FPressedGroupIdx := GH;
   FPressedItemIdx := IH;
   if (GH >= 0) and (IH >= 0) then Invalidate();
@@ -485,7 +556,7 @@ end;
 procedure TFlatRibbon.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
 var
   OnF, OnC: Boolean;
-  TH, GH, IH, Cmd: Int32;
+  QH, TH, GH, IH, Cmd: Int32;
   EvCmd: TRibbonCommandEvent;
   EvFile: TNotifyEvent;
 begin
@@ -494,11 +565,18 @@ begin
   FPressedGroupIdx := -1;
   FPressedItemIdx := -1;
   ComputeGeometry(Float32(ClientWidth));
-  HitTest(AX, AY, OnF, OnC, TH, GH, IH);
+  HitTest(AX, AY, OnF, OnC, QH, TH, GH, IH);
   if OnF then
   begin
     EvFile := FOnFileClick;
     if Assigned(EvFile) then EvFile(Self);
+  end
+  else if QH >= 0 then
+  begin
+    Cmd := FQatItems[QH].CmdId;
+    Invalidate();
+    EvCmd := FOnCommand;
+    if Assigned(EvCmd) then EvCmd(Self, Cmd);
   end
   else if OnC then
     Collapsed := not FCollapsed
@@ -523,6 +601,8 @@ begin
   inherited DoMouseLeave();
   FHoverFile := False;
   FHoverCollapse := False;
+  FHoverQat := -1;
+  FHoverHint := '';
   FHoverTab := -1;
   FHoverGroupIdx := -1;
   FHoverItemIdx := -1;
@@ -578,6 +658,19 @@ begin
       D.DrawText(FFileLabel, 6.0, 3.0, 60.0, HdrH - 3.0,
         UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 9.5, True, False, dtaCenter, dvaMiddle, False);
     end;
+
+    for I := 0 to Int32(Length(FQatItems)) - 1 do
+    begin
+      if I = FHoverQat then
+        D.FillRoundRect(FQatItems[I].X1, 4.0, FQatItems[I].X2, HdrH - 4.0, 3.0, 3.0,
+          UiColorToD2D(Th.PrimaryHover, 140));
+      DrawFlatIcon(D, FQatItems[I].Icon, FQatItems[I].X1 + 4.0, (HdrH - 15.0) * 0.5, 15.0,
+        UiColorToD2D(HdrTxtClr, 255));
+    end;
+    if Length(FQatItems) > 0 then
+      D.DrawLine(FQatItems[Length(FQatItems) - 1].X2 + 3.0, 7.0,
+                 FQatItems[Length(FQatItems) - 1].X2 + 3.0, HdrH - 7.0,
+                 UiColorToD2D(HdrTxtClr, 90), 1.0);
 
     for T := 0 to Int32(Length(FTabs)) - 1 do
     begin
@@ -860,11 +953,15 @@ begin
   FLeftText := 'Ready';
   FCenterText := '';
   FRightText := '100%';
+  FShowZoom := False;
+  FZoomPercent := 100;
+  FZoomDragging := False;
   UiThemeManager().SubscribeControl(Self);
 end;
 
 destructor TFlatStatusStrip.Destroy;
 begin
+  FOnZoomChange := nil;
   UiThemeManager().UnsubscribeControl(Self);
   inherited Destroy();
 end;
@@ -872,6 +969,72 @@ end;
 procedure TFlatStatusStrip.SetLeftText(const AValue: string); begin FLeftText := AValue; Invalidate(); end;
 procedure TFlatStatusStrip.SetCenterText(const AValue: string); begin FCenterText := AValue; Invalidate(); end;
 procedure TFlatStatusStrip.SetRightText(const AValue: string); begin FRightText := AValue; Invalidate(); end;
+procedure TFlatStatusStrip.SetShowZoom(AValue: Boolean); begin if FShowZoom <> AValue then begin FShowZoom := AValue; Invalidate(); end; end;
+
+procedure TFlatStatusStrip.SetZoomPercent(AValue: Int32);
+var Ev: TNotifyEvent;
+begin
+  if AValue < 25 then AValue := 25;
+  if AValue > 400 then AValue := 400;
+  if FZoomPercent <> AValue then
+  begin
+    FZoomPercent := AValue;
+    Invalidate();
+    Ev := FOnZoomChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+procedure TFlatStatusStrip.UpdateZoomFromTrackX(AX: Int32);
+var
+  W, T1, T2, Frac: Float32;
+begin
+  W := Float32(ClientWidth);
+  T1 := W - 158.0;
+  T2 := W - 74.0;
+  if T2 <= T1 then Exit;
+  Frac := (Float32(AX) - T1) / (T2 - T1);
+  if Frac < 0.0 then Frac := 0.0;
+  if Frac > 1.0 then Frac := 1.0;
+  ZoomPercent := 25 + Trunc(Frac * 375.0 + 0.5);
+end;
+
+procedure TFlatStatusStrip.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  W: Float32;
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if (not FShowZoom) or (AButton <> mbLeft) then Exit;
+  W := Float32(ClientWidth);
+  if (Float32(AX) >= W - 178.0) and (Float32(AX) <= W - 160.0) then
+    ZoomPercent := FZoomPercent - 10
+  else if (Float32(AX) >= W - 72.0) and (Float32(AX) <= W - 54.0) then
+    ZoomPercent := FZoomPercent + 10
+  else if (Float32(AX) >= W - 54.0) and (Float32(AX) <= W - 4.0) then
+    ZoomPercent := 100
+  else if (Float32(AX) >= W - 160.0) and (Float32(AX) <= W - 72.0) then
+  begin
+    FZoomDragging := True;
+    SetCapture(HandleNeeded());
+    UpdateZoomFromTrackX(AX);
+  end;
+end;
+
+procedure TFlatStatusStrip.DoMouseMove(AX, AY: Int32);
+begin
+  inherited DoMouseMove(AX, AY);
+  if FZoomDragging then UpdateZoomFromTrackX(AX);
+end;
+
+procedure TFlatStatusStrip.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if FZoomDragging then
+  begin
+    FZoomDragging := False;
+    ReleaseCapture();
+  end;
+end;
 
 procedure TFlatStatusStrip.DoPaint;
 var
@@ -879,7 +1042,7 @@ var
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H: Float32;
+  W, H, RightLim, T1, T2, MidY, Frac, ThumbX: Float32;
 begin
   if Handle = nil then Exit;
   GetClientRect(Handle, @RC);
@@ -898,15 +1061,36 @@ begin
     W := Float32(ClientWidth); if W < 60.0 then W := Float32(PW);
     H := Float32(ClientHeight); if H < 16.0 then H := Float32(PH);
     D.DrawLine(0.0, 0.5, W, 0.5, UiColorToD2D(Th.Border, 140), 1.0);
+    if FShowZoom then RightLim := W - 190.0 else RightLim := W - 12.0;
+
     if FLeftText <> '' then
-      D.DrawText(FLeftText, 12.0, 0.0, W * 0.45, H, UiColorToD2D(Th.StatusBarText, 255),
+      D.DrawText(FLeftText, 12.0, 0.0, W * 0.42, H, UiColorToD2D(Th.StatusBarText, 255),
         Th.FontName, 8.8, False, False, dtaLeft, dvaMiddle, False);
     if FCenterText <> '' then
-      D.DrawText(FCenterText, W * 0.35, 0.0, W * 0.65, H, UiColorToD2D(Th.StatusBarText, 255),
+      D.DrawText(FCenterText, W * 0.34, 0.0, W * 0.62, H, UiColorToD2D(Th.StatusBarText, 255),
         Th.FontName, 8.8, False, False, dtaCenter, dvaMiddle, False);
-    if FRightText <> '' then
-      D.DrawText(FRightText, W * 0.60, 0.0, W - 12.0, H, UiColorToD2D(Th.StatusBarText, 255),
+    if (FRightText <> '') and (RightLim > W * 0.55) then
+      D.DrawText(FRightText, W * 0.55, 0.0, RightLim, H, UiColorToD2D(Th.StatusBarText, 255),
         Th.FontName, 8.8, False, False, dtaRight, dvaMiddle, False);
+
+    if FShowZoom and (W > 220.0) then
+    begin
+      MidY := H * 0.5;
+      D.DrawLine(W - 172.0, MidY, W - 164.0, MidY, UiColorToD2D(Th.StatusBarText, 230), 1.4);
+      T1 := W - 158.0;
+      T2 := W - 74.0;
+      D.DrawLine(T1, MidY, T2, MidY, UiColorToD2D(Th.StatusBarText, 140), 1.5);
+      D.DrawLine((T1 + T2) * 0.5, MidY - 3.5, (T1 + T2) * 0.5, MidY + 3.5, UiColorToD2D(Th.StatusBarText, 160), 1.0);
+      Frac := Float32(FZoomPercent - 25) / 375.0;
+      if Frac < 0.0 then Frac := 0.0;
+      if Frac > 1.0 then Frac := 1.0;
+      ThumbX := T1 + (T2 - T1) * Frac;
+      D.FillRect(ThumbX - 2.0, MidY - 5.0, ThumbX + 2.0, MidY + 5.0, UiColorToD2D(Th.StatusBarText, 255));
+      D.DrawLine(W - 67.0, MidY, W - 59.0, MidY, UiColorToD2D(Th.StatusBarText, 230), 1.4);
+      D.DrawLine(W - 63.0, MidY - 4.0, W - 63.0, MidY + 4.0, UiColorToD2D(Th.StatusBarText, 230), 1.4);
+      D.DrawText(IntToStr(FZoomPercent) + '%', W - 52.0, 0.0, W - 8.0, H,
+        UiColorToD2D(Th.StatusBarText, 255), Th.FontName, 8.5, False, False, dtaRight, dvaMiddle, False);
+    end;
   finally
     D.EndPaint();
   end;

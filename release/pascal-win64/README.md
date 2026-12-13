@@ -3,7 +3,7 @@
 **Tác giả SDK & Thư viện Win32 mở rộng**: **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`)  
 **Nền tảng trình biên dịch**: **Blaise Object Pascal** — Copyright (c) 2026 Graeme Geldenhuys (Apache-2.0)
 
-Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API Markdown/Javadoc HTML và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.4.0` hỗ trợ `TForm`/`TFrame` & layout khai báo), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`**, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.2.0`** (`deps=`, `gui`, `docs --html`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.3.0`** (`--export-md` / `--export-txt` / `--export-html`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
+Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API Markdown/Javadoc HTML và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.4.1` hỗ trợ `TForm`/`TFrame`, `Items = (...)` & layout khai báo), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`** 5 unit, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.2.0`** (`deps=`, `gui`, `docs --html`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.3.0`** (`--export-md` / `--export-txt` / `--export-html`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
 
 > **Kiến trúc hỗ trợ**: Windows 64-bit (`windows-x86_64`).
 
@@ -11,7 +11,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 
 ## Tài liệu chi tiết (Tiếng Việt)
 
-1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 27 examples & lộ trình học nhanh.
+1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 28 examples & lộ trình học nhanh.
 2. [**Hướng dẫn Ngôn ngữ Blaise Object Pascal (`docs/LANGUAGE_GUIDE.md`)**](docs/LANGUAGE_GUIDE.md) — Kiểu dữ liệu, chuỗi 0-based UTF-8, ARC + `[Weak]`, OOP, Generics, Closures, chỉ thị `{$APPTYPE}` / `{$R}` / `{$EMBED}` và lý do chọn `.frm`.
 3. [**Cẩm nang Chuyển đổi từ Delphi 7 (`docs/DELPHI_MIGRATION_GUIDE.md`)**](docs/DELPHI_MIGRATION_GUIDE.md) — Bảng đối chiếu chi tiết, 5 lỗi hay gặp, 3 khuyến nghị chuẩn khi dựng/port dự án và `ClassicPascalTypes`.
 4. [**Hướng dẫn Công cụ & `pbuild.exe v2.2.0` (`docs/TOOLS_AND_PBUILD_GUIDE.md`)**](docs/TOOLS_AND_PBUILD_GUIDE.md) — Chi tiết `-O0`..`-O3`/`-Os`/`-Oz`, `deps=`, `pbuild gui`/`docs --html`, Project Options GUI, `libinfo v1.3.0` xuất `.md/.txt/HTML Site`, `frm2pas` và `pdr`/`pdr-dap`/`opdf_dump`.
@@ -28,7 +28,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 bin\pascal_ide.exe
 bin\pascal_ide.exe --test
 
-# 1. Build và kiểm thử toàn bộ 27 dự án mẫu (kể cả mọi example đều có build.bat riêng!)
+# 1. Build và kiểm thử toàn bộ 28 dự án mẫu (kể cả mọi example đều có build.bat riêng!)
 powershell -NoProfile -ExecutionPolicy Bypass -File examples\build_all.ps1
 
 # 2. Mở cấu hình Project Options trực quan, xuất API Markdown hoặc Javadoc HTML Site
@@ -56,7 +56,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 
 ---
 
-## Danh sách 27 Dự án mẫu trong `examples\` (mỗi dự án đều có `build.bat` riêng) & Kiểm thử trong `tests\`
+## Danh sách 28 Dự án mẫu trong `examples\` (mỗi dự án đều có `build.bat` riêng) & Kiểm thử trong `tests\`
 
 - [01_hello](examples/01_hello/hello.pas) — Chương trình Console tối giản (~5–6 KB với `-Oz`, ~15 KB với `-Os` kèm `app_console.ico`)
 - [02_generics_stdlib](examples/02_generics_stdlib/generics_demo.pas) — Generics `TList<T>`, `TStringBuilder`, `libstdlib.a`
@@ -85,6 +85,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 - [25_responsive_settings_wizard](examples/25_responsive_settings_wizard/settings_wizard.pas) — Cửa sổ Cấu hình đáp ứng: `TCollapsiblePanel`, `TCardPanel`, `TUiScrollLayout`, `TUiFormLayout`, `TUiWrapLayout`, `TFrame`, `THotKey`, `TIPAddressEdit`, `TLinkLabel`, `TCheckListBox`, `TMemIniFile`
 - [26_calendar_scheduler_app](examples/26_calendar_scheduler_app/calendar_scheduler.pas) — Lịch & Lập lịch công việc: `TMonthCalendar`, `TDateTimePicker`, `TCheckListBox`, `TProgressBar`, `TDrawGrid` vẽ lịch tuần, `TUiEmptyState`, `TTrayIcon`, `TTimer`
 - [27_custom_dashboard_frm_frames](examples/27_custom_dashboard_frm_frames/dashboard_frm_app.pas) — **Dashboard đa `.frm` không tọa độ cứng**: nhúng 2 `TFrame` tái sử dụng (`kpi_card_frame.frm`) vào `dashboard_main.frm` với `TUiGridLayout`, `TD2DPaintBox`, `TApplicationEvents` & 8 theme
+- [28_flatui_wave2_studio](examples/28_flatui_wave2_studio/flatui_wave2_studio.pas) — **Studio `libflatui.a` Đợt 2 (5 units, 64 icons)**: `TFlatRibbon` (Quick Access Toolbar + `HoverHint`), `TFlatStatusStrip` (Office 2019 Zoom Slider), `TFlatTextBox`, `TFlatCheckBox` (3-state), `TFlatRadioButton`, `TFlatComboBox`, `TFlatSpinBox`, `TFlatSegmentedControl`, `TFlatColorSwatch`, `TFlatInfoBar`, `TFlatPopupMenu`, `TFlatChipBar`, `TFlatAvatar`, kèm tween `TFlatSwitch` & `TFlatTabBar`
 - [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`) và benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`)
 
 ---

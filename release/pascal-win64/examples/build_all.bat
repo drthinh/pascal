@@ -84,4 +84,7 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp027_custom_dashboard_frm_frames\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 27 examples built and tested successfully.
+"%PB%" test "%~dp028_flatui_wave2_studio\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 28 examples built and tested successfully.

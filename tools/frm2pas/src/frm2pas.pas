@@ -1,5 +1,5 @@
 {
-  frm2pas 1.4.0 — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
+  frm2pas 1.4.1 — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
   Compile-time code generation (Option A): parses declarative .frm object trees
   including libcoreui declarative layouts (Dock/Flex/Grid/Form/Split/Scroll/Stack/Wrap)
   and TForm/TFrame roots without runtime RTTI overhead.
@@ -358,8 +358,9 @@ var
 begin
   CL := LowerCase(Trim(AClassName));
   PL := LowerCase(Trim(APropName));
-  if (PL = 'onselect') or (PL = 'onitemclick') then
-    if (CL = 'tflatnavbar') or (CL = 'tflattabbar') or (CL = 'tflatbreadcrumb') then
+  if (PL = 'onselect') or (PL = 'onitemclick') or (PL = 'onremove') then
+    if (CL = 'tflatnavbar') or (CL = 'tflattabbar') or (CL = 'tflatbreadcrumb') or
+       (CL = 'tflatsegmentedcontrol') or (CL = 'tflatchipbar') then
       Exit('(Sender: TObject; AIndex: Int32; const ATitle: string)');
   if (PL = 'oncommand') and ((CL = 'tflatribbon') or (CL = 'tflatcommandbar')) then
     Exit('(Sender: TObject; ACmdId: Int32)');
@@ -482,12 +483,17 @@ var
              SameText(ANode.ClassNameStr, 'TCheckListBox') or
              SameText(ANode.ClassNameStr, 'TFlatNavBar') or
              SameText(ANode.ClassNameStr, 'TFlatBreadcrumb') or
+             SameText(ANode.ClassNameStr, 'TFlatComboBox') or
              SameText(ANode.ClassNameStr, 'TComboBoxEx') then
             SL.Add('  ' + TargetRef + '.AddItem(' + ANode.Props[K].Items[J] + ');')
           else if SameText(ANode.ClassNameStr, 'TFlatTabBar') then
             SL.Add('  ' + TargetRef + '.AddTab(' + ANode.Props[K].Items[J] + ');')
           else if SameText(ANode.ClassNameStr, 'TFlatStepper') then
             SL.Add('  ' + TargetRef + '.AddStep(' + ANode.Props[K].Items[J] + ');')
+          else if SameText(ANode.ClassNameStr, 'TFlatSegmentedControl') then
+            SL.Add('  ' + TargetRef + '.AddSegment(' + ANode.Props[K].Items[J] + ');')
+          else if SameText(ANode.ClassNameStr, 'TFlatChipBar') then
+            SL.Add('  ' + TargetRef + '.AddChip(' + ANode.Props[K].Items[J] + ');')
           else
             SL.Add('  ' + TargetRef + '.Items.Add(' + ANode.Props[K].Items[J] + ');');
         end;
@@ -610,7 +616,7 @@ begin
   try
     CollectMeta(ARoot, True);
 
-    SL.Add('{ Generated automatically by frm2pas 1.4.0 - DO NOT EDIT MANUALLY }');
+    SL.Add('{ Generated automatically by frm2pas 1.4.1 - DO NOT EDIT MANUALLY }');
     SL.Add('unit ' + AUnitName + ';');
     SL.Add('');
     SL.Add('interface');
@@ -623,7 +629,7 @@ begin
       SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask,');
       if NeedD2D then SL.Add('  gui.d2d,');
       if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate, ui.widgets,');
-      if NeedFlatUi then SL.Add('  flat.controls, flat.nav, flat.ribbon,');
+      if NeedFlatUi then SL.Add('  flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays,');
       if Need2DUi then SL.Add('  ui2d.charts, ui2d.scene,');
       { Trim trailing comma on last uses line }
       SL.Strings[SL.Count - 1] := Copy(SL.Strings[SL.Count - 1], 0, Length(SL.Strings[SL.Count - 1]) - 1) + ';';
@@ -681,13 +687,13 @@ begin
   begin
     if (ParamStr(I) = '--version') or (ParamStr(I) = '-v') then
     begin
-      WriteLn('frm2pas 1.4.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.4.1 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       Halt(0);
     end
     else if (ParamStr(I) = '--help') or (ParamStr(I) = '-h') then
     begin
-      WriteLn('frm2pas 1.4.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.4.1 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       WriteLn('Usage: frm2pas <input.frm> [output_ui.pas]');
       Halt(0);

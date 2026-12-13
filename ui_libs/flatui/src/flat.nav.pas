@@ -14,6 +14,7 @@ uses
   gui.controls,
   gui.d2d,
   ui.theme,
+  ui.animate,
   flat.controls;
 
 type
@@ -35,8 +36,10 @@ type
   protected
     procedure DoPaint; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -56,15 +59,20 @@ type
     FSelectedIndex: Int32;
     FHoverIndex: Int32;
     FTabWidth: Int32;
+    FIndicatorX: Float32;
+    FTween: TUiTween;
     FOnSelect: TFlatNavSelectEvent;
     procedure SetSelectedIndex(AValue: Int32);
     procedure SetTabWidth(AValue: Int32);
     function HitTabIndex(AX: Int32): Int32;
+    procedure HandleTweenStep(AValue: Float32; ADone: Boolean);
   protected
     procedure DoPaint; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -281,6 +289,23 @@ begin
   if H <> FHoverIndex then begin FHoverIndex := H; Invalidate(); end;
 end;
 
+procedure TFlatNavBar.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if AButton = mbLeft then SetFocus();
+end;
+
+procedure TFlatNavBar.HandleKeyDown(AVKey: UInt16);
+begin
+  case AVKey of
+    35: if Length(FItems) > 0 then SelectedIndex := Int32(Length(FItems)) - 1;
+    36: if Length(FItems) > 0 then SelectedIndex := 0;
+    38: if FSelectedIndex > 0 then SelectedIndex := FSelectedIndex - 1;
+    40: if FSelectedIndex + 1 < Int32(Length(FItems)) then SelectedIndex := FSelectedIndex + 1;
+  end;
+  inherited HandleKeyDown(AVKey);
+end;
+
 procedure TFlatNavBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
 var Idx: Int32;
 begin
@@ -382,6 +407,11 @@ begin
   FSelectedIndex := -1;
   FHoverIndex := -1;
   FTabWidth := 124;
+  FIndicatorX := 6.0;
+  FTween := TUiTween.Create(Self);
+  FTween.DurationMs := 150;
+  FTween.Easing := ekEaseOutCubic;
+  FTween.OnStep := @Self.HandleTweenStep;
   SetLength(FTabs, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -389,12 +419,25 @@ end;
 destructor TFlatTabBar.Destroy;
 begin
   FOnSelect := nil;
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
+  end;
   UiThemeManager().UnsubscribeControl(Self);
   inherited Destroy();
 end;
 
+procedure TFlatTabBar.HandleTweenStep(AValue: Float32; ADone: Boolean);
+begin
+  FIndicatorX := AValue;
+  Invalidate();
+end;
+
 procedure TFlatTabBar.SetSelectedIndex(AValue: Int32);
-var Ev: TFlatNavSelectEvent;
+var
+  Ev: TFlatNavSelectEvent;
+  TargetX: Float32;
 begin
   if Length(FTabs) = 0 then begin FSelectedIndex := -1; Exit; end;
   if AValue < 0 then AValue := 0;
@@ -402,7 +445,19 @@ begin
   if FSelectedIndex <> AValue then
   begin
     FSelectedIndex := AValue;
-    Invalidate();
+    TargetX := 6.0 + Float32(FSelectedIndex) * Float32(FTabWidth);
+    if Handle <> nil then
+    begin
+      FTween.Stop();
+      FTween.StartVal := FIndicatorX;
+      FTween.EndVal := TargetX;
+      FTween.Start();
+    end
+    else
+    begin
+      FIndicatorX := TargetX;
+      Invalidate();
+    end;
     Ev := FOnSelect;
     if Assigned(Ev) then Ev(Self, FSelectedIndex, FTabs[FSelectedIndex]);
   end;
@@ -439,6 +494,21 @@ begin
   inherited DoMouseMove(AX, AY);
   H := HitTabIndex(AX);
   if H <> FHoverIndex then begin FHoverIndex := H; Invalidate(); end;
+end;
+
+procedure TFlatTabBar.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if AButton = mbLeft then SetFocus();
+end;
+
+procedure TFlatTabBar.HandleKeyDown(AVKey: UInt16);
+begin
+  case AVKey of
+    37: if FSelectedIndex > 0 then SelectedIndex := FSelectedIndex - 1;
+    39: if FSelectedIndex + 1 < Int32(Length(FTabs)) then SelectedIndex := FSelectedIndex + 1;
+  end;
+  inherited HandleKeyDown(AVKey);
 end;
 
 procedure TFlatTabBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -491,10 +561,7 @@ begin
     begin
       X := 6.0 + Float32(I) * Float32(FTabWidth);
       if Int32(I) = FSelectedIndex then
-      begin
-        D.FillRoundRect(X + 12.0, H - 3.5, X + Float32(FTabWidth) - 12.0, H, 1.5, 1.5, UiColorToD2D(Th.Primary, 255));
-        Fg := Th.Primary;
-      end
+        Fg := Th.Primary
       else if Int32(I) = FHoverIndex then
       begin
         D.FillRoundRect(X + 4.0, 4.0, X + Float32(FTabWidth) - 4.0, H - 4.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
@@ -506,6 +573,8 @@ begin
       D.DrawText(FTabs[I], X + 4.0, 0.0, X + Float32(FTabWidth) - 4.0, H - 3.0,
         UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (Int32(I) = FSelectedIndex), False, dtaCenter, dvaMiddle, False);
     end;
+    if (FSelectedIndex >= 0) and (Length(FTabs) > 0) then
+      D.FillRoundRect(FIndicatorX + 12.0, H - 3.5, FIndicatorX + Float32(FTabWidth) - 12.0, H, 1.5, 1.5, UiColorToD2D(Th.Primary, 255));
   finally
     D.EndPaint();
   end;

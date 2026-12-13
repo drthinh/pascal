@@ -18,7 +18,8 @@ uses
   gui.stdctrls,
   gui.extctrls,
   gui.d2d,
-  ui.theme;
+  ui.theme,
+  ui.animate;
 
 type
   TFlatIcon = (
@@ -26,7 +27,12 @@ type
     fiBold, fiItalic, fiUnderline, fiAlignLeft, fiAlignCenter, fiAlignRight,
     fiChart, fiTable, fiSettings, fiTheme, fiExport, fiSearch, fiPlay,
     fiStop, fiCheck, fiClose, fiPlus, fiFolder, fiHome, fiInfo, fiWarning,
-    fiLayout, fiDoc
+    fiLayout, fiDoc,
+    fiRefresh, fiTrash, fiFilter, fiLock, fiUnlock, fiUser, fiUsers, fiCalendar,
+    fiClock, fiBell, fiPrint, fiShare, fiPin, fiStar, fiMenu, fiUpload,
+    fiDownload, fiZoomIn, fiZoomOut, fiChevronLeft, fiChevronRight, fiChevronUp,
+    fiChevronDown, fiArrowLeft, fiArrowRight, fiEye, fiEyeOff, fiEdit, fiTag,
+    fiLink, fiGlobe, fiMail
   );
 
   TFlatVariant = (
@@ -56,6 +62,7 @@ type
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
     procedure SetCaption(const AValue: string); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -69,13 +76,18 @@ type
   private
     FChecked: Boolean;
     FHover: Boolean;
+    FKnobPos: Float32;
+    FTween: TUiTween;
     FOnChange: TNotifyEvent;
     procedure SetChecked(AValue: Boolean);
+    procedure HandleTweenStep(AValue: Float32; ADone: Boolean);
   protected
     procedure DoPaint; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
     procedure SetCaption(const AValue: string); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -244,6 +256,7 @@ type
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -496,6 +509,186 @@ begin
         D.DrawLine(X + S * 0.14, Y + S * 0.82, Cx, Y + S * 0.16, AColor, Sw);
         D.DrawLine(Cx, Y + S * 0.42, Cx, Y + S * 0.62, AColor, Sw);
       end;
+    fiRefresh:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.30, S * 0.30, AColor, Sw);
+        D.DrawLine(X + S * 0.64, Y + S * 0.16, X + S * 0.82, Y + S * 0.30, AColor, Sw);
+        D.DrawLine(X + S * 0.82, Y + S * 0.30, X + S * 0.64, Y + S * 0.40, AColor, Sw);
+      end;
+    fiTrash:
+      begin
+        D.DrawLine(X + S * 0.22, Y + S * 0.28, X + S * 0.78, Y + S * 0.28, AColor, Sw);
+        D.DrawRect(X + S * 0.38, Y + S * 0.16, X + S * 0.62, Y + S * 0.28, AColor, Sw);
+        D.DrawRect(X + S * 0.28, Y + S * 0.28, X + S * 0.72, Y + S * 0.84, AColor, Sw);
+        D.DrawLine(Cx - S * 0.08, Y + S * 0.42, Cx - S * 0.08, Y + S * 0.72, AColor, Sw);
+        D.DrawLine(Cx + S * 0.08, Y + S * 0.42, Cx + S * 0.08, Y + S * 0.72, AColor, Sw);
+      end;
+    fiFilter:
+      begin
+        D.DrawLine(X + S * 0.16, Y + S * 0.22, X + S * 0.84, Y + S * 0.22, AColor, Sw);
+        D.DrawLine(X + S * 0.16, Y + S * 0.22, X + S * 0.42, Y + S * 0.54, AColor, Sw);
+        D.DrawLine(X + S * 0.84, Y + S * 0.22, X + S * 0.58, Y + S * 0.54, AColor, Sw);
+        D.DrawRect(X + S * 0.42, Y + S * 0.54, X + S * 0.58, Y + S * 0.84, AColor, Sw);
+      end;
+    fiLock, fiUnlock:
+      begin
+        D.DrawRoundRect(X + S * 0.24, Y + S * 0.44, X + S * 0.76, Y + S * 0.84, 2.0, 2.0, AColor, Sw);
+        if AIcon = fiLock then
+          D.DrawRect(X + S * 0.34, Y + S * 0.18, X + S * 0.66, Y + S * 0.44, AColor, Sw)
+        else
+        begin
+          D.DrawLine(X + S * 0.34, Y + S * 0.44, X + S * 0.34, Y + S * 0.20, AColor, Sw);
+          D.DrawLine(X + S * 0.34, Y + S * 0.20, X + S * 0.64, Y + S * 0.20, AColor, Sw);
+        end;
+      end;
+    fiUser, fiUsers:
+      begin
+        D.DrawEllipse(Cx, Y + S * 0.32, S * 0.16, S * 0.16, AColor, Sw);
+        D.DrawRoundRect(X + S * 0.22, Y + S * 0.56, X + S * 0.78, Y + S * 0.84, 4.0, 4.0, AColor, Sw);
+        if AIcon = fiUsers then
+          D.DrawEllipse(X + S * 0.76, Y + S * 0.36, S * 0.11, S * 0.11, AColor, Sw);
+      end;
+    fiCalendar:
+      begin
+        D.DrawRoundRect(X + S * 0.16, Y + S * 0.22, X + S * 0.84, Y + S * 0.84, 2.0, 2.0, AColor, Sw);
+        D.DrawLine(X + S * 0.16, Y + S * 0.40, X + S * 0.84, Y + S * 0.40, AColor, Sw);
+        D.DrawLine(X + S * 0.34, Y + S * 0.14, X + S * 0.34, Y + S * 0.26, AColor, Sw);
+        D.DrawLine(X + S * 0.66, Y + S * 0.14, X + S * 0.66, Y + S * 0.26, AColor, Sw);
+      end;
+    fiClock:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.34, S * 0.34, AColor, Sw);
+        D.DrawLine(Cx, Cy, Cx, Y + S * 0.28, AColor, Sw);
+        D.DrawLine(Cx, Cy, X + S * 0.68, Cy + S * 0.08, AColor, Sw);
+      end;
+    fiBell:
+      begin
+        D.DrawRoundRect(X + S * 0.26, Y + S * 0.20, X + S * 0.74, Y + S * 0.68, 6.0, 6.0, AColor, Sw);
+        D.DrawLine(X + S * 0.18, Y + S * 0.70, X + S * 0.82, Y + S * 0.70, AColor, Sw);
+        D.FillEllipse(Cx, Y + S * 0.80, S * 0.08, S * 0.08, AColor);
+      end;
+    fiPrint:
+      begin
+        D.DrawRect(X + S * 0.28, Y + S * 0.16, X + S * 0.72, Y + S * 0.34, AColor, Sw);
+        D.DrawRect(X + S * 0.16, Y + S * 0.34, X + S * 0.84, Y + S * 0.68, AColor, Sw);
+        D.DrawRect(X + S * 0.30, Y + S * 0.56, X + S * 0.70, Y + S * 0.84, AColor, Sw);
+      end;
+    fiShare:
+      begin
+        D.FillEllipse(X + S * 0.24, Cy, S * 0.09, S * 0.09, AColor);
+        D.FillEllipse(X + S * 0.74, Y + S * 0.24, S * 0.09, S * 0.09, AColor);
+        D.FillEllipse(X + S * 0.74, Y + S * 0.76, S * 0.09, S * 0.09, AColor);
+        D.DrawLine(X + S * 0.24, Cy, X + S * 0.74, Y + S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.24, Cy, X + S * 0.74, Y + S * 0.76, AColor, Sw);
+      end;
+    fiPin:
+      begin
+        D.DrawRect(X + S * 0.32, Y + S * 0.18, X + S * 0.68, Y + S * 0.50, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.52, X + S * 0.78, Y + S * 0.52, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.52, Cx, Y + S * 0.86, AColor, Sw);
+      end;
+    fiStar:
+      begin
+        D.DrawLine(Cx, Y + S * 0.16, X + S * 0.30, Y + S * 0.82, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.16, X + S * 0.70, Y + S * 0.82, AColor, Sw);
+        D.DrawLine(X + S * 0.16, Y + S * 0.42, X + S * 0.84, Y + S * 0.42, AColor, Sw);
+      end;
+    fiMenu:
+      begin
+        D.DrawLine(X + S * 0.18, Y + S * 0.28, X + S * 0.82, Y + S * 0.28, AColor, Sw * 1.15);
+        D.DrawLine(X + S * 0.18, Cy, X + S * 0.82, Cy, AColor, Sw * 1.15);
+        D.DrawLine(X + S * 0.18, Y + S * 0.72, X + S * 0.82, Y + S * 0.72, AColor, Sw * 1.15);
+      end;
+    fiUpload, fiDownload:
+      begin
+        D.DrawLine(Cx, Y + S * 0.20, Cx, Y + S * 0.70, AColor, Sw);
+        if AIcon = fiUpload then
+        begin
+          D.DrawLine(X + S * 0.30, Y + S * 0.38, Cx, Y + S * 0.20, AColor, Sw);
+          D.DrawLine(Cx, Y + S * 0.20, X + S * 0.70, Y + S * 0.38, AColor, Sw);
+        end
+        else
+        begin
+          D.DrawLine(X + S * 0.30, Y + S * 0.52, Cx, Y + S * 0.70, AColor, Sw);
+          D.DrawLine(Cx, Y + S * 0.70, X + S * 0.70, Y + S * 0.52, AColor, Sw);
+        end;
+        D.DrawLine(X + S * 0.20, Y + S * 0.82, X + S * 0.80, Y + S * 0.82, AColor, Sw);
+      end;
+    fiZoomIn, fiZoomOut:
+      begin
+        D.DrawEllipse(X + S * 0.42, Y + S * 0.42, S * 0.24, S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.60, Y + S * 0.60, X + S * 0.84, Y + S * 0.84, AColor, Sw * 1.2);
+        D.DrawLine(X + S * 0.30, Y + S * 0.42, X + S * 0.54, Y + S * 0.42, AColor, Sw);
+        if AIcon = fiZoomIn then
+          D.DrawLine(X + S * 0.42, Y + S * 0.30, X + S * 0.42, Y + S * 0.54, AColor, Sw);
+      end;
+    fiChevronLeft:
+      begin
+        D.DrawLine(X + S * 0.62, Y + S * 0.22, X + S * 0.34, Cy, AColor, Sw * 1.15);
+        D.DrawLine(X + S * 0.34, Cy, X + S * 0.62, Y + S * 0.78, AColor, Sw * 1.15);
+      end;
+    fiChevronRight:
+      begin
+        D.DrawLine(X + S * 0.38, Y + S * 0.22, X + S * 0.66, Cy, AColor, Sw * 1.15);
+        D.DrawLine(X + S * 0.66, Cy, X + S * 0.38, Y + S * 0.78, AColor, Sw * 1.15);
+      end;
+    fiChevronUp:
+      begin
+        D.DrawLine(X + S * 0.22, Y + S * 0.62, Cx, Y + S * 0.34, AColor, Sw * 1.15);
+        D.DrawLine(Cx, Y + S * 0.34, X + S * 0.78, Y + S * 0.62, AColor, Sw * 1.15);
+      end;
+    fiChevronDown:
+      begin
+        D.DrawLine(X + S * 0.22, Y + S * 0.38, Cx, Y + S * 0.66, AColor, Sw * 1.15);
+        D.DrawLine(Cx, Y + S * 0.66, X + S * 0.78, Y + S * 0.38, AColor, Sw * 1.15);
+      end;
+    fiArrowLeft:
+      begin
+        D.DrawLine(X + S * 0.20, Cy, X + S * 0.80, Cy, AColor, Sw);
+        D.DrawLine(X + S * 0.42, Y + S * 0.28, X + S * 0.20, Cy, AColor, Sw);
+        D.DrawLine(X + S * 0.20, Cy, X + S * 0.42, Y + S * 0.72, AColor, Sw);
+      end;
+    fiArrowRight:
+      begin
+        D.DrawLine(X + S * 0.20, Cy, X + S * 0.80, Cy, AColor, Sw);
+        D.DrawLine(X + S * 0.58, Y + S * 0.28, X + S * 0.80, Cy, AColor, Sw);
+        D.DrawLine(X + S * 0.80, Cy, X + S * 0.58, Y + S * 0.72, AColor, Sw);
+      end;
+    fiEye, fiEyeOff:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.36, S * 0.20, AColor, Sw);
+        D.FillEllipse(Cx, Cy, S * 0.10, S * 0.10, AColor);
+        if AIcon = fiEyeOff then
+          D.DrawLine(X + S * 0.20, Y + S * 0.78, X + S * 0.80, Y + S * 0.22, AColor, Sw * 1.15);
+      end;
+    fiEdit:
+      begin
+        D.DrawLine(X + S * 0.20, Y + S * 0.80, X + S * 0.72, Y + S * 0.20, AColor, Sw * 1.2);
+        D.DrawLine(X + S * 0.20, Y + S * 0.80, X + S * 0.36, Y + S * 0.76, AColor, Sw);
+        D.DrawLine(X + S * 0.64, Y + S * 0.28, X + S * 0.80, Y + S * 0.40, AColor, Sw);
+      end;
+    fiTag:
+      begin
+        D.DrawRoundRect(X + S * 0.18, Y + S * 0.26, X + S * 0.82, Y + S * 0.74, 4.0, 4.0, AColor, Sw);
+        D.FillEllipse(X + S * 0.34, Cy, S * 0.06, S * 0.06, AColor);
+      end;
+    fiLink:
+      begin
+        D.DrawRoundRect(X + S * 0.16, Y + S * 0.36, X + S * 0.54, Y + S * 0.64, 4.0, 4.0, AColor, Sw);
+        D.DrawRoundRect(X + S * 0.46, Y + S * 0.36, X + S * 0.84, Y + S * 0.64, 4.0, 4.0, AColor, Sw);
+      end;
+    fiGlobe:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.34, S * 0.34, AColor, Sw);
+        D.DrawLine(X + S * 0.16, Cy, X + S * 0.84, Cy, AColor, Sw * 0.85);
+        D.DrawLine(Cx, Y + S * 0.16, Cx, Y + S * 0.84, AColor, Sw * 0.85);
+      end;
+    fiMail:
+      begin
+        D.DrawRect(X + S * 0.14, Y + S * 0.24, X + S * 0.86, Y + S * 0.76, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.26, Cx, Y + S * 0.54, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.54, X + S * 0.86, Y + S * 0.26, AColor, Sw);
+      end;
   end;
 end;
 
@@ -552,7 +745,13 @@ end;
 procedure TFlatButton.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
 begin
   inherited DoMouseDown(AButton, AX, AY);
-  if AButton = mbLeft then begin FPressed := True; Invalidate(); end;
+  if AButton = mbLeft then begin SetFocus(); FPressed := True; Invalidate(); end;
+end;
+
+procedure TFlatButton.HandleKeyDown(AVKey: UInt16);
+begin
+  if ((AVKey = 13) or (AVKey = 32)) and Enabled then Click();
+  inherited HandleKeyDown(AVKey);
 end;
 
 procedure TFlatButton.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -707,14 +906,30 @@ begin
   Cursor := crHandPoint;
   FChecked := False;
   FHover := False;
+  FKnobPos := 0.0;
+  FTween := TUiTween.Create(Self);
+  FTween.DurationMs := 140;
+  FTween.Easing := ekEaseOutCubic;
+  FTween.OnStep := @Self.HandleTweenStep;
   UiThemeManager().SubscribeControl(Self);
 end;
 
 destructor TFlatSwitch.Destroy;
 begin
   FOnChange := nil;
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
+  end;
   UiThemeManager().UnsubscribeControl(Self);
   inherited Destroy();
+end;
+
+procedure TFlatSwitch.HandleTweenStep(AValue: Float32; ADone: Boolean);
+begin
+  FKnobPos := AValue;
+  Invalidate();
 end;
 
 procedure TFlatSwitch.SetChecked(AValue: Boolean);
@@ -724,10 +939,33 @@ begin
   if FChecked <> AValue then
   begin
     FChecked := AValue;
-    Invalidate();
+    if Handle <> nil then
+    begin
+      FTween.Stop();
+      FTween.StartVal := FKnobPos;
+      if FChecked then FTween.EndVal := 1.0 else FTween.EndVal := 0.0;
+      FTween.Start();
+    end
+    else
+    begin
+      if FChecked then FKnobPos := 1.0 else FKnobPos := 0.0;
+      Invalidate();
+    end;
     Ev := FOnChange;
     if Assigned(Ev) then Ev(Self);
   end;
+end;
+
+procedure TFlatSwitch.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if AButton = mbLeft then SetFocus();
+end;
+
+procedure TFlatSwitch.HandleKeyDown(AVKey: UInt16);
+begin
+  if ((AVKey = 13) or (AVKey = 32)) and Enabled then begin Toggle(); Click(); end;
+  inherited HandleKeyDown(AVKey);
 end;
 
 procedure TFlatSwitch.SetCaption(const AValue: string);
@@ -797,15 +1035,20 @@ begin
     KnobR := 6.5;
     KnobCy := TrackY + TrackH * 0.5;
 
-    if FChecked then
+    if FChecked or (FKnobPos > 0.02) then
     begin
-      TrackClr := Th.Primary;
-      if FHover then TrackClr := Th.PrimaryHover;
-      BorderClr := TrackClr;
-      KnobClr := Th.TextOnAccent;
-      KnobCx := 2.0 + TrackW - 10.0;
+      if FHover then
+        TrackClr := UiLerpColor(Th.SurfaceAlt, Th.PrimaryHover, FKnobPos)
+      else
+        TrackClr := UiLerpColor(Th.Surface, Th.Primary, FKnobPos);
+      BorderClr := UiLerpColor(Th.TextSecondary, TrackClr, FKnobPos);
+      KnobClr := UiLerpColor(Th.TextSecondary, Th.TextOnAccent, FKnobPos);
+      KnobCx := 2.0 + 10.0 + (TrackW - 20.0) * FKnobPos;
       D.FillRoundRect(2.0, TrackY, 2.0 + TrackW, TrackY + TrackH, TrackH * 0.5, TrackH * 0.5,
         UiColorToD2D(TrackClr, 255));
+      if FKnobPos < 0.98 then
+        D.DrawRoundRect(2.5, TrackY + 0.5, 1.5 + TrackW, TrackY + TrackH - 0.5, TrackH * 0.5, TrackH * 0.5,
+          UiColorToD2D(BorderClr, 255), 1.4);
     end
     else
     begin
@@ -1468,10 +1711,22 @@ begin
   inherited DoMouseDown(AButton, AX, AY);
   if AButton = mbLeft then
   begin
+    SetFocus();
     FDragging := True;
     SetCapture(HandleNeeded());
     UpdateFromX(AX);
   end;
+end;
+
+procedure TFlatSlider.HandleKeyDown(AVKey: UInt16);
+begin
+  case AVKey of
+    35: Position := FMax;
+    36: Position := FMin;
+    37: Position := FPosition - 1;
+    39: Position := FPosition + 1;
+  end;
+  inherited HandleKeyDown(AVKey);
 end;
 
 procedure TFlatSlider.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);

@@ -149,6 +149,7 @@ type
     FCanvas: TCanvas;
     FOnPaint: TNotifyEvent;
     FOnKeyDown: TKeyEvent;
+    FOnMouseWheel: TMouseWheelEvent;
     FCreatingHandle: Boolean;
     procedure InsertControl(ACtrl: TControl);
     procedure RemoveControl(ACtrl: TControl);
@@ -177,6 +178,7 @@ type
     procedure HandleTimer(ATimerId: UInt64); virtual;
     procedure HandleContextMenu(AXScreen, AYScreen: Int32); virtual;
     procedure HandleKeyDown(AVKey: UInt16); virtual;
+    procedure DoMouseWheel(ADelta, AX, AY: Int32); virtual;
     procedure HandleDropFiles(AHDrop: Pointer); virtual;
     function HandleCloseQuery(): Boolean; virtual;
     procedure HandleDestroy; virtual;
@@ -207,6 +209,7 @@ type
     property Canvas: TCanvas read FCanvas;
     property OnPaint: TNotifyEvent read FOnPaint write FOnPaint;
     property OnKeyDown: TKeyEvent read FOnKeyDown write FOnKeyDown;
+    property OnMouseWheel: TMouseWheelEvent read FOnMouseWheel write FOnMouseWheel;
   end;
 
 procedure EnsureGuiInitialized();
@@ -593,7 +596,7 @@ begin
       Ctrl.DoMouseDown(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
     else if AMsg = WM_MOUSEMOVE then
     begin
-      if (not Ctrl.FTrackingLeave) and Assigned(Ctrl.FOnMouseLeave) then
+      if (not Ctrl.FTrackingLeave) and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnMouseLeave)) then
       begin
         Ctrl.FTrackingLeave := True;
         TrackLeaveFor(AHwnd);
@@ -604,6 +607,11 @@ begin
     begin
       Ctrl.FTrackingLeave := False;
       Ctrl.DoMouseLeave();
+    end
+    else if AMsg = WM_MOUSEWHEEL then
+    begin
+      Ctrl.DoMouseWheel(Int32(Int16((UInt64(AWParam) shr 16) and $FFFF)),
+        Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)));
     end
     else if AMsg = WM_LBUTTONUP then
       Ctrl.DoMouseUp(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
@@ -687,7 +695,9 @@ begin
   GGuiInitialized := True;
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   Icc.Size := SizeOf(TInitCommonControlsEx);
-  Icc.ICC := ICC_WIN95_CLASSES or ICC_DATE_CLASSES or ICC_STANDARD_CLASSES or ICC_LINK_CLASS;
+  Icc.ICC := ICC_WIN95_CLASSES or ICC_ANIMATE_CLASS or ICC_DATE_CLASSES or
+             ICC_USEREX_CLASSES or ICC_COOL_CLASSES or ICC_INTERNET_CLASSES or
+             ICC_PAGESCROLLER_CLASS or ICC_STANDARD_CLASSES or ICC_LINK_CLASS;
   InitCommonControlsEx(@Icc);
 
   HInst := GetModuleHandleW(nil);
@@ -857,7 +867,12 @@ procedure TControl.SetVisible(AValue: Boolean); begin FVisible := AValue; end;
 procedure TControl.SetEnabled(AValue: Boolean); begin FEnabled := AValue; end;
 procedure TControl.SetCaption(const AValue: string); begin FCaption := AValue; end;
 function TControl.GetCaption(): string; begin Result := FCaption; end;
-procedure TControl.SetColor(AValue: TColor); begin FColor := AValue; Invalidate(); end;
+procedure TControl.SetColor(AValue: TColor);
+begin
+  if FColor = AValue then Exit;
+  FColor := AValue;
+  Invalidate();
+end;
 procedure TControl.SetHint(const AValue: string); begin FHint := AValue; SyncHintToHandle(); end;
 procedure TControl.SetShowHint(AValue: Boolean);
 begin
@@ -1470,5 +1485,13 @@ end;
 
 procedure TWinControl.HandleHScrollCode(ACode, AThumbPos: Int32); begin end;
 procedure TWinControl.HandleVScrollCode(ACode, AThumbPos: Int32); begin end;
+
+procedure TWinControl.DoMouseWheel(ADelta, AX, AY: Int32);
+var
+  Ev: TMouseWheelEvent;
+begin
+  Ev := FOnMouseWheel;
+  if Assigned(Ev) then Ev(Self, ADelta, AX, AY);
+end;
 
 end.

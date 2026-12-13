@@ -3,7 +3,7 @@
 **Tác giả SDK & Thư viện Win32 mở rộng**: **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`)  
 **Nền tảng trình biên dịch**: **Blaise Object Pascal** — Copyright (c) 2026 Graeme Geldenhuys (Apache-2.0)
 
-Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API docs và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.2.0`), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`**, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.1.0`** (`deps=`, `gui`, `docs`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.2.0`** (`--export-md` / `--export-txt`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
+Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API Markdown/Javadoc HTML và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.2.0`), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`**, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.2.0`** (`deps=`, `gui`, `docs --html`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.3.0`** (`--export-md` / `--export-txt` / `--export-html`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
 
 > **Kiến trúc hỗ trợ**: Windows 64-bit (`windows-x86_64`).
 
@@ -11,12 +11,12 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 
 ## Tài liệu chi tiết (Tiếng Việt)
 
-1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 14 examples & lộ trình học nhanh.
+1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 15 examples & lộ trình học nhanh.
 2. [**Hướng dẫn Ngôn ngữ Blaise Object Pascal (`docs/LANGUAGE_GUIDE.md`)**](docs/LANGUAGE_GUIDE.md) — Kiểu dữ liệu, chuỗi 0-based UTF-8, ARC + `[Weak]`, OOP, Generics, Closures, chỉ thị `{$APPTYPE}` / `{$R}` / `{$EMBED}` và lý do chọn `.frm`.
 3. [**Cẩm nang Chuyển đổi từ Delphi 7 (`docs/DELPHI_MIGRATION_GUIDE.md`)**](docs/DELPHI_MIGRATION_GUIDE.md) — Bảng đối chiếu chi tiết, 5 lỗi hay gặp, 3 khuyến nghị chuẩn khi dựng/port dự án và `ClassicPascalTypes`.
-4. [**Hướng dẫn Công cụ & `pbuild.exe v2.1.0` (`docs/TOOLS_AND_PBUILD_GUIDE.md`)**](docs/TOOLS_AND_PBUILD_GUIDE.md) — Chi tiết `-O0`..`-O3`/`-Os`/`-Oz`, `deps=`, `pbuild gui`/`docs`, Project Options GUI, `libinfo v1.2.0` xuất `.md/.txt`, `frm2pas v1.2.0` và `pdr`/`pdr-dap`/`opdf_dump`.
-5. [**Sổ tay Lập trình Thực hành (`docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md`)**](docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md) — Hướng dẫn lập trình Stdlib, ThreadPool, Crypto, SQLite, Win32 GUI, Direct2D, `libcoreui`, `libflatui` và `lib2dui`.
-6. [**Tham chiếu Thư viện (`docs/GUI_AND_STDLIB_REFERENCE.md`)**](docs/GUI_AND_STDLIB_REFERENCE.md) & [**API Tự động (`docs/api/INDEX.md`)**](docs/api/INDEX.md) — Toàn bộ 8 thư viện `.a` kèm mẫu sử dụng chi tiết sinh bởi `libinfo`.
+4. [**Hướng dẫn Công cụ & `pbuild.exe v2.2.0` (`docs/TOOLS_AND_PBUILD_GUIDE.md`)**](docs/TOOLS_AND_PBUILD_GUIDE.md) — Chi tiết `-O0`..`-O3`/`-Os`/`-Oz`, `deps=`, `pbuild gui`/`docs --html`, Project Options GUI, `libinfo v1.3.0` xuất `.md/.txt/HTML Site`, `frm2pas` và `pdr`/`pdr-dap`/`opdf_dump`.
+5. [**Sổ tay Lập trình Thực hành (`docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md`)**](docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md) — Hướng dẫn lập trình Stdlib, ThreadPool, Crypto, SQLite, Win32 GUI, Direct2D, Layout đáp ứng trong `libcoreui`, Office 2019 `libflatui` và `lib2dui`.
+6. [**Tài liệu API Javadoc HTML (`docs/html/index.html`)**](docs/html/index.html), [**Tham chiếu (`docs/GUI_AND_STDLIB_REFERENCE.md`)**](docs/GUI_AND_STDLIB_REFERENCE.md) & [**API Markdown (`docs/api/INDEX.md`)**](docs/api/INDEX.md) — Website tra cứu Javadoc offline có đồ họa SVG cây kế thừa, liên kết phụ thuộc chéo thư viện, cùng bản Markdown sinh bởi `libinfo`.
 7. [**Kiến trúc & Thiết kế (`docs/ARCHITECTURE_AND_DESIGN.md`)**](docs/ARCHITECTURE_AND_DESIGN.md) — Thiết kế compiler, runtime SSE2, phân tầng UI 4 lớp và cơ chế build/IDE.
 
 ---
@@ -28,12 +28,14 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 bin\pascal_ide.exe
 bin\pascal_ide.exe --test
 
-# 1. Build và kiểm thử toàn bộ 14 dự án mẫu (kể cả chuỗi deps=, Task Manager, FlatUI & 2D Charts)
+# 1. Build và kiểm thử toàn bộ 15 dự án mẫu (kể cả chuỗi deps=, Task Manager, Office 2019 FlatUI, 2D Charts & Native Win32)
 powershell -NoProfile -ExecutionPolicy Bypass -File examples\build_all.ps1
 
-# 2. Mở cấu hình Project Options trực quan cho dự án hoặc xuất tài liệu API Markdown
+# 2. Mở cấu hình Project Options trực quan, xuất API Markdown hoặc Javadoc HTML Site
 bin\pbuild.exe gui examples\12_flatui_dashboard\project.ini
 bin\libinfo.exe --all --export-md sdk_api_reference.md
+bin\libinfo.exe --all --export-html docs\html
+bin\pbuild.exe docs --html docs\html
 
 # 2. Chạy bộ kiểm thử ngôn ngữ, ARC stress, GUI stress & benchmark (-O0..-Oz)
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\run_tests.ps1
@@ -54,7 +56,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 
 ---
 
-## Danh sách 14 Dự án mẫu trong `examples\` & Kiểm thử trong `tests\`
+## Danh sách 15 Dự án mẫu trong `examples\` & Kiểm thử trong `tests\`
 
 - [01_hello](examples/01_hello/hello.pas) — Chương trình Console tối giản (~5–6 KB với `-Oz`, ~15 KB với `-Os` kèm `app_console.ico`)
 - [02_generics_stdlib](examples/02_generics_stdlib/generics_demo.pas) — Generics `TList<T>`, `TStringBuilder`, `libstdlib.a`
@@ -67,9 +69,10 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 - [09_canvas_and_editors](examples/09_canvas_and_editors/canvas_editors.pas) — Demo **GUI v0.6.0**: `TBitmap` (save/load BMP 24-bit), `TCanvas` cached GDI, `TValueListEditor`, `TStatusBar` đa panel, `TListView` + `TImageList`, `TProgressBar.Marquee`, `TCursor`, `TReplaceDialog`
 - [10_task_manager](examples/10_task_manager/task_manager.pas) — **Windows Task Manager** hoàn chỉnh: tiến trình live cập nhật tại chỗ (CPU% delta, Memory Private, Disk I/O, Handles, Priority, End Task / End Process Tree, Suspend/Resume, Open File Location, 12 cột sắp xếp, CSV Export), 4 đồ thị real-time `TPaintBox` (CPU Total/Kernel/User, RAM, Disk, Network), Startup (HKCU/HKLM), Services (SCM + Start/Stop/Restart), và thông số hệ thống (`TValueListEditor`)
 - [11_d2d_demo](examples/11_d2d_demo/gui_d2d_demo.pas) — Demo tăng tốc phần cứng/WARP Direct2D + DirectWrite (`gui.d2d`, `TD2DPaintBox`, nạp động `d2d1.dll`/`dwrite.dll` không tạo static import)
-- [12_flatui_dashboard](examples/12_flatui_dashboard/flatui_dashboard.pas) — Dashboard hiện đại dùng `libcoreui.a` (`TUiThemeManager` Light/Dark/Nord, `TUiGridLayout`, `TUiTween`) + `libflatui.a` (`TFlatNavBar`, `TFlatCard`, `TFlatRingProgress`, `TFlatButton`, `TFlatSwitch`, `TFlatBadge`, `TFlatSearchBox`, `TFlatToast`)
-- [13_charts_2dui_demo](examples/13_charts_2dui_demo/charts_2dui_demo.pas) — Biểu đồ dữ liệu & Scene 2D Direct2D dùng `lib2dui.a` (`TLineChart`, `TBarChart`, `TPieChart` Donut, `TGaugeControl`, `TSparkline`, `TCanvas2DScene` Pan/Zoom/HitTest)
+- [12_flatui_dashboard](examples/12_flatui_dashboard/flatui_dashboard.pas) — **Office 2019 Direct2D Studio**: `libcoreui.a` (`TUiThemeManager` 4 theme Office 2019, `TUiDockLayout`, `TUiSplitLayout`, `TUiGridLayout` theo trọng số cột, `TUiFlexLayout`, `TUiFormLayout`, `TUiKpiTile`) + `libflatui.a` (`TFlatRibbon`, `TFlatNavBar`, `TFlatBreadcrumb`, `TFlatStepper`, `TFlatSlider`, `TFlatExpander`, `TFlatStatusStrip`, `TFlatCard`, `TFlatToast`)
+- [13_charts_2dui_demo](examples/13_charts_2dui_demo/charts_2dui_demo.pas) — Biểu đồ dữ liệu & Scene 2D Direct2D dùng `lib2dui.a` (`TLineChart`, `TBarChart`, `TPieChart` Donut, `TGaugeControl`, `TSparkline`, `TCanvas2DScene` Pan/Wheel Zoom/HitTest với viền bo & shadow đồng nhất trên nền Sáng/Tối)
 - [14_gui_layouts_and_libinfo](examples/14_gui_layouts_and_libinfo/gui_layouts_libinfo.pas) — `TCardPanel`, `TCollapsiblePanel`, `TToolTip` Balloon, `TFlowPanel`/`TGridPanel`, `TColorDialog`/`TFontDialog` + chạy `libinfo --export-md` trực tiếp
+- [15_win32_native_controls](examples/15_win32_native_controls/win32_native_controls.pas) — Controls Win32 ComCtl6 bổ sung trong `libgui.a` (`TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TButton.ElevationRequired`, `TPrintDialog`, `TPageSetupDialog`) kèm `TUiFormLayout` & `TUiScrollLayout`
 - [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`) và benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`)
 
 ---

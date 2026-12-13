@@ -45,4 +45,7 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp014_gui_layouts_and_libinfo\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 14 examples built and tested successfully.
+"%PB%" test "%~dp015_win32_native_controls\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 15 examples built and tested successfully.

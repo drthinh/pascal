@@ -11,7 +11,8 @@ uses
   gui.win32,
   gui.classes,
   gui.graphics,
-  gui.controls;
+  gui.controls,
+  gui.menus;
 
 type
   TComboBoxStyle = (csDropDown, csSimple, csDropDownList);
@@ -31,10 +32,13 @@ type
     FDefault: Boolean;
     FCancel: Boolean;
     FModalResult: Int32;
+    FElevationRequired: Boolean;
     procedure SetDefault(AValue: Boolean);
+    procedure SetElevationRequired(AValue: Boolean);
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -42,6 +46,34 @@ type
     property Default: Boolean read FDefault write SetDefault;
     property Cancel: Boolean read FCancel write FCancel;
     property ModalResult: Int32 read FModalResult write FModalResult;
+    property ElevationRequired: Boolean read FElevationRequired write SetElevationRequired;
+  end;
+
+  TSplitButton = class(TButton)
+  private
+    FDropDownMenu: TPopupMenu;
+    FOnDropDown: TNotifyEvent;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property DropDownMenu: TPopupMenu read FDropDownMenu write FDropDownMenu;
+    property OnDropDown: TNotifyEvent read FOnDropDown write FOnDropDown;
+  end;
+
+  TCommandLink = class(TButton)
+  private
+    FNote: string;
+    procedure SetNote(const AValue: string);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property Note: string read FNote write SetNote;
   end;
 
   TCheckBox = class(TWinControl)
@@ -89,9 +121,11 @@ type
     FReadOnly: Boolean;
     FMaxLength: Int32;
     FPasswordChar: string;
+    FTextHint: string;
     FOnChange: TNotifyEvent;
     procedure SetReadOnly(AValue: Boolean);
     procedure SetMaxLength(AValue: Int32);
+    procedure SetTextHint(const AValue: string);
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); override;
@@ -104,6 +138,7 @@ type
     property ReadOnly: Boolean read FReadOnly write SetReadOnly;
     property MaxLength: Int32 read FMaxLength write SetMaxLength;
     property PasswordChar: string read FPasswordChar write FPasswordChar;
+    property TextHint: string read FTextHint write SetTextHint;
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
   end;
 
@@ -274,6 +309,7 @@ begin
   FDefault := False;
   FCancel := False;
   FModalResult := mrNone;
+  FElevationRequired := False;
 end;
 
 procedure TButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
@@ -286,6 +322,25 @@ begin
   if not Visible then AStyle := AStyle and (not WS_VISIBLE);
   if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
   else AParentHwnd := nil;
+end;
+
+procedure TButton.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FElevationRequired then
+    SendMessageW(HandleNeeded(), BCM_SETSHIELD, 0, 1);
+end;
+
+procedure TButton.SetElevationRequired(AValue: Boolean);
+var
+  Sh: Int64;
+begin
+  FElevationRequired := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    if AValue then Sh := 1 else Sh := 0;
+    SendMessageW(HandleNeeded(), BCM_SETSHIELD, 0, Sh);
+  end;
 end;
 
 procedure TButton.SetDefault(AValue: Boolean);
@@ -321,6 +376,89 @@ begin
     SendMessageW(HandleNeeded(), BM_CLICK, 0, 0)
   else
     inherited Click();
+end;
+
+{ TSplitButton }
+
+constructor TSplitButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 120;
+  Height := 28;
+  FDropDownMenu := nil;
+end;
+
+procedure TSplitButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'BUTTON';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_SPLITBUTTON;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TSplitButton.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+  RC: TRect;
+begin
+  if (ANm <> nil) and (ANm^.Code = BCN_DROPDOWN) then
+  begin
+    Ev := FOnDropDown;
+    if Assigned(Ev) then Ev(Self);
+    if (FDropDownMenu <> nil) and (HandleNeeded() <> nil) then
+    begin
+      GetWindowRect(HandleNeeded(), @RC);
+      FDropDownMenu.Popup(HandleNeeded(), RC.Left, RC.Bottom);
+    end;
+  end;
+end;
+
+{ TCommandLink }
+
+constructor TCommandLink.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 260;
+  Height := 64;
+  FNote := '';
+end;
+
+procedure TCommandLink.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'BUTTON';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_COMMANDLINK;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TCommandLink.AfterCreateHandle;
+var
+  W: TWideBuf;
+begin
+  inherited AfterCreateHandle();
+  if FNote <> '' then
+  begin
+    W := Utf8ToWide(FNote);
+    SendMessageW(HandleNeeded(), BCM_SETNOTE, 0, Int64(WidePtr(W)));
+  end;
+end;
+
+procedure TCommandLink.SetNote(const AValue: string);
+var
+  W: TWideBuf;
+begin
+  FNote := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    W := Utf8ToWide(FNote);
+    SendMessageW(HandleNeeded(), BCM_SETNOTE, 0, Int64(WidePtr(W)));
+  end;
 end;
 
 { TCheckBox }
@@ -471,6 +609,7 @@ begin
   FReadOnly := False;
   FMaxLength := 0;
   FPasswordChar := '';
+  FTextHint := '';
 end;
 
 procedure TEdit.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
@@ -487,10 +626,29 @@ begin
 end;
 
 procedure TEdit.AfterCreateHandle;
+var
+  W: TWideBuf;
 begin
   inherited AfterCreateHandle();
   if FMaxLength > 0 then
     SendMessageW(HandleNeeded(), EM_SETLIMITTEXT, UInt64(FMaxLength), 0);
+  if FTextHint <> '' then
+  begin
+    W := Utf8ToWide(FTextHint);
+    SendMessageW(HandleNeeded(), EM_SETCUEBANNER, 1, Int64(WidePtr(W)));
+  end;
+end;
+
+procedure TEdit.SetTextHint(const AValue: string);
+var
+  W: TWideBuf;
+begin
+  FTextHint := AValue;
+  if HandleNeeded() <> nil then
+  begin
+    W := Utf8ToWide(FTextHint);
+    SendMessageW(HandleNeeded(), EM_SETCUEBANNER, 1, Int64(WidePtr(W)));
+  end;
 end;
 
 procedure TEdit.SetReadOnly(AValue: Boolean);

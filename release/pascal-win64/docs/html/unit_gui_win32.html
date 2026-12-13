@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>unit gui.win32 — Blaise Pascal Win64 SDK Docs</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a href="index.html" class="brand-logo">Pascal SDK API</a>
+    <span class="brand-badge">libinfo 1.3.0 &bull; Win64</span>
+  </div>
+  <nav class="topnav">
+    <a href="index.html">Overview</a>
+    <a href="hierarchy.html">Class Hierarchy</a>
+    <a href="index-all.html">Symbol Index (A–Z)</a>
+  </nav>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="Search classes, units, routines... (/)" autocomplete="off">
+      <div id="searchDrop" class="search-drop" hidden></div>
+    </div>
+    <button id="themeBtn" type="button" class="btn-icon" title="Toggle Dark/Light Theme">&#9789; Theme</button>
+  </div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sb-filter-wrap"><input id="sbFilter" type="search" placeholder="Filter units..."></div>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#db2777"></span><a href="lib_lib2dui_a.html">lib2dui.a</a> <span class="cnt">2</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui2d.charts"><a href="unit_ui2d_charts.html">ui2d.charts</a></li>
+      <li data-u="ui2d.scene"><a href="unit_ui2d_scene.html">ui2d.scene</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#7c3aed"></span><a href="lib_libcoreui_a.html">libcoreui.a</a> <span class="cnt">4</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui.theme"><a href="unit_ui_theme.html">ui.theme</a></li>
+      <li data-u="ui.layout"><a href="unit_ui_layout.html">ui.layout</a></li>
+      <li data-u="ui.animate"><a href="unit_ui_animate.html">ui.animate</a></li>
+      <li data-u="ui.widgets"><a href="unit_ui_widgets.html">ui.widgets</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0078d4"></span><a href="lib_libflatui_a.html">libflatui.a</a> <span class="cnt">3</span></summary>
+    <ul class="sb-units">
+      <li data-u="flat.controls"><a href="unit_flat_controls.html">flat.controls</a></li>
+      <li data-u="flat.nav"><a href="unit_flat_nav.html">flat.nav</a></li>
+      <li data-u="flat.ribbon"><a href="unit_flat_ribbon.html">flat.ribbon</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#d97706"></span><a href="lib_libgui_a.html">libgui.a</a> <span class="cnt">19</span></summary>
+    <ul class="sb-units">
+      <li data-u="gui.win32"><a class="active" href="unit_gui_win32.html">gui.win32</a></li>
+      <li data-u="gui.classes"><a href="unit_gui_classes.html">gui.classes</a></li>
+      <li data-u="gui.graphics"><a href="unit_gui_graphics.html">gui.graphics</a></li>
+      <li data-u="gui.controls"><a href="unit_gui_controls.html">gui.controls</a></li>
+      <li data-u="gui.menus"><a href="unit_gui_menus.html">gui.menus</a></li>
+      <li data-u="gui.stdctrls"><a href="unit_gui_stdctrls.html">gui.stdctrls</a></li>
+      <li data-u="gui.buttons"><a href="unit_gui_buttons.html">gui.buttons</a></li>
+      <li data-u="gui.extctrls"><a href="unit_gui_extctrls.html">gui.extctrls</a></li>
+      <li data-u="gui.actnlist"><a href="unit_gui_actnlist.html">gui.actnlist</a></li>
+      <li data-u="gui.grids"><a href="unit_gui_grids.html">gui.grids</a></li>
+      <li data-u="gui.comctrls"><a href="unit_gui_comctrls.html">gui.comctrls</a></li>
+      <li data-u="gui.forms"><a href="unit_gui_forms.html">gui.forms</a></li>
+      <li data-u="gui.dialogs"><a href="unit_gui_dialogs.html">gui.dialogs</a></li>
+      <li data-u="gui.inifiles"><a href="unit_gui_inifiles.html">gui.inifiles</a></li>
+      <li data-u="gui.registry"><a href="unit_gui_registry.html">gui.registry</a></li>
+      <li data-u="gui.shell"><a href="unit_gui_shell.html">gui.shell</a></li>
+      <li data-u="gui.mask"><a href="unit_gui_mask.html">gui.mask</a></li>
+      <li data-u="gui"><a href="unit_gui.html">gui</a></li>
+      <li data-u="gui.d2d"><a href="unit_gui_d2d.html">gui.d2d</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_a.html">librtl.a</a> <span class="cnt">23</span></summary>
+    <ul class="sb-units">
+      <li data-u="rtl.platform"><a href="unit_rtl_platform.html">rtl.platform</a></li>
+      <li data-u="runtime.atomic"><a href="unit_runtime_atomic.html">runtime.atomic</a></li>
+      <li data-u="runtime.setjmp"><a href="unit_runtime_setjmp.html">runtime.setjmp</a></li>
+      <li data-u="runtime.utf8"><a href="unit_runtime_utf8.html">runtime.utf8</a></li>
+      <li data-u="runtime.mem"><a href="unit_runtime_mem.html">runtime.mem</a></li>
+      <li data-u="runtime.str"><a href="unit_runtime_str.html">runtime.str</a></li>
+      <li data-u="runtime.set"><a href="unit_runtime_set.html">runtime.set</a></li>
+      <li data-u="runtime.arc"><a href="unit_runtime_arc.html">runtime.arc</a></li>
+      <li data-u="runtime.weak"><a href="unit_runtime_weak.html">runtime.weak</a></li>
+      <li data-u="runtime.float"><a href="unit_runtime_float.html">runtime.float</a></li>
+      <li data-u="runtime.math"><a href="unit_runtime_math.html">runtime.math</a></li>
+      <li data-u="runtime.thread"><a href="unit_runtime_thread.html">runtime.thread</a></li>
+      <li data-u="runtime.exc"><a href="unit_runtime_exc.html">runtime.exc</a></li>
+      <li data-u="runtime.errno.windows"><a href="unit_runtime_errno_windows.html">runtime.errno.windows</a></li>
+      <li data-u="rtl.platform.layout.windows"><a href="unit_rtl_platform_layout_windows.html">rtl.platform.layout.windows</a></li>
+      <li data-u="rtl.platform.windows"><a href="unit_rtl_platform_windows.html">rtl.platform.windows</a></li>
+      <li data-u="rtl.platform.abi"><a href="unit_rtl_platform_abi.html">rtl.platform.abi</a></li>
+      <li data-u="rtl.platform.watch.windows"><a href="unit_rtl_platform_watch_windows.html">rtl.platform.watch.windows</a></li>
+      <li data-u="runtime.syscall.windows"><a href="unit_runtime_syscall_windows.html">runtime.syscall.windows</a></li>
+      <li data-u="runtime.net.windows"><a href="unit_runtime_net_windows.html">runtime.net.windows</a></li>
+      <li data-u="runtime.civil"><a href="unit_runtime_civil.html">runtime.civil</a></li>
+      <li data-u="runtime.cstub"><a href="unit_runtime_cstub.html">runtime.cstub</a></li>
+      <li data-u="runtime.thread.windows"><a href="unit_runtime_thread_windows.html">runtime.thread.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_start_a.html">librtl_start.a</a> <span class="cnt">1</span></summary>
+    <ul class="sb-units">
+      <li data-u="runtime.start.windows"><a href="unit_runtime_start_windows.html">runtime.start.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_start_min_a.html">librtl_start_min.a</a> <span class="cnt">1</span></summary>
+    <ul class="sb-units">
+      <li data-u="runtime.start.minimal.windows"><a href="unit_runtime_start_minimal_windows.html">runtime.start.minimal.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#2563eb"></span><a href="lib_libstdlib_a.html">libstdlib.a</a> <span class="cnt">71</span></summary>
+    <ul class="sb-units">
+      <li data-u="async.deque"><a href="unit_async_deque.html">async.deque</a></li>
+      <li data-u="async.fibers.context"><a href="unit_async_fibers_context.html">async.fibers.context</a></li>
+      <li data-u="async.fibers"><a href="unit_async_fibers.html">async.fibers</a></li>
+      <li data-u="async.io"><a href="unit_async_io.html">async.io</a></li>
+      <li data-u="async.reactor"><a href="unit_async_reactor.html">async.reactor</a></li>
+      <li data-u="async.reactor.poll"><a href="unit_async_reactor_poll.html">async.reactor.poll</a></li>
+      <li data-u="async.sync"><a href="unit_async_sync.html">async.sync</a></li>
+      <li data-u="blaise.testing"><a href="unit_blaise_testing.html">blaise.testing</a></li>
+      <li data-u="blaise.testing.runner.text"><a href="unit_blaise_testing_runner_text.html">blaise.testing.runner.text</a></li>
+      <li data-u="classes"><a href="unit_classes.html">Classes</a></li>
+      <li data-u="classicpascaltypes"><a href="unit_classicpascaltypes.html">ClassicPascalTypes</a></li>
+      <li data-u="compression.checksums"><a href="unit_compression_checksums.html">Compression.Checksums</a></li>
+      <li data-u="compression.deflate"><a href="unit_compression_deflate.html">Compression.Deflate</a></li>
+      <li data-u="compression.gzip"><a href="unit_compression_gzip.html">Compression.Gzip</a></li>
+      <li data-u="compression.zip"><a href="unit_compression_zip.html">Compression.Zip</a></li>
+      <li data-u="contnrs"><a href="unit_contnrs.html">Contnrs</a></li>
+      <li data-u="data.csv"><a href="unit_data_csv.html">Data.Csv</a></li>
+      <li data-u="data.sqlite"><a href="unit_data_sqlite.html">Data.Sqlite</a></li>
+      <li data-u="dateutils"><a href="unit_dateutils.html">DateUtils</a></li>
+      <li data-u="encoding.base64"><a href="unit_encoding_base64.html">Encoding.Base64</a></li>
+      <li data-u="encoding.utf16"><a href="unit_encoding_utf16.html">Encoding.Utf16</a></li>
+      <li data-u="functional"><a href="unit_functional.html">Functional</a></li>
+      <li data-u="generics.collections"><a href="unit_generics_collections.html">Generics.Collections</a></li>
+      <li data-u="generics.defaults"><a href="unit_generics_defaults.html">Generics.Defaults</a></li>
+      <li data-u="io.files"><a href="unit_io_files.html">IO.Files</a></li>
+      <li data-u="io.process"><a href="unit_io_process.html">IO.Process</a></li>
+      <li data-u="io.watch"><a href="unit_io_watch.html">IO.Watch</a></li>
+      <li data-u="json.parser"><a href="unit_json_parser.html">Json.Parser</a></li>
+      <li data-u="json.reader"><a href="unit_json_reader.html">Json.Reader</a></li>
+      <li data-u="json.types"><a href="unit_json_types.html">Json.Types</a></li>
+      <li data-u="json.writer"><a href="unit_json_writer.html">Json.Writer</a></li>
+      <li data-u="math"><a href="unit_math.html">Math</a></li>
+      <li data-u="net.ftp"><a href="unit_net_ftp.html">Net.Ftp</a></li>
+      <li data-u="net.ftp.server"><a href="unit_net_ftp_server.html">Net.Ftp.Server</a></li>
+      <li data-u="net.http.client"><a href="unit_net_http_client.html">Net.Http.Client</a></li>
+      <li data-u="net.http.server"><a href="unit_net_http_server.html">Net.Http.Server</a></li>
+      <li data-u="net.imap"><a href="unit_net_imap.html">Net.Imap</a></li>
+      <li data-u="net.mail.reply"><a href="unit_net_mail_reply.html">Net.Mail.Reply</a></li>
+      <li data-u="net.nntp"><a href="unit_net_nntp.html">Net.Nntp</a></li>
+      <li data-u="net.nntp.server"><a href="unit_net_nntp_server.html">Net.Nntp.Server</a></li>
+      <li data-u="net.pop3"><a href="unit_net_pop3.html">Net.Pop3</a></li>
+      <li data-u="net.smtp"><a href="unit_net_smtp.html">Net.Smtp</a></li>
+      <li data-u="net.sockets"><a href="unit_net_sockets.html">Net.Sockets</a></li>
+      <li data-u="net.tcp"><a href="unit_net_tcp.html">Net.Tcp</a></li>
+      <li data-u="net.tls.provider"><a href="unit_net_tls_provider.html">Net.Tls.Provider</a></li>
+      <li data-u="net.tls.schannel"><a href="unit_net_tls_schannel.html">Net.Tls.SChannel</a></li>
+      <li data-u="net.tls"><a href="unit_net_tls.html">Net.Tls</a></li>
+      <li data-u="net.http.client.tls"><a href="unit_net_http_client_tls.html">Net.Http.Client.Tls</a></li>
+      <li data-u="net.uri"><a href="unit_net_uri.html">Net.Uri</a></li>
+      <li data-u="net.websocket.client"><a href="unit_net_websocket_client.html">Net.WebSocket.Client</a></li>
+      <li data-u="net.websocket.server"><a href="unit_net_websocket_server.html">Net.WebSocket.Server</a></li>
+      <li data-u="net.websockets"><a href="unit_net_websockets.html">Net.WebSockets</a></li>
+      <li data-u="numerics.decimal"><a href="unit_numerics_decimal.html">Numerics.Decimal</a></li>
+      <li data-u="numerics.money"><a href="unit_numerics_money.html">Numerics.Money</a></li>
+      <li data-u="platform.info"><a href="unit_platform_info.html">Platform.Info</a></li>
+      <li data-u="process"><a href="unit_process.html">Process</a></li>
+      <li data-u="security.crypto"><a href="unit_security_crypto.html">Security.Crypto</a></li>
+      <li data-u="streams"><a href="unit_streams.html">Streams</a></li>
+      <li data-u="strutils"><a href="unit_strutils.html">StrUtils</a></li>
+      <li data-u="sync.threadpool"><a href="unit_sync_threadpool.html">Sync.ThreadPool</a></li>
+      <li data-u="sysutils"><a href="unit_sysutils.html">SysUtils</a></li>
+      <li data-u="text.regex"><a href="unit_text_regex.html">Text.Regex</a></li>
+      <li data-u="toml.parser"><a href="unit_toml_parser.html">Toml.Parser</a></li>
+      <li data-u="toml.reader"><a href="unit_toml_reader.html">Toml.Reader</a></li>
+      <li data-u="toml.types"><a href="unit_toml_types.html">Toml.Types</a></li>
+      <li data-u="toml.writer"><a href="unit_toml_writer.html">Toml.Writer</a></li>
+      <li data-u="uuid"><a href="unit_uuid.html">Uuid</a></li>
+      <li data-u="xml.parser"><a href="unit_xml_parser.html">Xml.Parser</a></li>
+      <li data-u="xml.reader"><a href="unit_xml_reader.html">Xml.Reader</a></li>
+      <li data-u="xml.types"><a href="unit_xml_types.html">Xml.Types</a></li>
+      <li data-u="xml.writer"><a href="unit_xml_writer.html">Xml.Writer</a></li>
+    </ul>
+  </details>
+</aside>
+<main class="content">
+<p class="muted"><a href="lib_libgui_a.html">libgui.a</a> &raquo; unit <strong>gui.win32</strong></p>
+<h1>unit <code>gui.win32</code></h1>
+<p><span class="badge">Target: windows-x86_64</span><span class="badge">Types: 51</span><span class="badge">Consts: 442</span><span class="badge">Vars: 0</span><span class="badge">Routines: 147</span></p>
+<div class="card">
+<div><strong>Uses:</strong> </div>
+<div style="margin-top:8px"><strong>Used By:</strong> <a class="badge" href="unit_ui2d_charts.html">ui2d.charts <small>(lib2dui.a)</small></a><a class="badge" href="unit_ui2d_scene.html">ui2d.scene <small>(lib2dui.a)</small></a><a class="badge" href="unit_ui_theme.html">ui.theme <small>(libcoreui.a)</small></a><a class="badge" href="unit_ui_layout.html">ui.layout <small>(libcoreui.a)</small></a><a class="badge" href="unit_ui_animate.html">ui.animate <small>(libcoreui.a)</small></a><a class="badge" href="unit_ui_widgets.html">ui.widgets <small>(libcoreui.a)</small></a><a class="badge" href="unit_flat_controls.html">flat.controls <small>(libflatui.a)</small></a><a class="badge" href="unit_flat_nav.html">flat.nav <small>(libflatui.a)</small></a><a class="badge" href="unit_flat_ribbon.html">flat.ribbon <small>(libflatui.a)</small></a><a class="badge" href="unit_gui_graphics.html">gui.graphics <small>(libgui.a)</small></a><a class="badge" href="unit_gui_controls.html">gui.controls <small>(libgui.a)</small></a><a class="badge" href="unit_gui_menus.html">gui.menus <small>(libgui.a)</small></a><a class="badge" href="unit_gui_stdctrls.html">gui.stdctrls <small>(libgui.a)</small></a><a class="badge" href="unit_gui_buttons.html">gui.buttons <small>(libgui.a)</small></a><a class="badge" href="unit_gui_extctrls.html">gui.extctrls <small>(libgui.a)</small></a><a class="badge" href="unit_gui_grids.html">gui.grids <small>(libgui.a)</small></a><a class="badge" href="unit_gui_comctrls.html">gui.comctrls <small>(libgui.a)</small></a><a class="badge" href="unit_gui_forms.html">gui.forms <small>(libgui.a)</small></a><a class="badge" href="unit_gui_dialogs.html">gui.dialogs <small>(libgui.a)</small></a><a class="badge" href="unit_gui_inifiles.html">gui.inifiles <small>(libgui.a)</small></a><a class="badge" href="unit_gui_registry.html">gui.registry <small>(libgui.a)</small></a><a class="badge" href="unit_gui_shell.html">gui.shell <small>(libgui.a)</small></a><a class="badge" href="unit_gui_mask.html">gui.mask <small>(libgui.a)</small></a><a class="badge" href="unit_gui.html">gui <small>(libgui.a)</small></a><a class="badge" href="unit_gui_d2d.html">gui.d2d <small>(libgui.a)</small></a></div>
+</div>
+<h2 id="consts">Constants</h2>
+<table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>CS_HREDRAW</code></td><td><code>2</code></td></tr>
+<tr><td><code>CS_VREDRAW</code></td><td><code>1</code></td></tr>
+<tr><td><code>CS_DBLCLKS</code></td><td><code>8</code></td></tr>
+<tr><td><code>CW_USEDEFAULT</code></td><td><code>-2147483648</code></td></tr>
+<tr><td><code>WS_OVERLAPPED</code></td><td><code>0</code></td></tr>
+<tr><td><code>WS_POPUP</code></td><td><code>2147483648</code></td></tr>
+<tr><td><code>WS_CHILD</code></td><td><code>1073741824</code></td></tr>
+<tr><td><code>WS_VISIBLE</code></td><td><code>268435456</code></td></tr>
+<tr><td><code>WS_DISABLED</code></td><td><code>134217728</code></td></tr>
+<tr><td><code>WS_CLIPSIBLINGS</code></td><td><code>67108864</code></td></tr>
+<tr><td><code>WS_CLIPCHILDREN</code></td><td><code>33554432</code></td></tr>
+<tr><td><code>WS_MAXIMIZEBOX</code></td><td><code>65536</code></td></tr>
+<tr><td><code>WS_MINIMIZEBOX</code></td><td><code>131072</code></td></tr>
+<tr><td><code>WS_TABSTOP</code></td><td><code>65536</code></td></tr>
+<tr><td><code>WS_GROUP</code></td><td><code>131072</code></td></tr>
+<tr><td><code>WS_THICKFRAME</code></td><td><code>262144</code></td></tr>
+<tr><td><code>WS_SYSMENU</code></td><td><code>524288</code></td></tr>
+<tr><td><code>WS_BORDER</code></td><td><code>8388608</code></td></tr>
+<tr><td><code>WS_DLGFRAME</code></td><td><code>4194304</code></td></tr>
+<tr><td><code>WS_CAPTION</code></td><td><code>12582912</code></td></tr>
+<tr><td><code>WS_VSCROLL</code></td><td><code>2097152</code></td></tr>
+<tr><td><code>WS_HSCROLL</code></td><td><code>1048576</code></td></tr>
+<tr><td><code>WS_OVERLAPPEDWINDOW</code></td><td><code>13565952</code></td></tr>
+<tr><td><code>WS_DIALOGWINDOW</code></td><td><code>13107200</code></td></tr>
+<tr><td><code>WS_EX_CLIENTEDGE</code></td><td><code>512</code></td></tr>
+<tr><td><code>WS_EX_STATICEDGE</code></td><td><code>131072</code></td></tr>
+<tr><td><code>WS_EX_CONTROLPARENT</code></td><td><code>65536</code></td></tr>
+<tr><td><code>WS_EX_LAYERED</code></td><td><code>524288</code></td></tr>
+<tr><td><code>LWA_ALPHA</code></td><td><code>2</code></td></tr>
+<tr><td><code>GWL_EXSTYLE</code></td><td><code>-20</code></td></tr>
+<tr><td><code>SS_LEFT</code></td><td><code>0</code></td></tr>
+<tr><td><code>SS_SUNKEN</code></td><td><code>4096</code></td></tr>
+<tr><td><code>SS_ETCHEDHORZ</code></td><td><code>16</code></td></tr>
+<tr><td><code>SS_ETCHEDVERT</code></td><td><code>17</code></td></tr>
+<tr><td><code>SS_ETCHEDFRAME</code></td><td><code>18</code></td></tr>
+<tr><td><code>SS_NOPREFIX</code></td><td><code>128</code></td></tr>
+<tr><td><code>SBS_HORZ</code></td><td><code>0</code></td></tr>
+<tr><td><code>SBS_VERT</code></td><td><code>1</code></td></tr>
+<tr><td><code>SIF_RANGE</code></td><td><code>1</code></td></tr>
+<tr><td><code>SIF_PAGE</code></td><td><code>2</code></td></tr>
+<tr><td><code>SIF_POS</code></td><td><code>4</code></td></tr>
+<tr><td><code>SIF_TRACKPOS</code></td><td><code>16</code></td></tr>
+<tr><td><code>SIF_ALL</code></td><td><code>23</code></td></tr>
+<tr><td><code>SB_HORZ</code></td><td><code>0</code></td></tr>
+<tr><td><code>SB_VERT</code></td><td><code>1</code></td></tr>
+<tr><td><code>SB_CTL</code></td><td><code>2</code></td></tr>
+<tr><td><code>SB_LINEUP</code></td><td><code>0</code></td></tr>
+<tr><td><code>SB_LINEDOWN</code></td><td><code>1</code></td></tr>
+<tr><td><code>SB_PAGEUP</code></td><td><code>2</code></td></tr>
+<tr><td><code>SB_PAGEDOWN</code></td><td><code>3</code></td></tr>
+<tr><td><code>SB_THUMBPOSITION</code></td><td><code>4</code></td></tr>
+<tr><td><code>SB_THUMBTRACK</code></td><td><code>5</code></td></tr>
+<tr><td><code>LBS_MULTIPLESEL</code></td><td><code>8</code></td></tr>
+<tr><td><code>LBS_EXTENDEDSEL</code></td><td><code>2048</code></td></tr>
+<tr><td><code>LB_SETSEL</code></td><td><code>389</code></td></tr>
+<tr><td><code>LB_GETSEL</code></td><td><code>391</code></td></tr>
+<tr><td><code>CBS_DROPDOWN</code></td><td><code>2</code></td></tr>
+<tr><td><code>CBS_DROPDOWNLIST</code></td><td><code>3</code></td></tr>
+<tr><td><code>CBS_HASSTRINGS</code></td><td><code>512</code></td></tr>
+<tr><td><code>SW_HIDE</code></td><td><code>0</code></td></tr>
+<tr><td><code>SW_SHOWNORMAL</code></td><td><code>1</code></td></tr>
+<tr><td><code>SW_MAXIMIZE</code></td><td><code>3</code></td></tr>
+<tr><td><code>SW_SHOW</code></td><td><code>5</code></td></tr>
+<tr><td><code>SW_MINIMIZE</code></td><td><code>6</code></td></tr>
+<tr><td><code>SW_RESTORE</code></td><td><code>9</code></td></tr>
+<tr><td><code>HWND_TOP</code></td><td><code>0</code></td></tr>
+<tr><td><code>HWND_BOTTOM</code></td><td><code>1</code></td></tr>
+<tr><td><code>WM_DESTROY</code></td><td><code>2</code></td></tr>
+<tr><td><code>WM_SIZE</code></td><td><code>5</code></td></tr>
+<tr><td><code>WM_SETFOCUS</code></td><td><code>7</code></td></tr>
+<tr><td><code>WM_SETREDRAW</code></td><td><code>11</code></td></tr>
+<tr><td><code>WM_PAINT</code></td><td><code>15</code></td></tr>
+<tr><td><code>WM_CLOSE</code></td><td><code>16</code></td></tr>
+<tr><td><code>WM_QUIT</code></td><td><code>18</code></td></tr>
+<tr><td><code>WM_ERASEBKGND</code></td><td><code>20</code></td></tr>
+<tr><td><code>WM_GETMINMAXINFO</code></td><td><code>36</code></td></tr>
+<tr><td><code>WM_SETFONT</code></td><td><code>48</code></td></tr>
+<tr><td><code>WM_NOTIFY</code></td><td><code>78</code></td></tr>
+<tr><td><code>WM_CONTEXTMENU</code></td><td><code>123</code></td></tr>
+<tr><td><code>WM_SETICON</code></td><td><code>128</code></td></tr>
+<tr><td><code>WM_KEYDOWN</code></td><td><code>256</code></td></tr>
+<tr><td><code>WM_COMMAND</code></td><td><code>273</code></td></tr>
+<tr><td><code>WM_TIMER</code></td><td><code>275</code></td></tr>
+<tr><td><code>WM_HSCROLL</code></td><td><code>276</code></td></tr>
+<tr><td><code>WM_VSCROLL</code></td><td><code>277</code></td></tr>
+<tr><td><code>WM_SETCURSOR</code></td><td><code>32</code></td></tr>
+<tr><td><code>WM_MOUSEMOVE</code></td><td><code>512</code></td></tr>
+<tr><td><code>WM_LBUTTONDOWN</code></td><td><code>513</code></td></tr>
+<tr><td><code>WM_LBUTTONUP</code></td><td><code>514</code></td></tr>
+<tr><td><code>WM_RBUTTONDOWN</code></td><td><code>516</code></td></tr>
+<tr><td><code>WM_RBUTTONUP</code></td><td><code>517</code></td></tr>
+<tr><td><code>WM_MBUTTONDOWN</code></td><td><code>519</code></td></tr>
+<tr><td><code>WM_MBUTTONUP</code></td><td><code>520</code></td></tr>
+<tr><td><code>WM_MOUSELEAVE</code></td><td><code>675</code></td></tr>
+<tr><td><code>WM_DROPFILES</code></td><td><code>563</code></td></tr>
+<tr><td><code>WM_DPICHANGED</code></td><td><code>736</code></td></tr>
+<tr><td><code>TME_LEAVE</code></td><td><code>2</code></td></tr>
+<tr><td><code>TTS_ALWAYSTIP</code></td><td><code>1</code></td></tr>
+<tr><td><code>TTS_NOPREFIX</code></td><td><code>2</code></td></tr>
+<tr><td><code>TTF_IDISHWND</code></td><td><code>1</code></td></tr>
+<tr><td><code>TTF_SUBCLASS</code></td><td><code>16</code></td></tr>
+<tr><td><code>TTM_ACTIVATE</code></td><td><code>1025</code></td></tr>
+<tr><td><code>TTM_ADDTOOLW</code></td><td><code>1074</code></td></tr>
+<tr><td><code>TTM_UPDATETIPTEXTW</code></td><td><code>1081</code></td></tr>
+<tr><td><code>UDS_SETBUDDYINT</code></td><td><code>2</code></td></tr>
+<tr><td><code>UDS_ALIGNRIGHT</code></td><td><code>4</code></td></tr>
+<tr><td><code>UDS_ARROWKEYS</code></td><td><code>32</code></td></tr>
+<tr><td><code>UDS_NOTHOUSANDS</code></td><td><code>128</code></td></tr>
+<tr><td><code>UDM_SETRANGE32</code></td><td><code>1135</code></td></tr>
+<tr><td><code>UDM_GETPOS32</code></td><td><code>1138</code></td></tr>
+<tr><td><code>UDM_SETPOS32</code></td><td><code>1137</code></td></tr>
+<tr><td><code>UDM_SETBUDDY</code></td><td><code>1129</code></td></tr>
+<tr><td><code>DTS_SHORTDATEFORMAT</code></td><td><code>0</code></td></tr>
+<tr><td><code>DTS_TIMEFORMAT</code></td><td><code>9</code></td></tr>
+<tr><td><code>DTM_GETSYSTEMTIME</code></td><td><code>4097</code></td></tr>
+<tr><td><code>DTM_SETSYSTEMTIME</code></td><td><code>4098</code></td></tr>
+<tr><td><code>GDT_VALID</code></td><td><code>0</code></td></tr>
+<tr><td><code>DTN_DATETIMECHANGE</code></td><td><code>4294966537</code></td></tr>
+<tr><td><code>MCM_GETCURSEL</code></td><td><code>4097</code></td></tr>
+<tr><td><code>MCM_SETCURSEL</code></td><td><code>4098</code></td></tr>
+<tr><td><code>MCN_SELCHANGE</code></td><td><code>4294966542</code></td></tr>
+<tr><td><code>HKM_SETHOTKEY</code></td><td><code>1025</code></td></tr>
+<tr><td><code>HKM_GETHOTKEY</code></td><td><code>1026</code></td></tr>
+<tr><td><code>EM_SETCHARFORMAT</code></td><td><code>1092</code></td></tr>
+<tr><td><code>SCF_SELECTION</code></td><td><code>1</code></td></tr>
+<tr><td><code>CFM_BOLD</code></td><td><code>1</code></td></tr>
+<tr><td><code>CFM_ITALIC</code></td><td><code>2</code></td></tr>
+<tr><td><code>CFM_COLOR</code></td><td><code>1073741824</code></td></tr>
+<tr><td><code>CFM_SIZE</code></td><td><code>2147483648</code></td></tr>
+<tr><td><code>CFM_FACE</code></td><td><code>536870912</code></td></tr>
+<tr><td><code>CFE_BOLD</code></td><td><code>1</code></td></tr>
+<tr><td><code>CFE_ITALIC</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVS_LIST</code></td><td><code>3</code></td></tr>
+<tr><td><code>LVS_EX_CHECKBOXES</code></td><td><code>4</code></td></tr>
+<tr><td><code>LVM_GETITEMSTATE</code></td><td><code>4140</code></td></tr>
+<tr><td><code>LVIS_STATEIMAGEMASK</code></td><td><code>61440</code></td></tr>
+<tr><td><code>CF_SCREENFONTS</code></td><td><code>1</code></td></tr>
+<tr><td><code>CF_INITTOLOGFONTSTRUCT</code></td><td><code>64</code></td></tr>
+<tr><td><code>CF_EFFECTS</code></td><td><code>256</code></td></tr>
+<tr><td><code>BIF_RETURNONLYFSDIRS</code></td><td><code>1</code></td></tr>
+<tr><td><code>BIF_NEWDIALOGSTYLE</code></td><td><code>64</code></td></tr>
+<tr><td><code>IMAGE_BITMAP</code></td><td><code>0</code></td></tr>
+<tr><td><code>LR_LOADFROMFILE</code></td><td><code>16</code></td></tr>
+<tr><td><code>HALFTONE</code></td><td><code>4</code></td></tr>
+<tr><td><code>BI_RGB</code></td><td><code>0</code></td></tr>
+<tr><td><code>DIB_RGB_COLORS</code></td><td><code>0</code></td></tr>
+<tr><td><code>HTCLIENT</code></td><td><code>1</code></td></tr>
+<tr><td><code>GWL_STYLE</code></td><td><code>-16</code></td></tr>
+<tr><td><code>CBS_SIMPLE</code></td><td><code>1</code></td></tr>
+<tr><td><code>PBS_MARQUEE</code></td><td><code>8</code></td></tr>
+<tr><td><code>LVSIL_SMALL</code></td><td><code>1</code></td></tr>
+<tr><td><code>TVSIL_NORMAL</code></td><td><code>0</code></td></tr>
+<tr><td><code>SWP_NOSIZE</code></td><td><code>1</code></td></tr>
+<tr><td><code>SWP_NOMOVE</code></td><td><code>2</code></td></tr>
+<tr><td><code>SWP_NOZORDER</code></td><td><code>4</code></td></tr>
+<tr><td><code>SWP_NOACTIVATE</code></td><td><code>16</code></td></tr>
+<tr><td><code>SM_CXSCREEN</code></td><td><code>0</code></td></tr>
+<tr><td><code>SM_CYSCREEN</code></td><td><code>1</code></td></tr>
+<tr><td><code>BS_PUSHBUTTON</code></td><td><code>0</code></td></tr>
+<tr><td><code>BS_DEFPUSHBUTTON</code></td><td><code>1</code></td></tr>
+<tr><td><code>BS_AUTOCHECKBOX</code></td><td><code>3</code></td></tr>
+<tr><td><code>BS_AUTORADIOBUTTON</code></td><td><code>9</code></td></tr>
+<tr><td><code>BS_GROUPBOX</code></td><td><code>7</code></td></tr>
+<tr><td><code>ES_LEFT</code></td><td><code>0</code></td></tr>
+<tr><td><code>ES_MULTILINE</code></td><td><code>4</code></td></tr>
+<tr><td><code>ES_PASSWORD</code></td><td><code>32</code></td></tr>
+<tr><td><code>ES_AUTOHSCROLL</code></td><td><code>128</code></td></tr>
+<tr><td><code>ES_AUTOVSCROLL</code></td><td><code>64</code></td></tr>
+<tr><td><code>ES_READONLY</code></td><td><code>2048</code></td></tr>
+<tr><td><code>ES_WANTRETURN</code></td><td><code>4096</code></td></tr>
+<tr><td><code>LBS_NOTIFY</code></td><td><code>1</code></td></tr>
+<tr><td><code>LBS_NOINTEGRALHEIGHT</code></td><td><code>256</code></td></tr>
+<tr><td><code>TBS_AUTOTICKS</code></td><td><code>1</code></td></tr>
+<tr><td><code>TBS_HORZ</code></td><td><code>0</code></td></tr>
+<tr><td><code>SBARS_SIZEGRIP</code></td><td><code>256</code></td></tr>
+<tr><td><code>BN_CLICKED</code></td><td><code>0</code></td></tr>
+<tr><td><code>EN_CHANGE</code></td><td><code>768</code></td></tr>
+<tr><td><code>LBN_SELCHANGE</code></td><td><code>1</code></td></tr>
+<tr><td><code>CBN_SELCHANGE</code></td><td><code>1</code></td></tr>
+<tr><td><code>BM_GETCHECK</code></td><td><code>240</code></td></tr>
+<tr><td><code>BM_SETCHECK</code></td><td><code>241</code></td></tr>
+<tr><td><code>BM_CLICK</code></td><td><code>245</code></td></tr>
+<tr><td><code>BST_UNCHECKED</code></td><td><code>0</code></td></tr>
+<tr><td><code>BST_CHECKED</code></td><td><code>1</code></td></tr>
+<tr><td><code>EM_SETSEL</code></td><td><code>177</code></td></tr>
+<tr><td><code>EM_REPLACESEL</code></td><td><code>194</code></td></tr>
+<tr><td><code>EM_SETLIMITTEXT</code></td><td><code>197</code></td></tr>
+<tr><td><code>EM_SETREADONLY</code></td><td><code>207</code></td></tr>
+<tr><td><code>LB_ADDSTRING</code></td><td><code>384</code></td></tr>
+<tr><td><code>LB_RESETCONTENT</code></td><td><code>388</code></td></tr>
+<tr><td><code>LB_SETCURSEL</code></td><td><code>390</code></td></tr>
+<tr><td><code>LB_GETCURSEL</code></td><td><code>392</code></td></tr>
+<tr><td><code>LB_GETTEXT</code></td><td><code>393</code></td></tr>
+<tr><td><code>LB_GETTEXTLEN</code></td><td><code>394</code></td></tr>
+<tr><td><code>LB_GETCOUNT</code></td><td><code>395</code></td></tr>
+<tr><td><code>CB_ADDSTRING</code></td><td><code>323</code></td></tr>
+<tr><td><code>CB_RESETCONTENT</code></td><td><code>331</code></td></tr>
+<tr><td><code>CB_GETCOUNT</code></td><td><code>326</code></td></tr>
+<tr><td><code>CB_GETCURSEL</code></td><td><code>327</code></td></tr>
+<tr><td><code>CB_GETLBTEXT</code></td><td><code>328</code></td></tr>
+<tr><td><code>CB_GETLBTEXTLEN</code></td><td><code>329</code></td></tr>
+<tr><td><code>CB_SETCURSEL</code></td><td><code>334</code></td></tr>
+<tr><td><code>WM_USER</code></td><td><code>1024</code></td></tr>
+<tr><td><code>PBM_SETRANGE32</code></td><td><code>1030</code></td></tr>
+<tr><td><code>PBM_SETPOS</code></td><td><code>1026</code></td></tr>
+<tr><td><code>PBM_SETMARQUEE</code></td><td><code>1034</code></td></tr>
+<tr><td><code>TBM_GETPOS</code></td><td><code>1024</code></td></tr>
+<tr><td><code>TBM_SETPOS</code></td><td><code>1029</code></td></tr>
+<tr><td><code>TBM_SETRANGEMIN</code></td><td><code>1031</code></td></tr>
+<tr><td><code>TBM_SETRANGEMAX</code></td><td><code>1032</code></td></tr>
+<tr><td><code>SB_SETPARTS</code></td><td><code>1028</code></td></tr>
+<tr><td><code>SB_SETTEXTW</code></td><td><code>1035</code></td></tr>
+<tr><td><code>TCS_TABS</code></td><td><code>0</code></td></tr>
+<tr><td><code>TCIF_TEXT</code></td><td><code>1</code></td></tr>
+<tr><td><code>TCM_GETITEMCOUNT</code></td><td><code>4868</code></td></tr>
+<tr><td><code>TCM_DELETEITEM</code></td><td><code>4872</code></td></tr>
+<tr><td><code>TCM_GETCURSEL</code></td><td><code>4875</code></td></tr>
+<tr><td><code>TCM_SETCURSEL</code></td><td><code>4876</code></td></tr>
+<tr><td><code>TCM_ADJUSTRECT</code></td><td><code>4904</code></td></tr>
+<tr><td><code>TCM_SETITEMW</code></td><td><code>4925</code></td></tr>
+<tr><td><code>TCM_INSERTITEMW</code></td><td><code>4926</code></td></tr>
+<tr><td><code>TCN_SELCHANGE</code></td><td><code>4294966745</code></td></tr>
+<tr><td><code>NM_DBLCLK</code></td><td><code>4294967293</code></td></tr>
+<tr><td><code>LVS_REPORT</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVS_SINGLESEL</code></td><td><code>4</code></td></tr>
+<tr><td><code>LVS_SHOWSELALWAYS</code></td><td><code>8</code></td></tr>
+<tr><td><code>LVS_OWNERDATA</code></td><td><code>4096</code></td></tr>
+<tr><td><code>LVS_EX_GRIDLINES</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVS_EX_FULLROWSELECT</code></td><td><code>32</code></td></tr>
+<tr><td><code>LVS_EX_DOUBLEBUFFER</code></td><td><code>65536</code></td></tr>
+<tr><td><code>LVSICF_NOINVALIDATEALL</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVSICF_NOSCROLL</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVCF_FMT</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVCF_WIDTH</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVCF_TEXT</code></td><td><code>4</code></td></tr>
+<tr><td><code>LVCF_SUBITEM</code></td><td><code>8</code></td></tr>
+<tr><td><code>LVCFMT_LEFT</code></td><td><code>0</code></td></tr>
+<tr><td><code>LVIF_TEXT</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVIF_IMAGE</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVIF_STATE</code></td><td><code>8</code></td></tr>
+<tr><td><code>LVIS_SELECTED</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVIS_FOCUSED</code></td><td><code>1</code></td></tr>
+<tr><td><code>LVNI_SELECTED</code></td><td><code>2</code></td></tr>
+<tr><td><code>LVM_FIRST</code></td><td><code>4096</code></td></tr>
+<tr><td><code>LVM_SETIMAGELIST</code></td><td><code>4099</code></td></tr>
+<tr><td><code>LVM_GETITEMCOUNT</code></td><td><code>4100</code></td></tr>
+<tr><td><code>LVM_DELETEITEM</code></td><td><code>4104</code></td></tr>
+<tr><td><code>LVM_DELETEALLITEMS</code></td><td><code>4105</code></td></tr>
+<tr><td><code>LVM_GETNEXTITEM</code></td><td><code>4108</code></td></tr>
+<tr><td><code>LVM_ENSUREVISIBLE</code></td><td><code>4115</code></td></tr>
+<tr><td><code>LVM_GETHEADER</code></td><td><code>4127</code></td></tr>
+<tr><td><code>LVM_GETTOPINDEX</code></td><td><code>4135</code></td></tr>
+<tr><td><code>LVM_SETITEMSTATE</code></td><td><code>4139</code></td></tr>
+<tr><td><code>LVM_SETITEMCOUNT</code></td><td><code>4143</code></td></tr>
+<tr><td><code>LVM_SORTITEMS</code></td><td><code>4144</code></td></tr>
+<tr><td><code>LVM_SETEXTENDEDLISTVIEWSTYLE</code></td><td><code>4150</code></td></tr>
+<tr><td><code>LVM_INSERTITEMW</code></td><td><code>4173</code></td></tr>
+<tr><td><code>LVM_SETCOLUMNW</code></td><td><code>4192</code></td></tr>
+<tr><td><code>LVM_INSERTCOLUMNW</code></td><td><code>4193</code></td></tr>
+<tr><td><code>LVM_GETITEMTEXTW</code></td><td><code>4211</code></td></tr>
+<tr><td><code>LVM_SETITEMTEXTW</code></td><td><code>4212</code></td></tr>
+<tr><td><code>LVN_ITEMCHANGED</code></td><td><code>4294967195</code></td></tr>
+<tr><td><code>LVN_COLUMNCLICK</code></td><td><code>4294967188</code></td></tr>
+<tr><td><code>LVN_GETDISPINFOW</code></td><td><code>4294967119</code></td></tr>
+<tr><td><code>NM_CUSTOMDRAW</code></td><td><code>4294967284</code></td></tr>
+<tr><td><code>CDDS_PREPAINT</code></td><td><code>1</code></td></tr>
+<tr><td><code>CDDS_ITEM</code></td><td><code>65536</code></td></tr>
+<tr><td><code>CDDS_ITEMPREPAINT</code></td><td><code>65537</code></td></tr>
+<tr><td><code>CDDS_SUBITEM</code></td><td><code>131072</code></td></tr>
+<tr><td><code>CDRF_DODEFAULT</code></td><td><code>0</code></td></tr>
+<tr><td><code>CDRF_NEWFONT</code></td><td><code>2</code></td></tr>
+<tr><td><code>CDRF_NOTIFYITEMDRAW</code></td><td><code>32</code></td></tr>
+<tr><td><code>CDRF_NOTIFYSUBITEMDRAW</code></td><td><code>32</code></td></tr>
+<tr><td><code>TVS_HASBUTTONS</code></td><td><code>1</code></td></tr>
+<tr><td><code>TVS_HASLINES</code></td><td><code>2</code></td></tr>
+<tr><td><code>TVS_LINESATROOT</code></td><td><code>4</code></td></tr>
+<tr><td><code>TVS_SHOWSELALWAYS</code></td><td><code>32</code></td></tr>
+<tr><td><code>TVIF_TEXT</code></td><td><code>1</code></td></tr>
+<tr><td><code>TVIF_IMAGE</code></td><td><code>2</code></td></tr>
+<tr><td><code>TVIF_HANDLE</code></td><td><code>16</code></td></tr>
+<tr><td><code>TVIF_SELECTEDIMAGE</code></td><td><code>32</code></td></tr>
+<tr><td><code>TVE_EXPAND</code></td><td><code>2</code></td></tr>
+<tr><td><code>TVGN_CARET</code></td><td><code>9</code></td></tr>
+<tr><td><code>TVI_ROOT_VAL</code></td><td><code>-65536</code></td></tr>
+<tr><td><code>TVI_LAST_VAL</code></td><td><code>-65534</code></td></tr>
+<tr><td><code>TV_FIRST</code></td><td><code>4352</code></td></tr>
+<tr><td><code>TVM_DELETEITEM</code></td><td><code>4353</code></td></tr>
+<tr><td><code>TVM_EXPAND</code></td><td><code>4354</code></td></tr>
+<tr><td><code>TVM_SETIMAGELIST</code></td><td><code>4361</code></td></tr>
+<tr><td><code>TVM_GETNEXTITEM</code></td><td><code>4362</code></td></tr>
+<tr><td><code>TVM_SELECTITEM</code></td><td><code>4363</code></td></tr>
+<tr><td><code>TVM_INSERTITEMW</code></td><td><code>4402</code></td></tr>
+<tr><td><code>TVM_GETITEMW</code></td><td><code>4414</code></td></tr>
+<tr><td><code>TVN_SELCHANGEDW</code></td><td><code>4294966845</code></td></tr>
+<tr><td><code>MF_STRING</code></td><td><code>0</code></td></tr>
+<tr><td><code>MF_GRAYED</code></td><td><code>1</code></td></tr>
+<tr><td><code>MF_DISABLED</code></td><td><code>2</code></td></tr>
+<tr><td><code>MF_CHECKED</code></td><td><code>8</code></td></tr>
+<tr><td><code>MF_POPUP</code></td><td><code>16</code></td></tr>
+<tr><td><code>MF_SEPARATOR</code></td><td><code>2048</code></td></tr>
+<tr><td><code>MF_BYCOMMAND</code></td><td><code>0</code></td></tr>
+<tr><td><code>TPM_LEFTALIGN</code></td><td><code>0</code></td></tr>
+<tr><td><code>TPM_RIGHTBUTTON</code></td><td><code>2</code></td></tr>
+<tr><td><code>CF_DIB</code></td><td><code>8</code></td></tr>
+<tr><td><code>CF_UNICODETEXT</code></td><td><code>13</code></td></tr>
+<tr><td><code>CF_HDROP</code></td><td><code>15</code></td></tr>
+<tr><td><code>GMEM_MOVEABLE</code></td><td><code>2</code></td></tr>
+<tr><td><code>GMEM_ZEROINIT</code></td><td><code>64</code></td></tr>
+<tr><td><code>GHND</code></td><td><code>66</code></td></tr>
+<tr><td><code>TDCBF_OK_BUTTON</code></td><td><code>1</code></td></tr>
+<tr><td><code>TDCBF_YES_BUTTON</code></td><td><code>2</code></td></tr>
+<tr><td><code>TDCBF_NO_BUTTON</code></td><td><code>4</code></td></tr>
+<tr><td><code>TDCBF_CANCEL_BUTTON</code></td><td><code>8</code></td></tr>
+<tr><td><code>TDCBF_RETRY_BUTTON</code></td><td><code>16</code></td></tr>
+<tr><td><code>TDCBF_CLOSE_BUTTON</code></td><td><code>32</code></td></tr>
+<tr><td><code>TD_WARNING_ICON</code></td><td><code>65535</code></td></tr>
+<tr><td><code>TD_ERROR_ICON</code></td><td><code>65534</code></td></tr>
+<tr><td><code>TD_INFORMATION_ICON</code></td><td><code>65533</code></td></tr>
+<tr><td><code>TD_SHIELD_ICON</code></td><td><code>65532</code></td></tr>
+<tr><td><code>OFN_OVERWRITEPROMPT</code></td><td><code>2</code></td></tr>
+<tr><td><code>OFN_PATHMUSTEXIST</code></td><td><code>2048</code></td></tr>
+<tr><td><code>OFN_FILEMUSTEXIST</code></td><td><code>4096</code></td></tr>
+<tr><td><code>OFN_NOCHANGEDIR</code></td><td><code>8</code></td></tr>
+<tr><td><code>CC_RGBINIT</code></td><td><code>1</code></td></tr>
+<tr><td><code>CC_FULLOPEN</code></td><td><code>2</code></td></tr>
+<tr><td><code>COLOR_BTNFACE</code></td><td><code>15</code></td></tr>
+<tr><td><code>COLOR_WINDOW</code></td><td><code>5</code></td></tr>
+<tr><td><code>IDC_ARROW</code></td><td><code>32512</code></td></tr>
+<tr><td><code>IDC_IBEAM</code></td><td><code>32513</code></td></tr>
+<tr><td><code>IDC_WAIT</code></td><td><code>32514</code></td></tr>
+<tr><td><code>IDC_CROSS</code></td><td><code>32515</code></td></tr>
+<tr><td><code>IDC_SIZEWE</code></td><td><code>32644</code></td></tr>
+<tr><td><code>IDC_SIZENS</code></td><td><code>32645</code></td></tr>
+<tr><td><code>IDC_SIZEALL</code></td><td><code>32646</code></td></tr>
+<tr><td><code>IDC_NO</code></td><td><code>32648</code></td></tr>
+<tr><td><code>IDC_HAND</code></td><td><code>32649</code></td></tr>
+<tr><td><code>IDI_APPLICATION</code></td><td><code>32512</code></td></tr>
+<tr><td><code>ICON_SMALL</code></td><td><code>0</code></td></tr>
+<tr><td><code>ICON_BIG</code></td><td><code>1</code></td></tr>
+<tr><td><code>IMAGE_ICON</code></td><td><code>1</code></td></tr>
+<tr><td><code>LR_DEFAULTSIZE</code></td><td><code>64</code></td></tr>
+<tr><td><code>LR_SHARED</code></td><td><code>32768</code></td></tr>
+<tr><td><code>DI_NORMAL</code></td><td><code>3</code></td></tr>
+<tr><td><code>SM_CXICON</code></td><td><code>11</code></td></tr>
+<tr><td><code>SM_CYICON</code></td><td><code>12</code></td></tr>
+<tr><td><code>SM_CXSMICON</code></td><td><code>49</code></td></tr>
+<tr><td><code>SM_CYSMICON</code></td><td><code>50</code></td></tr>
+<tr><td><code>DEFAULT_GUI_FONT</code></td><td><code>17</code></td></tr>
+<tr><td><code>TRANSPARENT</code></td><td><code>1</code></td></tr>
+<tr><td><code>PS_SOLID</code></td><td><code>0</code></td></tr>
+<tr><td><code>PS_DASH</code></td><td><code>1</code></td></tr>
+<tr><td><code>PS_DOT</code></td><td><code>2</code></td></tr>
+<tr><td><code>SRCCOPY</code></td><td><code>13369376</code></td></tr>
+<tr><td><code>DT_LEFT</code></td><td><code>0</code></td></tr>
+<tr><td><code>DT_CENTER</code></td><td><code>1</code></td></tr>
+<tr><td><code>DT_VCENTER</code></td><td><code>4</code></td></tr>
+<tr><td><code>DT_SINGLELINE</code></td><td><code>32</code></td></tr>
+<tr><td><code>DT_NOPREFIX</code></td><td><code>2048</code></td></tr>
+<tr><td><code>MB_OK</code></td><td><code>0</code></td></tr>
+<tr><td><code>MB_OKCANCEL</code></td><td><code>1</code></td></tr>
+<tr><td><code>MB_YESNO</code></td><td><code>4</code></td></tr>
+<tr><td><code>MB_YESNOCANCEL</code></td><td><code>3</code></td></tr>
+<tr><td><code>MB_ICONERROR</code></td><td><code>16</code></td></tr>
+<tr><td><code>MB_ICONQUESTION</code></td><td><code>32</code></td></tr>
+<tr><td><code>MB_ICONWARNING</code></td><td><code>48</code></td></tr>
+<tr><td><code>MB_ICONINFORMATION</code></td><td><code>64</code></td></tr>
+<tr><td><code>IDOK</code></td><td><code>1</code></td></tr>
+<tr><td><code>IDCANCEL</code></td><td><code>2</code></td></tr>
+<tr><td><code>IDYES</code></td><td><code>6</code></td></tr>
+<tr><td><code>IDNO</code></td><td><code>7</code></td></tr>
+<tr><td><code>ICC_WIN95_CLASSES</code></td><td><code>255</code></td></tr>
+<tr><td><code>ICC_ANIMATE_CLASS</code></td><td><code>128</code></td></tr>
+<tr><td><code>ICC_DATE_CLASSES</code></td><td><code>256</code></td></tr>
+<tr><td><code>ICC_USEREX_CLASSES</code></td><td><code>512</code></td></tr>
+<tr><td><code>ICC_COOL_CLASSES</code></td><td><code>1024</code></td></tr>
+<tr><td><code>ICC_INTERNET_CLASSES</code></td><td><code>2048</code></td></tr>
+<tr><td><code>ICC_PAGESCROLLER_CLASS</code></td><td><code>4096</code></td></tr>
+<tr><td><code>ICC_STANDARD_CLASSES</code></td><td><code>16384</code></td></tr>
+<tr><td><code>ICC_LINK_CLASS</code></td><td><code>32768</code></td></tr>
+<tr><td><code>WM_MOUSEWHEEL</code></td><td><code>522</code></td></tr>
+<tr><td><code>EM_SETCUEBANNER</code></td><td><code>5377</code></td></tr>
+<tr><td><code>BS_SPLITBUTTON</code></td><td><code>12</code></td></tr>
+<tr><td><code>BS_COMMANDLINK</code></td><td><code>14</code></td></tr>
+<tr><td><code>BCM_SETNOTE</code></td><td><code>5641</code></td></tr>
+<tr><td><code>BCM_SETSHIELD</code></td><td><code>5644</code></td></tr>
+<tr><td><code>BCN_DROPDOWN</code></td><td><code>4294966048</code></td></tr>
+<tr><td><code>IPM_CLEARADDRESS</code></td><td><code>1124</code></td></tr>
+<tr><td><code>IPM_SETADDRESS</code></td><td><code>1125</code></td></tr>
+<tr><td><code>IPM_GETADDRESS</code></td><td><code>1126</code></td></tr>
+<tr><td><code>IPM_ISBLANK</code></td><td><code>1129</code></td></tr>
+<tr><td><code>IPN_FIELDCHANGED</code></td><td><code>4294966436</code></td></tr>
+<tr><td><code>CBEM_SETIMAGELIST</code></td><td><code>1026</code></td></tr>
+<tr><td><code>CBEM_INSERTITEMW</code></td><td><code>1035</code></td></tr>
+<tr><td><code>CBEIF_TEXT</code></td><td><code>1</code></td></tr>
+<tr><td><code>CBEIF_IMAGE</code></td><td><code>2</code></td></tr>
+<tr><td><code>CBEIF_SELECTEDIMAGE</code></td><td><code>4</code></td></tr>
+<tr><td><code>CBEIF_INDENT</code></td><td><code>16</code></td></tr>
+<tr><td><code>RBS_VARHEIGHT</code></td><td><code>512</code></td></tr>
+<tr><td><code>RBS_BANDBORDERS</code></td><td><code>1024</code></td></tr>
+<tr><td><code>RB_INSERTBANDW</code></td><td><code>1034</code></td></tr>
+<tr><td><code>RBBIM_STYLE</code></td><td><code>1</code></td></tr>
+<tr><td><code>RBBIM_TEXT</code></td><td><code>4</code></td></tr>
+<tr><td><code>RBBIM_CHILD</code></td><td><code>16</code></td></tr>
+<tr><td><code>RBBIM_CHILDSIZE</code></td><td><code>32</code></td></tr>
+<tr><td><code>RBBIM_SIZE</code></td><td><code>64</code></td></tr>
+<tr><td><code>RBBS_GRIPPERALWAYS</code></td><td><code>128</code></td></tr>
+<tr><td><code>PGS_VERT</code></td><td><code>0</code></td></tr>
+<tr><td><code>PGS_HORZ</code></td><td><code>1</code></td></tr>
+<tr><td><code>PGM_SETCHILD</code></td><td><code>5121</code></td></tr>
+<tr><td><code>PGM_RECALCSIZE</code></td><td><code>5122</code></td></tr>
+<tr><td><code>PD_RETURNDC</code></td><td><code>256</code></td></tr>
+<tr><td><code>PD_NOSELECTION</code></td><td><code>4</code></td></tr>
+<tr><td><code>PD_NOPAGENUMS</code></td><td><code>8</code></td></tr>
+<tr><td><code>PSD_RETURNDEFAULT</code></td><td><code>1024</code></td></tr>
+<tr><td><code>PSD_INTHOUSANDTHSOFINCHES</code></td><td><code>4</code></td></tr>
+<tr><td><code>PSD_INHUNDREDTHSOFMILLIMETERS</code></td><td><code>8</code></td></tr>
+<tr><td><code>NM_CLICK</code></td><td><code>4294967294</code></td></tr>
+<tr><td><code>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2</code></td><td><code>-4</code></td></tr>
+<tr><td><code>HDI_WIDTH</code></td><td><code>1</code></td></tr>
+<tr><td><code>HDI_TEXT</code></td><td><code>2</code></td></tr>
+<tr><td><code>HDI_FORMAT</code></td><td><code>4</code></td></tr>
+<tr><td><code>HDF_LEFT</code></td><td><code>0</code></td></tr>
+<tr><td><code>HDF_SORTDOWN</code></td><td><code>512</code></td></tr>
+<tr><td><code>HDF_SORTUP</code></td><td><code>1024</code></td></tr>
+<tr><td><code>HDS_BUTTONS</code></td><td><code>2</code></td></tr>
+<tr><td><code>HDM_FIRST</code></td><td><code>4608</code></td></tr>
+<tr><td><code>HDM_GETITEMCOUNT</code></td><td><code>4608</code></td></tr>
+<tr><td><code>HDM_INSERTITEMW</code></td><td><code>4618</code></td></tr>
+<tr><td><code>HDM_GETITEMW</code></td><td><code>4619</code></td></tr>
+<tr><td><code>HDM_SETITEMW</code></td><td><code>4620</code></td></tr>
+<tr><td><code>HDN_ITEMCLICKW</code></td><td><code>4294966976</code></td></tr>
+<tr><td><code>ILC_MASK</code></td><td><code>1</code></td></tr>
+<tr><td><code>ILC_COLOR32</code></td><td><code>32</code></td></tr>
+<tr><td><code>ILD_NORMAL</code></td><td><code>0</code></td></tr>
+<tr><td><code>GENERIC_READ</code></td><td><code>2147483648</code></td></tr>
+<tr><td><code>GENERIC_WRITE</code></td><td><code>1073741824</code></td></tr>
+<tr><td><code>FILE_SHARE_READ</code></td><td><code>1</code></td></tr>
+<tr><td><code>CREATE_ALWAYS</code></td><td><code>2</code></td></tr>
+<tr><td><code>OPEN_EXISTING</code></td><td><code>3</code></td></tr>
+<tr><td><code>FILE_ATTRIBUTE_NORMAL</code></td><td><code>128</code></td></tr>
+<tr><td><code>HWND_TOPMOST_VAL</code></td><td><code>-1</code></td></tr>
+<tr><td><code>HWND_NOTOPMOST_VAL</code></td><td><code>-2</code></td></tr>
+</tbody></table>
+<h2>Basic, Enum &amp; Procedural Types</h2>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">type</span>
+  <a class="tok-type" href="unit_gui_win32.html#type-twidebuf">TWideBuf</a> = <span class="tok-kw">array</span> <span class="tok-kw">of</span> UInt16;
+  <a class="tok-type" href="unit_gui_win32.html#type-puint8">PUInt8</a> = ^UInt8;
+  <a class="tok-type" href="unit_gui_win32.html#type-puint16">PUInt16</a> = ^UInt16;
+  <a class="tok-type" href="unit_gui_win32.html#type-pint32">PInt32</a> = ^Int32;
+  <a class="tok-type" href="unit_gui_win32.html#type-puint32">PUInt32</a> = ^UInt32;
+  <a class="tok-type" href="unit_gui_win32.html#type-prect">PRect</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pminmaxinfo">PMinMaxInfo</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tminmaxinfo">TMinMaxInfo</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pnmhdr">PNMHdr</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tnmhdr">TNMHdr</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pnmlistview">PNMListView</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tnmlistview">TNMListView</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-plvitemw">PLVItemW</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tlvitemw">TLVItemW</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pnmlvdispinfow">PNMLVDispInfoW</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tnmlvdispinfow">TNMLVDispInfoW</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pnmlvcustomdraw">PNMLVCustomDraw</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tnmlvcustomdraw">TNMLVCustomDraw</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pdropfilesheader">PDropFilesHeader</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tdropfilesheader">TDropFilesHeader</a>;
+  <a class="tok-type" href="unit_gui_win32.html#type-pbitmapinfoheaderdib">PBitmapInfoHeaderDIB</a> = ^<a class="tok-type" href="unit_gui_win32.html#type-tbitmapinfoheaderdib">TBitmapInfoHeaderDIB</a>;
+</code></pre></div>
+<div class="card" id="type-twndclassexw">
+<h3><span class="badge badge-kind">record</span> TWndClassExW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-twndclassexw">TWndClassExW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Size: UInt32;
+    <span class="tok-kw">public</span> Style: UInt32;
+    <span class="tok-kw">public</span> WndProc: Pointer;
+    <span class="tok-kw">public</span> ClsExtra: Int32;
+    <span class="tok-kw">public</span> WndExtra: Int32;
+    <span class="tok-kw">public</span> Instance: Pointer;
+    <span class="tok-kw">public</span> Icon: Pointer;
+    <span class="tok-kw">public</span> Cursor: Pointer;
+    <span class="tok-kw">public</span> Background: Pointer;
+    <span class="tok-kw">public</span> MenuName: Pointer;
+    <span class="tok-kw">public</span> ClassName: Pointer;
+    <span class="tok-kw">public</span> IconSm: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tmsg">
+<h3><span class="badge badge-kind">record</span> TMsg</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tmsg">TMsg</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Hwnd: Pointer;
+    <span class="tok-kw">public</span> Message: UInt32;
+    <span class="tok-kw">public</span> Pad: UInt32;
+    <span class="tok-kw">public</span> WParam: UInt64;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> Time: UInt32;
+    <span class="tok-kw">public</span> PtX: Int32;
+    <span class="tok-kw">public</span> PtY: Int32;
+    <span class="tok-kw">public</span> LPrivate: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-trect">
+<h3><span class="badge badge-kind">record</span> TRect</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Left: Int32;
+    <span class="tok-kw">public</span> Top: Int32;
+    <span class="tok-kw">public</span> Right: Int32;
+    <span class="tok-kw">public</span> Bottom: Int32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tpoint">
+<h3><span class="badge badge-kind">record</span> TPoint</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> X: Int32;
+    <span class="tok-kw">public</span> Y: Int32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tminmaxinfo">
+<h3><span class="badge badge-kind">record</span> TMinMaxInfo</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tminmaxinfo">TMinMaxInfo</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Reserved: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> MaxSize: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> MaxPosition: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> MinTrackSize: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> MaxTrackSize: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tpaintstruct">
+<h3><span class="badge badge-kind">record</span> TPaintStruct</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tpaintstruct">TPaintStruct</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Hdc: Pointer;
+    <span class="tok-kw">public</span> Rest: <span class="tok-kw">array</span>[0..63] <span class="tok-kw">of</span> Byte;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tinitcommoncontrolsex">
+<h3><span class="badge badge-kind">record</span> TInitCommonControlsEx</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tinitcommoncontrolsex">TInitCommonControlsEx</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Size: UInt32;
+    <span class="tok-kw">public</span> ICC: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tdllversioninfo">
+<h3><span class="badge badge-kind">record</span> TDllVersionInfo</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tdllversioninfo">TDllVersionInfo</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> DwMajorVersion: UInt32;
+    <span class="tok-kw">public</span> DwMinorVersion: UInt32;
+    <span class="tok-kw">public</span> DwBuildNumber: UInt32;
+    <span class="tok-kw">public</span> DwPlatformID: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tnmhdr">
+<h3><span class="badge badge-kind">record</span> TNMHdr</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tnmhdr">TNMHdr</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> HwndFrom: Pointer;
+    <span class="tok-kw">public</span> IdFrom: UInt64;
+    <span class="tok-kw">public</span> Code: UInt32;
+    <span class="tok-kw">public</span> Pad: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tnmlistview">
+<h3><span class="badge badge-kind">record</span> TNMListView</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tnmlistview">TNMListView</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Hdr: <a class="tok-type" href="unit_gui_win32.html#type-tnmhdr">TNMHdr</a>;
+    <span class="tok-kw">public</span> IItem: Int32;
+    <span class="tok-kw">public</span> ISubItem: Int32;
+    <span class="tok-kw">public</span> UNewState: UInt32;
+    <span class="tok-kw">public</span> UOldState: UInt32;
+    <span class="tok-kw">public</span> UChanged: UInt32;
+    <span class="tok-kw">public</span> PtAction: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> LParam: Int64;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttcitemw">
+<h3><span class="badge badge-kind">record</span> TTCItemW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttcitemw">TTCItemW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> DwState: UInt32;
+    <span class="tok-kw">public</span> DwStateMask: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> LParam: Int64;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tlvcolumnw">
+<h3><span class="badge badge-kind">record</span> TLVColumnW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tlvcolumnw">TLVColumnW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> Fmt: Int32;
+    <span class="tok-kw">public</span> Cx: Int32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> ISubItem: Int32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> IOrder: Int32;
+    <span class="tok-kw">public</span> CxMin: Int32;
+    <span class="tok-kw">public</span> CxDefault: Int32;
+    <span class="tok-kw">public</span> CxIdeal: Int32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tlvitemw">
+<h3><span class="badge badge-kind">record</span> TLVItemW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tlvitemw">TLVItemW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> IItem: Int32;
+    <span class="tok-kw">public</span> ISubItem: Int32;
+    <span class="tok-kw">public</span> State: UInt32;
+    <span class="tok-kw">public</span> StateMask: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> IIndent: Int32;
+    <span class="tok-kw">public</span> IGroupId: Int32;
+    <span class="tok-kw">public</span> CColumns: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> PuColumns: Pointer;
+    <span class="tok-kw">public</span> PiColFmt: Pointer;
+    <span class="tok-kw">public</span> IGroup: Int32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tnmlvdispinfow">
+<h3><span class="badge badge-kind">record</span> TNMLVDispInfoW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tnmlvdispinfow">TNMLVDispInfoW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Hdr: <a class="tok-type" href="unit_gui_win32.html#type-tnmhdr">TNMHdr</a>;
+    <span class="tok-kw">public</span> Item: <a class="tok-type" href="unit_gui_win32.html#type-tlvitemw">TLVItemW</a>;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttvitemw">
+<h3><span class="badge badge-kind">record</span> TTVItemW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttvitemw">TTVItemW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HItem: Pointer;
+    <span class="tok-kw">public</span> State: UInt32;
+    <span class="tok-kw">public</span> StateMask: UInt32;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> ISelectedImage: Int32;
+    <span class="tok-kw">public</span> CChildren: Int32;
+    <span class="tok-kw">public</span> LParam: Int64;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttvinsertstructw">
+<h3><span class="badge badge-kind">record</span> TTVInsertStructW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttvinsertstructw">TTVInsertStructW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> HParent: Pointer;
+    <span class="tok-kw">public</span> HInsertAfter: Pointer;
+    <span class="tok-kw">public</span> Item: <a class="tok-type" href="unit_gui_win32.html#type-ttvitemw">TTVItemW</a>;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-thditemw">
+<h3><span class="badge badge-kind">record</span> THdItemW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-thditemw">THdItemW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> Cxy: Int32;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> Hbm: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> Fmt: Int32;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> IOrder: Int32;
+    <span class="tok-kw">public</span> Typ: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> PvFilter: Pointer;
+    <span class="tok-kw">public</span> State: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-topenfilenamew">
+<h3><span class="badge badge-kind">record</span> TOpenFileNameW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-topenfilenamew">TOpenFileNameW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LStructSize: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> LpstrFilter: Pointer;
+    <span class="tok-kw">public</span> LpstrCustomFilter: Pointer;
+    <span class="tok-kw">public</span> NMaxCustFilter: UInt32;
+    <span class="tok-kw">public</span> NFilterIndex: UInt32;
+    <span class="tok-kw">public</span> LpstrFile: Pointer;
+    <span class="tok-kw">public</span> NMaxFile: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> LpstrFileTitle: Pointer;
+    <span class="tok-kw">public</span> NMaxFileTitle: UInt32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+    <span class="tok-kw">public</span> LpstrInitialDir: Pointer;
+    <span class="tok-kw">public</span> LpstrTitle: Pointer;
+    <span class="tok-kw">public</span> Flags: UInt32;
+    <span class="tok-kw">public</span> NFileOffset: UInt16;
+    <span class="tok-kw">public</span> NFileExtension: UInt16;
+    <span class="tok-kw">public</span> LpstrDefExt: Pointer;
+    <span class="tok-kw">public</span> LCustData: Int64;
+    <span class="tok-kw">public</span> LpfnHook: Pointer;
+    <span class="tok-kw">public</span> LpTemplateName: Pointer;
+    <span class="tok-kw">public</span> PvReserved: Pointer;
+    <span class="tok-kw">public</span> DwReserved: UInt32;
+    <span class="tok-kw">public</span> FlagsEx: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tchoosecolorw">
+<h3><span class="badge badge-kind">record</span> TChooseColorW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tchoosecolorw">TChooseColorW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LStructSize: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> RgbResult: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> LpCustColors: Pointer;
+    <span class="tok-kw">public</span> Flags: UInt32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+    <span class="tok-kw">public</span> LCustData: Int64;
+    <span class="tok-kw">public</span> LpfnHook: Pointer;
+    <span class="tok-kw">public</span> LpTemplateName: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttoolinfow">
+<h3><span class="badge badge-kind">record</span> TToolInfoW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttoolinfow">TToolInfoW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> UFlags: UInt32;
+    <span class="tok-kw">public</span> Hwnd: Pointer;
+    <span class="tok-kw">public</span> UId: UInt64;
+    <span class="tok-kw">public</span> Rect: <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+    <span class="tok-kw">public</span> HInst: Pointer;
+    <span class="tok-kw">public</span> LpszText: Pointer;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> LpReserved: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tcomboboxexitemw">
+<h3><span class="badge badge-kind">record</span> TComboBoxExItemW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tcomboboxexitemw">TComboBoxExItemW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Mask: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> IItem: Int64;
+    <span class="tok-kw">public</span> PszText: Pointer;
+    <span class="tok-kw">public</span> CchTextMax: Int32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> ISelectedImage: Int32;
+    <span class="tok-kw">public</span> IOverlay: Int32;
+    <span class="tok-kw">public</span> IIndent: Int32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> LParam: Int64;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-trebarbandinfow">
+<h3><span class="badge badge-kind">record</span> TReBarBandInfoW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-trebarbandinfow">TReBarBandInfoW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> FMask: UInt32;
+    <span class="tok-kw">public</span> FStyle: UInt32;
+    <span class="tok-kw">public</span> ClrFore: UInt32;
+    <span class="tok-kw">public</span> ClrBack: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> LpText: Pointer;
+    <span class="tok-kw">public</span> Cch: UInt32;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> HwndChild: Pointer;
+    <span class="tok-kw">public</span> CxMinChild: UInt32;
+    <span class="tok-kw">public</span> CyMinChild: UInt32;
+    <span class="tok-kw">public</span> Cx: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> HbmBack: Pointer;
+    <span class="tok-kw">public</span> WId: UInt32;
+    <span class="tok-kw">public</span> CyChild: UInt32;
+    <span class="tok-kw">public</span> CyMaxChild: UInt32;
+    <span class="tok-kw">public</span> CyIntegral: UInt32;
+    <span class="tok-kw">public</span> CxIdeal: UInt32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> CxHeader: UInt32;
+    <span class="tok-kw">public</span> Pad3: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tprintdlgw">
+<h3><span class="badge badge-kind">record</span> TPrintDlgW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tprintdlgw">TPrintDlgW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LStructSize: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> HDevMode: Pointer;
+    <span class="tok-kw">public</span> HDevNames: Pointer;
+    <span class="tok-kw">public</span> HDC: Pointer;
+    <span class="tok-kw">public</span> Flags: UInt32;
+    <span class="tok-kw">public</span> NFromPage: UInt16;
+    <span class="tok-kw">public</span> NToPage: UInt16;
+    <span class="tok-kw">public</span> NMinPage: UInt16;
+    <span class="tok-kw">public</span> NMaxPage: UInt16;
+    <span class="tok-kw">public</span> NCopies: UInt16;
+    <span class="tok-kw">public</span> Pad1: UInt16;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> LCustData: Int64;
+    <span class="tok-kw">public</span> LpfnPrintHook: Pointer;
+    <span class="tok-kw">public</span> LpfnSetupHook: Pointer;
+    <span class="tok-kw">public</span> LpPrintTemplateName: Pointer;
+    <span class="tok-kw">public</span> LpSetupTemplateName: Pointer;
+    <span class="tok-kw">public</span> HPrintTemplate: Pointer;
+    <span class="tok-kw">public</span> HSetupTemplate: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tpagesetupdlgw">
+<h3><span class="badge badge-kind">record</span> TPageSetupDlgW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tpagesetupdlgw">TPageSetupDlgW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LStructSize: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> HDevMode: Pointer;
+    <span class="tok-kw">public</span> HDevNames: Pointer;
+    <span class="tok-kw">public</span> Flags: UInt32;
+    <span class="tok-kw">public</span> PtPaperSize: <a class="tok-type" href="unit_gui_win32.html#type-tpoint">TPoint</a>;
+    <span class="tok-kw">public</span> RtMinMargin: <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+    <span class="tok-kw">public</span> RtMargin: <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> LCustData: Int64;
+    <span class="tok-kw">public</span> LpfnPageSetupHook: Pointer;
+    <span class="tok-kw">public</span> LpfnPagePaintHook: Pointer;
+    <span class="tok-kw">public</span> LpPageSetupTemplateName: Pointer;
+    <span class="tok-kw">public</span> HPageSetupTemplate: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tscrollinfo">
+<h3><span class="badge badge-kind">record</span> TScrollInfo</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tscrollinfo">TScrollInfo</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> FMask: UInt32;
+    <span class="tok-kw">public</span> NMin: Int32;
+    <span class="tok-kw">public</span> NMax: Int32;
+    <span class="tok-kw">public</span> NPage: UInt32;
+    <span class="tok-kw">public</span> NPos: Int32;
+    <span class="tok-kw">public</span> NTrackPos: Int32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tsystemtime">
+<h3><span class="badge badge-kind">record</span> TSystemTime</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tsystemtime">TSystemTime</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> WYear: UInt16;
+    <span class="tok-kw">public</span> WMonth: UInt16;
+    <span class="tok-kw">public</span> WDayOfWeek: UInt16;
+    <span class="tok-kw">public</span> WDay: UInt16;
+    <span class="tok-kw">public</span> WHour: UInt16;
+    <span class="tok-kw">public</span> WMinute: UInt16;
+    <span class="tok-kw">public</span> WSecond: UInt16;
+    <span class="tok-kw">public</span> WMilliseconds: UInt16;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tcharformatw">
+<h3><span class="badge badge-kind">record</span> TCharFormatW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tcharformatw">TCharFormatW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> DwMask: UInt32;
+    <span class="tok-kw">public</span> DwEffects: UInt32;
+    <span class="tok-kw">public</span> YHeight: Int32;
+    <span class="tok-kw">public</span> YOffset: Int32;
+    <span class="tok-kw">public</span> CrTextColor: UInt32;
+    <span class="tok-kw">public</span> BCharSet: UInt8;
+    <span class="tok-kw">public</span> BPitchAndFamily: UInt8;
+    <span class="tok-kw">public</span> SzFaceName: <span class="tok-kw">array</span>[0..31] <span class="tok-kw">of</span> UInt16;
+    <span class="tok-kw">public</span> PadEnd: UInt16;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tlogfontw">
+<h3><span class="badge badge-kind">record</span> TLogFontW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tlogfontw">TLogFontW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LfHeight: Int32;
+    <span class="tok-kw">public</span> LfWidth: Int32;
+    <span class="tok-kw">public</span> LfEscapement: Int32;
+    <span class="tok-kw">public</span> LfOrientation: Int32;
+    <span class="tok-kw">public</span> LfWeight: Int32;
+    <span class="tok-kw">public</span> LfItalic: UInt8;
+    <span class="tok-kw">public</span> LfUnderline: UInt8;
+    <span class="tok-kw">public</span> LfStrikeOut: UInt8;
+    <span class="tok-kw">public</span> LfCharSet: UInt8;
+    <span class="tok-kw">public</span> LfOutPrecision: UInt8;
+    <span class="tok-kw">public</span> LfClipPrecision: UInt8;
+    <span class="tok-kw">public</span> LfQuality: UInt8;
+    <span class="tok-kw">public</span> LfPitchAndFamily: UInt8;
+    <span class="tok-kw">public</span> LfFaceName: <span class="tok-kw">array</span>[0..31] <span class="tok-kw">of</span> UInt16;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tchoosefontw">
+<h3><span class="badge badge-kind">record</span> TChooseFontW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tchoosefontw">TChooseFontW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> LStructSize: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> Hdc: Pointer;
+    <span class="tok-kw">public</span> LpLogFont: Pointer;
+    <span class="tok-kw">public</span> IPointSize: Int32;
+    <span class="tok-kw">public</span> Flags: UInt32;
+    <span class="tok-kw">public</span> RgbColors: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> LCustData: Int64;
+    <span class="tok-kw">public</span> LpfnHook: Pointer;
+    <span class="tok-kw">public</span> LpTemplateName: Pointer;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> LpszStyle: Pointer;
+    <span class="tok-kw">public</span> NFontType: UInt16;
+    <span class="tok-kw">public</span> MissingAlign: UInt16;
+    <span class="tok-kw">public</span> NSizeMin: Int32;
+    <span class="tok-kw">public</span> NSizeMax: Int32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tbrowseinfow">
+<h3><span class="badge badge-kind">record</span> TBrowseInfoW</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tbrowseinfow">TBrowseInfoW</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> HwndOwner: Pointer;
+    <span class="tok-kw">public</span> PidlRoot: Pointer;
+    <span class="tok-kw">public</span> PszDisplayName: Pointer;
+    <span class="tok-kw">public</span> LpszTitle: Pointer;
+    <span class="tok-kw">public</span> UlFlags: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> Lpfn: Pointer;
+    <span class="tok-kw">public</span> LParam: Int64;
+    <span class="tok-kw">public</span> IImage: Int32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttrackmouseevent">
+<h3><span class="badge badge-kind">record</span> TTrackMouseEvent</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttrackmouseevent">TTrackMouseEvent</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> DwFlags: UInt32;
+    <span class="tok-kw">public</span> HwndTrack: Pointer;
+    <span class="tok-kw">public</span> DwHoverTime: UInt32;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tnmlvcustomdraw">
+<h3><span class="badge badge-kind">record</span> TNMLVCustomDraw</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tnmlvcustomdraw">TNMLVCustomDraw</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Hdr: <a class="tok-type" href="unit_gui_win32.html#type-tnmhdr">TNMHdr</a>;
+    <span class="tok-kw">public</span> DwDrawStage: UInt32;
+    <span class="tok-kw">public</span> Pad1: UInt32;
+    <span class="tok-kw">public</span> Hdc: Pointer;
+    <span class="tok-kw">public</span> Rc: <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+    <span class="tok-kw">public</span> DwItemSpec: UInt64;
+    <span class="tok-kw">public</span> UItemState: UInt32;
+    <span class="tok-kw">public</span> Pad2: UInt32;
+    <span class="tok-kw">public</span> LItemlParam: Int64;
+    <span class="tok-kw">public</span> ClrText: UInt32;
+    <span class="tok-kw">public</span> ClrTextBk: UInt32;
+    <span class="tok-kw">public</span> ISubItem: Int32;
+    <span class="tok-kw">public</span> DwItemType: UInt32;
+    <span class="tok-kw">public</span> ClrFace: UInt32;
+    <span class="tok-kw">public</span> IIconEffect: Int32;
+    <span class="tok-kw">public</span> IIconPhase: Int32;
+    <span class="tok-kw">public</span> IPartId: Int32;
+    <span class="tok-kw">public</span> IStateId: Int32;
+    <span class="tok-kw">public</span> RcText: <a class="tok-type" href="unit_gui_win32.html#type-trect">TRect</a>;
+    <span class="tok-kw">public</span> UAlign: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tdropfilesheader">
+<h3><span class="badge badge-kind">record</span> TDropFilesHeader</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tdropfilesheader">TDropFilesHeader</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> PFiles: UInt32;
+    <span class="tok-kw">public</span> PtX: Int32;
+    <span class="tok-kw">public</span> PtY: Int32;
+    <span class="tok-kw">public</span> FNC: Int32;
+    <span class="tok-kw">public</span> FWide: Int32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tbitmapinfoheaderdib">
+<h3><span class="badge badge-kind">record</span> TBitmapInfoHeaderDIB</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tbitmapinfoheaderdib">TBitmapInfoHeaderDIB</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> BiSize: UInt32;
+    <span class="tok-kw">public</span> BiWidth: Int32;
+    <span class="tok-kw">public</span> BiHeight: Int32;
+    <span class="tok-kw">public</span> BiPlanes: UInt16;
+    <span class="tok-kw">public</span> BiBitCount: UInt16;
+    <span class="tok-kw">public</span> BiCompression: UInt32;
+    <span class="tok-kw">public</span> BiSizeImage: UInt32;
+    <span class="tok-kw">public</span> BiXPelsPerMeter: Int32;
+    <span class="tok-kw">public</span> BiYPelsPerMeter: Int32;
+    <span class="tok-kw">public</span> BiClrUsed: UInt32;
+    <span class="tok-kw">public</span> BiClrImportant: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-ttaskdialogconfig">
+<h3><span class="badge badge-kind">record</span> TTaskDialogConfig</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-ttaskdialogconfig">TTaskDialogConfig</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CbSize: UInt32;
+    <span class="tok-kw">public</span> HwndParent: Pointer;
+    <span class="tok-kw">public</span> HInstance: Pointer;
+    <span class="tok-kw">public</span> DwFlags: UInt32;
+    <span class="tok-kw">public</span> DwCommonButtons: UInt32;
+    <span class="tok-kw">public</span> PszWindowTitle: Pointer;
+    <span class="tok-kw">public</span> HMainIcon: Pointer;
+    <span class="tok-kw">public</span> PszMainInstruction: Pointer;
+    <span class="tok-kw">public</span> PszContent: Pointer;
+    <span class="tok-kw">public</span> CButtons: UInt32;
+    <span class="tok-kw">public</span> PButtons: Pointer;
+    <span class="tok-kw">public</span> NDefaultButton: Int32;
+    <span class="tok-kw">public</span> CRadioButtons: UInt32;
+    <span class="tok-kw">public</span> PRadioButtons: Pointer;
+    <span class="tok-kw">public</span> NDefaultRadioButton: Int32;
+    <span class="tok-kw">public</span> PszVerificationText: Pointer;
+    <span class="tok-kw">public</span> PszExpandedInformation: Pointer;
+    <span class="tok-kw">public</span> PszExpandedControlText: Pointer;
+    <span class="tok-kw">public</span> PszCollapsedControlText: Pointer;
+    <span class="tok-kw">public</span> HFooterIcon: Pointer;
+    <span class="tok-kw">public</span> PszFooter: Pointer;
+    <span class="tok-kw">public</span> PfCallback: Pointer;
+    <span class="tok-kw">public</span> LpCallbackData: Int64;
+    <span class="tok-kw">public</span> CxWidth: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tbitmaprec">
+<h3><span class="badge badge-kind">record</span> TBitmapRec</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tbitmaprec">TBitmapRec</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> BmType: Int32;
+    <span class="tok-kw">public</span> BmWidth: Int32;
+    <span class="tok-kw">public</span> BmHeight: Int32;
+    <span class="tok-kw">public</span> BmWidthBytes: Int32;
+    <span class="tok-kw">public</span> BmPlanes: UInt16;
+    <span class="tok-kw">public</span> BmBitsPixel: UInt16;
+    <span class="tok-kw">public</span> Pad0: UInt32;
+    <span class="tok-kw">public</span> BmBits: Pointer;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tbitmapinfoheader">
+<h3><span class="badge badge-kind">record</span> TBitmapInfoHeader</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_win32.html#type-tbitmapinfoheader">TBitmapInfoHeader</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> BiSize: UInt32;
+    <span class="tok-kw">public</span> BiWidth: Int32;
+    <span class="tok-kw">public</span> BiHeight: Int32;
+    <span class="tok-kw">public</span> BiPlanes: UInt16;
+    <span class="tok-kw">public</span> BiBitCount: UInt16;
+    <span class="tok-kw">public</span> BiCompression: UInt32;
+    <span class="tok-kw">public</span> BiSizeImage: UInt32;
+    <span class="tok-kw">public</span> BiXPelsPerMeter: Int32;
+    <span class="tok-kw">public</span> BiYPelsPerMeter: Int32;
+    <span class="tok-kw">public</span> BiClrUsed: UInt32;
+    <span class="tok-kw">public</span> BiClrImportant: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<h2 id="routines">Procedures &amp; Functions</h2>
+<table><thead><tr><th>Name</th><th>Declaration</th></tr></thead><tbody>
+<tr id="rtn-getmodulehandlew"><td><code>GetModuleHandleW</code></td><td><code><span class="tok-kw">function</span> GetModuleHandleW(AName: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetModuleHandleW&#39;</span>;</code></td></tr>
+<tr id="rtn-getmodulefilenamew"><td><code>GetModuleFileNameW</code></td><td><code><span class="tok-kw">function</span> GetModuleFileNameW(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetModuleFileNameW&#39;</span>;</code></td></tr>
+<tr id="rtn-createfilew"><td><code>CreateFileW</code></td><td><code><span class="tok-kw">function</span> CreateFileW(AFileName: Pointer; AAccess: UInt32; AShare: UInt32; ASec: Pointer; ADisp: UInt32; AFlags: UInt32; ATmpl: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateFileW&#39;</span>;</code></td></tr>
+<tr id="rtn-readfile"><td><code>ReadFile</code></td><td><code><span class="tok-kw">function</span> ReadFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AReadPtr: Pointer; AOverlapped: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ReadFile&#39;</span>;</code></td></tr>
+<tr id="rtn-writefile"><td><code>WriteFile</code></td><td><code><span class="tok-kw">function</span> WriteFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AWrittenPtr: Pointer; AOverlapped: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;WriteFile&#39;</span>;</code></td></tr>
+<tr id="rtn-getfilesize"><td><code>GetFileSize</code></td><td><code><span class="tok-kw">function</span> GetFileSize(AHFile: Pointer; AHighPtr: Pointer): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetFileSize&#39;</span>;</code></td></tr>
+<tr id="rtn-closehandle"><td><code>CloseHandle</code></td><td><code><span class="tok-kw">function</span> CloseHandle(AHObj: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CloseHandle&#39;</span>;</code></td></tr>
+<tr id="rtn-loadlibraryw"><td><code>LoadLibraryW</code></td><td><code><span class="tok-kw">function</span> LoadLibraryW(AName: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;LoadLibraryW&#39;</span>;</code></td></tr>
+<tr id="rtn-getprocaddress"><td><code>GetProcAddress</code></td><td><code><span class="tok-kw">function</span> GetProcAddress(AModule: Pointer; AName: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetProcAddress&#39;</span>;</code></td></tr>
+<tr id="rtn-getcommandlinew"><td><code>GetCommandLineW</code></td><td><code><span class="tok-kw">function</span> GetCommandLineW(): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetCommandLineW&#39;</span>;</code></td></tr>
+<tr id="rtn-muldiv"><td><code>MulDiv</code></td><td><code><span class="tok-kw">function</span> MulDiv(ANumber: Int32; ANumerator: Int32; ADenominator: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;MulDiv&#39;</span>;</code></td></tr>
+<tr id="rtn-win32exitprocess"><td><code>Win32ExitProcess</code></td><td><code><span class="tok-kw">procedure</span> Win32ExitProcess(ACode: UInt32); <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ExitProcess&#39;</span>;</code></td></tr>
+<tr id="rtn-globalalloc"><td><code>GlobalAlloc</code></td><td><code><span class="tok-kw">function</span> GlobalAlloc(AFlags: UInt32; ABytes: UInt64): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GlobalAlloc&#39;</span>;</code></td></tr>
+<tr id="rtn-globallock"><td><code>GlobalLock</code></td><td><code><span class="tok-kw">function</span> GlobalLock(AMem: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GlobalLock&#39;</span>;</code></td></tr>
+<tr id="rtn-globalunlock"><td><code>GlobalUnlock</code></td><td><code><span class="tok-kw">function</span> GlobalUnlock(AMem: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;kernel32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GlobalUnlock&#39;</span>;</code></td></tr>
+<tr id="rtn-registerclassexw"><td><code>RegisterClassExW</code></td><td><code><span class="tok-kw">function</span> RegisterClassExW(AClassPtr: Pointer): UInt16; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;RegisterClassExW&#39;</span>;</code></td></tr>
+<tr id="rtn-createwindowexw"><td><code>CreateWindowExW</code></td><td><code><span class="tok-kw">function</span> CreateWindowExW(AExStyle: UInt32; AClassName: Pointer; AWindowName: Pointer; AStyle: UInt32; AX: Int32; AY: Int32; AWidth: Int32; AHeight: Int32; AParent: Pointer; AMenu: Pointer; AInstance: Pointer; AParam: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateWindowExW&#39;</span>;</code></td></tr>
+<tr id="rtn-defwindowprocw"><td><code>DefWindowProcW</code></td><td><code><span class="tok-kw">function</span> DefWindowProcW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DefWindowProcW&#39;</span>;</code></td></tr>
+<tr id="rtn-destroywindow"><td><code>DestroyWindow</code></td><td><code><span class="tok-kw">function</span> DestroyWindow(AHwnd: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DestroyWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-showwindow"><td><code>ShowWindow</code></td><td><code><span class="tok-kw">function</span> ShowWindow(AHwnd: Pointer; ACmd: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ShowWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-updatewindow"><td><code>UpdateWindow</code></td><td><code><span class="tok-kw">function</span> UpdateWindow(AHwnd: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;UpdateWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-movewindow"><td><code>MoveWindow</code></td><td><code><span class="tok-kw">function</span> MoveWindow(AHwnd: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ARedraw: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;MoveWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-setwindowpos"><td><code>SetWindowPos</code></td><td><code><span class="tok-kw">function</span> SetWindowPos(AHwnd: Pointer; AAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetWindowPos&#39;</span>;</code></td></tr>
+<tr id="rtn-begindeferwindowpos"><td><code>BeginDeferWindowPos</code></td><td><code><span class="tok-kw">function</span> BeginDeferWindowPos(ANumWindows: Int32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;BeginDeferWindowPos&#39;</span>;</code></td></tr>
+<tr id="rtn-deferwindowpos"><td><code>DeferWindowPos</code></td><td><code><span class="tok-kw">function</span> DeferWindowPos(AWinPosInfo: Pointer; AHwnd: Pointer; AHwndInsertAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DeferWindowPos&#39;</span>;</code></td></tr>
+<tr id="rtn-enddeferwindowpos"><td><code>EndDeferWindowPos</code></td><td><code><span class="tok-kw">function</span> EndDeferWindowPos(AWinPosInfo: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;EndDeferWindowPos&#39;</span>;</code></td></tr>
+<tr id="rtn-getsystemmetrics"><td><code>GetSystemMetrics</code></td><td><code><span class="tok-kw">function</span> GetSystemMetrics(AIndex: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetSystemMetrics&#39;</span>;</code></td></tr>
+<tr id="rtn-getwindowrect"><td><code>GetWindowRect</code></td><td><code><span class="tok-kw">function</span> GetWindowRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetWindowRect&#39;</span>;</code></td></tr>
+<tr id="rtn-setwindowtextw"><td><code>SetWindowTextW</code></td><td><code><span class="tok-kw">function</span> SetWindowTextW(AHwnd: Pointer; AText: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetWindowTextW&#39;</span>;</code></td></tr>
+<tr id="rtn-getwindowtextlengthw"><td><code>GetWindowTextLengthW</code></td><td><code><span class="tok-kw">function</span> GetWindowTextLengthW(AHwnd: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetWindowTextLengthW&#39;</span>;</code></td></tr>
+<tr id="rtn-getwindowtextw"><td><code>GetWindowTextW</code></td><td><code><span class="tok-kw">function</span> GetWindowTextW(AHwnd: Pointer; ABuf: Pointer; AMaxCount: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetWindowTextW&#39;</span>;</code></td></tr>
+<tr id="rtn-getclientrect"><td><code>GetClientRect</code></td><td><code><span class="tok-kw">function</span> GetClientRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetClientRect&#39;</span>;</code></td></tr>
+<tr id="rtn-invalidaterect"><td><code>InvalidateRect</code></td><td><code><span class="tok-kw">function</span> InvalidateRect(AHwnd: Pointer; ARect: Pointer; AErase: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;InvalidateRect&#39;</span>;</code></td></tr>
+<tr id="rtn-beginpaint"><td><code>BeginPaint</code></td><td><code><span class="tok-kw">function</span> BeginPaint(AHwnd: Pointer; APaintPtr: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;BeginPaint&#39;</span>;</code></td></tr>
+<tr id="rtn-endpaint"><td><code>EndPaint</code></td><td><code><span class="tok-kw">function</span> EndPaint(AHwnd: Pointer; APaintPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;EndPaint&#39;</span>;</code></td></tr>
+<tr id="rtn-postquitmessage"><td><code>PostQuitMessage</code></td><td><code><span class="tok-kw">procedure</span> PostQuitMessage(AExitCode: Int32); <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;PostQuitMessage&#39;</span>;</code></td></tr>
+<tr id="rtn-postmessagew"><td><code>PostMessageW</code></td><td><code><span class="tok-kw">function</span> PostMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;PostMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-getmessagew"><td><code>GetMessageW</code></td><td><code><span class="tok-kw">function</span> GetMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-peekmessagew"><td><code>PeekMessageW</code></td><td><code><span class="tok-kw">function</span> PeekMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32; ARemove: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;PeekMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-translatemessage"><td><code>TranslateMessage</code></td><td><code><span class="tok-kw">function</span> TranslateMessage(AMsgPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;TranslateMessage&#39;</span>;</code></td></tr>
+<tr id="rtn-dispatchmessagew"><td><code>DispatchMessageW</code></td><td><code><span class="tok-kw">function</span> DispatchMessageW(AMsgPtr: Pointer): Int64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DispatchMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-isdialogmessagew"><td><code>IsDialogMessageW</code></td><td><code><span class="tok-kw">function</span> IsDialogMessageW(ADlg: Pointer; AMsgPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;IsDialogMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-sendmessagew"><td><code>SendMessageW</code></td><td><code><span class="tok-kw">function</span> SendMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SendMessageW&#39;</span>;</code></td></tr>
+<tr id="rtn-enablewindow"><td><code>EnableWindow</code></td><td><code><span class="tok-kw">function</span> EnableWindow(AHwnd: Pointer; AEnable: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;EnableWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-messageboxw"><td><code>MessageBoxW</code></td><td><code><span class="tok-kw">function</span> MessageBoxW(AHwnd: Pointer; AText: Pointer; ACaption: Pointer; AType: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;MessageBoxW&#39;</span>;</code></td></tr>
+<tr id="rtn-settimer"><td><code>SetTimer</code></td><td><code><span class="tok-kw">function</span> SetTimer(AHwnd: Pointer; AId: UInt64; AElapseMs: UInt32; AFunc: Pointer): UInt64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetTimer&#39;</span>;</code></td></tr>
+<tr id="rtn-killtimer"><td><code>KillTimer</code></td><td><code><span class="tok-kw">function</span> KillTimer(AHwnd: Pointer; AId: UInt64): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;KillTimer&#39;</span>;</code></td></tr>
+<tr id="rtn-loadcursorw"><td><code>LoadCursorW</code></td><td><code><span class="tok-kw">function</span> LoadCursorW(AInst: Pointer; AName: UInt64): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;LoadCursorW&#39;</span>;</code></td></tr>
+<tr id="rtn-win32setcursor"><td><code>Win32SetCursor</code></td><td><code><span class="tok-kw">function</span> Win32SetCursor(ACursor: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetCursor&#39;</span>;</code></td></tr>
+<tr id="rtn-loadiconw"><td><code>LoadIconW</code></td><td><code><span class="tok-kw">function</span> LoadIconW(AInst: Pointer; AName: UInt64): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;LoadIconW&#39;</span>;</code></td></tr>
+<tr id="rtn-setfocus"><td><code>SetFocus</code></td><td><code><span class="tok-kw">function</span> SetFocus(AHwnd: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetFocus&#39;</span>;</code></td></tr>
+<tr id="rtn-setcapture"><td><code>SetCapture</code></td><td><code><span class="tok-kw">function</span> SetCapture(AHwnd: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetCapture&#39;</span>;</code></td></tr>
+<tr id="rtn-releasecapture"><td><code>ReleaseCapture</code></td><td><code><span class="tok-kw">function</span> ReleaseCapture(): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ReleaseCapture&#39;</span>;</code></td></tr>
+<tr id="rtn-getcursorpos"><td><code>GetCursorPos</code></td><td><code><span class="tok-kw">function</span> GetCursorPos(APointPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetCursorPos&#39;</span>;</code></td></tr>
+<tr id="rtn-clienttoscreen"><td><code>ClientToScreen</code></td><td><code><span class="tok-kw">function</span> ClientToScreen(AHwnd: Pointer; APointPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ClientToScreen&#39;</span>;</code></td></tr>
+<tr id="rtn-getsyscolorbrush"><td><code>GetSysColorBrush</code></td><td><code><span class="tok-kw">function</span> GetSysColorBrush(AIndex: Int32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetSysColorBrush&#39;</span>;</code></td></tr>
+<tr id="rtn-fillrect"><td><code>FillRect</code></td><td><code><span class="tok-kw">function</span> FillRect(AHdc: Pointer; ARectPtr: Pointer; ABrush: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;FillRect&#39;</span>;</code></td></tr>
+<tr id="rtn-drawtextw"><td><code>DrawTextW</code></td><td><code><span class="tok-kw">function</span> DrawTextW(AHdc: Pointer; AText: Pointer; ACount: Int32; ARectPtr: Pointer; AFormat: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DrawTextW&#39;</span>;</code></td></tr>
+<tr id="rtn-setprocessdpiawarenesscontext"><td><code>SetProcessDpiAwarenessContext</code></td><td><code><span class="tok-kw">function</span> SetProcessDpiAwarenessContext(AContext: Int64): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetProcessDpiAwarenessContext&#39;</span>;</code></td></tr>
+<tr id="rtn-getdpiforwindow"><td><code>GetDpiForWindow</code></td><td><code><span class="tok-kw">function</span> GetDpiForWindow(AHwnd: Pointer): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetDpiForWindow&#39;</span>;</code></td></tr>
+<tr id="rtn-getdpiforsystem"><td><code>GetDpiForSystem</code></td><td><code><span class="tok-kw">function</span> GetDpiForSystem(): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetDpiForSystem&#39;</span>;</code></td></tr>
+<tr id="rtn-adjustwindowrectexfordpi"><td><code>AdjustWindowRectExForDpi</code></td><td><code><span class="tok-kw">function</span> AdjustWindowRectExForDpi(ARectPtr: Pointer; AStyle: UInt32; AMenu: Int32; AExStyle: UInt32; ADpi: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;AdjustWindowRectExForDpi&#39;</span>;</code></td></tr>
+<tr id="rtn-getwindowlongptrw"><td><code>GetWindowLongPtrW</code></td><td><code><span class="tok-kw">function</span> GetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32): Int64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetWindowLongPtrW&#39;</span>;</code></td></tr>
+<tr id="rtn-setwindowlongptrw"><td><code>SetWindowLongPtrW</code></td><td><code><span class="tok-kw">function</span> SetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32; AVal: Int64): Int64; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetWindowLongPtrW&#39;</span>;</code></td></tr>
+<tr id="rtn-setlayeredwindowattributes"><td><code>SetLayeredWindowAttributes</code></td><td><code><span class="tok-kw">function</span> SetLayeredWindowAttributes(AHwnd: Pointer; AKey: UInt32; AAlpha: UInt8; AFlags: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetLayeredWindowAttributes&#39;</span>;</code></td></tr>
+<tr id="rtn-setscrollinfo"><td><code>SetScrollInfo</code></td><td><code><span class="tok-kw">function</span> SetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer; ARedraw: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetScrollInfo&#39;</span>;</code></td></tr>
+<tr id="rtn-getscrollinfo"><td><code>GetScrollInfo</code></td><td><code><span class="tok-kw">function</span> GetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetScrollInfo&#39;</span>;</code></td></tr>
+<tr id="rtn-trackmouseevent"><td><code>TrackMouseEvent</code></td><td><code><span class="tok-kw">function</span> TrackMouseEvent(ATmePtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;TrackMouseEvent&#39;</span>;</code></td></tr>
+<tr id="rtn-loadimagew"><td><code>LoadImageW</code></td><td><code><span class="tok-kw">function</span> LoadImageW(AInst: Pointer; AName: Pointer; AType: UInt32; ACx: Int32; ACy: Int32; AFuLoad: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;LoadImageW&#39;</span>;</code></td></tr>
+<tr id="rtn-drawiconex"><td><code>DrawIconEx</code></td><td><code><span class="tok-kw">function</span> DrawIconEx(AHdc: Pointer; AX: Int32; AY: Int32; AHIcon: Pointer; ACx: Int32; ACy: Int32; AStep: UInt32; AHbr: Pointer; AFlags: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DrawIconEx&#39;</span>;</code></td></tr>
+<tr id="rtn-getdc"><td><code>GetDC</code></td><td><code><span class="tok-kw">function</span> GetDC(AHwnd: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetDC&#39;</span>;</code></td></tr>
+<tr id="rtn-releasedc"><td><code>ReleaseDC</code></td><td><code><span class="tok-kw">function</span> ReleaseDC(AHwnd: Pointer; AHdc: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ReleaseDC&#39;</span>;</code></td></tr>
+<tr id="rtn-createmenu"><td><code>CreateMenu</code></td><td><code><span class="tok-kw">function</span> CreateMenu(): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateMenu&#39;</span>;</code></td></tr>
+<tr id="rtn-createpopupmenu"><td><code>CreatePopupMenu</code></td><td><code><span class="tok-kw">function</span> CreatePopupMenu(): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreatePopupMenu&#39;</span>;</code></td></tr>
+<tr id="rtn-appendmenuw"><td><code>AppendMenuW</code></td><td><code><span class="tok-kw">function</span> AppendMenuW(AMenu: Pointer; AFlags: UInt32; AId: UInt64; AText: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;AppendMenuW&#39;</span>;</code></td></tr>
+<tr id="rtn-setmenu"><td><code>SetMenu</code></td><td><code><span class="tok-kw">function</span> SetMenu(AHwnd: Pointer; AMenu: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetMenu&#39;</span>;</code></td></tr>
+<tr id="rtn-destroymenu"><td><code>DestroyMenu</code></td><td><code><span class="tok-kw">function</span> DestroyMenu(AMenu: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DestroyMenu&#39;</span>;</code></td></tr>
+<tr id="rtn-enablemenuitem"><td><code>EnableMenuItem</code></td><td><code><span class="tok-kw">function</span> EnableMenuItem(AMenu: Pointer; AItem: UInt32; AEnable: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;EnableMenuItem&#39;</span>;</code></td></tr>
+<tr id="rtn-checkmenuitem"><td><code>CheckMenuItem</code></td><td><code><span class="tok-kw">function</span> CheckMenuItem(AMenu: Pointer; AItem: UInt32; ACheck: UInt32): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CheckMenuItem&#39;</span>;</code></td></tr>
+<tr id="rtn-trackpopupmenu"><td><code>TrackPopupMenu</code></td><td><code><span class="tok-kw">function</span> TrackPopupMenu(AMenu: Pointer; AFlags: UInt32; AX: Int32; AY: Int32; AReserved: Int32; AHwnd: Pointer; ARectPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;TrackPopupMenu&#39;</span>;</code></td></tr>
+<tr id="rtn-openclipboard"><td><code>OpenClipboard</code></td><td><code><span class="tok-kw">function</span> OpenClipboard(AHwnd: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;OpenClipboard&#39;</span>;</code></td></tr>
+<tr id="rtn-closeclipboard"><td><code>CloseClipboard</code></td><td><code><span class="tok-kw">function</span> CloseClipboard(): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CloseClipboard&#39;</span>;</code></td></tr>
+<tr id="rtn-emptyclipboard"><td><code>EmptyClipboard</code></td><td><code><span class="tok-kw">function</span> EmptyClipboard(): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;EmptyClipboard&#39;</span>;</code></td></tr>
+<tr id="rtn-getclipboarddata"><td><code>GetClipboardData</code></td><td><code><span class="tok-kw">function</span> GetClipboardData(AFormat: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetClipboardData&#39;</span>;</code></td></tr>
+<tr id="rtn-setclipboarddata"><td><code>SetClipboardData</code></td><td><code><span class="tok-kw">function</span> SetClipboardData(AFormat: UInt32; AMem: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetClipboardData&#39;</span>;</code></td></tr>
+<tr id="rtn-isclipboardformatavailable"><td><code>IsClipboardFormatAvailable</code></td><td><code><span class="tok-kw">function</span> IsClipboardFormatAvailable(AFormat: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;user32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;IsClipboardFormatAvailable&#39;</span>;</code></td></tr>
+<tr id="rtn-createfontw"><td><code>CreateFontW</code></td><td><code><span class="tok-kw">function</span> CreateFontW(AH: Int32; AW: Int32; AEscape: Int32; AOrient: Int32; AWeight: Int32; AItalic: UInt32; AUnderline: UInt32; AStrikeOut: UInt32; ACharSet: UInt32; AOutPrec: UInt32; AClipPrec: UInt32; AQuality: UInt32; APitchAndFamily: UInt32; AFaceName: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateFontW&#39;</span>;</code></td></tr>
+<tr id="rtn-createsolidbrush"><td><code>CreateSolidBrush</code></td><td><code><span class="tok-kw">function</span> CreateSolidBrush(AColor: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateSolidBrush&#39;</span>;</code></td></tr>
+<tr id="rtn-createpen"><td><code>CreatePen</code></td><td><code><span class="tok-kw">function</span> CreatePen(AStyle: Int32; AWidth: Int32; AColor: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreatePen&#39;</span>;</code></td></tr>
+<tr id="rtn-selectobject"><td><code>SelectObject</code></td><td><code><span class="tok-kw">function</span> SelectObject(AHdc: Pointer; AObj: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SelectObject&#39;</span>;</code></td></tr>
+<tr id="rtn-deleteobject"><td><code>DeleteObject</code></td><td><code><span class="tok-kw">function</span> DeleteObject(AObj: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DeleteObject&#39;</span>;</code></td></tr>
+<tr id="rtn-createcompatibledc"><td><code>CreateCompatibleDC</code></td><td><code><span class="tok-kw">function</span> CreateCompatibleDC(AHdc: Pointer): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateCompatibleDC&#39;</span>;</code></td></tr>
+<tr id="rtn-createcompatiblebitmap"><td><code>CreateCompatibleBitmap</code></td><td><code><span class="tok-kw">function</span> CreateCompatibleBitmap(AHdc: Pointer; AW: Int32; AH: Int32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateCompatibleBitmap&#39;</span>;</code></td></tr>
+<tr id="rtn-deletedc"><td><code>DeleteDC</code></td><td><code><span class="tok-kw">function</span> DeleteDC(AHdc: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;DeleteDC&#39;</span>;</code></td></tr>
+<tr id="rtn-bitblt"><td><code>BitBlt</code></td><td><code><span class="tok-kw">function</span> BitBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ARop: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;BitBlt&#39;</span>;</code></td></tr>
+<tr id="rtn-stretchblt"><td><code>StretchBlt</code></td><td><code><span class="tok-kw">function</span> StretchBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ASW: Int32; ASH: Int32; ARop: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;StretchBlt&#39;</span>;</code></td></tr>
+<tr id="rtn-setstretchbltmode"><td><code>SetStretchBltMode</code></td><td><code><span class="tok-kw">function</span> SetStretchBltMode(AHdc: Pointer; AMode: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetStretchBltMode&#39;</span>;</code></td></tr>
+<tr id="rtn-getobjectw"><td><code>GetObjectW</code></td><td><code><span class="tok-kw">function</span> GetObjectW(AH: Pointer; ACb: Int32; APv: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetObjectW&#39;</span>;</code></td></tr>
+<tr id="rtn-setbkmode"><td><code>SetBkMode</code></td><td><code><span class="tok-kw">function</span> SetBkMode(AHdc: Pointer; AMode: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetBkMode&#39;</span>;</code></td></tr>
+<tr id="rtn-settextcolor"><td><code>SetTextColor</code></td><td><code><span class="tok-kw">function</span> SetTextColor(AHdc: Pointer; AColor: UInt32): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetTextColor&#39;</span>;</code></td></tr>
+<tr id="rtn-rectangle"><td><code>Rectangle</code></td><td><code><span class="tok-kw">function</span> Rectangle(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;Rectangle&#39;</span>;</code></td></tr>
+<tr id="rtn-roundrect"><td><code>RoundRect</code></td><td><code><span class="tok-kw">function</span> RoundRect(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32; AW: Int32; AH: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;RoundRect&#39;</span>;</code></td></tr>
+<tr id="rtn-ellipse"><td><code>Ellipse</code></td><td><code><span class="tok-kw">function</span> Ellipse(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;Ellipse&#39;</span>;</code></td></tr>
+<tr id="rtn-movetoex"><td><code>MoveToEx</code></td><td><code><span class="tok-kw">function</span> MoveToEx(AHdc: Pointer; AX: Int32; AY: Int32; APrev: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;MoveToEx&#39;</span>;</code></td></tr>
+<tr id="rtn-lineto"><td><code>LineTo</code></td><td><code><span class="tok-kw">function</span> LineTo(AHdc: Pointer; AX: Int32; AY: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;LineTo&#39;</span>;</code></td></tr>
+<tr id="rtn-getstockobject"><td><code>GetStockObject</code></td><td><code><span class="tok-kw">function</span> GetStockObject(AIndex: Int32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetStockObject&#39;</span>;</code></td></tr>
+<tr id="rtn-createdibsection"><td><code>CreateDIBSection</code></td><td><code><span class="tok-kw">function</span> CreateDIBSection(AHdc: Pointer; ABmiPtr: Pointer; AUsage: UInt32; ABitsPtrOut: Pointer; ASec: Pointer; AOff: UInt32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;CreateDIBSection&#39;</span>;</code></td></tr>
+<tr id="rtn-getdibits"><td><code>GetDIBits</code></td><td><code><span class="tok-kw">function</span> GetDIBits(AHdc: Pointer; AHbmp: Pointer; AStart: UInt32; ALines: UInt32; ABits: Pointer; ABmiPtr: Pointer; AUsage: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetDIBits&#39;</span>;</code></td></tr>
+<tr id="rtn-setpixel"><td><code>SetPixel</code></td><td><code><span class="tok-kw">function</span> SetPixel(AHdc: Pointer; AX: Int32; AY: Int32; AColor: UInt32): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;SetPixel&#39;</span>;</code></td></tr>
+<tr id="rtn-getpixel"><td><code>GetPixel</code></td><td><code><span class="tok-kw">function</span> GetPixel(AHdc: Pointer; AX: Int32; AY: Int32): UInt32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;gdi32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;GetPixel&#39;</span>;</code></td></tr>
+<tr id="rtn-initcommoncontrolsex"><td><code>InitCommonControlsEx</code></td><td><code><span class="tok-kw">function</span> InitCommonControlsEx(AIccPtr: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;InitCommonControlsEx&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_create"><td><code>ImageList_Create</code></td><td><code><span class="tok-kw">function</span> ImageList_Create(ACx: Int32; ACy: Int32; AFlags: UInt32; ACInitial: Int32; ACGrow: Int32): Pointer; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_Create&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_destroy"><td><code>ImageList_Destroy</code></td><td><code><span class="tok-kw">function</span> ImageList_Destroy(AHiml: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_Destroy&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_getimagecount"><td><code>ImageList_GetImageCount</code></td><td><code><span class="tok-kw">function</span> ImageList_GetImageCount(AHiml: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_GetImageCount&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_replaceicon"><td><code>ImageList_ReplaceIcon</code></td><td><code><span class="tok-kw">function</span> ImageList_ReplaceIcon(AHiml: Pointer; AIndex: Int32; AHIcon: Pointer): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_ReplaceIcon&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_remove"><td><code>ImageList_Remove</code></td><td><code><span class="tok-kw">function</span> ImageList_Remove(AHiml: Pointer; AIndex: Int32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_Remove&#39;</span>;</code></td></tr>
+<tr id="rtn-imagelist_draw"><td><code>ImageList_Draw</code></td><td><code><span class="tok-kw">function</span> ImageList_Draw(AHiml: Pointer; AIndex: Int32; AHdc: Pointer; AX: Int32; AY: Int32; AStyle: UInt32): Int32; <span class="tok-kw">cdecl</span>; <span class="tok-kw">external</span> <span class="tok-str">&#39;comctl32&#39;</span> <span class="tok-kw">name</span> <span class="tok-str">&#39;ImageList_Draw&#39;</span>;</code></td></tr>
+<tr id="rtn-getopenfilenamew"><td><code>GetOpenFileNameW</code></td><td><code><span class="tok-kw">function</span> GetOpenFileNameW(AOfnPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-getsavefilenamew"><td><code>GetSaveFileNameW</code></td><td><code><span class="tok-kw">function</span> GetSaveFileNameW(AOfnPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-choosecolorw"><td><code>ChooseColorW</code></td><td><code><span class="tok-kw">function</span> ChooseColorW(ACcPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-choosefontw"><td><code>ChooseFontW</code></td><td><code><span class="tok-kw">function</span> ChooseFontW(ACfPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-printdlgw"><td><code>PrintDlgW</code></td><td><code><span class="tok-kw">function</span> PrintDlgW(APdPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-pagesetupdlgw"><td><code>PageSetupDlgW</code></td><td><code><span class="tok-kw">function</span> PageSetupDlgW(APsdPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-shellexecutew"><td><code>ShellExecuteW</code></td><td><code><span class="tok-kw">function</span> ShellExecuteW(AHwnd: Pointer; AOp: Pointer; AFile: Pointer; AParams: Pointer; ADir: Pointer; AShow: Int32): Pointer;</code></td></tr>
+<tr id="rtn-shbrowseforfolderw"><td><code>SHBrowseForFolderW</code></td><td><code><span class="tok-kw">function</span> SHBrowseForFolderW(ABiPtr: Pointer): Pointer;</code></td></tr>
+<tr id="rtn-shgetpathfromidlistw"><td><code>SHGetPathFromIDListW</code></td><td><code><span class="tok-kw">function</span> SHGetPathFromIDListW(APidl: Pointer; APathPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-dragacceptfiles"><td><code>DragAcceptFiles</code></td><td><code><span class="tok-kw">procedure</span> DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);</code></td></tr>
+<tr id="rtn-dragqueryfilew"><td><code>DragQueryFileW</code></td><td><code><span class="tok-kw">function</span> DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;</code></td></tr>
+<tr id="rtn-dragfinish"><td><code>DragFinish</code></td><td><code><span class="tok-kw">procedure</span> DragFinish(AHDrop: Pointer);</code></td></tr>
+<tr id="rtn-cotaskmemfree"><td><code>CoTaskMemFree</code></td><td><code><span class="tok-kw">procedure</span> CoTaskMemFree(APv: Pointer);</code></td></tr>
+<tr id="rtn-coinitializeex"><td><code>CoInitializeEx</code></td><td><code><span class="tok-kw">function</span> CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;</code></td></tr>
+<tr id="rtn-couninitialize"><td><code>CoUninitialize</code></td><td><code><span class="tok-kw">procedure</span> CoUninitialize();</code></td></tr>
+<tr id="rtn-cocreateinstance"><td><code>CoCreateInstance</code></td><td><code><span class="tok-kw">function</span> CoCreateInstance(AClsId: Pointer; AOuter: Pointer; ACtx: UInt32; ARiid: Pointer; AOutObj: Pointer): Int32;</code></td></tr>
+<tr id="rtn-taskdialogindirect"><td><code>TaskDialogIndirect</code></td><td><code><span class="tok-kw">function</span> TaskDialogIndirect(AConfigPtr: Pointer; ABtnPtr: Pointer; ARadioPtr: Pointer; AVerifPtr: Pointer): Int32;</code></td></tr>
+<tr id="rtn-hastaskdialogindirect"><td><code>HasTaskDialogIndirect</code></td><td><code><span class="tok-kw">function</span> HasTaskDialogIndirect(): Boolean;</code></td></tr>
+<tr id="rtn-dwmsetwindowattribute"><td><code>DwmSetWindowAttribute</code></td><td><code><span class="tok-kw">function</span> DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer; AValSize: UInt32): Int32;</code></td></tr>
+<tr id="rtn-setwindowtheme"><td><code>SetWindowTheme</code></td><td><code><span class="tok-kw">function</span> SetWindowTheme(AHwnd: Pointer; ASubApp: Pointer; ASubIdList: Pointer): Int32;</code></td></tr>
+<tr id="rtn-applywindowdarktitlebar"><td><code>ApplyWindowDarkTitleBar</code></td><td><code><span class="tok-kw">procedure</span> ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);</code></td></tr>
+<tr id="rtn-applycontroldarktheme"><td><code>ApplyControlDarkTheme</code></td><td><code><span class="tok-kw">procedure</span> ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);</code></td></tr>
+<tr id="rtn-utf8towide"><td><code>Utf8ToWide</code></td><td><code><span class="tok-kw">function</span> Utf8ToWide(<span class="tok-kw">const</span> S: string): <a class="tok-type" href="unit_gui_win32.html#type-twidebuf">TWideBuf</a>;</code></td></tr>
+<tr id="rtn-widetoutf8"><td><code>WideToUtf8</code></td><td><code><span class="tok-kw">function</span> WideToUtf8(P: Pointer; ACount: Int): string;</code></td></tr>
+<tr id="rtn-wideptr"><td><code>WidePtr</code></td><td><code><span class="tok-kw">function</span> WidePtr(<span class="tok-kw">const</span> W: <a class="tok-type" href="unit_gui_win32.html#type-twidebuf">TWideBuf</a>): Pointer;</code></td></tr>
+<tr id="rtn-inttostrtiny"><td><code>IntToStrTiny</code></td><td><code><span class="tok-kw">function</span> IntToStrTiny(V: Int64): string;</code></td></tr>
+<tr id="rtn-strtointtiny"><td><code>StrToIntTiny</code></td><td><code><span class="tok-kw">function</span> StrToIntTiny(<span class="tok-kw">const</span> S: string; ADefault: Int64 = &lt;<span class="tok-kw">default</span>&gt;): Int64;</code></td></tr>
+<tr id="rtn-upperasciistr"><td><code>UpperAsciiStr</code></td><td><code><span class="tok-kw">function</span> UpperAsciiStr(<span class="tok-kw">const</span> S: string): string;</code></td></tr>
+<tr id="rtn-cmdlinehasarg"><td><code>CmdLineHasArg</code></td><td><code><span class="tok-kw">function</span> CmdLineHasArg(<span class="tok-kw">const</span> AFlag: string): Boolean;</code></td></tr>
+<tr id="rtn-querycomctlmajorversion"><td><code>QueryComCtlMajorVersion</code></td><td><code><span class="tok-kw">function</span> QueryComCtlMajorVersion(): UInt32;</code></td></tr>
+</tbody></table>
+<footer class="doc-footer">
+  Generated automatically by <strong>libinfo 1.3.0</strong> &bull; Blaise Object Pascal Windows x64 SDK &bull; Author: Nguyễn Đức Thịnh
+</footer>
+</main></div>
+<script src="assets/search_index.js"></script>
+<script src="assets/app.js"></script>
+</body></html>

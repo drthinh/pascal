@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>unit gui.d2d — Blaise Pascal Win64 SDK Docs</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a href="index.html" class="brand-logo">Pascal SDK API</a>
+    <span class="brand-badge">libinfo 1.3.0 &bull; Win64</span>
+  </div>
+  <nav class="topnav">
+    <a href="index.html">Overview</a>
+    <a href="hierarchy.html">Class Hierarchy</a>
+    <a href="index-all.html">Symbol Index (A–Z)</a>
+  </nav>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="Search classes, units, routines... (/)" autocomplete="off">
+      <div id="searchDrop" class="search-drop" hidden></div>
+    </div>
+    <button id="themeBtn" type="button" class="btn-icon" title="Toggle Dark/Light Theme">&#9789; Theme</button>
+  </div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sb-filter-wrap"><input id="sbFilter" type="search" placeholder="Filter units..."></div>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#db2777"></span><a href="lib_lib2dui_a.html">lib2dui.a</a> <span class="cnt">2</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui2d.charts"><a href="unit_ui2d_charts.html">ui2d.charts</a></li>
+      <li data-u="ui2d.scene"><a href="unit_ui2d_scene.html">ui2d.scene</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#7c3aed"></span><a href="lib_libcoreui_a.html">libcoreui.a</a> <span class="cnt">4</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui.theme"><a href="unit_ui_theme.html">ui.theme</a></li>
+      <li data-u="ui.layout"><a href="unit_ui_layout.html">ui.layout</a></li>
+      <li data-u="ui.animate"><a href="unit_ui_animate.html">ui.animate</a></li>
+      <li data-u="ui.widgets"><a href="unit_ui_widgets.html">ui.widgets</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0078d4"></span><a href="lib_libflatui_a.html">libflatui.a</a> <span class="cnt">3</span></summary>
+    <ul class="sb-units">
+      <li data-u="flat.controls"><a href="unit_flat_controls.html">flat.controls</a></li>
+      <li data-u="flat.nav"><a href="unit_flat_nav.html">flat.nav</a></li>
+      <li data-u="flat.ribbon"><a href="unit_flat_ribbon.html">flat.ribbon</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#d97706"></span><a href="lib_libgui_a.html">libgui.a</a> <span class="cnt">19</span></summary>
+    <ul class="sb-units">
+      <li data-u="gui.win32"><a href="unit_gui_win32.html">gui.win32</a></li>
+      <li data-u="gui.classes"><a href="unit_gui_classes.html">gui.classes</a></li>
+      <li data-u="gui.graphics"><a href="unit_gui_graphics.html">gui.graphics</a></li>
+      <li data-u="gui.controls"><a href="unit_gui_controls.html">gui.controls</a></li>
+      <li data-u="gui.menus"><a href="unit_gui_menus.html">gui.menus</a></li>
+      <li data-u="gui.stdctrls"><a href="unit_gui_stdctrls.html">gui.stdctrls</a></li>
+      <li data-u="gui.buttons"><a href="unit_gui_buttons.html">gui.buttons</a></li>
+      <li data-u="gui.extctrls"><a href="unit_gui_extctrls.html">gui.extctrls</a></li>
+      <li data-u="gui.actnlist"><a href="unit_gui_actnlist.html">gui.actnlist</a></li>
+      <li data-u="gui.grids"><a href="unit_gui_grids.html">gui.grids</a></li>
+      <li data-u="gui.comctrls"><a href="unit_gui_comctrls.html">gui.comctrls</a></li>
+      <li data-u="gui.forms"><a href="unit_gui_forms.html">gui.forms</a></li>
+      <li data-u="gui.dialogs"><a href="unit_gui_dialogs.html">gui.dialogs</a></li>
+      <li data-u="gui.inifiles"><a href="unit_gui_inifiles.html">gui.inifiles</a></li>
+      <li data-u="gui.registry"><a href="unit_gui_registry.html">gui.registry</a></li>
+      <li data-u="gui.shell"><a href="unit_gui_shell.html">gui.shell</a></li>
+      <li data-u="gui.mask"><a href="unit_gui_mask.html">gui.mask</a></li>
+      <li data-u="gui"><a href="unit_gui.html">gui</a></li>
+      <li data-u="gui.d2d"><a class="active" href="unit_gui_d2d.html">gui.d2d</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_a.html">librtl.a</a> <span class="cnt">23</span></summary>
+    <ul class="sb-units">
+      <li data-u="rtl.platform"><a href="unit_rtl_platform.html">rtl.platform</a></li>
+      <li data-u="runtime.atomic"><a href="unit_runtime_atomic.html">runtime.atomic</a></li>
+      <li data-u="runtime.setjmp"><a href="unit_runtime_setjmp.html">runtime.setjmp</a></li>
+      <li data-u="runtime.utf8"><a href="unit_runtime_utf8.html">runtime.utf8</a></li>
+      <li data-u="runtime.mem"><a href="unit_runtime_mem.html">runtime.mem</a></li>
+      <li data-u="runtime.str"><a href="unit_runtime_str.html">runtime.str</a></li>
+      <li data-u="runtime.set"><a href="unit_runtime_set.html">runtime.set</a></li>
+      <li data-u="runtime.arc"><a href="unit_runtime_arc.html">runtime.arc</a></li>
+      <li data-u="runtime.weak"><a href="unit_runtime_weak.html">runtime.weak</a></li>
+      <li data-u="runtime.float"><a href="unit_runtime_float.html">runtime.float</a></li>
+      <li data-u="runtime.math"><a href="unit_runtime_math.html">runtime.math</a></li>
+      <li data-u="runtime.thread"><a href="unit_runtime_thread.html">runtime.thread</a></li>
+      <li data-u="runtime.exc"><a href="unit_runtime_exc.html">runtime.exc</a></li>
+      <li data-u="runtime.errno.windows"><a href="unit_runtime_errno_windows.html">runtime.errno.windows</a></li>
+      <li data-u="rtl.platform.layout.windows"><a href="unit_rtl_platform_layout_windows.html">rtl.platform.layout.windows</a></li>
+      <li data-u="rtl.platform.windows"><a href="unit_rtl_platform_windows.html">rtl.platform.windows</a></li>
+      <li data-u="rtl.platform.abi"><a href="unit_rtl_platform_abi.html">rtl.platform.abi</a></li>
+      <li data-u="rtl.platform.watch.windows"><a href="unit_rtl_platform_watch_windows.html">rtl.platform.watch.windows</a></li>
+      <li data-u="runtime.syscall.windows"><a href="unit_runtime_syscall_windows.html">runtime.syscall.windows</a></li>
+      <li data-u="runtime.net.windows"><a href="unit_runtime_net_windows.html">runtime.net.windows</a></li>
+      <li data-u="runtime.civil"><a href="unit_runtime_civil.html">runtime.civil</a></li>
+      <li data-u="runtime.cstub"><a href="unit_runtime_cstub.html">runtime.cstub</a></li>
+      <li data-u="runtime.thread.windows"><a href="unit_runtime_thread_windows.html">runtime.thread.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_start_a.html">librtl_start.a</a> <span class="cnt">1</span></summary>
+    <ul class="sb-units">
+      <li data-u="runtime.start.windows"><a href="unit_runtime_start_windows.html">runtime.start.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_start_min_a.html">librtl_start_min.a</a> <span class="cnt">1</span></summary>
+    <ul class="sb-units">
+      <li data-u="runtime.start.minimal.windows"><a href="unit_runtime_start_minimal_windows.html">runtime.start.minimal.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg">
+    <summary><span class="dot" style="background:#2563eb"></span><a href="lib_libstdlib_a.html">libstdlib.a</a> <span class="cnt">71</span></summary>
+    <ul class="sb-units">
+      <li data-u="async.deque"><a href="unit_async_deque.html">async.deque</a></li>
+      <li data-u="async.fibers.context"><a href="unit_async_fibers_context.html">async.fibers.context</a></li>
+      <li data-u="async.fibers"><a href="unit_async_fibers.html">async.fibers</a></li>
+      <li data-u="async.io"><a href="unit_async_io.html">async.io</a></li>
+      <li data-u="async.reactor"><a href="unit_async_reactor.html">async.reactor</a></li>
+      <li data-u="async.reactor.poll"><a href="unit_async_reactor_poll.html">async.reactor.poll</a></li>
+      <li data-u="async.sync"><a href="unit_async_sync.html">async.sync</a></li>
+      <li data-u="blaise.testing"><a href="unit_blaise_testing.html">blaise.testing</a></li>
+      <li data-u="blaise.testing.runner.text"><a href="unit_blaise_testing_runner_text.html">blaise.testing.runner.text</a></li>
+      <li data-u="classes"><a href="unit_classes.html">Classes</a></li>
+      <li data-u="classicpascaltypes"><a href="unit_classicpascaltypes.html">ClassicPascalTypes</a></li>
+      <li data-u="compression.checksums"><a href="unit_compression_checksums.html">Compression.Checksums</a></li>
+      <li data-u="compression.deflate"><a href="unit_compression_deflate.html">Compression.Deflate</a></li>
+      <li data-u="compression.gzip"><a href="unit_compression_gzip.html">Compression.Gzip</a></li>
+      <li data-u="compression.zip"><a href="unit_compression_zip.html">Compression.Zip</a></li>
+      <li data-u="contnrs"><a href="unit_contnrs.html">Contnrs</a></li>
+      <li data-u="data.csv"><a href="unit_data_csv.html">Data.Csv</a></li>
+      <li data-u="data.sqlite"><a href="unit_data_sqlite.html">Data.Sqlite</a></li>
+      <li data-u="dateutils"><a href="unit_dateutils.html">DateUtils</a></li>
+      <li data-u="encoding.base64"><a href="unit_encoding_base64.html">Encoding.Base64</a></li>
+      <li data-u="encoding.utf16"><a href="unit_encoding_utf16.html">Encoding.Utf16</a></li>
+      <li data-u="functional"><a href="unit_functional.html">Functional</a></li>
+      <li data-u="generics.collections"><a href="unit_generics_collections.html">Generics.Collections</a></li>
+      <li data-u="generics.defaults"><a href="unit_generics_defaults.html">Generics.Defaults</a></li>
+      <li data-u="io.files"><a href="unit_io_files.html">IO.Files</a></li>
+      <li data-u="io.process"><a href="unit_io_process.html">IO.Process</a></li>
+      <li data-u="io.watch"><a href="unit_io_watch.html">IO.Watch</a></li>
+      <li data-u="json.parser"><a href="unit_json_parser.html">Json.Parser</a></li>
+      <li data-u="json.reader"><a href="unit_json_reader.html">Json.Reader</a></li>
+      <li data-u="json.types"><a href="unit_json_types.html">Json.Types</a></li>
+      <li data-u="json.writer"><a href="unit_json_writer.html">Json.Writer</a></li>
+      <li data-u="math"><a href="unit_math.html">Math</a></li>
+      <li data-u="net.ftp"><a href="unit_net_ftp.html">Net.Ftp</a></li>
+      <li data-u="net.ftp.server"><a href="unit_net_ftp_server.html">Net.Ftp.Server</a></li>
+      <li data-u="net.http.client"><a href="unit_net_http_client.html">Net.Http.Client</a></li>
+      <li data-u="net.http.server"><a href="unit_net_http_server.html">Net.Http.Server</a></li>
+      <li data-u="net.imap"><a href="unit_net_imap.html">Net.Imap</a></li>
+      <li data-u="net.mail.reply"><a href="unit_net_mail_reply.html">Net.Mail.Reply</a></li>
+      <li data-u="net.nntp"><a href="unit_net_nntp.html">Net.Nntp</a></li>
+      <li data-u="net.nntp.server"><a href="unit_net_nntp_server.html">Net.Nntp.Server</a></li>
+      <li data-u="net.pop3"><a href="unit_net_pop3.html">Net.Pop3</a></li>
+      <li data-u="net.smtp"><a href="unit_net_smtp.html">Net.Smtp</a></li>
+      <li data-u="net.sockets"><a href="unit_net_sockets.html">Net.Sockets</a></li>
+      <li data-u="net.tcp"><a href="unit_net_tcp.html">Net.Tcp</a></li>
+      <li data-u="net.tls.provider"><a href="unit_net_tls_provider.html">Net.Tls.Provider</a></li>
+      <li data-u="net.tls.schannel"><a href="unit_net_tls_schannel.html">Net.Tls.SChannel</a></li>
+      <li data-u="net.tls"><a href="unit_net_tls.html">Net.Tls</a></li>
+      <li data-u="net.http.client.tls"><a href="unit_net_http_client_tls.html">Net.Http.Client.Tls</a></li>
+      <li data-u="net.uri"><a href="unit_net_uri.html">Net.Uri</a></li>
+      <li data-u="net.websocket.client"><a href="unit_net_websocket_client.html">Net.WebSocket.Client</a></li>
+      <li data-u="net.websocket.server"><a href="unit_net_websocket_server.html">Net.WebSocket.Server</a></li>
+      <li data-u="net.websockets"><a href="unit_net_websockets.html">Net.WebSockets</a></li>
+      <li data-u="numerics.decimal"><a href="unit_numerics_decimal.html">Numerics.Decimal</a></li>
+      <li data-u="numerics.money"><a href="unit_numerics_money.html">Numerics.Money</a></li>
+      <li data-u="platform.info"><a href="unit_platform_info.html">Platform.Info</a></li>
+      <li data-u="process"><a href="unit_process.html">Process</a></li>
+      <li data-u="security.crypto"><a href="unit_security_crypto.html">Security.Crypto</a></li>
+      <li data-u="streams"><a href="unit_streams.html">Streams</a></li>
+      <li data-u="strutils"><a href="unit_strutils.html">StrUtils</a></li>
+      <li data-u="sync.threadpool"><a href="unit_sync_threadpool.html">Sync.ThreadPool</a></li>
+      <li data-u="sysutils"><a href="unit_sysutils.html">SysUtils</a></li>
+      <li data-u="text.regex"><a href="unit_text_regex.html">Text.Regex</a></li>
+      <li data-u="toml.parser"><a href="unit_toml_parser.html">Toml.Parser</a></li>
+      <li data-u="toml.reader"><a href="unit_toml_reader.html">Toml.Reader</a></li>
+      <li data-u="toml.types"><a href="unit_toml_types.html">Toml.Types</a></li>
+      <li data-u="toml.writer"><a href="unit_toml_writer.html">Toml.Writer</a></li>
+      <li data-u="uuid"><a href="unit_uuid.html">Uuid</a></li>
+      <li data-u="xml.parser"><a href="unit_xml_parser.html">Xml.Parser</a></li>
+      <li data-u="xml.reader"><a href="unit_xml_reader.html">Xml.Reader</a></li>
+      <li data-u="xml.types"><a href="unit_xml_types.html">Xml.Types</a></li>
+      <li data-u="xml.writer"><a href="unit_xml_writer.html">Xml.Writer</a></li>
+    </ul>
+  </details>
+</aside>
+<main class="content">
+<p class="muted"><a href="lib_libgui_a.html">libgui.a</a> &raquo; unit <strong>gui.d2d</strong></p>
+<h1>unit <code>gui.d2d</code></h1>
+<p><span class="badge">Target: windows-x86_64</span><span class="badge">Types: 18</span><span class="badge">Consts: 0</span><span class="badge">Vars: 0</span><span class="badge">Routines: 5</span></p>
+<div class="card">
+<div><strong>Uses:</strong> <a class="badge" href="unit_gui_win32.html">gui.win32 <small>(libgui.a)</small></a><a class="badge" href="unit_gui_classes.html">gui.classes <small>(libgui.a)</small></a><a class="badge" href="unit_gui_graphics.html">gui.graphics <small>(libgui.a)</small></a><a class="badge" href="unit_gui_controls.html">gui.controls <small>(libgui.a)</small></a></div>
+<div style="margin-top:8px"><strong>Used By:</strong> <a class="badge" href="unit_ui2d_charts.html">ui2d.charts <small>(lib2dui.a)</small></a><a class="badge" href="unit_ui2d_scene.html">ui2d.scene <small>(lib2dui.a)</small></a><a class="badge" href="unit_ui_theme.html">ui.theme <small>(libcoreui.a)</small></a><a class="badge" href="unit_ui_widgets.html">ui.widgets <small>(libcoreui.a)</small></a><a class="badge" href="unit_flat_controls.html">flat.controls <small>(libflatui.a)</small></a><a class="badge" href="unit_flat_nav.html">flat.nav <small>(libflatui.a)</small></a><a class="badge" href="unit_flat_ribbon.html">flat.ribbon <small>(libflatui.a)</small></a></div>
+</div>
+<h2>Class Inheritance Diagram</h2>
+<div class="card"><svg class="dep-svg" viewBox="0 0 516 316" width="100%" role="img" aria-label="Unit Class Inheritance Diagram">
+  <path d="M 206 33 C 232 33, 232 129, 258 129" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  <path d="M 206 33 C 232 33, 232 177, 258 177" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  <path d="M 206 33 C 232 33, 232 225, 258 225" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  <path d="M 206 81 C 232 81, 232 273, 258 273" fill="none" stroke="#d97706" stroke-width="1.8"/>
+  <a href="#type-td2dimage">
+    <g class="svg-node">
+      <rect x="258" y="112" width="188" height="34" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+      <text x="352" y="133" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TD2DImage</text>
+    </g>
+  </a>
+    <g class="svg-node">
+      <rect x="18" y="16" width="188" height="34" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+      <text x="112" y="37" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TObject</text>
+    </g>
+  <a href="#type-td2doffscreenbitmap">
+    <g class="svg-node">
+      <rect x="258" y="160" width="188" height="34" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+      <text x="352" y="181" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TD2DOffscreenBitmap</text>
+    </g>
+  </a>
+  <a href="#type-td2dcanvas">
+    <g class="svg-node">
+      <rect x="258" y="208" width="188" height="34" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+      <text x="352" y="229" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TD2DCanvas</text>
+    </g>
+  </a>
+  <a href="#type-td2dpaintbox">
+    <g class="svg-node">
+      <rect x="258" y="256" width="188" height="34" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+      <text x="352" y="277" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TD2DPaintBox</text>
+    </g>
+  </a>
+  <a href="unit_gui_controls.html#type-twincontrol">
+    <g class="svg-node">
+      <rect x="18" y="64" width="188" height="34" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+      <text x="112" y="85" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">TWinControl</text>
+    </g>
+  </a>
+</svg>
+</div>
+<h2>Basic, Enum &amp; Procedural Types</h2>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">type</span>
+  <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a> = (dtaLeft, dtaCenter, dtaRight);
+  <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a> = (dvaTop, dvaMiddle, dvaBottom);
+  <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a> = (ddsSolid, ddsDash, ddsDot);
+</code></pre></div>
+<div class="card" id="type-td2dcolor">
+<h3><span class="badge badge-kind">record</span> TD2DColor</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> R: Float32;
+    <span class="tok-kw">public</span> G: Float32;
+    <span class="tok-kw">public</span> B: Float32;
+    <span class="tok-kw">public</span> A: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dpoint">
+<h3><span class="badge badge-kind">record</span> TD2DPoint</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> X: Float32;
+    <span class="tok-kw">public</span> Y: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2drect">
+<h3><span class="badge badge-kind">record</span> TD2DRect</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2drect">TD2DRect</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Left: Float32;
+    <span class="tok-kw">public</span> Top: Float32;
+    <span class="tok-kw">public</span> Right: Float32;
+    <span class="tok-kw">public</span> Bottom: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2droundedrect">
+<h3><span class="badge badge-kind">record</span> TD2DRoundedRect</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2droundedrect">TD2DRoundedRect</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Rect: <a class="tok-type" href="unit_gui_d2d.html#type-td2drect">TD2DRect</a>;
+    <span class="tok-kw">public</span> RadiusX: Float32;
+    <span class="tok-kw">public</span> RadiusY: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dellipse">
+<h3><span class="badge badge-kind">record</span> TD2DEllipse</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dellipse">TD2DEllipse</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> PointX: Float32;
+    <span class="tok-kw">public</span> PointY: Float32;
+    <span class="tok-kw">public</span> RadiusX: Float32;
+    <span class="tok-kw">public</span> RadiusY: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dgradientstop">
+<h3><span class="badge badge-kind">record</span> TD2DGradientStop</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dgradientstop">TD2DGradientStop</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Position: Float32;
+    <span class="tok-kw">public</span> Color: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dmatrix3x2">
+<h3><span class="badge badge-kind">record</span> TD2DMatrix3x2</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dmatrix3x2">TD2DMatrix3x2</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> M11: Float32;
+    <span class="tok-kw">public</span> M12: Float32;
+    <span class="tok-kw">public</span> M21: Float32;
+    <span class="tok-kw">public</span> M22: Float32;
+    <span class="tok-kw">public</span> DX: Float32;
+    <span class="tok-kw">public</span> DY: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dradialgradprops">
+<h3><span class="badge badge-kind">record</span> TD2DRadialGradProps</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dradialgradprops">TD2DRadialGradProps</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> CenterX: Float32;
+    <span class="tok-kw">public</span> CenterY: Float32;
+    <span class="tok-kw">public</span> OriginX: Float32;
+    <span class="tok-kw">public</span> OriginY: Float32;
+    <span class="tok-kw">public</span> RadiusX: Float32;
+    <span class="tok-kw">public</span> RadiusY: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dsizef">
+<h3><span class="badge badge-kind">record</span> TD2DSizeF</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dsizef">TD2DSizeF</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Width: Float32;
+    <span class="tok-kw">public</span> Height: Float32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-tdwritetextmetrics">
+<h3><span class="badge badge-kind">record</span> TDWriteTextMetrics</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-tdwritetextmetrics">TDWriteTextMetrics</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Left: Float32;
+    <span class="tok-kw">public</span> Top: Float32;
+    <span class="tok-kw">public</span> Width: Float32;
+    <span class="tok-kw">public</span> WidthInclTrailing: Float32;
+    <span class="tok-kw">public</span> Height: Float32;
+    <span class="tok-kw">public</span> LayoutWidth: Float32;
+    <span class="tok-kw">public</span> LayoutHeight: Float32;
+    <span class="tok-kw">public</span> MaxBidiDepth: UInt32;
+    <span class="tok-kw">public</span> LineCount: UInt32;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dimage">
+<h3><span class="badge badge-kind">class</span> TD2DImage</h3>
+<p><strong>Inherits from:</strong> <code>TObject</code></p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a> = <span class="tok-kw">class</span>
+    <span class="tok-kw">private</span> FBitmap: Pointer;
+    <span class="tok-kw">private</span> FWidth: UInt32;
+    <span class="tok-kw">private</span> FHeight: UInt32;
+    <span class="tok-kw">public</span> <span class="tok-kw">constructor</span> Create();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> ReleaseResources();
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> Valid(): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> Width: UInt32 <span class="tok-kw">read</span> FWidth;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> Height: UInt32 <span class="tok-kw">read</span> FHeight;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+<table><thead><tr><th>Property</th><th>Type</th><th>Access</th></tr></thead><tbody>
+<tr><td><code>Width</code></td><td><code>UInt32</code></td><td><code>read</code></td></tr>
+<tr><td><code>Height</code></td><td><code>UInt32</code></td><td><code>read</code></td></tr>
+</tbody></table>
+<table><thead><tr><th>Visibility</th><th>Method Signature</th></tr></thead><tbody>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">constructor</span> Create();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> ReleaseResources();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> Valid(): Boolean;</code></td></tr>
+</tbody></table>
+<details><summary><strong>Pascal Usage Example (TD2DImage)</strong></summary>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">uses</span> <a class="tok-unit" href="unit_gui_d2d.html">gui.d2d</a>;
+<span class="tok-kw">var</span>
+  Obj: <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>;
+<span class="tok-kw">begin</span>
+  Obj := TD2DImage.Create();
+  <span class="tok-kw">try</span>
+    Obj.ReleaseResources();
+  <span class="tok-kw">finally</span>
+    Obj.Free();
+  <span class="tok-kw">end</span>;
+<span class="tok-kw">end</span>.
+</code></pre></div></details>
+</div>
+<div class="card" id="type-td2doffscreenbitmap">
+<h3><span class="badge badge-kind">class</span> TD2DOffscreenBitmap</h3>
+<p><strong>Inherits from:</strong> <code>TObject</code></p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a> = <span class="tok-kw">class</span>
+    <span class="tok-kw">private</span> FBmpTarget: Pointer;
+    <span class="tok-kw">private</span> FWidth: Float32;
+    <span class="tok-kw">private</span> FHeight: Float32;
+    <span class="tok-kw">public</span> <span class="tok-kw">constructor</span> Create();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> ReleaseResources();
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> Valid(): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> BeginDraw(): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> EndDraw();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Clear(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> TargetPtr: Pointer <span class="tok-kw">read</span> FBmpTarget;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> Width: Float32 <span class="tok-kw">read</span> FWidth;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> Height: Float32 <span class="tok-kw">read</span> FHeight;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+<table><thead><tr><th>Property</th><th>Type</th><th>Access</th></tr></thead><tbody>
+<tr><td><code>TargetPtr</code></td><td><code>Pointer</code></td><td><code>read</code></td></tr>
+<tr><td><code>Width</code></td><td><code>Float32</code></td><td><code>read</code></td></tr>
+<tr><td><code>Height</code></td><td><code>Float32</code></td><td><code>read</code></td></tr>
+</tbody></table>
+<table><thead><tr><th>Visibility</th><th>Method Signature</th></tr></thead><tbody>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">constructor</span> Create();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> ReleaseResources();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> Valid(): Boolean;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> BeginDraw(): Boolean;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> EndDraw();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Clear(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+</tbody></table>
+<details><summary><strong>Pascal Usage Example (TD2DOffscreenBitmap)</strong></summary>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">uses</span> <a class="tok-unit" href="unit_gui_d2d.html">gui.d2d</a>;
+<span class="tok-kw">var</span>
+  Obj: <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a>;
+<span class="tok-kw">begin</span>
+  Obj := TD2DOffscreenBitmap.Create();
+  <span class="tok-kw">try</span>
+    Obj.ReleaseResources();
+  <span class="tok-kw">finally</span>
+    Obj.Free();
+  <span class="tok-kw">end</span>;
+<span class="tok-kw">end</span>.
+</code></pre></div></details>
+</div>
+<div class="card" id="type-tdwritecacheentry">
+<h3><span class="badge badge-kind">record</span> TDWriteCacheEntry</h3>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-tdwritecacheentry">TDWriteCacheEntry</a> = <span class="tok-kw">record</span>
+    <span class="tok-kw">public</span> Fmt: Pointer;
+    <span class="tok-kw">public</span> FontName: string;
+    <span class="tok-kw">public</span> FontSizePt: Float32;
+    <span class="tok-kw">public</span> Bold: Boolean;
+    <span class="tok-kw">public</span> Italic: Boolean;
+    <span class="tok-kw">public</span> HAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a>;
+    <span class="tok-kw">public</span> VAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a>;
+    <span class="tok-kw">public</span> WordWrap: Boolean;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+</div>
+<div class="card" id="type-td2dcanvas">
+<h3><span class="badge badge-kind">class</span> TD2DCanvas</h3>
+<p><strong>Inherits from:</strong> <code>TObject</code></p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dcanvas">TD2DCanvas</a> = <span class="tok-kw">class</span>
+    <span class="tok-kw">private</span> FRenderTarget: Pointer;
+    <span class="tok-kw">private</span> FSolidBrush: Pointer;
+    <span class="tok-kw">private</span> FStrokeDash: Pointer;
+    <span class="tok-kw">private</span> FStrokeDot: Pointer;
+    <span class="tok-kw">private</span> FTargetHwnd: Pointer;
+    <span class="tok-kw">private</span> FLastW: UInt32;
+    <span class="tok-kw">private</span> FLastH: UInt32;
+    <span class="tok-kw">private</span> FLastDpi: UInt32;
+    <span class="tok-kw">private</span> FDrawing: Boolean;
+    <span class="tok-kw">private</span> FTextCache: <span class="tok-kw">array</span>[0..15] <span class="tok-kw">of</span> gui.d2d.TDWriteCacheEntry;
+    <span class="tok-kw">private</span> FTextCacheCursor: Int32;
+    <span class="tok-kw">private</span> <span class="tok-kw">function</span> EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;
+    <span class="tok-kw">private</span> <span class="tok-kw">function</span> PrepareBrush(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>): Pointer;
+    <span class="tok-kw">private</span> <span class="tok-kw">function</span> GetStrokeStyle(ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a>): Pointer;
+    <span class="tok-kw">private</span> <span class="tok-kw">function</span> GetOrCreateTextFormat(<span class="tok-kw">const</span> AFontName: string; AFontSizePt: Float32; ABold: Boolean; AItalic: Boolean; AHAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a>; AVAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a>; AWordWrap: Boolean): Pointer;
+    <span class="tok-kw">private</span> <span class="tok-kw">procedure</span> ClearTextFormatCache();
+    <span class="tok-kw">public</span> <span class="tok-kw">constructor</span> Create();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> ReleaseResources();
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> HasTarget(): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Resize(APixW: UInt32; APixH: UInt32);
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> EndPaint();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Clear(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> PushClip(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> PopClip();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a> = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawPolyline(<span class="tok-kw">const</span> APts: <span class="tok-kw">array</span> <span class="tok-kw">of</span> <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a>; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a> = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillPolygon(<span class="tok-kw">const</span> APts: <span class="tok-kw">array</span> <span class="tok-kw">of</span> <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a>; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillLinearGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AStartColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEndColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AVertical: Boolean = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillRadialGradientEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> ACenterColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEdgeColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> FillRadialGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> ACenterColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEdgeColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> SetTransform(<span class="tok-kw">const</span> AMat: <a class="tok-type" href="unit_gui_d2d.html#type-td2dmatrix3x2">TD2DMatrix3x2</a>);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> ResetTransform();
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> SetTranslate(ADx: Float32; ADy: Float32);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> SetScale(ASx: Float32; ASy: Float32; ACx: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ACy: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> SetRotate(AAngleDeg: Float32; ACx: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ACy: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> MeasureText(<span class="tok-kw">const</span> AText: string; AMaxW: Float32; AMaxH: Float32; <span class="tok-kw">out</span> AOutW: Float32; <span class="tok-kw">out</span> AOutH: Float32; <span class="tok-kw">const</span> AFontName: string = &lt;<span class="tok-kw">default</span>&gt;; AFontSizePt: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ABold: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AItalic: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AWordWrap: Boolean = &lt;<span class="tok-kw">default</span>&gt;): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawText(<span class="tok-kw">const</span> AText: string; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AFontName: string = &lt;<span class="tok-kw">default</span>&gt;; AFontSizePt: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ABold: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AItalic: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AHAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a> = &lt;<span class="tok-kw">default</span>&gt;; AVAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a> = &lt;<span class="tok-kw">default</span>&gt;; AWordWrap: Boolean = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> LoadImageFromFile(<span class="tok-kw">const</span> AFilePath: string): <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawImage(AImg: <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawImageRect(AImg: <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>; ASrcL: Float32; ASrcT: Float32; ASrcR: Float32; ASrcB: Float32; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> CreateOffscreen(AWidth: Float32; AHeight: Float32): <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> DrawOffscreenBitmap(AOff: <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a>; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+<table><thead><tr><th>Visibility</th><th>Method Signature</th></tr></thead><tbody>
+<tr><td><code>private</code></td><td><code><span class="tok-kw">function</span> EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;</code></td></tr>
+<tr><td><code>private</code></td><td><code><span class="tok-kw">function</span> PrepareBrush(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>): Pointer;</code></td></tr>
+<tr><td><code>private</code></td><td><code><span class="tok-kw">function</span> GetStrokeStyle(ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a>): Pointer;</code></td></tr>
+<tr><td><code>private</code></td><td><code><span class="tok-kw">function</span> GetOrCreateTextFormat(<span class="tok-kw">const</span> AFontName: string; AFontSizePt: Float32; ABold: Boolean; AItalic: Boolean; AHAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a>; AVAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a>; AWordWrap: Boolean): Pointer;</code></td></tr>
+<tr><td><code>private</code></td><td><code><span class="tok-kw">procedure</span> ClearTextFormatCache();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">constructor</span> Create();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> ReleaseResources();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> HasTarget(): Boolean;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Resize(APixW: UInt32; APixH: UInt32);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> EndPaint();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Clear(<span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> PushClip(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> PopClip();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a> = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawPolyline(<span class="tok-kw">const</span> APts: <span class="tok-kw">array</span> <span class="tok-kw">of</span> <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a>; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AStrokeWidth: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ADash: <a class="tok-type" href="unit_gui_d2d.html#type-td2ddashstyle">TD2DDashStyle</a> = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillPolygon(<span class="tok-kw">const</span> APts: <span class="tok-kw">array</span> <span class="tok-kw">of</span> <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a>; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillLinearGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AStartColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEndColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; AVertical: Boolean = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillRadialGradientEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; <span class="tok-kw">const</span> ACenterColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEdgeColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> FillRadialGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> ACenterColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AEdgeColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> SetTransform(<span class="tok-kw">const</span> AMat: <a class="tok-type" href="unit_gui_d2d.html#type-td2dmatrix3x2">TD2DMatrix3x2</a>);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> ResetTransform();</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> SetTranslate(ADx: Float32; ADy: Float32);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> SetScale(ASx: Float32; ASy: Float32; ACx: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ACy: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> SetRotate(AAngleDeg: Float32; ACx: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ACy: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> MeasureText(<span class="tok-kw">const</span> AText: string; AMaxW: Float32; AMaxH: Float32; <span class="tok-kw">out</span> AOutW: Float32; <span class="tok-kw">out</span> AOutH: Float32; <span class="tok-kw">const</span> AFontName: string = &lt;<span class="tok-kw">default</span>&gt;; AFontSizePt: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ABold: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AItalic: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AWordWrap: Boolean = &lt;<span class="tok-kw">default</span>&gt;): Boolean;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawText(<span class="tok-kw">const</span> AText: string; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; <span class="tok-kw">const</span> AColor: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>; <span class="tok-kw">const</span> AFontName: string = &lt;<span class="tok-kw">default</span>&gt;; AFontSizePt: Float32 = &lt;<span class="tok-kw">default</span>&gt;; ABold: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AItalic: Boolean = &lt;<span class="tok-kw">default</span>&gt;; AHAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dtextalign">TD2DTextAlign</a> = &lt;<span class="tok-kw">default</span>&gt;; AVAlign: <a class="tok-type" href="unit_gui_d2d.html#type-td2dvertalign">TD2DVertAlign</a> = &lt;<span class="tok-kw">default</span>&gt;; AWordWrap: Boolean = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> LoadImageFromFile(<span class="tok-kw">const</span> AFilePath: string): <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawImage(AImg: <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawImageRect(AImg: <a class="tok-type" href="unit_gui_d2d.html#type-td2dimage">TD2DImage</a>; ASrcL: Float32; ASrcT: Float32; ASrcR: Float32; ASrcB: Float32; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> CreateOffscreen(AWidth: Float32; AHeight: Float32): <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> DrawOffscreenBitmap(AOff: <a class="tok-type" href="unit_gui_d2d.html#type-td2doffscreenbitmap">TD2DOffscreenBitmap</a>; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = &lt;<span class="tok-kw">default</span>&gt;);</code></td></tr>
+</tbody></table>
+<details><summary><strong>Pascal Usage Example (TD2DCanvas)</strong></summary>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">uses</span> <a class="tok-unit" href="unit_gui_d2d.html">gui.d2d</a>;
+<span class="tok-kw">var</span>
+  Obj: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcanvas">TD2DCanvas</a>;
+<span class="tok-kw">begin</span>
+  Obj := TD2DCanvas.Create();
+  <span class="tok-kw">try</span>
+    Obj.ReleaseResources();
+  <span class="tok-kw">finally</span>
+    Obj.Free();
+  <span class="tok-kw">end</span>;
+<span class="tok-kw">end</span>.
+</code></pre></div></details>
+</div>
+<div class="card" id="type-td2dpaintbox">
+<h3><span class="badge badge-kind">class</span> TD2DPaintBox</h3>
+<p><strong>Inherits from:</strong> <a class="type-link" href="unit_gui_controls.html#type-twincontrol">TWinControl</a></p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>  <a class="tok-type" href="unit_gui_d2d.html#type-td2dpaintbox">TD2DPaintBox</a> = <span class="tok-kw">class</span>(<a class="tok-type" href="unit_gui_controls.html#type-twincontrol">TWinControl</a>)
+    <span class="tok-kw">private</span> FD2D: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcanvas">TD2DCanvas</a>;
+    <span class="tok-kw">private</span> FOnD2DPaint: <a class="tok-type" href="unit_gui_classes.html#type-tnotifyevent">TNotifyEvent</a>;
+    <span class="tok-kw">protected</span> <span class="tok-kw">procedure</span> DoPaint(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">protected</span> <span class="tok-kw">procedure</span> DoResize(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">protected</span> <span class="tok-kw">procedure</span> ChangeScale(ANewDpi: UInt32); <span class="tok-kw">override</span>;
+    <span class="tok-kw">protected</span> <span class="tok-kw">procedure</span> HandleDestroy(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">constructor</span> Create(AOwner: <a class="tok-type" href="unit_gui_classes.html#type-tcomponent">TComponent</a>); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;
+    <span class="tok-kw">public</span> <span class="tok-kw">function</span> IsAvailable(): Boolean;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> D2D: <a class="tok-type" href="unit_gui_d2d.html#type-td2dcanvas">TD2DCanvas</a> <span class="tok-kw">read</span> FD2D;
+    <span class="tok-kw">public</span> <span class="tok-kw">property</span> OnPaint: <a class="tok-type" href="unit_gui_classes.html#type-tnotifyevent">TNotifyEvent</a> <span class="tok-kw">read</span> FOnD2DPaint <span class="tok-kw">write</span> FOnD2DPaint;
+  <span class="tok-kw">end</span>;
+</code></pre></div>
+<table><thead><tr><th>Property</th><th>Type</th><th>Access</th></tr></thead><tbody>
+<tr><td><code>D2D</code></td><td><a class="type-link" href="unit_gui_d2d.html#type-td2dcanvas">TD2DCanvas</a></td><td><code>read</code></td></tr>
+<tr><td><code>OnPaint</code></td><td><a class="type-link" href="unit_gui_classes.html#type-tnotifyevent">TNotifyEvent</a></td><td><code>read / write</code></td></tr>
+</tbody></table>
+<table><thead><tr><th>Visibility</th><th>Method Signature</th></tr></thead><tbody>
+<tr><td><code>protected</code></td><td><code><span class="tok-kw">procedure</span> DoPaint(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>protected</code></td><td><code><span class="tok-kw">procedure</span> DoResize(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>protected</code></td><td><code><span class="tok-kw">procedure</span> ChangeScale(ANewDpi: UInt32); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>protected</code></td><td><code><span class="tok-kw">procedure</span> HandleDestroy(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">constructor</span> Create(AOwner: <a class="tok-type" href="unit_gui_classes.html#type-tcomponent">TComponent</a>); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">procedure</span> Destroy(); <span class="tok-kw">override</span>;</code></td></tr>
+<tr><td><code>public</code></td><td><code><span class="tok-kw">function</span> IsAvailable(): Boolean;</code></td></tr>
+</tbody></table>
+<details><summary><strong>Pascal Usage Example (TD2DPaintBox)</strong></summary>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code><span class="tok-kw">uses</span> <a class="tok-unit" href="unit_gui_d2d.html">gui.d2d</a>;
+<span class="tok-kw">var</span>
+  Obj: <a class="tok-type" href="unit_gui_d2d.html#type-td2dpaintbox">TD2DPaintBox</a>;
+<span class="tok-kw">begin</span>
+  Obj := TD2DPaintBox.Create(AAOwner);
+  <span class="tok-kw">try</span>
+    Obj.OnPaint := ...; <span class="tok-cmt">{ TNotifyEvent }</span>
+    Obj.IsAvailable();
+  <span class="tok-kw">finally</span>
+    Obj.Free();
+  <span class="tok-kw">end</span>;
+<span class="tok-kw">end</span>.
+</code></pre></div></details>
+</div>
+<h2 id="routines">Procedures &amp; Functions</h2>
+<table><thead><tr><th>Name</th><th>Declaration</th></tr></thead><tbody>
+<tr id="rtn-isdirect2davailable"><td><code>IsDirect2DAvailable</code></td><td><code><span class="tok-kw">function</span> IsDirect2DAvailable(): Boolean;</code></td></tr>
+<tr id="rtn-d2drgb"><td><code>D2DRGB</code></td><td><code><span class="tok-kw">function</span> D2DRGB(R: UInt8; G: UInt8; B: UInt8): <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>;</code></td></tr>
+<tr id="rtn-d2drgba"><td><code>D2DRGBA</code></td><td><code><span class="tok-kw">function</span> D2DRGBA(R: UInt8; G: UInt8; B: UInt8; A: UInt8): <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>;</code></td></tr>
+<tr id="rtn-d2dpt"><td><code>D2DPt</code></td><td><code><span class="tok-kw">function</span> D2DPt(X: Float32; Y: Float32): <a class="tok-type" href="unit_gui_d2d.html#type-td2dpoint">TD2DPoint</a>;</code></td></tr>
+<tr id="rtn-colortod2d"><td><code>ColorToD2D</code></td><td><code><span class="tok-kw">function</span> ColorToD2D(AColor: <a class="tok-type" href="unit_gui_graphics.html#type-tcolor">TColor</a>; AAlpha: Float32 = &lt;<span class="tok-kw">default</span>&gt;): <a class="tok-type" href="unit_gui_d2d.html#type-td2dcolor">TD2DColor</a>;</code></td></tr>
+</tbody></table>
+<footer class="doc-footer">
+  Generated automatically by <strong>libinfo 1.3.0</strong> &bull; Blaise Object Pascal Windows x64 SDK &bull; Author: Nguyễn Đức Thịnh
+</footer>
+</main></div>
+<script src="assets/search_index.js"></script>
+<script src="assets/app.js"></script>
+</body></html>

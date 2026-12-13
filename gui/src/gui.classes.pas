@@ -15,6 +15,7 @@ type
   TMouseEvent = procedure(Sender: TObject; Button: TMouseButton;
     Shift: TShiftState; X, Y: Int32) of object;
   TMouseMoveEvent = procedure(Sender: TObject; Shift: TShiftState; X, Y: Int32) of object;
+  TMouseWheelEvent = procedure(Sender: TObject; ADelta, AX, AY: Int32) of object;
   TKeyEvent = procedure(Sender: TObject; var Key: UInt16; Shift: TShiftState) of object;
 
   TComponent = class

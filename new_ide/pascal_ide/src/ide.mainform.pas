@@ -25,6 +25,7 @@ uses
   gui.dialogs,
   gui.grids,
   gui.forms,
+  gui.shell,
   ide.proc,
   ide.i18n,
   ide.settings,
@@ -237,6 +238,7 @@ type
     procedure ActAutoComplete(Sender: TObject);
     procedure ActSearchApi(Sender: TObject);
     procedure ActExportApiDocs(Sender: TObject);
+    procedure ActExportApiHtml(Sender: TObject);
 
     procedure ActCheckSyntax(Sender: TObject);
     procedure ActBuildProject(Sender: TObject);
@@ -467,6 +469,7 @@ begin
   MNav.AddItem(Tr(L, 'mi_autocomplete'), @Self.ActAutoComplete);
   MNav.AddItem(Tr(L, 'mi_search_api'), @Self.ActSearchApi);
   MNav.AddItem(Tr(L, 'mi_export_api'), @Self.ActExportApiDocs);
+  MNav.AddItem(Tr(L, 'mi_export_api_html'), @Self.ActExportApiHtml);
 
   MBuild := NewMenu.AddMenu(Tr(L, 'menu_build'));
   MBuild.AddItem(Tr(L, 'mi_check'), @Self.ActCheckSyntax);
@@ -2804,6 +2807,30 @@ begin
   end;
 end;
 
+procedure TMainIdeForm.ActExportApiHtml(Sender: TObject);
+var
+  OutDir, LogOut, IndexHtml: string;
+begin
+  if not FSdk.Valid then Exit;
+  OutDir := PathJoin(FSdk.SdkRoot, 'docs\html');
+  if not SelectDirectory('Select output folder for Javadoc HTML Site', OutDir) then Exit;
+  if Trim(OutDir) = '' then Exit;
+  SetStatusReady('Generating HTML Docs Site...');
+  if ExportLibInfoHtmlSite(FSdk, OutDir, LogOut) then
+  begin
+    LogLine('[libinfo-html] ' + LogOut);
+    IndexHtml := PathJoin(OutDir, 'index.html');
+    if FileExistsW(IndexHtml) then
+      ShellOpen(IndexHtml);
+    SetStatusReady('Exported Javadoc HTML docs');
+  end
+  else
+  begin
+    LogMultiLine(LogOut);
+    SetStatusReady('libinfo HTML export failed');
+  end;
+end;
+
 procedure TMainIdeForm.ActDebugStartOrContinue(Sender: TObject);
 var
   OutLog, ExePath, Summary: string;
@@ -3460,7 +3487,16 @@ begin
     WriteLn('[FAIL] Phase 5: libinfo --export-md failed: ', OutLog);
     Exit(False);
   end;
-  WriteLn('[PASS] Phase 5: FullProjectCfg round-trip + UI Libs libinfo + --export-md (', Length(DocTxt), ' B)');
+  DocMdPath := PathJoin(TmpRoot, 'html_docs');
+  if (not ExportLibInfoHtmlSite(FSdk, DocMdPath, OutLog)) or
+     (not FileExistsW(PathJoin(DocMdPath, 'index.html'))) or
+     (not FileExistsW(PathJoin(DocMdPath, 'hierarchy.html'))) or
+     (not FileExistsW(PathJoin(DocMdPath, 'assets\search_index.js'))) then
+  begin
+    WriteLn('[FAIL] Phase 5: libinfo --export-html failed: ', OutLog);
+    Exit(False);
+  end;
+  WriteLn('[PASS] Phase 5: FullProjectCfg round-trip + UI Libs libinfo + --export-md + --export-html (', Length(DocTxt), ' B)');
 end;
 
 end.

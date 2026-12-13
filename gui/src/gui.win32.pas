@@ -244,6 +244,90 @@ type
     LpReserved: Pointer;
   end;
 
+  TComboBoxExItemW = record
+    Mask: UInt32;
+    Pad0: UInt32;
+    IItem: Int64;
+    PszText: Pointer;
+    CchTextMax: Int32;
+    IImage: Int32;
+    ISelectedImage: Int32;
+    IOverlay: Int32;
+    IIndent: Int32;
+    Pad1: UInt32;
+    LParam: Int64;
+  end;
+
+  TReBarBandInfoW = record
+    CbSize: UInt32;
+    FMask: UInt32;
+    FStyle: UInt32;
+    ClrFore: UInt32;
+    ClrBack: UInt32;
+    Pad0: UInt32;
+    LpText: Pointer;
+    Cch: UInt32;
+    IImage: Int32;
+    HwndChild: Pointer;
+    CxMinChild: UInt32;
+    CyMinChild: UInt32;
+    Cx: UInt32;
+    Pad1: UInt32;
+    HbmBack: Pointer;
+    WId: UInt32;
+    CyChild: UInt32;
+    CyMaxChild: UInt32;
+    CyIntegral: UInt32;
+    CxIdeal: UInt32;
+    Pad2: UInt32;
+    LParam: Int64;
+    CxHeader: UInt32;
+    Pad3: UInt32;
+  end;
+
+  TPrintDlgW = record
+    LStructSize: UInt32;
+    Pad0: UInt32;
+    HwndOwner: Pointer;
+    HDevMode: Pointer;
+    HDevNames: Pointer;
+    HDC: Pointer;
+    Flags: UInt32;
+    NFromPage: UInt16;
+    NToPage: UInt16;
+    NMinPage: UInt16;
+    NMaxPage: UInt16;
+    NCopies: UInt16;
+    Pad1: UInt16;
+    HInstance: Pointer;
+    LCustData: Int64;
+    LpfnPrintHook: Pointer;
+    LpfnSetupHook: Pointer;
+    LpPrintTemplateName: Pointer;
+    LpSetupTemplateName: Pointer;
+    HPrintTemplate: Pointer;
+    HSetupTemplate: Pointer;
+  end;
+
+  TPageSetupDlgW = record
+    LStructSize: UInt32;
+    Pad0: UInt32;
+    HwndOwner: Pointer;
+    HDevMode: Pointer;
+    HDevNames: Pointer;
+    Flags: UInt32;
+    PtPaperSize: TPoint;
+    RtMinMargin: TRect;
+    RtMargin: TRect;
+    Pad1: UInt32;
+    HInstance: Pointer;
+    LCustData: Int64;
+    LpfnPageSetupHook: Pointer;
+    LpfnPagePaintHook: Pointer;
+    LpPageSetupTemplateName: Pointer;
+    HPageSetupTemplate: Pointer;
+  end;
+
   TScrollInfo = record
     CbSize: UInt32;
     FMask: UInt32;
@@ -866,9 +950,51 @@ const
   IDNO = 7;
 
   ICC_WIN95_CLASSES = $000000FF;
+  ICC_ANIMATE_CLASS = $00000080;
   ICC_DATE_CLASSES = $00000100;
+  ICC_USEREX_CLASSES = $00000200;
+  ICC_COOL_CLASSES = $00000400;
+  ICC_INTERNET_CLASSES = $00000800;
+  ICC_PAGESCROLLER_CLASS = $00001000;
   ICC_STANDARD_CLASSES = $00004000;
   ICC_LINK_CLASS = $00008000;
+  WM_MOUSEWHEEL = $020A;
+  EM_SETCUEBANNER = $1501;
+  BS_SPLITBUTTON = $0000000C;
+  BS_COMMANDLINK = $0000000E;
+  BCM_SETNOTE = $1609;
+  BCM_SETSHIELD = $160C;
+  BCN_DROPDOWN = UInt32($FFFFFB20);
+  IPM_CLEARADDRESS = WM_USER + 100;
+  IPM_SETADDRESS = WM_USER + 101;
+  IPM_GETADDRESS = WM_USER + 102;
+  IPM_ISBLANK = WM_USER + 105;
+  IPN_FIELDCHANGED = UInt32($FFFFFCA4);
+  CBEM_SETIMAGELIST = WM_USER + 2;
+  CBEM_INSERTITEMW = WM_USER + 11;
+  CBEIF_TEXT = $00000001;
+  CBEIF_IMAGE = $00000002;
+  CBEIF_SELECTEDIMAGE = $00000004;
+  CBEIF_INDENT = $00000010;
+  RBS_VARHEIGHT = $00000200;
+  RBS_BANDBORDERS = $00000400;
+  RB_INSERTBANDW = WM_USER + 10;
+  RBBIM_STYLE = $00000001;
+  RBBIM_TEXT = $00000004;
+  RBBIM_CHILD = $00000010;
+  RBBIM_CHILDSIZE = $00000020;
+  RBBIM_SIZE = $00000040;
+  RBBS_GRIPPERALWAYS = $00000080;
+  PGS_VERT = $0000;
+  PGS_HORZ = $0001;
+  PGM_SETCHILD = $1401;
+  PGM_RECALCSIZE = $1402;
+  PD_RETURNDC = $00000100;
+  PD_NOSELECTION = $00000004;
+  PD_NOPAGENUMS = $00000008;
+  PSD_RETURNDEFAULT = $00000400;
+  PSD_INTHOUSANDTHSOFINCHES = $00000004;
+  PSD_INHUNDREDTHSOFMILLIMETERS = $00000008;
   NM_CLICK = UInt32($FFFFFFFE);
   DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4;
 
@@ -1164,6 +1290,8 @@ function GetOpenFileNameW(AOfnPtr: Pointer): Int32;
 function GetSaveFileNameW(AOfnPtr: Pointer): Int32;
 function ChooseColorW(ACcPtr: Pointer): Int32;
 function ChooseFontW(ACfPtr: Pointer): Int32;
+function PrintDlgW(APdPtr: Pointer): Int32;
+function PageSetupDlgW(APsdPtr: Pointer): Int32;
 
 function ShellExecuteW(AHwnd, AOp, AFile, AParams, ADir: Pointer; AShow: Int32): Pointer;
 function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;
@@ -1290,6 +1418,28 @@ begin
   if P = nil then Exit(0);
   Fn := TChooseDlgFn(P);
   Result := Fn(ACfPtr);
+end;
+
+function PrintDlgW(APdPtr: Pointer): Int32;
+var
+  P: Pointer;
+  Fn: TChooseDlgFn;
+begin
+  P := ResolveLazyProc(GModComDlg32, 'comdlg32.dll', 'PrintDlgW');
+  if P = nil then Exit(0);
+  Fn := TChooseDlgFn(P);
+  Result := Fn(APdPtr);
+end;
+
+function PageSetupDlgW(APsdPtr: Pointer): Int32;
+var
+  P: Pointer;
+  Fn: TChooseDlgFn;
+begin
+  P := ResolveLazyProc(GModComDlg32, 'comdlg32.dll', 'PageSetupDlgW');
+  if P = nil then Exit(0);
+  Fn := TChooseDlgFn(P);
+  Result := Fn(APsdPtr);
 end;
 
 function ShellExecuteW(AHwnd, AOp, AFile, AParams, ADir: Pointer; AShow: Int32): Pointer;

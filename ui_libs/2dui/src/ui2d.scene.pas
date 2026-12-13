@@ -12,7 +12,8 @@ uses
   gui.graphics,
   gui.controls,
   gui.d2d,
-  ui.theme;
+  ui.theme,
+  ui2d.charts;
 
 type
   TSceneNodeKind = (snRect, snRoundRect, snEllipse, snLine, snText);
@@ -50,6 +51,12 @@ type
     FDragStartPanX: Float32;
     FDragStartPanY: Float32;
     FDragMoved: Boolean;
+    FOuterBgColor: TColor;
+    FSurfaceColor: TColor;
+    FBorderColor: TColor;
+    FCornerRadius: Float32;
+    FShowBorder: Boolean;
+    FShowShadow: Boolean;
     FOnNodeClick: TSceneNodeEvent;
     procedure SetZoom(AValue: Float32);
     procedure SetShowGrid(AValue: Boolean);
@@ -58,6 +65,7 @@ type
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseWheel(ADelta, AX, AY: Int32); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -81,6 +89,12 @@ type
     property Zoom: Float32 read FZoom write SetZoom;
     property ShowGrid: Boolean read FShowGrid write SetShowGrid;
     property SelectedIndex: Int32 read FSelectedIndex;
+    property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    property BorderColor: TColor read FBorderColor write FBorderColor;
+    property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    property ShowShadow: Boolean read FShowShadow write FShowShadow;
     property OnNodeClick: TSceneNodeEvent read FOnNodeClick write FOnNodeClick;
   end;
 
@@ -98,6 +112,12 @@ begin
   FSelectedIndex := -1;
   FDragging := False;
   FDragMoved := False;
+  FOuterBgColor := 0;
+  FSurfaceColor := 0;
+  FBorderColor := 0;
+  FCornerRadius := 6.0;
+  FShowBorder := True;
+  FShowShadow := True;
   SetLength(FNodes, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -318,13 +338,35 @@ begin
   end;
 end;
 
+procedure TCanvas2DScene.DoMouseWheel(ADelta, AX, AY: Int32);
+var
+  Factor, OldZoom, NewZoom, Wx, Wy: Float32;
+begin
+  inherited DoMouseWheel(ADelta, AX, AY);
+  if ADelta = 0 then Exit;
+  OldZoom := FZoom;
+  if ADelta > 0 then Factor := 1.12 else Factor := 1.0 / 1.12;
+  NewZoom := OldZoom * Factor;
+  if NewZoom < 0.25 then NewZoom := 0.25;
+  if NewZoom > 4.0 then NewZoom := 4.0;
+  if Abs(NewZoom - OldZoom) > 0.0001 then
+  begin
+    Wx := (Float32(AX) - FPanX) / OldZoom;
+    Wy := (Float32(AY) - FPanY) / OldZoom;
+    FZoom := NewZoom;
+    FPanX := Float32(AX) - Wx * FZoom;
+    FPanY := Float32(AY) - Wy * FZoom;
+    Invalidate();
+  end;
+end;
+
 procedure TCanvas2DScene.DoPaint;
 var
   RC: TRect;
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, Gx, Gy, Step: Float32;
+  W, H, Pad, FL, FT, FR, FB, Gx, Gy, Step: Float32;
   I: Int;
   Nd: TSceneNode;
   StrokeClr: TD2DColor;
@@ -344,84 +386,88 @@ begin
     Exit;
   end;
   try
-    D.Clear(UiColorToD2D(Th.Surface, 255));
     W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
     H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
+    Ui2DBeginCardFrame(Self, D, Th, W, H, FOuterBgColor, FSurfaceColor,
+      FCornerRadius, FShowShadow, Pad, FL, FT, FR, FB);
+    try
+      if FShowGrid then
+      begin
+        Step := 24.0 * FZoom;
+        if Step < 8.0 then Step := 8.0;
+        Gx := FPanX - Float32(Trunc(FPanX / Step)) * Step;
+        if Gx < FL then Gx := Gx + Step;
+        while Gx < FR do
+        begin
+          D.DrawLine(Gx, FT, Gx, FB, UiColorToD2D(Th.Border, 65), 1.0);
+          Gx := Gx + Step;
+        end;
+        Gy := FPanY - Float32(Trunc(FPanY / Step)) * Step;
+        if Gy < FT then Gy := Gy + Step;
+        while Gy < FB do
+        begin
+          D.DrawLine(FL, Gy, FR, Gy, UiColorToD2D(Th.Border, 65), 1.0);
+          Gy := Gy + Step;
+        end;
+      end;
 
-    if FShowGrid then
-    begin
-      Step := 24.0 * FZoom;
-      if Step < 8.0 then Step := 8.0;
-      Gx := FPanX - Float32(Trunc(FPanX / Step)) * Step;
-      while Gx < W do
+      Mat.M11 := FZoom; Mat.M12 := 0.0;
+      Mat.M21 := 0.0;   Mat.M22 := FZoom;
+      Mat.DX := FPanX;  Mat.DY := FPanY;
+      D.SetTransform(Mat);
+
+      for I := 0 to Length(FNodes) - 1 do
       begin
-        D.DrawLine(Gx, 0.0, Gx, H, UiColorToD2D(Th.Border, 65), 1.0);
-        Gx := Gx + Step;
+        Nd := FNodes[I];
+        if Nd.Selected then
+        begin
+          StrokeClr := UiColorToD2D(Th.FocusRing, 255);
+          Sw := Nd.StrokeWidth + 1.5;
+        end
+        else
+        begin
+          StrokeClr := UiColorToD2D(Nd.StrokeColor, 255);
+          Sw := Nd.StrokeWidth;
+        end;
+
+        case Nd.Kind of
+          snRect:
+            begin
+              D.FillRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
+              D.DrawRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, StrokeClr, Sw);
+              if Nd.LabelText <> '' then
+                D.DrawText(Nd.LabelText, Nd.X + 4.0, Nd.Y + 4.0, Nd.X + Nd.W - 4.0, Nd.Y + Nd.H - 4.0,
+                  UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 10.0, True, False, dtaCenter, dvaMiddle, True);
+            end;
+          snRoundRect:
+            begin
+              D.FillRoundRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, Nd.Radius, Nd.Radius,
+                UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
+              D.DrawRoundRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, Nd.Radius, Nd.Radius, StrokeClr, Sw);
+              if Nd.LabelText <> '' then
+                D.DrawText(Nd.LabelText, Nd.X + 4.0, Nd.Y + 4.0, Nd.X + Nd.W - 4.0, Nd.Y + Nd.H - 4.0,
+                  UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 10.0, True, False, dtaCenter, dvaMiddle, True);
+            end;
+          snEllipse:
+            begin
+              D.FillEllipse(Nd.X + Nd.W * 0.5, Nd.Y + Nd.H * 0.5, Nd.W * 0.5, Nd.H * 0.5,
+                UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
+              D.DrawEllipse(Nd.X + Nd.W * 0.5, Nd.Y + Nd.H * 0.5, Nd.W * 0.5, Nd.H * 0.5, StrokeClr, Sw);
+              if Nd.LabelText <> '' then
+                D.DrawText(Nd.LabelText, Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H,
+                  UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 9.5, True, False, dtaCenter, dvaMiddle, True);
+            end;
+          snLine:
+            D.DrawLine(Nd.X, Nd.Y, Nd.W, Nd.H, StrokeClr, Sw);
+          snText:
+            D.DrawText(Nd.LabelText, Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H,
+              UiColorToD2D(Nd.FillColor, 255), Th.FontName, 10.5, True);
+        end;
       end;
-      Gy := FPanY - Float32(Trunc(FPanY / Step)) * Step;
-      while Gy < H do
-      begin
-        D.DrawLine(0.0, Gy, W, Gy, UiColorToD2D(Th.Border, 65), 1.0);
-        Gy := Gy + Step;
-      end;
+    finally
+      D.ResetTransform();
+      Ui2DEndCardFrame(D, Th, FL, FT, FR, FB, FBorderColor, FCornerRadius, FShowBorder);
     end;
-
-    Mat.M11 := FZoom; Mat.M12 := 0.0;
-    Mat.M21 := 0.0;   Mat.M22 := FZoom;
-    Mat.DX := FPanX;  Mat.DY := FPanY;
-    D.SetTransform(Mat);
-
-    for I := 0 to Length(FNodes) - 1 do
-    begin
-      Nd := FNodes[I];
-      if Nd.Selected then
-      begin
-        StrokeClr := UiColorToD2D(Th.FocusRing, 255);
-        Sw := Nd.StrokeWidth + 1.5;
-      end
-      else
-      begin
-        StrokeClr := UiColorToD2D(Nd.StrokeColor, 255);
-        Sw := Nd.StrokeWidth;
-      end;
-
-      case Nd.Kind of
-        snRect:
-          begin
-            D.FillRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
-            D.DrawRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, StrokeClr, Sw);
-            if Nd.LabelText <> '' then
-              D.DrawText(Nd.LabelText, Nd.X + 4.0, Nd.Y + 4.0, Nd.X + Nd.W - 4.0, Nd.Y + Nd.H - 4.0,
-                UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 10.0, True, False, dtaCenter, dvaMiddle, True);
-          end;
-        snRoundRect:
-          begin
-            D.FillRoundRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, Nd.Radius, Nd.Radius,
-              UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
-            D.DrawRoundRect(Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H, Nd.Radius, Nd.Radius, StrokeClr, Sw);
-            if Nd.LabelText <> '' then
-              D.DrawText(Nd.LabelText, Nd.X + 4.0, Nd.Y + 4.0, Nd.X + Nd.W - 4.0, Nd.Y + Nd.H - 4.0,
-                UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 10.0, True, False, dtaCenter, dvaMiddle, True);
-          end;
-        snEllipse:
-          begin
-            D.FillEllipse(Nd.X + Nd.W * 0.5, Nd.Y + Nd.H * 0.5, Nd.W * 0.5, Nd.H * 0.5,
-              UiColorToD2D(Nd.FillColor, Nd.FillAlpha));
-            D.DrawEllipse(Nd.X + Nd.W * 0.5, Nd.Y + Nd.H * 0.5, Nd.W * 0.5, Nd.H * 0.5, StrokeClr, Sw);
-            if Nd.LabelText <> '' then
-              D.DrawText(Nd.LabelText, Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H,
-                UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 9.5, True, False, dtaCenter, dvaMiddle, True);
-          end;
-        snLine:
-          D.DrawLine(Nd.X, Nd.Y, Nd.W, Nd.H, StrokeClr, Sw);
-        snText:
-          D.DrawText(Nd.LabelText, Nd.X, Nd.Y, Nd.X + Nd.W, Nd.Y + Nd.H,
-            UiColorToD2D(Nd.FillColor, 255), Th.FontName, 10.5, True);
-      end;
-    end;
-
-    D.ResetTransform();
-    D.DrawRoundRect(0.5, 0.5, W - 0.5, H - 0.5, 6.0, 6.0, UiColorToD2D(Th.Border, 255), 1.0);
   finally
     D.EndPaint();
   end;

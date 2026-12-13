@@ -60,6 +60,7 @@ begin
     if AKey = 'mi_autocomplete' then Exit('Gợi ý code'#9'Ctrl+Space');
     if AKey = 'mi_search_api' then Exit('Tra cứu API SDK (libinfo)');
     if AKey = 'mi_export_api' then Exit('Xuất tài liệu API SDK (.md / .txt)...');
+    if AKey = 'mi_export_api_html' then Exit('Xuất tài liệu Javadoc HTML Site (libinfo)...');
 
     if AKey = 'mi_check' then Exit('Kiểm tra cú pháp (--check)'#9'F7');
     if AKey = 'mi_build' then Exit('Biên dịch dự án'#9'Ctrl+F9');
@@ -202,6 +203,7 @@ begin
   if AKey = 'mi_autocomplete' then Exit('Autocomplete'#9'Ctrl+Space');
   if AKey = 'mi_search_api' then Exit('Search SDK API (libinfo)');
   if AKey = 'mi_export_api' then Exit('Export SDK API Docs (.md / .txt)...');
+  if AKey = 'mi_export_api_html' then Exit('Export Javadoc HTML Docs Site (libinfo)...');
 
   if AKey = 'mi_check' then Exit('Check Syntax (--check)'#9'F7');
   if AKey = 'mi_build' then Exit('Build Project'#9'Ctrl+F9');

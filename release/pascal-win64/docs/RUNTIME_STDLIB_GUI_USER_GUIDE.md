@@ -265,34 +265,48 @@ Tip.Attach(BtnRun, 'Bien dich va chay (F9)');
 
 ## 4. Giao diện hiện đại & Đồ họa 2D (`libcoreui.a`, `libflatui.a`, `lib2dui.a`)
 
-### 4.1 Đổi giao diện Dark / Light / Nord & Animation (`libcoreui.a`)
+### 4.1 Giao diện Office 2019 Direct2D, Theme & Animation (`libcoreui.a`, `libflatui.a`)
 ```pascal
-uses ui.theme, ui.layout, ui.animate, flat.controls, flat.nav;
+uses ui.theme, ui.layout, ui.animate, ui.widgets, flat.controls, flat.nav, flat.ribbon;
 
-UiThemeManager().ApplyPreset(utDark);   // hoac utLight, utNord, utHighContrast
-UiThemeManager().ApplyToTree(MainForm); // cap nhat mau toan bo cay control
+UiThemeManager().ApplyPreset(utOfficeColorful); // hoac utOfficeDarkGray, utOfficeBlack, utOfficeWhite, utDark, utLight
+
+Ribbon := TFlatRibbon.Create(Dock);
+Ribbon.Parent := Dock;
+TabHome := Ribbon.AddTab('Home');
+Grp := Ribbon.AddGroup(TabHome, 'Workspace');
+Ribbon.AddLargeButton(TabHome, Grp, 101, 'Save', fiSave);
+Dock.DockTop(Ribbon, 126);
 
 Tween := TUiTween.Create(Self);
 Tween.StartVal := 0.0;
 Tween.EndVal := 100.0;
 Tween.DurationMs := 350;
-Tween.Easing := ekEaseOutBack;
+Tween.Easing := ekEaseOutExpo;
 Tween.OnStep := @Self.HandleStep;
 Tween.Start();
 ```
-- Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `Application := nil;` nếu kiểm thử không rò rỉ với `--debug`.
+- Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `MainForm.Free();` nếu kiểm thử không rò rỉ với `--debug`.
 
-### 4.2 Biểu đồ & Scene 2D Direct2D (`lib2dui.a`)
+### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout`)
+- Thay vì đặt cứng `SetBounds(X, Y, W, H)`, hãy phối hợp:
+  - `TUiDockLayout` (`DockTop`/`DockBottom`/`DockLeft`/`DockRight`/`DockCenter`) cho khung Ribbon + Sidebar + StatusStrip.
+  - `TUiSplitLayout` (chia 2 pane có thanh kéo tỉ lệ `Ratio`).
+  - `TUiGridLayout` (`SetColumnSpecs([1.2, 1.0, 1.0])`, `SetRowSpecs`, `PlaceCell(Ctrl, Col, Row, ColSpan, RowSpan)`).
+  - `TUiFlexLayout` (`AddFixed`, `AddFlex`, `AddSpacer`) và `TUiFormLayout` (`AddRow('Label:', Edit, 28)`).
+  - `TUiScrollLayout` (tự bật thanh cuộn dọc và hỗ trợ lăn chuột `WM_MOUSEWHEEL`).
+
+### 4.3 Biểu đồ & Scene 2D Direct2D (`lib2dui.a`)
 ```pascal
 uses gui.d2d, ui2d.charts, ui2d.scene;
 
-Chart := TLineChart.Create(Self);
-Chart.Parent := Self;
+Chart := TLineChart.Create(Grid);
+Chart.Parent := Grid;
 Chart.Title := 'Luu luong (MB/s)';
 Chart.AddSeries('SSE2', RGB(37, 99, 235), [42, 68, 86, 118], True);
 
-Scene := TCanvas2DScene.Create(Self);
-Scene.Parent := Self;
+Scene := TCanvas2DScene.Create(Grid);
+Scene.Parent := Grid;
 Idx := Scene.AddRoundRect(40, 50, 140, 64, 10, RGB(37, 99, 235), RGB(30, 64, 175), 'Compiler');
-// Nguoi dung keo chuot de Pan, goi Scene.ZoomBy(1.2) de Zoom, Scene.HitTest(X, Y) de chon node
+// Keo chuot de Pan, lan con lan chuot (DoMouseWheel) de Zoom quanh vi tri con tro, HitTest(X, Y) de chon node
 ```

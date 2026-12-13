@@ -487,6 +487,84 @@ type
     property DelayMs: Int32 read FDelayMs write SetDelayMs;
   end;
 
+  TIPAddressEdit = class(TWinControl)
+  private
+    FAddress: UInt32;
+    FOnChange: TNotifyEvent;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleNotify(ANm: PNMHdr); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure SetAddressBytes(B1, B2, B3, B4: UInt8);
+    function GetAddressBytes(out B1, B2, B3, B4: UInt8): Boolean;
+    function GetAddressStr(): string;
+    procedure Clear;
+    function IsBlank(): Boolean;
+    property Address: UInt32 read FAddress;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TComboBoxEx = class(TWinControl)
+  private
+    FImages: TImageList;
+    FItemIndex: Int32;
+    FPendingText: array of string;
+    FPendingImg: array of Int32;
+    FOnChange: TNotifyEvent;
+    function GetItemIndex(): Int32;
+    procedure SetItemIndex(AValue: Int32);
+    procedure SetImages(AValue: TImageList);
+    procedure InsertNativeItem(const AText: string; AImgIdx: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddItem(const AText: string; AImageIndex: Int32 = -1): Int32;
+    procedure Clear;
+    function ItemCount(): Int32;
+    property Images: TImageList read FImages write SetImages;
+    property ItemIndex: Int32 read GetItemIndex write SetItemIndex;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TReBar = class(TWinControl)
+  private
+    FBandTitles: array of string;
+    FBandCtrls: array of TWinControl;
+    FBandWidths: array of Int32;
+    procedure InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function AddBand(ACtrl: TWinControl; const ATitle: string = ''; AWidth: Int32 = 160): Int32;
+    function BandCount(): Int32;
+  end;
+
+  TPager = class(TWinControl)
+  private
+    FChildCtrl: TWinControl;
+    FHorizontal: Boolean;
+    procedure SetChildCtrl(AValue: TWinControl);
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure RecalcSize;
+    property ChildControl: TWinControl read FChildCtrl write SetChildCtrl;
+    property Horizontal: Boolean read FHorizontal write FHorizontal;
+  end;
+
 implementation
 
 { TTabSheet }
@@ -2839,6 +2917,369 @@ begin
   Ti.LParam := 0;
   Ti.LpReserved := nil;
   SendMessageW(FHandle, TTM_UPDATETIPTEXTW, 0, Int64(@Ti));
+end;
+
+function IpByteToStr(V: UInt8): string;
+var
+  D0, D1, D2: UInt8;
+begin
+  if V >= 100 then
+  begin
+    D0 := V div 100;
+    D1 := (V div 10) mod 10;
+    D2 := V mod 10;
+    Result := Chr(Ord('0') + D0) + Chr(Ord('0') + D1) + Chr(Ord('0') + D2);
+  end
+  else if V >= 10 then
+  begin
+    D1 := V div 10;
+    D2 := V mod 10;
+    Result := Chr(Ord('0') + D1) + Chr(Ord('0') + D2);
+  end
+  else
+    Result := Chr(Ord('0') + V);
+end;
+
+{ TIPAddressEdit }
+
+constructor TIPAddressEdit.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 156;
+  Height := 24;
+  FAddress := ($7F shl 24) or 1; { 127.0.0.1 }
+end;
+
+procedure TIPAddressEdit.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysIPAddress32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TIPAddressEdit.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  SendMessageW(HandleNeeded(), IPM_SETADDRESS, 0, Int64(FAddress));
+end;
+
+procedure TIPAddressEdit.SetAddressBytes(B1, B2, B3, B4: UInt8);
+begin
+  FAddress := (UInt32(B1) shl 24) or (UInt32(B2) shl 16) or (UInt32(B3) shl 8) or UInt32(B4);
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), IPM_SETADDRESS, 0, Int64(FAddress));
+end;
+
+function TIPAddressEdit.GetAddressBytes(out B1, B2, B3, B4: UInt8): Boolean;
+var
+  Val: UInt32;
+begin
+  Val := FAddress;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), IPM_GETADDRESS, 0, Int64(@Val));
+  FAddress := Val;
+  B1 := UInt8((Val shr 24) and $FF);
+  B2 := UInt8((Val shr 16) and $FF);
+  B3 := UInt8((Val shr 8) and $FF);
+  B4 := UInt8(Val and $FF);
+  Result := True;
+end;
+
+function TIPAddressEdit.GetAddressStr(): string;
+var
+  B1, B2, B3, B4: UInt8;
+begin
+  GetAddressBytes(B1, B2, B3, B4);
+  Result := IpByteToStr(B1) + '.' + IpByteToStr(B2) + '.' + IpByteToStr(B3) + '.' + IpByteToStr(B4);
+end;
+
+procedure TIPAddressEdit.Clear;
+begin
+  FAddress := 0;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), IPM_CLEARADDRESS, 0, 0);
+end;
+
+function TIPAddressEdit.IsBlank(): Boolean;
+begin
+  if HandleNeeded() <> nil then
+    Result := SendMessageW(HandleNeeded(), IPM_ISBLANK, 0, 0) <> 0
+  else
+    Result := (FAddress = 0);
+end;
+
+procedure TIPAddressEdit.HandleNotify(ANm: PNMHdr);
+var
+  Ev: TNotifyEvent;
+begin
+  if (ANm <> nil) and (ANm^.Code = IPN_FIELDCHANGED) then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TComboBoxEx }
+
+constructor TComboBoxEx.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 180;
+  Height := 240;
+  FImages := nil;
+  FItemIndex := -1;
+  SetLength(FPendingText, 0);
+  SetLength(FPendingImg, 0);
+end;
+
+procedure TComboBoxEx.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'ComboBoxEx32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or CBS_DROPDOWNLIST;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TComboBoxEx.SetImages(AValue: TImageList);
+begin
+  FImages := AValue;
+  if (HandleNeeded() <> nil) and (FImages <> nil) and (FImages.Handle <> nil) then
+    SendMessageW(HandleNeeded(), CBEM_SETIMAGELIST, 0, Int64(FImages.Handle));
+end;
+
+procedure TComboBoxEx.InsertNativeItem(const AText: string; AImgIdx: Int32);
+var
+  Item: TComboBoxExItemW;
+  WT: TWideBuf;
+begin
+  if HandleNeeded() = nil then Exit;
+  WT := Utf8ToWide(AText);
+  Item.Mask := CBEIF_TEXT;
+  if AImgIdx >= 0 then
+    Item.Mask := Item.Mask or CBEIF_IMAGE or CBEIF_SELECTEDIMAGE;
+  Item.Pad0 := 0;
+  Item.IItem := -1;
+  Item.PszText := WidePtr(WT);
+  Item.CchTextMax := Length(WT);
+  Item.IImage := AImgIdx;
+  Item.ISelectedImage := AImgIdx;
+  Item.IOverlay := 0;
+  Item.IIndent := 0;
+  Item.Pad1 := 0;
+  Item.LParam := 0;
+  SendMessageW(HandleNeeded(), CBEM_INSERTITEMW, 0, Int64(@Item));
+end;
+
+procedure TComboBoxEx.AfterCreateHandle;
+var
+  I: Int;
+begin
+  inherited AfterCreateHandle();
+  if (FImages <> nil) and (FImages.Handle <> nil) then
+    SendMessageW(HandleNeeded(), CBEM_SETIMAGELIST, 0, Int64(FImages.Handle));
+  for I := 0 to Length(FPendingText) - 1 do
+    InsertNativeItem(FPendingText[I], FPendingImg[I]);
+  if FItemIndex >= 0 then
+    SendMessageW(HandleNeeded(), CB_SETCURSEL, UInt64(FItemIndex), 0);
+end;
+
+function TComboBoxEx.AddItem(const AText: string; AImageIndex: Int32 = -1): Int32;
+var
+  N: Int;
+begin
+  N := Length(FPendingText);
+  SetLength(FPendingText, N + 1);
+  SetLength(FPendingImg, N + 1);
+  FPendingText[N] := AText;
+  FPendingImg[N] := AImageIndex;
+  if HandleNeeded() <> nil then
+    InsertNativeItem(AText, AImageIndex);
+  Result := Int32(N);
+end;
+
+procedure TComboBoxEx.Clear;
+begin
+  SetLength(FPendingText, 0);
+  SetLength(FPendingImg, 0);
+  FItemIndex := -1;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), CB_RESETCONTENT, 0, 0);
+end;
+
+function TComboBoxEx.ItemCount(): Int32;
+begin
+  Result := Int32(Length(FPendingText));
+end;
+
+function TComboBoxEx.GetItemIndex(): Int32;
+begin
+  if HandleNeeded() <> nil then
+    FItemIndex := Int32(SendMessageW(HandleNeeded(), CB_GETCURSEL, 0, 0));
+  Result := FItemIndex;
+end;
+
+procedure TComboBoxEx.SetItemIndex(AValue: Int32);
+begin
+  FItemIndex := AValue;
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), CB_SETCURSEL, UInt64(AValue), 0);
+end;
+
+procedure TComboBoxEx.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
+var
+  Ev: TNotifyEvent;
+begin
+  if ANotifyCode = CBN_SELCHANGE then
+  begin
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+{ TReBar }
+
+constructor TReBar.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 420;
+  Height := 36;
+  Align := alTop;
+  SetLength(FBandTitles, 0);
+  SetLength(FBandCtrls, 0);
+  SetLength(FBandWidths, 0);
+end;
+
+procedure TReBar.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'ReBarWindow32';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or RBS_VARHEIGHT or RBS_BANDBORDERS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TReBar.InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);
+var
+  Rb: TReBarBandInfoW;
+  WT: TWideBuf;
+  ChHwnd: Pointer;
+begin
+  if HandleNeeded() = nil then Exit;
+  ChHwnd := nil;
+  if ACtrl <> nil then
+  begin
+    if ACtrl.Parent <> Self then ACtrl.Parent := Self;
+    ChHwnd := ACtrl.HandleNeeded();
+  end;
+  WT := Utf8ToWide(ATitle);
+  FillByte(Rb, SizeOf(TReBarBandInfoW), 0);
+  Rb.CbSize := SizeOf(TReBarBandInfoW);
+  Rb.FMask := RBBIM_STYLE or RBBIM_SIZE;
+  if ATitle <> '' then Rb.FMask := Rb.FMask or RBBIM_TEXT;
+  if ChHwnd <> nil then Rb.FMask := Rb.FMask or RBBIM_CHILD or RBBIM_CHILDSIZE;
+  Rb.FStyle := RBBS_GRIPPERALWAYS;
+  Rb.LpText := WidePtr(WT);
+  Rb.Cch := UInt32(Length(WT));
+  Rb.HwndChild := ChHwnd;
+  Rb.CxMinChild := 60;
+  if ACtrl <> nil then Rb.CyMinChild := UInt32(ScaleValue(ACtrl.Height))
+  else Rb.CyMinChild := 26;
+  Rb.Cx := UInt32(ScaleValue(AWidth));
+  SendMessageW(HandleNeeded(), RB_INSERTBANDW, UInt64($FFFFFFFF), Int64(@Rb));
+end;
+
+procedure TReBar.AfterCreateHandle;
+var
+  I: Int;
+begin
+  inherited AfterCreateHandle();
+  for I := 0 to Length(FBandCtrls) - 1 do
+    InsertNativeBand(FBandTitles[I], FBandCtrls[I], FBandWidths[I]);
+end;
+
+function TReBar.AddBand(ACtrl: TWinControl; const ATitle: string = ''; AWidth: Int32 = 160): Int32;
+var
+  N: Int;
+begin
+  N := Length(FBandCtrls);
+  SetLength(FBandTitles, N + 1);
+  SetLength(FBandCtrls, N + 1);
+  SetLength(FBandWidths, N + 1);
+  FBandTitles[N] := ATitle;
+  FBandCtrls[N] := ACtrl;
+  FBandWidths[N] := AWidth;
+  if ACtrl <> nil then ACtrl.Parent := Self;
+  if HandleNeeded() <> nil then
+    InsertNativeBand(ATitle, ACtrl, AWidth);
+  Result := Int32(N);
+end;
+
+function TReBar.BandCount(): Int32;
+begin
+  Result := Int32(Length(FBandCtrls));
+end;
+
+{ TPager }
+
+constructor TPager.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  Height := 40;
+  FChildCtrl := nil;
+  FHorizontal := True;
+end;
+
+procedure TPager.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'SysPager';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN;
+  if FHorizontal then AStyle := AStyle or PGS_HORZ else AStyle := AStyle or PGS_VERT;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TPager.SetChildCtrl(AValue: TWinControl);
+var
+  CH: Pointer;
+begin
+  FChildCtrl := AValue;
+  if (AValue <> nil) and (AValue.Parent <> Self) then
+    AValue.Parent := Self;
+  if HandleNeeded() <> nil then
+  begin
+    if AValue <> nil then CH := AValue.HandleNeeded() else CH := nil;
+    SendMessageW(HandleNeeded(), PGM_SETCHILD, 0, Int64(CH));
+    SendMessageW(HandleNeeded(), PGM_RECALCSIZE, 0, 0);
+  end;
+end;
+
+procedure TPager.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if FChildCtrl <> nil then
+  begin
+    SendMessageW(HandleNeeded(), PGM_SETCHILD, 0, Int64(FChildCtrl.HandleNeeded()));
+    SendMessageW(HandleNeeded(), PGM_RECALCSIZE, 0, 0);
+  end;
+end;
+
+procedure TPager.RecalcSize;
+begin
+  if HandleNeeded() <> nil then
+    SendMessageW(HandleNeeded(), PGM_RECALCSIZE, 0, 0);
 end;
 
 end.

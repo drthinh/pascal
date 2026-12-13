@@ -132,6 +132,47 @@ type
     property OnReplace: TNotifyEvent read FOnReplace write FOnReplace;
   end;
 
+  TPrintDialog = class(TCommonDialog)
+  private
+    FFromPage: Int32;
+    FToPage: Int32;
+    FMinPage: Int32;
+    FMaxPage: Int32;
+    FCopies: Int32;
+    FPrintToFile: Boolean;
+    FPrinterDC: Pointer;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function Execute(): Boolean; override;
+    property FromPage: Int32 read FFromPage write FFromPage;
+    property ToPage: Int32 read FToPage write FToPage;
+    property MinPage: Int32 read FMinPage write FMinPage;
+    property MaxPage: Int32 read FMaxPage write FMaxPage;
+    property Copies: Int32 read FCopies write FCopies;
+    property PrintToFile: Boolean read FPrintToFile write FPrintToFile;
+    property PrinterDC: Pointer read FPrinterDC;
+  end;
+
+  TPageSetupDialog = class(TCommonDialog)
+  private
+    FMarginLeft: Int32;
+    FMarginTop: Int32;
+    FMarginRight: Int32;
+    FMarginBottom: Int32;
+    FPaperWidth: Int32;
+    FPaperHeight: Int32;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function Execute(): Boolean; override;
+    property MarginLeft: Int32 read FMarginLeft write FMarginLeft;
+    property MarginTop: Int32 read FMarginTop write FMarginTop;
+    property MarginRight: Int32 read FMarginRight write FMarginRight;
+    property MarginBottom: Int32 read FMarginBottom write FMarginBottom;
+    property PaperWidth: Int32 read FPaperWidth;
+    property PaperHeight: Int32 read FPaperHeight;
+  end;
+
 var
   Clipboard: TClipboard;
 
@@ -954,6 +995,95 @@ begin
     end;
   finally
     Dlg.Free();
+  end;
+end;
+
+{ TPrintDialog }
+
+constructor TPrintDialog.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FFromPage := 1;
+  FToPage := 1;
+  FMinPage := 1;
+  FMaxPage := 1;
+  FCopies := 1;
+  FPrintToFile := False;
+  FPrinterDC := nil;
+end;
+
+destructor TPrintDialog.Destroy;
+begin
+  if FPrinterDC <> nil then
+  begin
+    DeleteDC(FPrinterDC);
+    FPrinterDC := nil;
+  end;
+  inherited Destroy();
+end;
+
+function TPrintDialog.Execute(): Boolean;
+var
+  Pd: TPrintDlgW;
+begin
+  if FPrinterDC <> nil then
+  begin
+    DeleteDC(FPrinterDC);
+    FPrinterDC := nil;
+  end;
+  FillByte(Pd, SizeOf(TPrintDlgW), 0);
+  Pd.LStructSize := SizeOf(TPrintDlgW);
+  Pd.HwndOwner := GetMainFormHwnd();
+  Pd.Flags := PD_RETURNDC or PD_NOSELECTION;
+  Pd.NFromPage := UInt16(FFromPage);
+  Pd.NToPage := UInt16(FToPage);
+  Pd.NMinPage := UInt16(FMinPage);
+  Pd.NMaxPage := UInt16(FMaxPage);
+  Pd.NCopies := UInt16(FCopies);
+  Result := PrintDlgW(@Pd) <> 0;
+  if Result then
+  begin
+    FFromPage := Int32(Pd.NFromPage);
+    FToPage := Int32(Pd.NToPage);
+    FCopies := Int32(Pd.NCopies);
+    FPrinterDC := Pd.HDC;
+  end;
+end;
+
+{ TPageSetupDialog }
+
+constructor TPageSetupDialog.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FMarginLeft := 1000;
+  FMarginTop := 1000;
+  FMarginRight := 1000;
+  FMarginBottom := 1000;
+  FPaperWidth := 8500;
+  FPaperHeight := 11000;
+end;
+
+function TPageSetupDialog.Execute(): Boolean;
+var
+  Psd: TPageSetupDlgW;
+begin
+  FillByte(Psd, SizeOf(TPageSetupDlgW), 0);
+  Psd.LStructSize := SizeOf(TPageSetupDlgW);
+  Psd.HwndOwner := GetMainFormHwnd();
+  Psd.Flags := PSD_INTHOUSANDTHSOFINCHES;
+  Psd.RtMargin.Left := FMarginLeft;
+  Psd.RtMargin.Top := FMarginTop;
+  Psd.RtMargin.Right := FMarginRight;
+  Psd.RtMargin.Bottom := FMarginBottom;
+  Result := PageSetupDlgW(@Psd) <> 0;
+  if Result then
+  begin
+    FMarginLeft := Psd.RtMargin.Left;
+    FMarginTop := Psd.RtMargin.Top;
+    FMarginRight := Psd.RtMargin.Right;
+    FMarginBottom := Psd.RtMargin.Bottom;
+    FPaperWidth := Psd.PtPaperSize.X;
+    FPaperHeight := Psd.PtPaperSize.Y;
   end;
 end;
 

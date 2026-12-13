@@ -359,8 +359,8 @@ begin
     begin
       SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask,');
       if NeedD2D then SL.Add('  gui.d2d,');
-      if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate,');
-      if NeedFlatUi then SL.Add('  flat.controls, flat.nav,');
+      if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate, ui.widgets,');
+      if NeedFlatUi then SL.Add('  flat.controls, flat.nav, flat.ribbon,');
       if Need2DUi then SL.Add('  ui2d.charts, ui2d.scene,');
       { Trim trailing comma on last uses line }
       SL.Strings[SL.Count - 1] := Copy(SL.Strings[SL.Count - 1], 0, Length(SL.Strings[SL.Count - 1]) - 1) + ';';

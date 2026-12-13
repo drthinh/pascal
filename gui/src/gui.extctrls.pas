@@ -320,6 +320,7 @@ type
     procedure AfterCreateHandle; override;
     procedure HandleHScrollCode(ACode, AThumbPos: Int32); override;
     procedure HandleVScrollCode(ACode, AThumbPos: Int32); override;
+    procedure DoMouseWheel(ADelta, AX, AY: Int32); override;
   public
     constructor Create(AOwner: TComponent); override;
     property HorzPosition: Int32 read FHorzPos write SetHorzPos;
@@ -1340,6 +1341,13 @@ begin
     SB_THUMBPOSITION, SB_THUMBTRACK: NP := AThumbPos;
   end;
   SetVertPos(NP);
+end;
+
+procedure TScrollBox.DoMouseWheel(ADelta, AX, AY: Int32);
+begin
+  inherited DoMouseWheel(ADelta, AX, AY);
+  if FVertRange > ClientHeight then
+    SetVertPos(FVertPos - (ADelta div 3));
 end;
 
 { TImage }

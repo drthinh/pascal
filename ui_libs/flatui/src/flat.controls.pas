@@ -1,7 +1,8 @@
 {
-  FlatUI Controls — Modern Theme-Aware Flat Controls & Rounded Widgets
-  Components: TFlatButton, TFlatSwitch, TFlatCard, TFlatBadge,
-              TFlatProgressBar, TFlatRingProgress, TFlatSearchBox
+  FlatUI Controls — Direct2D / DirectWrite Office 2019 & Fluent UI Components
+  Includes: TFlatIcon vector renderer, TFlatButton, TFlatSwitch, TFlatCard,
+            TFlatBadge, TFlatProgressBar, TFlatRingProgress, TFlatSearchBox,
+            TFlatSlider, TFlatExpander
 }
 unit flat.controls;
 
@@ -20,23 +21,34 @@ uses
   ui.theme;
 
 type
+  TFlatIcon = (
+    fiNone, fiSave, fiOpen, fiNew, fiCut, fiCopy, fiPaste, fiUndo, fiRedo,
+    fiBold, fiItalic, fiUnderline, fiAlignLeft, fiAlignCenter, fiAlignRight,
+    fiChart, fiTable, fiSettings, fiTheme, fiExport, fiSearch, fiPlay,
+    fiStop, fiCheck, fiClose, fiPlus, fiFolder, fiHome, fiInfo, fiWarning,
+    fiLayout, fiDoc
+  );
+
   TFlatVariant = (
     fvPrimary,
     fvSecondary,
     fvOutline,
     fvGhost,
+    fvSubtle,
     fvSuccess,
     fvWarning,
     fvDanger
   );
 
-  TFlatButton = class(TWinControl)
+  TFlatButton = class(TD2DPaintBox)
   private
     FVariant: TFlatVariant;
+    FIcon: TFlatIcon;
     FRadius: Int32;
     FHover: Boolean;
     FPressed: Boolean;
     procedure SetVariant(AValue: TFlatVariant);
+    procedure SetIcon(AValue: TFlatIcon);
     procedure SetRadius(AValue: Int32);
   protected
     procedure DoPaint; override;
@@ -49,10 +61,11 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     property Variant: TFlatVariant read FVariant write SetVariant;
+    property Icon: TFlatIcon read FIcon write SetIcon;
     property Radius: Int32 read FRadius write SetRadius;
   end;
 
-  TFlatSwitch = class(TWinControl)
+  TFlatSwitch = class(TD2DPaintBox)
   private
     FChecked: Boolean;
     FHover: Boolean;
@@ -74,19 +87,24 @@ type
 
   TFlatCard = class(TPanel)
   private
+    FCardD2D: TD2DCanvas;
     FTitle: string;
     FSubtitle: string;
     FRadius: Int32;
     FAccentColor: TColor;
     FShowAccentBar: Boolean;
+    FShowShadow: Boolean;
     FPadding: Int32;
     procedure SetTitle(const AValue: string);
     procedure SetSubtitle(const AValue: string);
     procedure SetRadius(AValue: Int32);
     procedure SetAccentColor(AValue: TColor);
     procedure SetShowAccentBar(AValue: Boolean);
+    procedure SetShowShadow(AValue: Boolean);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
+    procedure HandleDestroy; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -95,10 +113,11 @@ type
     property Radius: Int32 read FRadius write SetRadius;
     property AccentColor: TColor read FAccentColor write SetAccentColor;
     property ShowAccentBar: Boolean read FShowAccentBar write SetShowAccentBar;
+    property ShowShadow: Boolean read FShowShadow write SetShowShadow;
     property Padding: Int32 read FPadding write FPadding;
   end;
 
-  TFlatBadge = class(TWinControl)
+  TFlatBadge = class(TD2DPaintBox)
   private
     FVariant: TFlatVariant;
     FRadius: Int32;
@@ -114,7 +133,7 @@ type
     property Radius: Int32 read FRadius write SetRadius;
   end;
 
-  TFlatProgressBar = class(TWinControl)
+  TFlatProgressBar = class(TD2DPaintBox)
   private
     FMin: Int32;
     FMax: Int32;
@@ -178,10 +197,11 @@ type
     constructor CreateWithOwner(AOwner: TComponent; ABox: TFlatSearchBox);
   end;
 
-  TFlatSearchBox = class(TWinControl)
+  TFlatSearchBox = class(TD2DPaintBox)
   private
     FEdit: TFlatInnerEdit;
     FPlaceholder: string;
+    FHoverClear: Boolean;
     FOnChange: TNotifyEvent;
     FOnSearch: TNotifyEvent;
     function GetSearchText(): string;
@@ -189,6 +209,8 @@ type
     procedure SetPlaceholder(const AValue: string);
   protected
     procedure DoPaint; override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseLeave; override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure FireChange;
     procedure FireSearch;
@@ -204,13 +226,83 @@ type
     property OnSearch: TNotifyEvent read FOnSearch write FOnSearch;
   end;
 
+  TFlatSlider = class(TD2DPaintBox)
+  private
+    FMin: Int32;
+    FMax: Int32;
+    FPosition: Int32;
+    FHover: Boolean;
+    FDragging: Boolean;
+    FOnChange: TNotifyEvent;
+    procedure SetMin(AValue: Int32);
+    procedure SetMax(AValue: Int32);
+    procedure SetPosition(AValue: Int32);
+    procedure UpdateFromX(AX: Int32);
+  protected
+    procedure DoPaint; override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseLeave; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property Min: Int32 read FMin write SetMin;
+    property Max: Int32 read FMax write SetMax;
+    property Position: Int32 read FPosition write SetPosition;
+    property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+
+  TFlatExpander = class;
+
+  TFlatExpanderHeader = class(TD2DPaintBox)
+  private
+    [Weak] FOwnerExp: TFlatExpander;
+    FHover: Boolean;
+  protected
+    procedure DoPaint; override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseLeave; override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+  public
+    constructor CreateWithOwner(AOwner: TComponent; AExp: TFlatExpander);
+  end;
+
+  TFlatExpander = class(TPanel)
+  private
+    FHeader: TFlatExpanderHeader;
+    FBody: TPanel;
+    FExpanded: Boolean;
+    FHeaderHeight: Int32;
+    FExpandedHeight: Int32;
+    FOnToggle: TNotifyEvent;
+    procedure SetExpanded(AValue: Boolean);
+    procedure SetHeaderHeight(AValue: Int32);
+    procedure SetExpandedHeight(AValue: Int32);
+  protected
+    procedure SetCaption(const AValue: string); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Toggle;
+    property Header: TFlatExpanderHeader read FHeader;
+    property Body: TPanel read FBody;
+    property Expanded: Boolean read FExpanded write SetExpanded;
+    property HeaderHeight: Int32 read FHeaderHeight write SetHeaderHeight;
+    property ExpandedHeight: Int32 read FExpandedHeight write SetExpandedHeight;
+    property OnToggle: TNotifyEvent read FOnToggle write FOnToggle;
+  end;
+
+procedure DrawFlatIcon(D: TD2DCanvas; AIcon: TFlatIcon; X, Y, Size: Float32; const AColor: TD2DColor);
+function FlatVariantAccent(AVar: TFlatVariant; const AT: TUiTheme): TColor;
+
 implementation
 
 const
   LOCAL_VK_RETURN = 13;
   LOCAL_TWO_PI    = 6.283185307179586;
 
-function VariantAccentColor(AVar: TFlatVariant; const AT: TUiTheme): TColor;
+function FlatVariantAccent(AVar: TFlatVariant; const AT: TUiTheme): TColor;
 begin
   case AVar of
     fvSuccess: Result := AT.Success;
@@ -221,18 +313,203 @@ begin
   end;
 end;
 
+procedure DrawFlatIcon(D: TD2DCanvas; AIcon: TFlatIcon; X, Y, Size: Float32; const AColor: TD2DColor);
+var
+  S, Sw, Cx, Cy: Float32;
+  TriPts: array[0..2] of TD2DPoint;
+begin
+  if (D = nil) or (AIcon = fiNone) or (Size < 6.0) then Exit;
+  S := Size;
+  Sw := S * 0.095;
+  if Sw < 1.25 then Sw := 1.25;
+  Cx := X + S * 0.5;
+  Cy := Y + S * 0.5;
+
+  case AIcon of
+    fiSave:
+      begin
+        D.DrawRoundRect(X + S * 0.14, Y + S * 0.14, X + S * 0.86, Y + S * 0.86, S * 0.1, S * 0.1, AColor, Sw);
+        D.DrawRect(X + S * 0.30, Y + S * 0.14, X + S * 0.68, Y + S * 0.42, AColor, Sw);
+        D.FillRect(X + S * 0.28, Y + S * 0.56, X + S * 0.72, Y + S * 0.84, AColor);
+      end;
+    fiOpen, fiFolder:
+      begin
+        D.DrawRoundRect(X + S * 0.10, Y + S * 0.28, X + S * 0.90, Y + S * 0.84, S * 0.08, S * 0.08, AColor, Sw);
+        D.DrawLine(X + S * 0.12, Y + S * 0.28, X + S * 0.22, Y + S * 0.16, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.16, X + S * 0.46, Y + S * 0.16, AColor, Sw);
+        D.DrawLine(X + S * 0.46, Y + S * 0.16, X + S * 0.54, Y + S * 0.28, AColor, Sw);
+      end;
+    fiNew, fiDoc:
+      begin
+        D.DrawRoundRect(X + S * 0.20, Y + S * 0.12, X + S * 0.80, Y + S * 0.88, S * 0.06, S * 0.06, AColor, Sw);
+        D.DrawLine(X + S * 0.32, Y + S * 0.38, X + S * 0.68, Y + S * 0.38, AColor, Sw);
+        D.DrawLine(X + S * 0.32, Y + S * 0.54, X + S * 0.68, Y + S * 0.54, AColor, Sw);
+        D.DrawLine(X + S * 0.32, Y + S * 0.70, X + S * 0.56, Y + S * 0.70, AColor, Sw);
+      end;
+    fiCut:
+      begin
+        D.DrawEllipse(X + S * 0.28, Y + S * 0.72, S * 0.13, S * 0.13, AColor, Sw);
+        D.DrawEllipse(X + S * 0.72, Y + S * 0.72, S * 0.13, S * 0.13, AColor, Sw);
+        D.DrawLine(X + S * 0.34, Y + S * 0.60, X + S * 0.74, Y + S * 0.18, AColor, Sw);
+        D.DrawLine(X + S * 0.66, Y + S * 0.60, X + S * 0.26, Y + S * 0.18, AColor, Sw);
+      end;
+    fiCopy:
+      begin
+        D.DrawRoundRect(X + S * 0.18, Y + S * 0.14, X + S * 0.64, Y + S * 0.68, S * 0.06, S * 0.06, AColor, Sw);
+        D.DrawRoundRect(X + S * 0.36, Y + S * 0.32, X + S * 0.82, Y + S * 0.86, S * 0.06, S * 0.06, AColor, Sw);
+      end;
+    fiPaste:
+      begin
+        D.DrawRoundRect(X + S * 0.20, Y + S * 0.20, X + S * 0.80, Y + S * 0.88, S * 0.08, S * 0.08, AColor, Sw);
+        D.FillRoundRect(X + S * 0.34, Y + S * 0.12, X + S * 0.66, Y + S * 0.26, S * 0.05, S * 0.05, AColor);
+        D.DrawLine(X + S * 0.34, Y + S * 0.48, X + S * 0.66, Y + S * 0.48, AColor, Sw);
+        D.DrawLine(X + S * 0.34, Y + S * 0.66, X + S * 0.66, Y + S * 0.66, AColor, Sw);
+      end;
+    fiUndo:
+      begin
+        D.DrawLine(X + S * 0.22, Y + S * 0.40, X + S * 0.78, Y + S * 0.40, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.40, X + S * 0.40, Y + S * 0.22, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.40, X + S * 0.40, Y + S * 0.58, AColor, Sw);
+        D.DrawLine(X + S * 0.78, Y + S * 0.40, X + S * 0.78, Y + S * 0.74, AColor, Sw);
+        D.DrawLine(X + S * 0.42, Y + S * 0.74, X + S * 0.78, Y + S * 0.74, AColor, Sw);
+      end;
+    fiRedo:
+      begin
+        D.DrawLine(X + S * 0.78, Y + S * 0.40, X + S * 0.22, Y + S * 0.40, AColor, Sw);
+        D.DrawLine(X + S * 0.78, Y + S * 0.40, X + S * 0.60, Y + S * 0.22, AColor, Sw);
+        D.DrawLine(X + S * 0.78, Y + S * 0.40, X + S * 0.60, Y + S * 0.58, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.40, X + S * 0.22, Y + S * 0.74, AColor, Sw);
+        D.DrawLine(X + S * 0.22, Y + S * 0.74, X + S * 0.58, Y + S * 0.74, AColor, Sw);
+      end;
+    fiBold:
+      D.DrawText('B', X, Y, X + S, Y + S, AColor, 'Segoe UI', S * 0.72, True, False, dtaCenter, dvaMiddle, False);
+    fiItalic:
+      D.DrawText('I', X, Y, X + S, Y + S, AColor, 'Georgia', S * 0.72, True, True, dtaCenter, dvaMiddle, False);
+    fiUnderline:
+      begin
+        D.DrawText('U', X, Y - S * 0.06, X + S, Y + S * 0.90, AColor, 'Segoe UI', S * 0.66, True, False, dtaCenter, dvaMiddle, False);
+        D.DrawLine(X + S * 0.24, Y + S * 0.84, X + S * 0.76, Y + S * 0.84, AColor, Sw);
+      end;
+    fiAlignLeft:
+      begin
+        D.DrawLine(X + S * 0.14, Y + S * 0.24, X + S * 0.86, Y + S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.44, X + S * 0.64, Y + S * 0.44, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.64, X + S * 0.82, Y + S * 0.64, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.82, X + S * 0.54, Y + S * 0.82, AColor, Sw);
+      end;
+    fiAlignCenter:
+      begin
+        D.DrawLine(X + S * 0.14, Y + S * 0.24, X + S * 0.86, Y + S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.26, Y + S * 0.44, X + S * 0.74, Y + S * 0.44, AColor, Sw);
+        D.DrawLine(X + S * 0.18, Y + S * 0.64, X + S * 0.82, Y + S * 0.64, AColor, Sw);
+        D.DrawLine(X + S * 0.30, Y + S * 0.82, X + S * 0.70, Y + S * 0.82, AColor, Sw);
+      end;
+    fiAlignRight:
+      begin
+        D.DrawLine(X + S * 0.14, Y + S * 0.24, X + S * 0.86, Y + S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.36, Y + S * 0.44, X + S * 0.86, Y + S * 0.44, AColor, Sw);
+        D.DrawLine(X + S * 0.18, Y + S * 0.64, X + S * 0.86, Y + S * 0.64, AColor, Sw);
+        D.DrawLine(X + S * 0.44, Y + S * 0.82, X + S * 0.86, Y + S * 0.82, AColor, Sw);
+      end;
+    fiChart:
+      begin
+        D.FillRect(X + S * 0.16, Y + S * 0.52, X + S * 0.34, Y + S * 0.86, AColor);
+        D.FillRect(X + S * 0.41, Y + S * 0.24, X + S * 0.59, Y + S * 0.86, AColor);
+        D.FillRect(X + S * 0.66, Y + S * 0.38, X + S * 0.84, Y + S * 0.86, AColor);
+      end;
+    fiTable, fiLayout:
+      begin
+        D.DrawRoundRect(X + S * 0.14, Y + S * 0.16, X + S * 0.86, Y + S * 0.84, S * 0.06, S * 0.06, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.42, X + S * 0.86, Y + S * 0.42, AColor, Sw);
+        D.DrawLine(X + S * 0.46, Y + S * 0.16, X + S * 0.46, Y + S * 0.84, AColor, Sw);
+      end;
+    fiSettings:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.28, S * 0.28, AColor, Sw * 1.1);
+        D.DrawEllipse(Cx, Cy, S * 0.10, S * 0.10, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.08, Cx, Y + S * 0.22, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.78, Cx, Y + S * 0.92, AColor, Sw);
+        D.DrawLine(X + S * 0.08, Cy, X + S * 0.22, Cy, AColor, Sw);
+        D.DrawLine(X + S * 0.78, Cy, X + S * 0.92, Cy, AColor, Sw);
+      end;
+    fiTheme:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.34, S * 0.34, AColor, Sw);
+        D.FillEllipse(Cx - S * 0.12, Cy - S * 0.10, S * 0.07, S * 0.07, AColor);
+        D.FillEllipse(Cx + S * 0.12, Cy - S * 0.10, S * 0.07, S * 0.07, AColor);
+        D.FillEllipse(Cx, Cy + S * 0.14, S * 0.08, S * 0.08, AColor);
+      end;
+    fiExport:
+      begin
+        D.DrawLine(Cx, Y + S * 0.16, Cx, Y + S * 0.68, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.16, X + S * 0.30, Y + S * 0.36, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.16, X + S * 0.70, Y + S * 0.36, AColor, Sw);
+        D.DrawLine(X + S * 0.20, Y + S * 0.84, X + S * 0.80, Y + S * 0.84, AColor, Sw);
+      end;
+    fiSearch:
+      begin
+        D.DrawEllipse(X + S * 0.42, Y + S * 0.42, S * 0.24, S * 0.24, AColor, Sw);
+        D.DrawLine(X + S * 0.60, Y + S * 0.60, X + S * 0.84, Y + S * 0.84, AColor, Sw * 1.2);
+      end;
+    fiPlay:
+      begin
+        TriPts[0] := D2DPt(X + S * 0.28, Y + S * 0.18);
+        TriPts[1] := D2DPt(X + S * 0.82, Cy);
+        TriPts[2] := D2DPt(X + S * 0.28, Y + S * 0.82);
+        D.FillPolygon(TriPts, AColor);
+      end;
+    fiStop:
+      D.FillRoundRect(X + S * 0.24, Y + S * 0.24, X + S * 0.76, Y + S * 0.76, S * 0.06, S * 0.06, AColor);
+    fiCheck:
+      begin
+        D.DrawLine(X + S * 0.20, Y + S * 0.52, X + S * 0.42, Y + S * 0.74, AColor, Sw * 1.2);
+        D.DrawLine(X + S * 0.42, Y + S * 0.74, X + S * 0.82, Y + S * 0.28, AColor, Sw * 1.2);
+      end;
+    fiClose:
+      begin
+        D.DrawLine(X + S * 0.24, Y + S * 0.24, X + S * 0.76, Y + S * 0.76, AColor, Sw);
+        D.DrawLine(X + S * 0.76, Y + S * 0.24, X + S * 0.24, Y + S * 0.76, AColor, Sw);
+      end;
+    fiPlus:
+      begin
+        D.DrawLine(Cx, Y + S * 0.20, Cx, Y + S * 0.80, AColor, Sw * 1.15);
+        D.DrawLine(X + S * 0.20, Cy, X + S * 0.80, Cy, AColor, Sw * 1.15);
+      end;
+    fiHome:
+      begin
+        D.DrawLine(X + S * 0.14, Y + S * 0.48, Cx, Y + S * 0.16, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.16, X + S * 0.86, Y + S * 0.48, AColor, Sw);
+        D.DrawRect(X + S * 0.24, Y + S * 0.48, X + S * 0.76, Y + S * 0.86, AColor, Sw);
+      end;
+    fiInfo:
+      begin
+        D.DrawEllipse(Cx, Cy, S * 0.36, S * 0.36, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.44, Cx, Y + S * 0.74, AColor, Sw * 1.1);
+        D.FillEllipse(Cx, Y + S * 0.30, S * 0.06, S * 0.06, AColor);
+      end;
+    fiWarning:
+      begin
+        TriPts[0] := D2DPt(Cx, Y + S * 0.16);
+        TriPts[1] := D2DPt(X + S * 0.86, Y + S * 0.82);
+        TriPts[2] := D2DPt(X + S * 0.14, Y + S * 0.82);
+        D.DrawPolyline(TriPts, AColor, Sw);
+        D.DrawLine(X + S * 0.14, Y + S * 0.82, Cx, Y + S * 0.16, AColor, Sw);
+        D.DrawLine(Cx, Y + S * 0.42, Cx, Y + S * 0.62, AColor, Sw);
+      end;
+  end;
+end;
+
 { TFlatButton }
 
 constructor TFlatButton.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 120;
+  Width := 124;
   Height := 34;
-  CustomPaint := True;
-  DoubleBuffered := True;
   Cursor := crHandPoint;
   FVariant := fvPrimary;
-  FRadius := 6;
+  FIcon := fiNone;
+  FRadius := 4;
   FHover := False;
   FPressed := False;
   UiThemeManager().SubscribeControl(Self);
@@ -247,6 +524,11 @@ end;
 procedure TFlatButton.SetVariant(AValue: TFlatVariant);
 begin
   if FVariant <> AValue then begin FVariant := AValue; Invalidate(); end;
+end;
+
+procedure TFlatButton.SetIcon(AValue: TFlatIcon);
+begin
+  if FIcon <> AValue then begin FIcon := AValue; Invalidate(); end;
 end;
 
 procedure TFlatButton.SetRadius(AValue: Int32);
@@ -264,21 +546,13 @@ end;
 procedure TFlatButton.DoMouseMove(AX, AY: Int32);
 begin
   inherited DoMouseMove(AX, AY);
-  if not FHover then
-  begin
-    FHover := True;
-    Invalidate();
-  end;
+  if not FHover then begin FHover := True; Invalidate(); end;
 end;
 
 procedure TFlatButton.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
 begin
   inherited DoMouseDown(AButton, AX, AY);
-  if AButton = mbLeft then
-  begin
-    FPressed := True;
-    Invalidate();
-  end;
+  if AButton = mbLeft then begin FPressed := True; Invalidate(); end;
 end;
 
 procedure TFlatButton.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -291,8 +565,7 @@ begin
   begin
     FPressed := False;
     Invalidate();
-    if Inside and Enabled then
-      Click();
+    if Inside and Enabled then Click();
   end;
 end;
 
@@ -306,86 +579,122 @@ end;
 
 procedure TFlatButton.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, R: Int32;
-  ParentBg, FillClr, BorderClr, TextClr: TColor;
+  W, H, Rad, Pad, TextLeft, IconSz, Tw, ThTxt, TotalW, StartX: Float32;
+  OuterBg, FillClr, BorderClr, TextClr: TColor;
+  BoldTxt: Boolean;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-
-  FillClr := Th.Primary;
-  BorderClr := Th.Primary;
-  TextClr := Th.TextOnAccent;
-
-  case FVariant of
-    fvSecondary:
-      begin
-        FillClr := Th.SurfaceAlt;
-        BorderClr := Th.Border;
-        TextClr := Th.TextPrimary;
-        if FPressed then FillClr := UiDarkenColor(Th.SurfaceAlt, 0.12)
-        else if FHover then FillClr := Th.SurfaceHover;
-      end;
-    fvOutline:
-      begin
-        FillClr := Th.Surface;
-        BorderClr := Th.Primary;
-        TextClr := Th.Primary;
-        if FPressed then FillClr := UiBlendColor(Th.Surface, Th.Primary, 0.22)
-        else if FHover then FillClr := UiBlendColor(Th.Surface, Th.Primary, 0.10);
-      end;
-    fvGhost:
-      begin
-        FillClr := ParentBg;
-        BorderClr := ParentBg;
-        TextClr := Th.TextPrimary;
-        if FPressed then
-        begin
-          FillClr := Th.SurfaceAlt;
-          BorderClr := Th.Border;
-        end
-        else if FHover then
-        begin
-          FillClr := Th.SurfaceHover;
-          BorderClr := Th.SurfaceHover;
-        end;
-      end;
-  else
-    begin
-      FillClr := VariantAccentColor(FVariant, Th);
-      if FPressed then FillClr := UiDarkenColor(FillClr, 0.18)
-      else if FHover then FillClr := UiLightenColor(FillClr, 0.12);
-      BorderClr := FillClr;
-      TextClr := Th.TextOnAccent;
-    end;
-  end;
-
-  if not Enabled then
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    FillClr := Th.SurfaceAlt;
-    BorderClr := Th.Border;
-    TextClr := Th.TextSecondary;
+    Color := Th.Primary;
+    inherited DoPaint();
+    Exit;
   end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 16.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 16.0 then H := Float32(PH);
+    Pad := 1.0;
+    Rad := Float32(FRadius);
+    if Rad > H * 0.5 then Rad := H * 0.5;
 
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-  R := FRadius * 2;
-  if R > H then R := H;
-  C.Brush.Color := FillClr;
-  C.Pen.Color := BorderClr;
-  C.Pen.Width := 1;
-  C.RoundRect(0, 0, W, H, R, R);
+    FillClr := Th.Primary;
+    BorderClr := Th.Primary;
+    TextClr := Th.TextOnAccent;
+    BoldTxt := (FVariant = fvPrimary);
 
-  C.Font.Name := Th.FontName;
-  C.Font.Size := Th.FontSize;
-  C.Font.Bold := (FVariant = fvPrimary);
-  C.Font.Color := TextClr;
-  C.TextRect(4, 0, W - 4, H, Caption, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    case FVariant of
+      fvSecondary:
+        begin
+          FillClr := Th.Surface;
+          BorderClr := Th.Border;
+          TextClr := Th.TextPrimary;
+          if FPressed then FillClr := Th.SurfaceHover
+          else if FHover then FillClr := Th.SurfaceAlt;
+        end;
+      fvOutline:
+        begin
+          FillClr := OuterBg;
+          BorderClr := Th.Primary;
+          TextClr := Th.Primary;
+          if FPressed then FillClr := UiBlendColor(OuterBg, Th.Primary, 0.18)
+          else if FHover then FillClr := Th.AccentSubtle;
+        end;
+      fvGhost:
+        begin
+          FillClr := OuterBg;
+          BorderClr := OuterBg;
+          TextClr := Th.TextPrimary;
+          if FPressed then begin FillClr := Th.SurfaceAlt; BorderClr := Th.Border; end
+          else if FHover then begin FillClr := Th.SurfaceHover; BorderClr := Th.SurfaceHover; end;
+        end;
+      fvSubtle:
+        begin
+          FillClr := Th.AccentSubtle;
+          BorderClr := UiBlendColor(Th.AccentSubtle, Th.Primary, 0.25);
+          TextClr := Th.Primary;
+          if FPressed then FillClr := UiBlendColor(Th.Surface, Th.Primary, 0.26)
+          else if FHover then FillClr := UiBlendColor(Th.Surface, Th.Primary, 0.20);
+        end;
+    else
+      begin
+        FillClr := FlatVariantAccent(FVariant, Th);
+        if FPressed then FillClr := UiDarkenColor(FillClr, 0.20)
+        else if FHover then FillClr := UiLightenColor(FillClr, 0.10);
+        BorderClr := UiDarkenColor(FillClr, 0.08);
+        TextClr := Th.TextOnAccent;
+      end;
+    end;
+
+    if not Enabled then
+    begin
+      FillClr := Th.SurfaceAlt;
+      BorderClr := Th.Border;
+      TextClr := Th.TextSecondary;
+    end;
+
+    if (FVariant in [fvPrimary, fvSecondary, fvSuccess, fvWarning, fvDanger]) and (Th.ShadowAlpha > 0) and (not FPressed) then
+      D.FillRoundRect(Pad + 0.5, Pad + 1.5, W - Pad + 0.5, H - Pad + 1.5, Rad, Rad,
+        D2DRGBA(0, 0, 0, Th.ShadowAlpha div 2));
+
+    D.FillRoundRect(Pad, Pad, W - Pad, H - Pad, Rad, Rad, UiColorToD2D(FillClr, 255));
+    D.DrawRoundRect(Pad + 0.5, Pad + 0.5, W - Pad - 0.5, H - Pad - 0.5, Rad, Rad,
+      UiColorToD2D(BorderClr, 255), 1.0);
+
+    if FIcon <> fiNone then
+    begin
+      IconSz := 16.0;
+      if Caption = '' then
+        DrawFlatIcon(D, FIcon, (W - IconSz) * 0.5, (H - IconSz) * 0.5, IconSz, UiColorToD2D(TextClr, 255))
+      else
+      begin
+        if not D.MeasureText(Caption, W - 28.0, H, Tw, ThTxt, Th.FontName, Float32(Th.FontSize), BoldTxt, False, False) then
+          Tw := 60.0;
+        TotalW := IconSz + 6.0 + Tw;
+        StartX := (W - TotalW) * 0.5;
+        if StartX < 8.0 then StartX := 8.0;
+        DrawFlatIcon(D, FIcon, StartX, (H - IconSz) * 0.5, IconSz, UiColorToD2D(TextClr, 255));
+        TextLeft := StartX + IconSz + 6.0;
+        D.DrawText(Caption, TextLeft, 0.0, W - 6.0, H, UiColorToD2D(TextClr, 255),
+          Th.FontName, Float32(Th.FontSize), BoldTxt, False, dtaLeft, dvaMiddle, False);
+      end;
+    end
+    else
+      D.DrawText(Caption, 8.0, 0.0, W - 8.0, H, UiColorToD2D(TextClr, 255),
+        Th.FontName, Float32(Th.FontSize), BoldTxt, False, dtaCenter, dvaMiddle, False);
+  finally
+    D.EndPaint();
+  end;
 end;
 
 { TFlatSwitch }
@@ -393,10 +702,8 @@ end;
 constructor TFlatSwitch.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 140;
+  Width := 150;
   Height := 28;
-  CustomPaint := True;
-  DoubleBuffered := True;
   Cursor := crHandPoint;
   FChecked := False;
   FHover := False;
@@ -460,54 +767,66 @@ end;
 
 procedure TFlatSwitch.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, TrackW, TrackH, TrackY, KnobD, KnobX, KnobY: Int32;
-  ParentBg, TrackClr, KnobClr: TColor;
+  W, H, TrackW, TrackH, TrackY, KnobR, KnobCx, KnobCy: Float32;
+  OuterBg, TrackClr, BorderClr, KnobClr: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-
-  TrackW := 42;
-  TrackH := 22;
-  TrackY := (H - TrackH) div 2;
-  if FChecked then
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    TrackClr := Th.Primary;
-    if FHover then TrackClr := Th.PrimaryHover;
-  end
-  else
-  begin
-    TrackClr := Th.Border;
-    if FHover then TrackClr := UiDarkenColor(Th.Border, 0.15);
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
   end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 16.0 then H := Float32(PH);
+    TrackW := 40.0;
+    TrackH := 20.0;
+    TrackY := (H - TrackH) * 0.5;
+    KnobR := 6.5;
+    KnobCy := TrackY + TrackH * 0.5;
 
-  C.Brush.Color := TrackClr;
-  C.Pen.Color := TrackClr;
-  C.RoundRect(2, TrackY, 2 + TrackW, TrackY + TrackH, TrackH, TrackH);
+    if FChecked then
+    begin
+      TrackClr := Th.Primary;
+      if FHover then TrackClr := Th.PrimaryHover;
+      BorderClr := TrackClr;
+      KnobClr := Th.TextOnAccent;
+      KnobCx := 2.0 + TrackW - 10.0;
+      D.FillRoundRect(2.0, TrackY, 2.0 + TrackW, TrackY + TrackH, TrackH * 0.5, TrackH * 0.5,
+        UiColorToD2D(TrackClr, 255));
+    end
+    else
+    begin
+      TrackClr := Th.Surface;
+      if FHover then TrackClr := Th.SurfaceAlt;
+      BorderClr := Th.TextSecondary;
+      KnobClr := Th.TextSecondary;
+      KnobCx := 2.0 + 10.0;
+      D.FillRoundRect(2.0, TrackY, 2.0 + TrackW, TrackY + TrackH, TrackH * 0.5, TrackH * 0.5,
+        UiColorToD2D(TrackClr, 255));
+      D.DrawRoundRect(2.5, TrackY + 0.5, 1.5 + TrackW, TrackY + TrackH - 0.5, TrackH * 0.5, TrackH * 0.5,
+        UiColorToD2D(BorderClr, 255), 1.4);
+    end;
 
-  KnobD := TrackH - 6;
-  KnobY := TrackY + 3;
-  if FChecked then KnobX := 2 + TrackW - KnobD - 3 else KnobX := 5;
-  KnobClr := Th.Surface;
-  if FChecked then KnobClr := Th.TextOnAccent;
-  C.Brush.Color := KnobClr;
-  C.Pen.Color := KnobClr;
-  C.Ellipse(KnobX, KnobY, KnobX + KnobD, KnobY + KnobD);
+    D.FillEllipse(KnobCx, KnobCy, KnobR, KnobR, UiColorToD2D(KnobClr, 255));
 
-  if Caption <> '' then
-  begin
-    C.Font.Name := Th.FontName;
-    C.Font.Size := Th.FontSize;
-    C.Font.Color := Th.TextPrimary;
-      C.TextRect(TrackW + 10, 0, W, H, Caption, DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    if Caption <> '' then
+      D.DrawText(Caption, TrackW + 10.0, 0.0, W - 2.0, H,
+        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), False, False, dtaLeft, dvaMiddle, False);
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -516,13 +835,15 @@ end;
 constructor TFlatCard.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 240;
-  Height := 160;
+  Width := 260;
+  Height := 170;
   CustomPaint := True;
-  DoubleBuffered := True;
-  FRadius := 10;
-  FAccentColor := RGB(37, 99, 235);
+  DoubleBuffered := False;
+  FCardD2D := TD2DCanvas.Create();
+  FRadius := 6;
+  FAccentColor := RGB(43, 87, 154);
   FShowAccentBar := True;
+  FShowShadow := True;
   FPadding := 14;
   Color := UiCurrentTheme().Surface;
   UiThemeManager().SubscribeControl(Self);
@@ -531,87 +852,104 @@ end;
 destructor TFlatCard.Destroy;
 begin
   UiThemeManager().UnsubscribeControl(Self);
+  FCardD2D.Free();
   inherited Destroy();
 end;
 
-procedure TFlatCard.SetTitle(const AValue: string);
+procedure TFlatCard.HandleDestroy;
 begin
-  FTitle := AValue;
-  Invalidate();
+  if FCardD2D <> nil then FCardD2D.ReleaseResources();
+  inherited HandleDestroy();
 end;
 
-procedure TFlatCard.SetSubtitle(const AValue: string);
+procedure TFlatCard.DoResize;
+var
+  RC: TRect;
+  PW, PH: UInt32;
 begin
-  FSubtitle := AValue;
-  Invalidate();
+  if (FCardD2D <> nil) and FCardD2D.HasTarget() then
+  begin
+    GetClientRect(Handle, @RC);
+    if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+    if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
+    FCardD2D.Resize(PW, PH);
+  end;
+  inherited DoResize();
 end;
 
-procedure TFlatCard.SetRadius(AValue: Int32);
-begin
-  if AValue < 0 then AValue := 0;
-  FRadius := AValue;
-  Invalidate();
-end;
-
-procedure TFlatCard.SetAccentColor(AValue: TColor);
-begin
-  FAccentColor := AValue;
-  Invalidate();
-end;
-
-procedure TFlatCard.SetShowAccentBar(AValue: Boolean);
-begin
-  FShowAccentBar := AValue;
-  Invalidate();
-end;
+procedure TFlatCard.SetTitle(const AValue: string); begin FTitle := AValue; Invalidate(); end;
+procedure TFlatCard.SetSubtitle(const AValue: string); begin FSubtitle := AValue; Invalidate(); end;
+procedure TFlatCard.SetRadius(AValue: Int32); begin if AValue < 0 then AValue := 0; FRadius := AValue; Invalidate(); end;
+procedure TFlatCard.SetAccentColor(AValue: TColor); begin FAccentColor := AValue; Invalidate(); end;
+procedure TFlatCard.SetShowAccentBar(AValue: Boolean); begin FShowAccentBar := AValue; Invalidate(); end;
+procedure TFlatCard.SetShowShadow(AValue: Boolean); begin FShowShadow := AValue; Invalidate(); end;
 
 procedure TFlatCard.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
   Th: TUiTheme;
-  W, H, R, TopY: Int32;
-  ParentBg: TColor;
+  D: TD2DCanvas;
+  W, H, Rad, Pad, TopY: Float32;
+  OuterBg: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  Color := Th.Surface;
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-
-  R := FRadius * 2;
-  C.Brush.Color := Th.Surface;
-  C.Pen.Color := Th.Border;
-  C.Pen.Width := 1;
-  C.RoundRect(0, 0, W - 1, H - 1, R, R);
-
-  if FShowAccentBar then
+  if Color <> Th.Surface then
   begin
-    C.Brush.Color := FAccentColor;
-    C.FillRect(4, 1, W - 5, 4);
+    Color := Th.Surface;
+    Exit;
   end;
-
-  TopY := 12;
-  if FTitle <> '' then
+  OuterBg := UiResolveParentBg(Self);
+  D := FCardD2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    C.Font.Name := Th.FontName;
-    C.Font.Size := Th.FontSize + 1;
-    C.Font.Bold := True;
-    C.Font.Color := Th.TextPrimary;
-    C.TextOut(FPadding, TopY, FTitle);
-    TopY := TopY + 22;
+    inherited DoPaint();
+    Exit;
   end;
-  if FSubtitle <> '' then
-  begin
-    C.Font.Name := Th.FontName;
-    C.Font.Size := Th.FontSize - 1;
-    C.Font.Bold := False;
-    C.Font.Color := Th.TextSecondary;
-    C.TextOut(FPadding, TopY, FSubtitle);
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
+    Pad := 2.0;
+    Rad := Float32(FRadius);
+
+    if FShowShadow and (Th.ShadowAlpha > 0) then
+    begin
+      D.FillRoundRect(Pad + 1.0, Pad + 2.5, W - Pad + 1.0, H - Pad + 2.5, Rad, Rad,
+        D2DRGBA(0, 0, 0, Th.ShadowAlpha));
+      D.FillRoundRect(Pad + 0.5, Pad + 1.0, W - Pad + 0.5, H - Pad + 1.0, Rad, Rad,
+        D2DRGBA(0, 0, 0, Th.ShadowAlpha div 2));
+    end;
+
+    D.FillRoundRect(Pad, Pad, W - Pad, H - Pad, Rad, Rad, UiColorToD2D(Th.Surface, 255));
+
+    if FShowAccentBar then
+      D.FillRoundRect(Pad + 12.0, Pad + 12.0, Pad + 15.5, Pad + 32.0, 1.5, 1.5, UiColorToD2D(FAccentColor, 255));
+
+    TopY := Pad + 10.0;
+    if FTitle <> '' then
+    begin
+      D.DrawText(FTitle, Pad + 22.0, TopY, W - Pad - 12.0, TopY + 22.0,
+        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize) + 1.0, True, False, dtaLeft, dvaMiddle, False);
+      TopY := TopY + 22.0;
+    end;
+    if FSubtitle <> '' then
+    begin
+      D.DrawText(FSubtitle, Pad + 22.0, TopY, W - Pad - 12.0, TopY + 18.0,
+        UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize) - 1.2, False, False, dtaLeft, dvaTop, False);
+      TopY := TopY + 22.0;
+    end;
+    if (FTitle <> '') or (FSubtitle <> '') then
+      D.DrawLine(Pad + 12.0, TopY + 2.0, W - Pad - 12.0, TopY + 2.0, UiColorToD2D(Th.Border, 140), 1.0);
+
+    D.DrawRoundRect(Pad + 0.5, Pad + 0.5, W - Pad - 0.5, H - Pad - 0.5, Rad, Rad,
+      UiColorToD2D(Th.Border, 255), 1.0);
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -620,10 +958,8 @@ end;
 constructor TFlatBadge.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 82;
+  Width := 86;
   Height := 24;
-  CustomPaint := True;
-  DoubleBuffered := True;
   FVariant := fvPrimary;
   FRadius := 12;
   UiThemeManager().SubscribeControl(Self);
@@ -635,62 +971,56 @@ begin
   inherited Destroy();
 end;
 
-procedure TFlatBadge.SetVariant(AValue: TFlatVariant);
-begin
-  FVariant := AValue;
-  Invalidate();
-end;
-
-procedure TFlatBadge.SetRadius(AValue: Int32);
-begin
-  FRadius := AValue;
-  Invalidate();
-end;
-
-procedure TFlatBadge.SetCaption(const AValue: string);
-begin
-  inherited SetCaption(AValue);
-  Invalidate();
-end;
+procedure TFlatBadge.SetVariant(AValue: TFlatVariant); begin FVariant := AValue; Invalidate(); end;
+procedure TFlatBadge.SetRadius(AValue: Int32); begin FRadius := AValue; Invalidate(); end;
+procedure TFlatBadge.SetCaption(const AValue: string); begin inherited SetCaption(AValue); Invalidate(); end;
 
 procedure TFlatBadge.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, R: Int32;
-  ParentBg, Accent, Bg, Fg: TColor;
+  W, H, R: Float32;
+  OuterBg, Accent, Bg, Fg: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-
-  Accent := VariantAccentColor(FVariant, Th);
-  if FVariant = fvSecondary then
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    Bg := Th.SurfaceAlt;
-    Fg := Th.TextSecondary;
-  end
-  else
-  begin
-    Bg := UiBlendColor(Th.Surface, Accent, 0.18);
-    Fg := Accent;
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
   end;
-  R := FRadius * 2;
-  if R > H then R := H;
-  C.Brush.Color := Bg;
-  C.Pen.Color := UiBlendColor(Bg, Accent, 0.35);
-  C.RoundRect(0, 0, W, H, R, R);
-
-  C.Font.Name := Th.FontName;
-  C.Font.Size := 8;
-  C.Font.Bold := True;
-  C.Font.Color := Fg;
-  C.TextRect(4, 0, W - 4, H, Caption, DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 16.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 14.0 then H := Float32(PH);
+    Accent := FlatVariantAccent(FVariant, Th);
+    if FVariant = fvSecondary then
+    begin
+      Bg := Th.SurfaceAlt;
+      Fg := Th.TextSecondary;
+    end
+    else
+    begin
+      Bg := UiBlendColor(Th.Surface, Accent, 0.16);
+      Fg := Accent;
+    end;
+    R := Float32(FRadius);
+    if R > H * 0.5 then R := H * 0.5;
+    D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, R, R, UiColorToD2D(Bg, 255));
+    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, R, R, UiColorToD2D(UiBlendColor(Bg, Accent, 0.35), 255), 1.0);
+    D.DrawText(Caption, 6.0, 0.0, W - 6.0, H, UiColorToD2D(Fg, 255),
+      Th.FontName, 8.5, True, False, dtaCenter, dvaMiddle, False);
+  finally
+    D.EndPaint();
+  end;
 end;
 
 { TFlatProgressBar }
@@ -700,13 +1030,11 @@ begin
   inherited Create(AOwner);
   Width := 220;
   Height := 16;
-  CustomPaint := True;
-  DoubleBuffered := True;
   FMin := 0;
   FMax := 100;
   FPosition := 40;
   FVariant := fvPrimary;
-  FRadius := 8;
+  FRadius := 6;
   FShowPercent := True;
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -717,79 +1045,70 @@ begin
   inherited Destroy();
 end;
 
-procedure TFlatProgressBar.SetMin(AValue: Int32);
-begin
-  FMin := AValue;
-  Invalidate();
-end;
-
-procedure TFlatProgressBar.SetMax(AValue: Int32);
-begin
-  if AValue <= FMin then AValue := FMin + 1;
-  FMax := AValue;
-  Invalidate();
-end;
-
+procedure TFlatProgressBar.SetMin(AValue: Int32); begin FMin := AValue; Invalidate(); end;
+procedure TFlatProgressBar.SetMax(AValue: Int32); begin if AValue <= FMin then AValue := FMin + 1; FMax := AValue; Invalidate(); end;
 procedure TFlatProgressBar.SetPosition(AValue: Int32);
 begin
   if AValue < FMin then AValue := FMin;
   if AValue > FMax then AValue := FMax;
   if FPosition <> AValue then begin FPosition := AValue; Invalidate(); end;
 end;
-
-procedure TFlatProgressBar.SetVariant(AValue: TFlatVariant);
-begin
-  FVariant := AValue;
-  Invalidate();
-end;
-
-procedure TFlatProgressBar.SetShowPercent(AValue: Boolean);
-begin
-  FShowPercent := AValue;
-  Invalidate();
-end;
+procedure TFlatProgressBar.SetVariant(AValue: TFlatVariant); begin FVariant := AValue; Invalidate(); end;
+procedure TFlatProgressBar.SetShowPercent(AValue: Boolean); begin FShowPercent := AValue; Invalidate(); end;
 
 procedure TFlatProgressBar.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, R, FillW, Pct: Int32;
-  ParentBg, Accent: TColor;
+  W, H, R, FillW: Float32;
+  Pct: Int32;
+  OuterBg, Accent: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-
-  R := FRadius * 2;
-  if R > H then R := H;
-  C.Brush.Color := Th.SurfaceAlt;
-  C.Pen.Color := Th.Border;
-  C.RoundRect(0, 0, W, H, R, R);
-
-  Pct := ((FPosition - FMin) * 100) div (FMax - FMin);
-  if Pct < 0 then Pct := 0;
-  if Pct > 100 then Pct := 100;
-  FillW := (W * Pct) div 100;
-  Accent := VariantAccentColor(FVariant, Th);
-  if FillW >= 4 then
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    C.Brush.Color := Accent;
-    C.Pen.Color := Accent;
-    C.RoundRect(0, 0, FillW, H, R, R);
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
   end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 16.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 8.0 then H := Float32(PH);
+    R := Float32(FRadius);
+    if R > (H - 2.0) * 0.5 then R := (H - 2.0) * 0.5;
+    D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, R, R, UiColorToD2D(Th.SurfaceAlt, 255));
 
-  if FShowPercent and (H >= 14) then
-  begin
-    C.Font.Name := Th.FontName;
-    C.Font.Size := 8;
-    C.Font.Bold := True;
-    if Pct >= 55 then C.Font.Color := Th.TextOnAccent else C.Font.Color := Th.TextPrimary;
-      C.TextRect(0, 0, W, H, IntToStr(Pct) + '%', DT_CENTER or DT_VCENTER or DT_SINGLELINE);
+    Pct := ((FPosition - FMin) * 100) div (FMax - FMin);
+    if Pct < 0 then Pct := 0;
+    if Pct > 100 then Pct := 100;
+    FillW := ((W - 2.0) * Float32(Pct)) / 100.0;
+    Accent := FlatVariantAccent(FVariant, Th);
+    if FillW >= 4.0 then
+    begin
+      D.FillRoundRect(1.0, 1.0, 1.0 + FillW, H - 1.0, R, R, UiColorToD2D(Accent, 255));
+    end;
+    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, R, R, UiColorToD2D(Th.Border, 190), 1.0);
+
+    if FShowPercent and (H >= 14.0) then
+    begin
+      if Pct >= 56 then
+        D.DrawText(IntToStr(Pct) + '%', 0.0, 0.0, W, H, UiColorToD2D(Th.TextOnAccent, 255),
+          Th.FontName, 8.2, True, False, dtaCenter, dvaMiddle, False)
+      else
+        D.DrawText(IntToStr(Pct) + '%', 0.0, 0.0, W, H, UiColorToD2D(Th.TextPrimary, 255),
+          Th.FontName, 8.2, True, False, dtaCenter, dvaMiddle, False);
+    end;
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -798,12 +1117,12 @@ end;
 constructor TFlatRingProgress.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 120;
-  Height := 120;
+  Width := 124;
+  Height := 124;
   FPosition := 65.0;
   FMax := 100.0;
-  FThickness := 10.0;
-  FAccentColor := RGB(37, 99, 235);
+  FThickness := 9.5;
+  FAccentColor := RGB(43, 87, 154);
   FSubLabel := '';
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -821,32 +1140,10 @@ begin
   FPosition := AValue;
   Invalidate();
 end;
-
-procedure TFlatRingProgress.SetMax(AValue: Float32);
-begin
-  if AValue <= 0.0 then AValue := 1.0;
-  FMax := AValue;
-  Invalidate();
-end;
-
-procedure TFlatRingProgress.SetThickness(AValue: Float32);
-begin
-  if AValue < 2.0 then AValue := 2.0;
-  FThickness := AValue;
-  Invalidate();
-end;
-
-procedure TFlatRingProgress.SetAccentColor(AValue: TColor);
-begin
-  FAccentColor := AValue;
-  Invalidate();
-end;
-
-procedure TFlatRingProgress.SetSubLabel(const AValue: string);
-begin
-  FSubLabel := AValue;
-  Invalidate();
-end;
+procedure TFlatRingProgress.SetMax(AValue: Float32); begin if AValue <= 0.0 then AValue := 1.0; FMax := AValue; Invalidate(); end;
+procedure TFlatRingProgress.SetThickness(AValue: Float32); begin if AValue < 2.0 then AValue := 2.0; FThickness := AValue; Invalidate(); end;
+procedure TFlatRingProgress.SetAccentColor(AValue: TColor); begin FAccentColor := AValue; Invalidate(); end;
+procedure TFlatRingProgress.SetSubLabel(const AValue: string); begin FSubLabel := AValue; Invalidate(); end;
 
 procedure TFlatRingProgress.DoPaint;
 var
@@ -858,70 +1155,70 @@ var
   Segs, I: Int32;
   Pct: Int32;
   PctStr: string;
+  OuterBg: TColor;
 begin
   if Handle = nil then Exit;
   GetClientRect(Handle, @RC);
   if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
   if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
+  OuterBg := UiResolveParentBg(Self);
   D := D2D;
-
-  if (D <> nil) and D.BeginPaint(Handle, EffectiveDpi(), PW, PH) then
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    try
-      D.Clear(UiColorToD2D(Th.Surface, 255));
-      W := Float32(ClientWidth);
-      H := Float32(ClientHeight);
-      if W < 20.0 then W := Float32(PW);
-      if H < 20.0 then H := Float32(PH);
-      Cx := W * 0.5;
-      Cy := H * 0.5;
-      if W < H then Rad := (W - FThickness - 8.0) * 0.5
-      else Rad := (H - FThickness - 8.0) * 0.5;
-      if Rad < 6.0 then Rad := 6.0;
-
-      D.DrawEllipse(Cx, Cy, Rad, Rad, UiColorToD2D(Th.SurfaceAlt, 255), FThickness);
-
-      Frac := FPosition / FMax;
-      if Frac < 0.0 then Frac := 0.0;
-      if Frac > 1.0 then Frac := 1.0;
-      Segs := Trunc(48.0 * Frac);
-      if Segs >= 1 then
-      begin
-        StartA := -LOCAL_TWO_PI * 0.25;
-        SweepA := LOCAL_TWO_PI * Frac;
-        for I := 0 to Segs - 1 do
-        begin
-          A0 := StartA + SweepA * (Float32(I) / Float32(Segs));
-          A1 := StartA + SweepA * (Float32(I + 1) / Float32(Segs));
-          X0 := Cx + Float32(Cos(A0)) * Rad;
-          Y0 := Cy + Float32(Sin(A0)) * Rad;
-          X1 := Cx + Float32(Cos(A1)) * Rad;
-          Y1 := Cy + Float32(Sin(A1)) * Rad;
-          D.DrawLine(X0, Y0, X1, Y1, UiColorToD2D(FAccentColor, 255), FThickness);
-        end;
-      end;
-
-      Pct := Trunc(Frac * 100.0 + 0.5);
-      PctStr := IntToStr(Pct) + '%';
-      if FSubLabel <> '' then
-      begin
-        D.DrawText(PctStr, 4.0, Cy - 18.0, W - 4.0, Cy + 6.0,
-          UiColorToD2D(Th.TextPrimary, 255), Th.FontName, 14.0, True, False, dtaCenter, dvaMiddle, False);
-        D.DrawText(FSubLabel, 4.0, Cy + 4.0, W - 4.0, Cy + 24.0,
-          UiColorToD2D(Th.TextSecondary, 255), Th.FontName, 9.0, False, False, dtaCenter, dvaMiddle, False);
-      end
-      else
-        D.DrawText(PctStr, 4.0, Cy - 14.0, W - 4.0, Cy + 14.0,
-          UiColorToD2D(Th.TextPrimary, 255), Th.FontName, 14.0, True, False, dtaCenter, dvaMiddle, False);
-    finally
-      D.EndPaint();
-    end;
-  end
-  else
-  begin
-    Color := Th.Surface;
+    Color := OuterBg;
     inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
+    Cx := W * 0.5;
+    Cy := H * 0.5;
+    if W < H then Rad := (W - FThickness - 8.0) * 0.5
+    else Rad := (H - FThickness - 8.0) * 0.5;
+    if Rad < 6.0 then Rad := 6.0;
+
+    D.DrawEllipse(Cx, Cy, Rad, Rad, UiColorToD2D(Th.SurfaceAlt, 255), FThickness);
+
+    Frac := FPosition / FMax;
+    if Frac < 0.0 then Frac := 0.0;
+    if Frac > 1.0 then Frac := 1.0;
+    Segs := Trunc(72.0 * Frac);
+    if Segs >= 1 then
+    begin
+      StartA := -LOCAL_TWO_PI * 0.25;
+      SweepA := LOCAL_TWO_PI * Frac;
+      for I := 0 to Segs - 1 do
+      begin
+        A0 := StartA + SweepA * (Float32(I) / Float32(Segs));
+        A1 := StartA + SweepA * (Float32(I + 1) / Float32(Segs));
+        X0 := Cx + Float32(Cos(A0)) * Rad;
+        Y0 := Cy + Float32(Sin(A0)) * Rad;
+        X1 := Cx + Float32(Cos(A1)) * Rad;
+        Y1 := Cy + Float32(Sin(A1)) * Rad;
+        D.DrawLine(X0, Y0, X1, Y1, UiColorToD2D(FAccentColor, 255), FThickness);
+      end;
+      D.FillEllipse(Cx, Cy - Rad, FThickness * 0.5, FThickness * 0.5, UiColorToD2D(FAccentColor, 255));
+      D.FillEllipse(Cx + Float32(Cos(StartA + SweepA)) * Rad, Cy + Float32(Sin(StartA + SweepA)) * Rad,
+        FThickness * 0.5, FThickness * 0.5, UiColorToD2D(FAccentColor, 255));
+    end;
+
+    Pct := Trunc(Frac * 100.0 + 0.5);
+    PctStr := IntToStr(Pct) + '%';
+    if FSubLabel <> '' then
+    begin
+      D.DrawText(PctStr, 4.0, Cy - 18.0, W - 4.0, Cy + 6.0,
+        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, 14.0, True, False, dtaCenter, dvaMiddle, False);
+      D.DrawText(FSubLabel, 4.0, Cy + 4.0, W - 4.0, Cy + 24.0,
+        UiColorToD2D(Th.TextSecondary, 255), Th.FontName, 9.0, False, False, dtaCenter, dvaMiddle, False);
+    end
+    else
+      D.DrawText(PctStr, 4.0, Cy - 14.0, W - 4.0, Cy + 14.0,
+        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, 14.0, True, False, dtaCenter, dvaMiddle, False);
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -959,14 +1256,14 @@ end;
 constructor TFlatSearchBox.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 240;
+  Width := 250;
   Height := 32;
-  CustomPaint := True;
-  DoubleBuffered := True;
-  FPlaceholder := 'Search...';
+  FPlaceholder := 'Tell me what you want to do...';
+  FHoverClear := False;
   FEdit := TFlatInnerEdit.CreateWithOwner(Self, Self);
   FEdit.Parent := Self;
-  FEdit.SetBounds(10, 5, Width - 36, 22);
+  FEdit.TextHint := FPlaceholder;
+  FEdit.SetBounds(30, 6, Width - 58, 20);
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -984,11 +1281,11 @@ var
   EW, EH: Int32;
 begin
   if (Handle = nil) or (FEdit = nil) then Exit;
-  EW := ClientWidth - 38;
+  EW := ClientWidth - 60;
   if EW < 40 then EW := 40;
-  EH := ClientHeight - 10;
+  EH := ClientHeight - 12;
   if EH < 18 then EH := 18;
-  FEdit.SetBounds(10, 5, EW, EH);
+  FEdit.SetBounds(30, (ClientHeight - EH) div 2, EW, EH);
 end;
 
 function TFlatSearchBox.GetSearchText(): string;
@@ -1005,6 +1302,7 @@ end;
 procedure TFlatSearchBox.SetPlaceholder(const AValue: string);
 begin
   FPlaceholder := AValue;
+  if FEdit <> nil then FEdit.TextHint := AValue;
   Invalidate();
 end;
 
@@ -1016,8 +1314,7 @@ begin
 end;
 
 procedure TFlatSearchBox.FireChange;
-var
-  Ev: TNotifyEvent;
+var Ev: TNotifyEvent;
 begin
   Invalidate();
   Ev := FOnChange;
@@ -1025,11 +1322,26 @@ begin
 end;
 
 procedure TFlatSearchBox.FireSearch;
-var
-  Ev: TNotifyEvent;
+var Ev: TNotifyEvent;
 begin
   Ev := FOnSearch;
   if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TFlatSearchBox.DoMouseMove(AX, AY: Int32);
+var
+  Hov: Boolean;
+begin
+  inherited DoMouseMove(AX, AY);
+  Hov := (AX >= ClientWidth - 26) and (AX <= ClientWidth);
+  if Hov <> FHoverClear then begin FHoverClear := Hov; Invalidate(); end;
+end;
+
+procedure TFlatSearchBox.DoMouseLeave;
+begin
+  inherited DoMouseLeave();
+  FHoverClear := False;
+  Invalidate();
 end;
 
 procedure TFlatSearchBox.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -1045,36 +1357,339 @@ end;
 
 procedure TFlatSearchBox.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H: Int32;
-  ParentBg: TColor;
+  W, H, Rad: Float32;
+  OuterBg: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
+  OuterBg := UiResolveParentBg(Self);
   if FEdit <> nil then
   begin
-    FEdit.Color := Th.Surface;
-    FEdit.Font.Color := Th.TextPrimary;
+    if FEdit.Color <> Th.Surface then FEdit.Color := Th.Surface;
+    if FEdit.Font.Color <> Th.TextPrimary then FEdit.Font.Color := Th.TextPrimary;
   end;
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := Th.Surface;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
+    Rad := Float32(Th.Radius);
+    if Rad < 4.0 then Rad := 4.0;
+    D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, Rad, Rad, UiColorToD2D(Th.Surface, 255));
+    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, Rad, Rad, UiColorToD2D(Th.Border, 255), 1.0);
+    DrawFlatIcon(D, fiSearch, 8.0, (H - 15.0) * 0.5, 15.0, UiColorToD2D(Th.TextSecondary, 255));
+    if Text <> '' then
+    begin
+      if FHoverClear then
+        D.FillEllipse(W - 15.0, H * 0.5, 9.0, 9.0, UiColorToD2D(Th.SurfaceHover, 255));
+      DrawFlatIcon(D, fiClose, W - 21.0, (H - 12.0) * 0.5, 12.0, UiColorToD2D(Th.TextSecondary, 255));
+    end;
+  finally
+    D.EndPaint();
+  end;
+end;
 
-  C.Brush.Color := Th.Surface;
-  C.Pen.Color := Th.Border;
-  C.RoundRect(0, 0, W, H, 12, 12);
+{ TFlatSlider }
 
-  C.Font.Name := Th.FontName;
-  C.Font.Size := Th.FontSize;
-  C.Font.Color := Th.TextSecondary;
-  if Text <> '' then
-    C.TextRect(W - 26, 0, W - 4, H, 'x', DT_CENTER or DT_VCENTER or DT_SINGLELINE)
-  else
-    C.TextRect(W - 26, 0, W - 4, H, '>', DT_CENTER or DT_VCENTER or DT_SINGLELINE);
+constructor TFlatSlider.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 200;
+  Height := 28;
+  Cursor := crHandPoint;
+  FMin := 0;
+  FMax := 100;
+  FPosition := 50;
+  FHover := False;
+  FDragging := False;
+  UiThemeManager().SubscribeControl(Self);
+end;
+
+destructor TFlatSlider.Destroy;
+begin
+  FOnChange := nil;
+  UiThemeManager().UnsubscribeControl(Self);
+  inherited Destroy();
+end;
+
+procedure TFlatSlider.SetMin(AValue: Int32); begin FMin := AValue; Invalidate(); end;
+procedure TFlatSlider.SetMax(AValue: Int32); begin if AValue <= FMin then AValue := FMin + 1; FMax := AValue; Invalidate(); end;
+
+procedure TFlatSlider.SetPosition(AValue: Int32);
+var Ev: TNotifyEvent;
+begin
+  if AValue < FMin then AValue := FMin;
+  if AValue > FMax then AValue := FMax;
+  if FPosition <> AValue then
+  begin
+    FPosition := AValue;
+    Invalidate();
+    Ev := FOnChange;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+procedure TFlatSlider.UpdateFromX(AX: Int32);
+var
+  Pad, Span: Float32;
+  Frac: Float32;
+begin
+  Pad := 10.0;
+  Span := Float32(ClientWidth) - Pad * 2.0;
+  if Span <= 1.0 then Exit;
+  Frac := (Float32(AX) - Pad) / Span;
+  if Frac < 0.0 then Frac := 0.0;
+  if Frac > 1.0 then Frac := 1.0;
+  Position := FMin + Trunc(Frac * Float32(FMax - FMin) + 0.5);
+end;
+
+procedure TFlatSlider.DoMouseMove(AX, AY: Int32);
+begin
+  inherited DoMouseMove(AX, AY);
+  if not FHover then begin FHover := True; Invalidate(); end;
+  if FDragging then UpdateFromX(AX);
+end;
+
+procedure TFlatSlider.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  if AButton = mbLeft then
+  begin
+    FDragging := True;
+    SetCapture(HandleNeeded());
+    UpdateFromX(AX);
+  end;
+end;
+
+procedure TFlatSlider.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if FDragging then
+  begin
+    FDragging := False;
+    ReleaseCapture();
+    Invalidate();
+  end;
+end;
+
+procedure TFlatSlider.DoMouseLeave;
+begin
+  inherited DoMouseLeave();
+  FHover := False;
+  Invalidate();
+end;
+
+procedure TFlatSlider.DoPaint;
+var
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
+  Th: TUiTheme;
+  W, H, Pad, MidY, KnobX, Frac, ThumbR: Float32;
+  OuterBg: TColor;
+begin
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
+  Th := UiCurrentTheme();
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 30.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 14.0 then H := Float32(PH);
+    Pad := 10.0;
+    MidY := H * 0.5;
+    Frac := Float32(FPosition - FMin) / Float32(FMax - FMin);
+    if Frac < 0.0 then Frac := 0.0;
+    if Frac > 1.0 then Frac := 1.0;
+    KnobX := Pad + (W - Pad * 2.0) * Frac;
+
+    D.FillRoundRect(Pad, MidY - 2.0, W - Pad, MidY + 2.0, 2.0, 2.0, UiColorToD2D(Th.Border, 255));
+    if KnobX > Pad + 2.0 then
+      D.FillRoundRect(Pad, MidY - 2.0, KnobX, MidY + 2.0, 2.0, 2.0, UiColorToD2D(Th.Primary, 255));
+
+    if FDragging or FHover then
+      D.FillEllipse(KnobX, MidY, 10.0, 10.0, UiColorToD2D(Th.Primary, 55));
+    if FDragging then ThumbR := 8.0 else ThumbR := 7.0;
+    D.FillEllipse(KnobX, MidY, ThumbR, ThumbR, UiColorToD2D(Th.Surface, 255));
+    D.DrawEllipse(KnobX, MidY, ThumbR, ThumbR, UiColorToD2D(Th.Primary, 255), 2.2);
+  finally
+    D.EndPaint();
+  end;
+end;
+
+{ TFlatExpanderHeader & TFlatExpander }
+
+constructor TFlatExpanderHeader.CreateWithOwner(AOwner: TComponent; AExp: TFlatExpander);
+begin
+  inherited Create(AOwner);
+  FOwnerExp := AExp;
+  Cursor := crHandPoint;
+  FHover := False;
+end;
+
+procedure TFlatExpanderHeader.DoMouseMove(AX, AY: Int32);
+begin
+  inherited DoMouseMove(AX, AY);
+  if not FHover then begin FHover := True; Invalidate(); end;
+end;
+
+procedure TFlatExpanderHeader.DoMouseLeave;
+begin
+  inherited DoMouseLeave();
+  FHover := False;
+  Invalidate();
+end;
+
+procedure TFlatExpanderHeader.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if (AButton = mbLeft) and (FOwnerExp <> nil) then
+    FOwnerExp.Toggle();
+end;
+
+procedure TFlatExpanderHeader.DoPaint;
+var
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
+  Th: TUiTheme;
+  W, H, Cy: Float32;
+  Bg, Fg: TColor;
+  Exp: Boolean;
+  Cap: string;
+begin
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
+  Th := UiCurrentTheme();
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := Th.Surface;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    W := Float32(ClientWidth); if W < 20.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 16.0 then H := Float32(PH);
+    if FHover then Bg := Th.SurfaceHover else Bg := Th.SurfaceAlt;
+    Fg := Th.TextPrimary;
+    Exp := True;
+    Cap := Caption;
+    if FOwnerExp <> nil then
+    begin
+      Exp := FOwnerExp.Expanded;
+      Cap := FOwnerExp.Caption;
+    end;
+    D.Clear(UiColorToD2D(Bg, 255));
+    D.DrawLine(0.0, H - 1.0, W, H - 1.0, UiColorToD2D(Th.Border, 255), 1.0);
+    Cy := H * 0.5;
+    if Exp then
+    begin
+      D.DrawLine(12.0, Cy - 3.0, 17.0, Cy + 3.0, UiColorToD2D(Fg, 255), 1.6);
+      D.DrawLine(17.0, Cy + 3.0, 22.0, Cy - 3.0, UiColorToD2D(Fg, 255), 1.6);
+    end
+    else
+    begin
+      D.DrawLine(14.0, Cy - 5.0, 20.0, Cy, UiColorToD2D(Fg, 255), 1.6);
+      D.DrawLine(20.0, Cy, 14.0, Cy + 5.0, UiColorToD2D(Fg, 255), 1.6);
+    end;
+    D.DrawText(Cap, 30.0, 0.0, W - 8.0, H, UiColorToD2D(Fg, 255),
+      Th.FontName, Float32(Th.FontSize), True, False, dtaLeft, dvaMiddle, False);
+  finally
+    D.EndPaint();
+  end;
+end;
+
+constructor TFlatExpander.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  FHeaderHeight := 32;
+  FExpandedHeight := 160;
+  FExpanded := True;
+  Height := FExpandedHeight;
+  FHeader := TFlatExpanderHeader.CreateWithOwner(Self, Self);
+  FHeader.Parent := Self;
+  FHeader.Align := alTop;
+  FHeader.Height := FHeaderHeight;
+  FBody := TPanel.Create(Self);
+  FBody.Parent := Self;
+  FBody.Align := alClient;
+  UiThemeManager().SubscribeControl(Self);
+end;
+
+destructor TFlatExpander.Destroy;
+begin
+  FOnToggle := nil;
+  if FHeader <> nil then FHeader.FOwnerExp := nil;
+  UiThemeManager().UnsubscribeControl(Self);
+  inherited Destroy();
+end;
+
+procedure TFlatExpander.SetCaption(const AValue: string);
+begin
+  inherited SetCaption(AValue);
+  if FHeader <> nil then FHeader.Invalidate();
+end;
+
+procedure TFlatExpander.SetExpanded(AValue: Boolean);
+var
+  Ev: TNotifyEvent;
+begin
+  if FExpanded = AValue then Exit;
+  FExpanded := AValue;
+  if FBody <> nil then FBody.Visible := FExpanded;
+  if FExpanded then Height := FExpandedHeight else Height := FHeaderHeight;
+  if FHeader <> nil then FHeader.Invalidate();
+  if Self.Parent <> nil then Self.Parent.Realign() else Realign();
+  Ev := FOnToggle;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TFlatExpander.SetHeaderHeight(AValue: Int32);
+begin
+  if AValue < 22 then AValue := 22;
+  FHeaderHeight := AValue;
+  if FHeader <> nil then FHeader.Height := FHeaderHeight;
+  if not FExpanded then Height := FHeaderHeight;
+  Realign();
+end;
+
+procedure TFlatExpander.SetExpandedHeight(AValue: Int32);
+begin
+  if AValue < FHeaderHeight + 16 then AValue := FHeaderHeight + 16;
+  FExpandedHeight := AValue;
+  if FExpanded then Height := FExpandedHeight;
+  if Self.Parent <> nil then Self.Parent.Realign() else Realign();
+end;
+
+procedure TFlatExpander.Toggle;
+begin
+  Expanded := not FExpanded;
 end;
 
 end.

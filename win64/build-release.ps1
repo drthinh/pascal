@@ -90,7 +90,7 @@ try {
     $ico = "$AssetsDir\$n.ico"
     $res = "$W\res\$n.res"
     if ($n -eq 'libinfo') {
-      & $ReleasePascal --source $src --output "$BinDir\$n.exe" -Oz --icon $ico --res $res --unit-path $RtlSrc --unit-cache "$W\u_libinfo" | Out-Null
+      & $ReleasePascal --source $src --output "$BinDir\$n.exe" -Oz --icon $ico --res $res --unit-path $RtlSrc --unit-path "$ToolsRoot\libinfo\src" --unit-cache "$W\u_libinfo" | Out-Null
     } else {
       & $ReleasePascal --source $src --output "$BinDir\$n.exe" -Oz --icon $ico --res $res --unit-cache "$W\u_tools" | Out-Null
     }

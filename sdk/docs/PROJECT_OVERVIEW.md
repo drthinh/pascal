@@ -13,9 +13,9 @@ pascal-win64/
 ├── bin/
 │   ├── pascal.exe           Trình biên dịch gốc Win64-only (-d WIN64_ONLY -Oz) + Assembler/Linker PE nội bộ
 │   ├── blaise.cfg           Tự động liên kết 6 thư viện .a + librtl_start*.a
-│   ├── pbuild.exe v2.1.0    Quản lý dự án (project.ini), deps= đa tầng, incremental cache, docs, gui
-│   ├── libinfo.exe v1.2.0   Tra cứu API .a/.o không cần mã nguồn + xuất tài liệu Markdown/Text (.md/.txt)
-│   ├── frm2pas.exe v1.2.0   Biên dịch Form .frm -> *_ui.pas (tự nhận diện libgui/d2d/coreui/flatui/2dui)
+│   ├── pbuild.exe v2.2.0    Quản lý dự án (project.ini), deps= đa tầng, incremental cache, docs --html, gui
+│   ├── libinfo.exe v1.3.0   Tra cứu API .a/.o không cần mã nguồn + xuất Markdown/Text & Javadoc HTML Site (.html+SVG)
+│   ├── frm2pas.exe          Biên dịch Form .frm -> *_ui.pas (tự nhận diện libgui/d2d/coreui/flatui/2dui)
 │   ├── rcc.exe              Biên dịch kịch bản tài nguyên .rc -> .res (STRINGTABLE, ICON, VERSIONINFO, RCDATA)
 │   ├── pascal_ide.exe       IDE Win64 siêu gọn (Scintilla/Lexilla x64, Anh/Việt, Project Options GUI, Debug DAP)
 │   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI, Debug Adapter Protocol & inspect debug symbol
@@ -25,10 +25,10 @@ pascal-win64/
 │   ├── librtl_start_min.a   Startup tối giản (-Os / -Oz / minimal)
 │   ├── librtl.a             23 unit lõi (Bộ nhớ, Chuỗi SSE2, ARC/[Weak], Exception/Unwind, Win32 Syscall)
 │   ├── libstdlib.a          67 unit chuẩn (Collections, I/O, JSON/TOML/XML/CSV, SQLite, ThreadPool, Crypto, Net/TLS)
-│   ├── libgui.a             19 unit Win32 GUI gốc (ComCtl6, HiDPI PerMonitorV2, Direct2D/DirectWrite, Card/Collapsible/ToolTip)
-│   ├── libcoreui.a          3 unit nền tảng UI hiện đại (Theme Engine, Stack/Grid/Wrap Layout, Easing Tween)
-│   ├── libflatui.a          2 unit thành phần phẳng hiện đại (Button, Switch, Card, Badge, Progress, Ring, Search, Nav, Tab, Toast)
-│   └── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Zoom)
+│   ├── libgui.a             19 unit Win32 GUI gốc (ComCtl6 mở rộng, PerMonitorV2 HiDPI, Direct2D/DirectWrite)
+│   ├── libcoreui.a          4 unit nền tảng UI & Layout đáp ứng (Theme Office 2019, 8 bộ Layout, Easing Tween, Widgets)
+│   ├── libflatui.a          3 unit Direct2D Office 2019 UI (Ribbon, NavBar, Card, Slider, Expander, Breadcrumb, Stepper, StatusStrip)
+│   └── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Wheel Zoom)
 ├── docs/
 │   ├── PROJECT_OVERVIEW.md            (Tài liệu này) Bản đồ tổng thể & lộ trình nắm bắt dự án
 │   ├── LANGUAGE_GUIDE.md              Cú pháp Object Pascal (chuỗi 0-based UTF-8, ARC, Generics, Closures, {$R})
@@ -37,8 +37,9 @@ pascal-win64/
 │   ├── RUNTIME_STDLIB_GUI_USER_GUIDE.md  Sổ tay lập trình thực hành Runtime, Stdlib, GUI & Direct2D
 │   ├── GUI_AND_STDLIB_REFERENCE.md    Tóm tắt chi tiết toàn bộ unit GUI & Stdlib
 │   ├── ARCHITECTURE_AND_DESIGN.md     Kiến trúc nội bộ trình biên dịch, phân tầng UI & tối ưu hiệu năng
-│   └── api/                           Tài liệu API đầy đủ + mẫu sử dụng do libinfo xuất tự động (*.md)
-├── examples/                14 dự án mẫu từ Hello World đến Task Manager, FlatUI Dashboard & 2D Charts
+│   ├── api/                           Tài liệu API Markdown + mẫu sử dụng do libinfo xuất tự động (*.md)
+│   └── html/                          Website Javadoc HTML offline (index.html, hierarchy.html, SVG đồ thị)
+├── examples/                15 dự án mẫu từ Hello World đến Task Manager, Office 2019 FlatUI, 2D Charts & Native Win32
 └── tests/                   Bộ kiểm thử ngôn ngữ, ARC 0-leak, GUI stress, benchmark (-O0..-Oz) & upstream Blaise
 ```
 
@@ -48,17 +49,17 @@ pascal-win64/
 
 | Thư viện | Vai trò & Mục đích sử dụng | Thành phần nổi bật |
 |---|---|---|
-| [`libgui.a`](api/libgui.md) | **Nền tảng Win32 ComCtl6 gốc & Direct2D lõi**. Nhẹ, chuẩn HiDPI, O(1) HWND lookup. | `TForm`, `TButton`, `TListView` (Sort + CustomDraw), `TTreeView`, `TStringGrid`, `TValueListEditor`, `TCardPanel`, `TCollapsiblePanel`, `TToolTip`, `TFlowPanel`, `TGridPanel`, `TColorDialog`, `TFontDialog`, `TTaskDialog`, `TClipboard`, `TD2DPaintBox`, `TD2DCanvas`. |
-| [`libcoreui.a`](api/libcoreui.md) | **Hạ tầng giao diện chung**: bảng màu ngữ nghĩa, layout linh hoạt & hoạt ảnh mượt. | `ui.theme` (`TUiThemeManager` Light/Dark/Nord/HighContrast, `UiColorToD2D`, blend/darken/lighten), `ui.layout` (`TUiStackLayout`, `TUiGridLayout`, `TUiWrapLayout`), `ui.animate` (`TUiTween`, 6 hàm `UiEase`). |
-| [`libflatui.a`](api/libflatui.md) | **Component phẳng hiện đại**, đồng bộ Theme tức thì không chớp hình (double-buffered). | `flat.controls` (`TFlatButton` 7 variant, `TFlatSwitch`, `TFlatCard`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress` D2D, `TFlatSearchBox`), `flat.nav` (`TFlatNavBar`, `TFlatTabBar`, `TFlatToast`). |
-| [`lib2dui.a`](api/lib2dui.md) | **Đồ họa 2D & Biểu đồ Direct2D** tăng tốc phần cứng/WARP (không tĩnh hóa `d2d1.dll`). | `ui2d.charts` (`TLineChart`, `TBarChart`, `TPieChart` Pie/Donut, `TGaugeControl`, `TSparkline`), `ui2d.scene` (`TCanvas2DScene` hỗ trợ node hình học, pan chuột, zoom, `HitTest`). |
+| [`libgui.a`](api/libgui.md) | **Nền tảng Win32 ComCtl6 gốc & Direct2D lõi**. Nhẹ, chuẩn HiDPI, O(1) HWND lookup. | `TForm`, `TButton` (`ElevationRequired`), `TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TPrintDialog`/`TPageSetupDialog`, `TListView`, `TValueListEditor`, `TCardPanel`, `TCollapsiblePanel`, `TToolTip`, `TD2DPaintBox`, `TD2DCanvas`. |
+| [`libcoreui.a`](api/libcoreui.md) | **Hạ tầng giao diện, Layout đáp ứng & Widgets**. Không phụ thuộc tọa độ cứng theo màn hình. | `ui.theme` (`TUiThemeManager` kèm Office 2019 Colorful/DarkGray/Black/White, `UiResolveParentBg`), `ui.layout` (`TUiStackLayout`, `TUiFlexLayout`, `TUiGridLayout` weights+spans, `TUiDockLayout`, `TUiFormLayout`, `TUiSplitLayout`, `TUiScrollLayout`, `TUiWrapLayout`), `ui.animate` (`TUiTween`, `TUiColorTween`), `ui.widgets` (`TUiDivider`, `TUiSectionHeader`, `TUiKpiTile`, `TUiEmptyState`). |
+| [`libflatui.a`](api/libflatui.md) | **Component Direct2D / DirectWrite phong cách Office 2019**, anti-aliased & 32 vector icons. | `flat.controls` (`TFlatButton`, `TFlatSwitch`, `TFlatCard` có đổ bóng mềm, `TFlatSlider`, `TFlatExpander`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress`, `TFlatSearchBox`), `flat.nav` (`TFlatNavBar`, `TFlatTabBar`, `TFlatBreadcrumb`, `TFlatStepper`, `TFlatToast`), `flat.ribbon` (`TFlatRibbon`, `TFlatCommandBar`, `TFlatStatusStrip`). |
+| [`lib2dui.a`](api/lib2dui.md) | **Đồ họa 2D & Biểu đồ Direct2D** sạch góc bo & đổ bóng (`PushClip`/`UiResolveParentBg`). | `ui2d.charts` (`TLineChart`, `TBarChart`, `TPieChart` Pie/Donut, `TGaugeControl`, `TSparkline`), `ui2d.scene` (`TCanvas2DScene` pan chuột, zoom lăn chuột quanh con trỏ, `HitTest`). |
 
 ---
 
 ## 3. Vai trò & Phối hợp giữa các công cụ
 
 - **`pascal.exe`**: Trình biên dịch lõi (không phụ thuộc ngoài Win64). Đọc `blaise.cfg` nên mặc định tự tìm thấy cả `librtl.a`, `libstdlib.a`, `libgui.a`, `libcoreui.a`, `libflatui.a`, `lib2dui.a`. Tự động gọi `frm2pas.exe` khi gặp `{$R *.frm}` hoặc `--frm`, và `rcc.exe` khi gặp `{$R *.rc}` hoặc `--rc`.
-- **`libinfo.exe` (Độc lập + Tích hợp)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`. Cho phép tra cứu nhanh từ CLI (`--search`), xem toàn bộ unit (`libinfo lib\libflatui.a flat.controls`), hoặc xuất tài liệu Markdown/Text có cây kế thừa + bảng thuộc tính/hàm + đoạn code mẫu sử dụng (`--export-md`, `--export-txt`). `pascal_ide.exe` gọi trực tiếp `libinfo.exe` để làm **SDK API Browser**, **Autocomplete**, và nút **Xuất tài liệu API**. `pbuild docs` cũng ủy quyền cho `libinfo.exe`.
+- **`libinfo.exe` (Độc lập + Tích hợp)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`. Cho phép tra cứu nhanh từ CLI (`--search`), xem toàn bộ unit (`libinfo lib\libflatui.a flat.controls`), xuất tài liệu Markdown/Text có cây kế thừa + bảng thuộc tính/hàm + đoạn code mẫu (`--export-md`, `--export-txt`), và xuất **website Javadoc HTML offline** (`--export-html`) có sơ đồ SVG phụ thuộc chéo thư viện & cây kế thừa class, index A–Z, search bar tức thì. `pascal_ide.exe` và `pbuild docs --html` đều gọi trực tiếp `libinfo.exe`.
 - **`frm2pas.exe` (Độc lập + Tích hợp ngầm)**: Chuyển file giao diện `.frm` sang Pascal mạnh kiểu `*_ui.pas` ở thời điểm biên dịch (zero RTTI overhead). Tự quét loại control trong `.frm` để sinh đúng danh sách `uses` (tự thêm `gui.d2d`, `ui.theme`/`ui.layout`, `flat.*`, `ui2d.*` khi cần). Được cả `pascal.exe` lẫn `pbuild.exe` và `pascal_ide.exe` tự động gọi.
 - **`pbuild.exe` (CLI) + Project Options GUI (trong `pascal_ide.exe`)**:
   - `pbuild.exe` giữ thuần CLI nhanh nhẹ để dùng trong terminal/CI (`build`, `run`, `test`, `debug`, `graph`, `clean`, `inspect`, `docs`).
@@ -66,7 +67,7 @@ pascal-win64/
 
 ---
 
-## 4. Danh sách 14 Dự án mẫu (`examples/`) & Lộ trình học nhanh
+## 4. Danh sách 15 Dự án mẫu (`examples/`) & Lộ trình học nhanh
 
 | STT | Thư mục | Chủ đề & Công nghệ minh họa |
 |---|---|---|
@@ -81,9 +82,10 @@ pascal-win64/
 | 09 | `09_canvas_and_editors` | `TBitmap`, `TCanvas` cache, `TValueListEditor`, `TStatusBar`, `TListView`, `TCursor`, `TReplaceDialog`. |
 | 10 | `10_task_manager` | Windows Task Manager hoàn chỉnh (Telemetry live, đồ thị CPU/RAM/Disk/Net, SCM Services, Startup). |
 | 11 | `11_d2d_demo` | Lập trình trực tiếp Direct2D + DirectWrite (`gui.d2d`, `TD2DPaintBox`, nạp động DLL). |
-| 12 | `12_flatui_dashboard` | **Dashboard hiện đại**: `libcoreui.a` (`TUiThemeManager`, `TUiGridLayout`, `TUiTween`) + `libflatui.a` (Dark/Light/Nord, RingProgress, NavBar, Toast). |
-| 13 | `13_charts_2dui_demo` | **Biểu đồ & Đồ họa 2D**: `TLineChart`, `TBarChart`, `TPieChart` (Donut), `TGaugeControl`, `TSparkline`, và `TCanvas2DScene` Pan/Zoom/HitTest. |
+| 12 | `12_flatui_dashboard` | **Studio Office 2019 Direct2D**: `TFlatRibbon`, `TFlatNavBar`, `TFlatBreadcrumb`, `TFlatStepper`, `TFlatSlider`, `TFlatExpander`, `TFlatStatusStrip`, `TUiKpiTile` kết hợp `TUiDockLayout` / `TUiSplitLayout` / `TUiGridLayout` / `TUiFormLayout`. |
+| 13 | `13_charts_2dui_demo` | **Biểu đồ & Đồ họa 2D**: `TLineChart`, `TBarChart`, `TPieChart` (Donut), `TGaugeControl`, `TSparkline`, và `TCanvas2DScene` Pan/Wheel Zoom/HitTest dùng `TUiDockLayout` + `TUiGridLayout`. |
 | 14 | `14_gui_layouts_and_libinfo` | `TCardPanel`, `TCollapsiblePanel`, `TToolTip` Balloon, `TColorDialog`/`TFontDialog`, kèm nút gọi trực tiếp `libinfo --export-md`. |
+| 15 | `15_win32_native_controls` | `TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TButton.ElevationRequired`, `TPrintDialog`/`TPageSetupDialog`, `TUiFormLayout`/`TUiScrollLayout`. |
 
 ---
 

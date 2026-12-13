@@ -1,14 +1,15 @@
 {
-  libinfo 1.2.0 — Visual Archive & Object Interface Inspector & Doc Exporter for Pascal SDK
+  libinfo 1.3.0 — Visual Archive & Object Interface Inspector & Doc Exporter for Pascal SDK
   Reads embedded .blaise.iface metadata from .a static libraries and .o ELF objects
   so developers can inspect units, classes, methods, properties, constants, types,
-  and routines or export rich Markdown / structured Text documentation with usage templates.
+  and routines or export rich Markdown / structured Text / Javadoc HTML+SVG documentation.
 }
 program libinfo;
 
 uses
   SysUtils, Classes, Contnrs, Generics.Collections, StrUtils, streams, IO.Files,
-  blaise.elfreader, uIfaceObject, uUnitInterface, uUnitInterfaceIO, uAST, uSymbolTable;
+  blaise.elfreader, uIfaceObject, uUnitInterface, uUnitInterfaceIO, uAST, uSymbolTable,
+  libinfo.html;
 
 function GetModuleFileNameA(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32;
   external 'kernel32' name 'GetModuleFileNameA';
@@ -1368,25 +1369,28 @@ end;
 
 procedure PrintHelp();
 begin
-  WriteLn('libinfo 1.2.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
+  WriteLn('libinfo 1.3.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
   WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
   WriteLn('');
   WriteLn('Usage:');
   WriteLn('  libinfo <file.a|file.o>                  List all units and item counts');
   WriteLn('  libinfo <file.a|file.o> <UnitName>       Print Pascal interface declarations');
   WriteLn('  libinfo --search <kw> [file.a ...]       Search symbols (auto-scans ..\lib\*.a if omitted)');
-  WriteLn('  libinfo --export-md <out.md|->  [--all | file.a ...] [--unit <Name>]');
-  WriteLn('  libinfo --export-txt <out.txt|-> [--all | file.a ...] [--unit <Name>]');
+  WriteLn('  libinfo --export-md <out.md|->    [--all | file.a ...] [--unit <Name>]');
+  WriteLn('  libinfo --export-txt <out.txt|->  [--all | file.a ...] [--unit <Name>]');
+  WriteLn('  libinfo --export-html <out_dir>   [--all | file.a ...] [--unit <Name>]');
   WriteLn('  libinfo --version | --help');
 end;
 
 var
-  ModeSearch, ModeExportMd, ModeExportTxt, ScanAll: Boolean;
+  ModeSearch, ModeExportMd, ModeExportTxt, ModeExportHtml, ScanAll: Boolean;
   Keyword, UnitFilter, ExportOut, Arg: string;
   Files: TStringList;
-  I, J, Cnt, Hits: Int;
+  I, J, Cnt, Hits, HtmlFiles: Int;
+  HtmlBytes: Int64;
   Entries: TUnitEntryArray;
   Archives: TArchiveDataArray;
+  HtmlArchives: THtmlArchiveArray;
   FoundUnit: Boolean;
   SB: TStringBuilder;
   DocText: string;
@@ -1399,7 +1403,7 @@ begin
   end;
   if (ParamStr(1) = '--version') or (ParamStr(1) = '-v') then
   begin
-    WriteLn('libinfo 1.2.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
+    WriteLn('libinfo 1.3.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
     WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
     Halt(0);
   end;
@@ -1414,6 +1418,7 @@ begin
     ModeSearch := False;
     ModeExportMd := False;
     ModeExportTxt := False;
+    ModeExportHtml := False;
     ScanAll := False;
     Keyword := '';
     UnitFilter := '';
@@ -1437,13 +1442,18 @@ begin
         ModeExportTxt := True;
         if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
       end
+      else if Arg = '--export-html' then
+      begin
+        ModeExportHtml := True;
+        if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
+      end
       else if Arg = '--unit' then
       begin
         if I < ParamCount() then begin Inc(I); UnitFilter := ParamStr(I); end;
       end
       else if Arg = '--all' then
         ScanAll := True
-      else if ModeSearch or ModeExportMd or ModeExportTxt then
+      else if ModeSearch or ModeExportMd or ModeExportTxt or ModeExportHtml then
         Files.Add(Arg)
       else if Files.Count = 0 then
         Files.Add(Arg)
@@ -1458,13 +1468,13 @@ begin
       Halt(1);
     end;
 
-    if (ModeExportMd or ModeExportTxt) and (ExportOut = '') then
+    if (ModeExportMd or ModeExportTxt or ModeExportHtml) and (ExportOut = '') then
     begin
-      WriteLn(StdErr, 'libinfo error: --export-md / --export-txt requires an output file or -');
+      WriteLn(StdErr, 'libinfo error: --export-md / --export-txt / --export-html requires an output path');
       Halt(1);
     end;
 
-    if ((ModeSearch or ModeExportMd or ModeExportTxt) and (Files.Count = 0)) or ScanAll then
+    if ((ModeSearch or ModeExportMd or ModeExportTxt or ModeExportHtml) and (Files.Count = 0)) or ScanAll then
       if Files.Count = 0 then CollectLibFiles(Files);
 
     if Files.Count = 0 then
@@ -1473,7 +1483,7 @@ begin
       Halt(1);
     end;
 
-    if ModeExportMd or ModeExportTxt then
+    if ModeExportMd or ModeExportTxt or ModeExportHtml then
     begin
       SetLength(Archives, 0);
       for I := 0 to Files.Count - 1 do
@@ -1490,6 +1500,30 @@ begin
         end
         else
           FreeUnitEntries(Entries, Cnt);
+      end;
+
+      if ModeExportHtml then
+      begin
+        SetLength(HtmlArchives, Length(Archives));
+        for I := 0 to Length(Archives) - 1 do
+        begin
+          HtmlArchives[I].FileName := Archives[I].FileName;
+          HtmlArchives[I].Count := Archives[I].Count;
+          SetLength(HtmlArchives[I].Entries, Archives[I].Count);
+          for J := 0 to Archives[I].Count - 1 do
+          begin
+            HtmlArchives[I].Entries[J].MemberName := Archives[I].Entries[J].MemberName;
+            HtmlArchives[I].Entries[J].Iface := Archives[I].Entries[J].Iface;
+          end;
+        end;
+        try
+          ExportHtmlDocsSite(HtmlArchives, ExportOut, UnitFilter, HtmlFiles, HtmlBytes);
+          WriteLn('libinfo: exported ', HtmlFiles, ' HTML/asset files (', HtmlBytes, ' bytes) -> ', ExportOut);
+        finally
+          for I := 0 to Length(Archives) - 1 do
+            FreeUnitEntries(Archives[I].Entries, Archives[I].Count);
+        end;
+        Halt(0);
       end;
 
       SB := TStringBuilder.Create();

@@ -1,5 +1,6 @@
 {
-  FlatUI Navigation & Notifications — TFlatNavBar, TFlatTabBar, TFlatToast
+  FlatUI Navigation & Notifications — Office 2019 Direct2D Navigation Components
+  Components: TFlatNavBar, TFlatTabBar, TFlatBreadcrumb, TFlatStepper, TFlatToast
 }
 unit flat.nav;
 
@@ -11,16 +12,18 @@ uses
   gui.classes,
   gui.graphics,
   gui.controls,
+  gui.d2d,
   ui.theme,
   flat.controls;
 
 type
   TFlatNavSelectEvent = procedure(Sender: TObject; AIndex: Int32; const ATitle: string) of object;
 
-  TFlatNavBar = class(TWinControl)
+  TFlatNavBar = class(TD2DPaintBox)
   private
     FHeaderTitle: string;
     FItems: array of string;
+    FIcons: array of TFlatIcon;
     FSelectedIndex: Int32;
     FHoverIndex: Int32;
     FItemHeight: Int32;
@@ -37,7 +40,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
-    function AddItem(const ATitle: string): Int32;
+    function AddItem(const ATitle: string; AIcon: TFlatIcon = fiNone): Int32;
     procedure Clear;
     function ItemCount(): Int32;
     function GetItem(AIndex: Int32): string;
@@ -47,7 +50,7 @@ type
     property OnSelect: TFlatNavSelectEvent read FOnSelect write FOnSelect;
   end;
 
-  TFlatTabBar = class(TWinControl)
+  TFlatTabBar = class(TD2DPaintBox)
   private
     FTabs: array of string;
     FSelectedIndex: Int32;
@@ -73,7 +76,45 @@ type
     property OnSelect: TFlatNavSelectEvent read FOnSelect write FOnSelect;
   end;
 
-  TFlatToast = class(TWinControl)
+  TFlatBreadcrumb = class(TD2DPaintBox)
+  private
+    FItems: array of string;
+    FItemLefts: array of Float32;
+    FItemRights: array of Float32;
+    FHoverIndex: Int32;
+    FOnItemClick: TFlatNavSelectEvent;
+    function HitSegment(AX: Int32): Int32;
+  protected
+    procedure DoPaint; override;
+    procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseLeave; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Clear;
+    function AddItem(const ATitle: string): Int32;
+    procedure SetPathItems(const AItems: array of string);
+    property OnItemClick: TFlatNavSelectEvent read FOnItemClick write FOnItemClick;
+  end;
+
+  TFlatStepper = class(TD2DPaintBox)
+  private
+    FSteps: array of string;
+    FActiveStep: Int32;
+    procedure SetActiveStep(AValue: Int32);
+  protected
+    procedure DoPaint; override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Clear;
+    function AddStep(const ATitle: string): Int32;
+    function StepCount(): Int32;
+    property ActiveStep: Int32 read FActiveStep write SetActiveStep;
+  end;
+
+  TFlatToast = class(TD2DPaintBox)
   private
     FMessage: string;
     FVariant: TFlatVariant;
@@ -95,7 +136,8 @@ type
 implementation
 
 type
-  TToastSlot = record
+  TToastSlot = class
+  public
     TimerId: UInt64;
     [Weak] Toast: TFlatToast;
   end;
@@ -121,11 +163,14 @@ end;
 procedure RegisterToastSlot(ATimerId: UInt64; AToast: TFlatToast);
 var
   N: Int;
+  Sl: TToastSlot;
 begin
+  Sl := TToastSlot.Create();
+  Sl.TimerId := ATimerId;
+  Sl.Toast := AToast;
   N := Length(GToasts);
   SetLength(GToasts, N + 1);
-  GToasts[N].TimerId := ATimerId;
-  GToasts[N].Toast := AToast;
+  GToasts[N] := Sl;
 end;
 
 procedure UnregisterToastSlot(AToast: TFlatToast);
@@ -134,12 +179,11 @@ var
 begin
   N := Length(GToasts);
   for I := N - 1 downto 0 do
-    if (GToasts[I].Toast = AToast) or (GToasts[I].Toast = nil) then
+    if (GToasts[I] = nil) or (GToasts[I].Toast = AToast) or (GToasts[I].Toast = nil) then
     begin
       for J := I to N - 2 do
         GToasts[J] := GToasts[J + 1];
-      GToasts[N - 1].Toast := nil;
-      GToasts[N - 1].TimerId := 0;
+      GToasts[N - 1] := nil;
       Dec(N);
     end;
   SetLength(GToasts, N);
@@ -150,16 +194,15 @@ end;
 constructor TFlatNavBar.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 200;
-  Height := 400;
-  CustomPaint := True;
-  DoubleBuffered := True;
+  Width := 204;
+  Height := 420;
   Cursor := crHandPoint;
   FHeaderTitle := 'Navigation';
   FSelectedIndex := -1;
   FHoverIndex := -1;
   FItemHeight := 38;
   SetLength(FItems, 0);
+  SetLength(FIcons, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -170,18 +213,8 @@ begin
   inherited Destroy();
 end;
 
-procedure TFlatNavBar.SetHeaderTitle(const AValue: string);
-begin
-  FHeaderTitle := AValue;
-  Invalidate();
-end;
-
-procedure TFlatNavBar.SetItemHeight(AValue: Int32);
-begin
-  if AValue < 24 then AValue := 24;
-  FItemHeight := AValue;
-  Invalidate();
-end;
+procedure TFlatNavBar.SetHeaderTitle(const AValue: string); begin FHeaderTitle := AValue; Invalidate(); end;
+procedure TFlatNavBar.SetItemHeight(AValue: Int32); begin if AValue < 26 then AValue := 26; FItemHeight := AValue; Invalidate(); end;
 
 procedure TFlatNavBar.SetSelectedIndex(AValue: Int32);
 var
@@ -199,13 +232,15 @@ begin
   end;
 end;
 
-function TFlatNavBar.AddItem(const ATitle: string): Int32;
+function TFlatNavBar.AddItem(const ATitle: string; AIcon: TFlatIcon = fiNone): Int32;
 var
   N: Int;
 begin
   N := Length(FItems);
   SetLength(FItems, N + 1);
+  SetLength(FIcons, N + 1);
   FItems[N] := ATitle;
+  FIcons[N] := AIcon;
   if FSelectedIndex < 0 then FSelectedIndex := 0;
   Invalidate();
   Result := Int32(N);
@@ -214,16 +249,13 @@ end;
 procedure TFlatNavBar.Clear;
 begin
   SetLength(FItems, 0);
+  SetLength(FIcons, 0);
   FSelectedIndex := -1;
   FHoverIndex := -1;
   Invalidate();
 end;
 
-function TFlatNavBar.ItemCount(): Int32;
-begin
-  Result := Int32(Length(FItems));
-end;
-
+function TFlatNavBar.ItemCount(): Int32; begin Result := Int32(Length(FItems)); end;
 function TFlatNavBar.GetItem(AIndex: Int32): string;
 begin
   if (AIndex < 0) or (AIndex >= Int32(Length(FItems))) then Exit('');
@@ -234,7 +266,7 @@ function TFlatNavBar.HitItemIndex(AY: Int32): Int32;
 var
   TopStart, Idx: Int32;
 begin
-  if FHeaderTitle <> '' then TopStart := 44 else TopStart := 10;
+  if FHeaderTitle <> '' then TopStart := 46 else TopStart := 10;
   if AY < TopStart then Exit(-1);
   Idx := (AY - TopStart) div FItemHeight;
   if (Idx < 0) or (Idx >= Int32(Length(FItems))) then Exit(-1);
@@ -242,8 +274,7 @@ begin
 end;
 
 procedure TFlatNavBar.DoMouseMove(AX, AY: Int32);
-var
-  H: Int32;
+var H: Int32;
 begin
   inherited DoMouseMove(AX, AY);
   H := HitItemIndex(AY);
@@ -251,8 +282,7 @@ begin
 end;
 
 procedure TFlatNavBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
-var
-  Idx: Int32;
+var Idx: Int32;
 begin
   inherited DoMouseUp(AButton, AX, AY);
   if AButton = mbLeft then
@@ -271,64 +301,73 @@ end;
 
 procedure TFlatNavBar.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, Y, TopStart: Int32;
+  W, H, TopStart, Y, TextX: Float32;
   I: Int;
-  Bg, Fg: TColor;
+  Fg: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-
-  C.Brush.Color := Th.Surface;
-  C.Pen.Color := Th.Border;
-  C.FillRect(0, 0, W, H);
-  C.MoveTo(W - 1, 0);
-  C.LineTo(W - 1, H);
-
-  TopStart := 10;
-  if FHeaderTitle <> '' then
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    C.Font.Name := Th.FontName;
-    C.Font.Size := 11;
-    C.Font.Bold := True;
-    C.Font.Color := Th.TextPrimary;
-      C.TextOut(14, 12, FHeaderTitle);
-    TopStart := 44;
+    Color := Th.Surface;
+    inherited DoPaint();
+    Exit;
   end;
+  try
+    D.Clear(UiColorToD2D(Th.Surface, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 40.0 then H := Float32(PH);
+    D.DrawLine(W - 0.5, 0.0, W - 0.5, H, UiColorToD2D(Th.Border, 255), 1.0);
 
-  for I := 0 to Length(FItems) - 1 do
-  begin
-    Y := TopStart + Int32(I) * FItemHeight;
-    if Int32(I) = FSelectedIndex then
+    TopStart := 10.0;
+    if FHeaderTitle <> '' then
     begin
-      Bg := UiBlendColor(Th.Surface, Th.Primary, 0.16);
-      Fg := Th.Primary;
-      C.Brush.Color := Bg;
-      C.Pen.Color := Bg;
-      C.RoundRect(8, Y + 2, W - 10, Y + FItemHeight - 2, 8, 8);
-      C.Brush.Color := Th.Primary;
-      C.Pen.Color := Th.Primary;
-      C.RoundRect(8, Y + 8, 12, Y + FItemHeight - 8, 4, 4);
-    end
-    else if Int32(I) = FHoverIndex then
-    begin
-      C.Brush.Color := Th.SurfaceHover;
-      C.Pen.Color := Th.SurfaceHover;
-      C.RoundRect(8, Y + 2, W - 10, Y + FItemHeight - 2, 8, 8);
-      Fg := Th.TextPrimary;
-    end
-    else
-      Fg := Th.TextSecondary;
+      D.DrawText(FHeaderTitle, 16.0, 12.0, W - 12.0, 38.0, UiColorToD2D(Th.TextPrimary, 255),
+        Th.FontName, 11.5, True, False, dtaLeft, dvaMiddle, False);
+      TopStart := 46.0;
+    end;
 
-    C.Font.Name := Th.FontName;
-    C.Font.Size := Th.FontSize;
-    C.Font.Bold := (Int32(I) = FSelectedIndex);
-    C.Font.Color := Fg;
-      C.TextRect(20, Y, W - 14, Y + FItemHeight, FItems[I], DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    for I := 0 to Length(FItems) - 1 do
+    begin
+      Y := TopStart + Float32(I) * Float32(FItemHeight);
+      if Int32(I) = FSelectedIndex then
+      begin
+        D.FillRoundRect(8.0, Y + 2.0, W - 10.0, Y + Float32(FItemHeight) - 2.0, 6.0, 6.0,
+          UiColorToD2D(Th.AccentSubtle, 255));
+        D.FillRoundRect(8.0, Y + 9.0, 11.5, Y + Float32(FItemHeight) - 9.0, 1.8, 1.8,
+          UiColorToD2D(Th.Primary, 255));
+        Fg := Th.Primary;
+      end
+      else if Int32(I) = FHoverIndex then
+      begin
+        D.FillRoundRect(8.0, Y + 2.0, W - 10.0, Y + Float32(FItemHeight) - 2.0, 6.0, 6.0,
+          UiColorToD2D(Th.SurfaceHover, 255));
+        Fg := Th.TextPrimary;
+      end
+      else
+        Fg := Th.TextSecondary;
+
+      if FIcons[I] <> fiNone then
+      begin
+        DrawFlatIcon(D, FIcons[I], 18.0, Y + (Float32(FItemHeight) - 16.0) * 0.5, 16.0, UiColorToD2D(Fg, 255));
+        TextX := 42.0;
+      end
+      else
+        TextX := 20.0;
+
+      D.DrawText(FItems[I], TextX, Y, W - 12.0, Y + Float32(FItemHeight),
+        UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (Int32(I) = FSelectedIndex), False, dtaLeft, dvaMiddle, False);
+    end;
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -337,14 +376,12 @@ end;
 constructor TFlatTabBar.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 360;
+  Width := 380;
   Height := 36;
-  CustomPaint := True;
-  DoubleBuffered := True;
   Cursor := crHandPoint;
   FSelectedIndex := -1;
   FHoverIndex := -1;
-  FTabWidth := 118;
+  FTabWidth := 124;
   SetLength(FTabs, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -357,8 +394,7 @@ begin
 end;
 
 procedure TFlatTabBar.SetSelectedIndex(AValue: Int32);
-var
-  Ev: TFlatNavSelectEvent;
+var Ev: TFlatNavSelectEvent;
 begin
   if Length(FTabs) = 0 then begin FSelectedIndex := -1; Exit; end;
   if AValue < 0 then AValue := 0;
@@ -372,16 +408,10 @@ begin
   end;
 end;
 
-procedure TFlatTabBar.SetTabWidth(AValue: Int32);
-begin
-  if AValue < 48 then AValue := 48;
-  FTabWidth := AValue;
-  Invalidate();
-end;
+procedure TFlatTabBar.SetTabWidth(AValue: Int32); begin if AValue < 56 then AValue := 56; FTabWidth := AValue; Invalidate(); end;
 
 function TFlatTabBar.AddTab(const ATitle: string): Int32;
-var
-  N: Int;
+var N: Int;
 begin
   N := Length(FTabs);
   SetLength(FTabs, N + 1);
@@ -391,32 +421,20 @@ begin
   Result := Int32(N);
 end;
 
-procedure TFlatTabBar.Clear;
-begin
-  SetLength(FTabs, 0);
-  FSelectedIndex := -1;
-  FHoverIndex := -1;
-  Invalidate();
-end;
-
-function TFlatTabBar.TabCount(): Int32;
-begin
-  Result := Int32(Length(FTabs));
-end;
+procedure TFlatTabBar.Clear; begin SetLength(FTabs, 0); FSelectedIndex := -1; FHoverIndex := -1; Invalidate(); end;
+function TFlatTabBar.TabCount(): Int32; begin Result := Int32(Length(FTabs)); end;
 
 function TFlatTabBar.HitTabIndex(AX: Int32): Int32;
-var
-  Idx: Int32;
+var Idx: Int32;
 begin
-  if (AX < 4) or (FTabWidth <= 0) then Exit(-1);
-  Idx := (AX - 4) div FTabWidth;
+  if (AX < 6) or (FTabWidth <= 0) then Exit(-1);
+  Idx := (AX - 6) div FTabWidth;
   if (Idx < 0) or (Idx >= Int32(Length(FTabs))) then Exit(-1);
   Result := Idx;
 end;
 
 procedure TFlatTabBar.DoMouseMove(AX, AY: Int32);
-var
-  H: Int32;
+var H: Int32;
 begin
   inherited DoMouseMove(AX, AY);
   H := HitTabIndex(AX);
@@ -424,8 +442,7 @@ begin
 end;
 
 procedure TFlatTabBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
-var
-  Idx: Int32;
+var Idx: Int32;
 begin
   inherited DoMouseUp(AButton, AX, AY);
   if AButton = mbLeft then
@@ -444,47 +461,294 @@ end;
 
 procedure TFlatTabBar.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, X: Int32;
+  W, H, X: Float32;
   I: Int;
   Fg: TColor;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-
-  C.Brush.Color := Th.Surface;
-  C.Pen.Color := Th.Border;
-  C.FillRect(0, 0, W, H);
-  C.MoveTo(0, H - 1);
-  C.LineTo(W, H - 1);
-
-  for I := 0 to Length(FTabs) - 1 do
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
-    X := 4 + Int32(I) * FTabWidth;
-    if Int32(I) = FSelectedIndex then
-    begin
-      C.Brush.Color := Th.Primary;
-      C.FillRect(X + 8, H - 3, X + FTabWidth - 8, H);
-      Fg := Th.Primary;
-    end
-    else if Int32(I) = FHoverIndex then
-    begin
-      C.Brush.Color := Th.SurfaceHover;
-      C.FillRect(X + 2, 2, X + FTabWidth - 2, H - 3);
-      Fg := Th.TextPrimary;
-    end
-    else
-      Fg := Th.TextSecondary;
+    Color := Th.Surface;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(Th.Surface, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
+    D.DrawLine(0.0, H - 0.5, W, H - 0.5, UiColorToD2D(Th.Border, 255), 1.0);
 
-    C.Font.Name := Th.FontName;
-    C.Font.Size := Th.FontSize;
-    C.Font.Bold := (Int32(I) = FSelectedIndex);
-    C.Font.Color := Fg;
-      C.TextRect(X + 4, 0, X + FTabWidth - 4, H - 3, FTabs[I], DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    for I := 0 to Length(FTabs) - 1 do
+    begin
+      X := 6.0 + Float32(I) * Float32(FTabWidth);
+      if Int32(I) = FSelectedIndex then
+      begin
+        D.FillRoundRect(X + 12.0, H - 3.5, X + Float32(FTabWidth) - 12.0, H, 1.5, 1.5, UiColorToD2D(Th.Primary, 255));
+        Fg := Th.Primary;
+      end
+      else if Int32(I) = FHoverIndex then
+      begin
+        D.FillRoundRect(X + 4.0, 4.0, X + Float32(FTabWidth) - 4.0, H - 4.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
+        Fg := Th.TextPrimary;
+      end
+      else
+        Fg := Th.TextSecondary;
+
+      D.DrawText(FTabs[I], X + 4.0, 0.0, X + Float32(FTabWidth) - 4.0, H - 3.0,
+        UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (Int32(I) = FSelectedIndex), False, dtaCenter, dvaMiddle, False);
+    end;
+  finally
+    D.EndPaint();
+  end;
+end;
+
+{ TFlatBreadcrumb }
+
+constructor TFlatBreadcrumb.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 340;
+  Height := 28;
+  Cursor := crHandPoint;
+  FHoverIndex := -1;
+  SetLength(FItems, 0);
+  UiThemeManager().SubscribeControl(Self);
+end;
+
+destructor TFlatBreadcrumb.Destroy;
+begin
+  FOnItemClick := nil;
+  UiThemeManager().UnsubscribeControl(Self);
+  inherited Destroy();
+end;
+
+procedure TFlatBreadcrumb.Clear; begin SetLength(FItems, 0); Invalidate(); end;
+
+function TFlatBreadcrumb.AddItem(const ATitle: string): Int32;
+var N: Int;
+begin
+  N := Length(FItems);
+  SetLength(FItems, N + 1);
+  FItems[N] := ATitle;
+  Invalidate();
+  Result := Int32(N);
+end;
+
+procedure TFlatBreadcrumb.SetPathItems(const AItems: array of string);
+var I: Int;
+begin
+  SetLength(FItems, Length(AItems));
+  for I := 0 to Length(AItems) - 1 do FItems[I] := AItems[I];
+  Invalidate();
+end;
+
+function TFlatBreadcrumb.HitSegment(AX: Int32): Int32;
+var I: Int;
+begin
+  for I := 0 to Length(FItemLefts) - 1 do
+    if (Float32(AX) >= FItemLefts[I]) and (Float32(AX) <= FItemRights[I]) then
+      Exit(Int32(I));
+  Result := -1;
+end;
+
+procedure TFlatBreadcrumb.DoMouseMove(AX, AY: Int32);
+var H: Int32;
+begin
+  inherited DoMouseMove(AX, AY);
+  H := HitSegment(AX);
+  if H <> FHoverIndex then begin FHoverIndex := H; Invalidate(); end;
+end;
+
+procedure TFlatBreadcrumb.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+var Idx: Int32; Ev: TFlatNavSelectEvent;
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if AButton = mbLeft then
+  begin
+    Idx := HitSegment(AX);
+    if Idx >= 0 then
+    begin
+      Ev := FOnItemClick;
+      if Assigned(Ev) then Ev(Self, Idx, FItems[Idx]);
+    end;
+  end;
+end;
+
+procedure TFlatBreadcrumb.DoMouseLeave;
+begin
+  inherited DoMouseLeave();
+  FHoverIndex := -1;
+  Invalidate();
+end;
+
+procedure TFlatBreadcrumb.DoPaint;
+var
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
+  Th: TUiTheme;
+  W, H, X, Tw, ThTxt: Float32;
+  I: Int;
+  OuterBg, Fg: TColor;
+begin
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
+  Th := UiCurrentTheme();
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 18.0 then H := Float32(PH);
+    SetLength(FItemLefts, Length(FItems));
+    SetLength(FItemRights, Length(FItems));
+    X := 4.0;
+    for I := 0 to Length(FItems) - 1 do
+    begin
+      if not D.MeasureText(FItems[I], W, H, Tw, ThTxt, Th.FontName, 9.5, (I = Length(FItems) - 1), False, False) then
+        Tw := 60.0;
+      FItemLefts[I] := X;
+      FItemRights[I] := X + Tw + 12.0;
+      if Int32(I) = FHoverIndex then
+        D.FillRoundRect(FItemLefts[I], 2.0, FItemRights[I], H - 2.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
+      if I = Length(FItems) - 1 then Fg := Th.TextPrimary else Fg := Th.TextSecondary;
+      D.DrawText(FItems[I], FItemLefts[I] + 6.0, 0.0, FItemRights[I] - 4.0, H,
+        UiColorToD2D(Fg, 255), Th.FontName, 9.5, (I = Length(FItems) - 1), False, dtaLeft, dvaMiddle, False);
+      X := FItemRights[I] + 2.0;
+      if I < Length(FItems) - 1 then
+      begin
+        D.DrawText('>', X, 0.0, X + 14.0, H, UiColorToD2D(Th.TextSecondary, 255),
+          Th.FontName, 9.0, False, False, dtaCenter, dvaMiddle, False);
+        X := X + 16.0;
+      end;
+    end;
+  finally
+    D.EndPaint();
+  end;
+end;
+
+{ TFlatStepper }
+
+constructor TFlatStepper.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 440;
+  Height := 54;
+  FActiveStep := 0;
+  SetLength(FSteps, 0);
+  UiThemeManager().SubscribeControl(Self);
+end;
+
+destructor TFlatStepper.Destroy;
+begin
+  UiThemeManager().UnsubscribeControl(Self);
+  inherited Destroy();
+end;
+
+procedure TFlatStepper.Clear; begin SetLength(FSteps, 0); FActiveStep := 0; Invalidate(); end;
+function TFlatStepper.AddStep(const ATitle: string): Int32;
+var N: Int;
+begin
+  N := Length(FSteps); SetLength(FSteps, N + 1); FSteps[N] := ATitle; Invalidate(); Result := Int32(N);
+end;
+function TFlatStepper.StepCount(): Int32; begin Result := Int32(Length(FSteps)); end;
+procedure TFlatStepper.SetActiveStep(AValue: Int32);
+begin
+  if AValue < 0 then AValue := 0;
+  if (Length(FSteps) > 0) and (AValue >= Int32(Length(FSteps))) then AValue := Int32(Length(FSteps));
+  FActiveStep := AValue;
+  Invalidate();
+end;
+
+procedure TFlatStepper.DoPaint;
+var
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
+  Th: TUiTheme;
+  W, H, Cy, SlotW, Cx, NextCx: Float32;
+  I, N: Int;
+  OuterBg, LineClr, FillClr, TxtClr: TColor;
+begin
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
+  Th := UiCurrentTheme();
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := OuterBg;
+    inherited DoPaint();
+    Exit;
+  end;
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    N := Length(FSteps);
+    if N <= 0 then Exit;
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 30.0 then H := Float32(PH);
+    Cy := 18.0;
+    SlotW := W / Float32(N);
+
+    for I := 0 to N - 2 do
+    begin
+      Cx := SlotW * (Float32(I) + 0.5);
+      NextCx := SlotW * (Float32(I + 1) + 0.5);
+      if Int32(I) < FActiveStep then LineClr := Th.Primary else LineClr := Th.Border;
+      D.DrawLine(Cx + 14.0, Cy, NextCx - 14.0, Cy, UiColorToD2D(LineClr, 255), 2.0);
+    end;
+
+    for I := 0 to N - 1 do
+    begin
+      Cx := SlotW * (Float32(I) + 0.5);
+      if Int32(I) < FActiveStep then
+      begin
+        FillClr := Th.Success;
+        TxtClr := Th.TextPrimary;
+        D.FillEllipse(Cx, Cy, 12.0, 12.0, UiColorToD2D(FillClr, 255));
+        DrawFlatIcon(D, fiCheck, Cx - 7.0, Cy - 7.0, 14.0, UiColorToD2D(Th.TextOnAccent, 255));
+      end
+      else if Int32(I) = FActiveStep then
+      begin
+        FillClr := Th.Primary;
+        TxtClr := Th.Primary;
+        D.FillEllipse(Cx, Cy, 14.5, 14.5, UiColorToD2D(Th.AccentSubtle, 255));
+        D.FillEllipse(Cx, Cy, 12.0, 12.0, UiColorToD2D(FillClr, 255));
+        D.DrawText(IntToStr(I + 1), Cx - 12.0, Cy - 12.0, Cx + 12.0, Cy + 12.0,
+          UiColorToD2D(Th.TextOnAccent, 255), Th.FontName, 9.0, True, False, dtaCenter, dvaMiddle, False);
+      end
+      else
+      begin
+        TxtClr := Th.TextSecondary;
+        D.FillEllipse(Cx, Cy, 12.0, 12.0, UiColorToD2D(Th.Surface, 255));
+        D.DrawEllipse(Cx, Cy, 12.0, 12.0, UiColorToD2D(Th.Border, 255), 1.5);
+        D.DrawText(IntToStr(I + 1), Cx - 12.0, Cy - 12.0, Cx + 12.0, Cy + 12.0,
+          UiColorToD2D(Th.TextSecondary, 255), Th.FontName, 9.0, True, False, dtaCenter, dvaMiddle, False);
+      end;
+      D.DrawText(FSteps[I], Cx - SlotW * 0.48, Cy + 14.0, Cx + SlotW * 0.48, H - 2.0,
+        UiColorToD2D(TxtClr, 255), Th.FontName, 8.8, (Int32(I) = FActiveStep), False, dtaCenter, dvaMiddle, False);
+    end;
+  finally
+    D.EndPaint();
   end;
 end;
 
@@ -493,11 +757,9 @@ end;
 constructor TFlatToast.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 320;
-  Height := 40;
+  Width := 340;
+  Height := 44;
   Visible := False;
-  CustomPaint := True;
-  DoubleBuffered := True;
   Cursor := crHandPoint;
   FVariant := fvPrimary;
   FTimerId := 0;
@@ -533,8 +795,7 @@ begin
   if ADurationMs > 0 then
   begin
     FTimerId := SetTimer(nil, 0, UInt32(ADurationMs), Pointer(@ToastTimerProc));
-    if FTimerId <> 0 then
-      RegisterToastSlot(FTimerId, Self);
+    if FTimerId <> 0 then RegisterToastSlot(FTimerId, Self);
   end;
 end;
 
@@ -547,45 +808,63 @@ end;
 procedure TFlatToast.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
 begin
   inherited DoMouseUp(AButton, AX, AY);
-  if AButton = mbLeft then
-    HideToast();
+  if AButton = mbLeft then HideToast();
 end;
 
 procedure TFlatToast.DoPaint;
 var
-  C: TCanvas;
+  RC: TRect;
+  PW, PH: UInt32;
+  D: TD2DCanvas;
   Th: TUiTheme;
-  W, H: Int32;
-  ParentBg, Accent, Bg: TColor;
+  W, H, Pad, Rad: Float32;
+  OuterBg, Accent, Bg: TColor;
+  Ic: TFlatIcon;
 begin
-  C := Canvas;
-  W := ClientWidth;
-  H := ClientHeight;
-  if (W <= 0) or (H <= 0) then Exit;
+  if Handle = nil then Exit;
+  GetClientRect(Handle, @RC);
+  if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
+  if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Self.Parent <> nil then ParentBg := Self.Parent.Color else ParentBg := Th.Background;
-  C.Brush.Color := ParentBg;
-  C.FillRect(0, 0, W, H);
-
-  case FVariant of
-    fvSuccess: Accent := Th.Success;
-    fvWarning: Accent := Th.Warning;
-    fvDanger:  Accent := Th.Danger;
-  else
-    Accent := Th.Primary;
+  OuterBg := UiResolveParentBg(Self);
+  D := D2D;
+  if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
+  begin
+    Color := Th.Surface;
+    inherited DoPaint();
+    Exit;
   end;
-  Bg := UiBlendColor(Th.Surface, Accent, 0.14);
-  C.Brush.Color := Bg;
-  C.Pen.Color := Accent;
-  C.RoundRect(0, 0, W, H, 10, 10);
-  C.Brush.Color := Accent;
-  C.FillRect(2, 6, 6, H - 6);
+  try
+    D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 24.0 then H := Float32(PH);
+    Pad := 2.0;
+    Rad := 6.0;
+    Accent := FlatVariantAccent(FVariant, Th);
+    Bg := UiBlendColor(Th.Surface, Accent, 0.12);
 
-  C.Font.Name := Th.FontName;
-  C.Font.Size := Th.FontSize;
-  C.Font.Bold := True;
-  C.Font.Color := Th.TextPrimary;
-  C.TextRect(14, 0, W - 12, H, FMessage, DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    if Th.ShadowAlpha > 0 then
+      D.FillRoundRect(Pad + 1.0, Pad + 2.0, W - Pad + 1.0, H - Pad + 2.0, Rad, Rad,
+        D2DRGBA(0, 0, 0, Th.ShadowAlpha));
+
+    D.FillRoundRect(Pad, Pad, W - Pad, H - Pad, Rad, Rad, UiColorToD2D(Bg, 255));
+    D.FillRoundRect(Pad + 1.0, Pad + 6.0, Pad + 4.5, H - Pad - 6.0, 1.5, 1.5, UiColorToD2D(Accent, 255));
+    D.DrawRoundRect(Pad + 0.5, Pad + 0.5, W - Pad - 0.5, H - Pad - 0.5, Rad, Rad, UiColorToD2D(Accent, 220), 1.0);
+
+    case FVariant of
+      fvSuccess: Ic := fiCheck;
+      fvWarning, fvDanger: Ic := fiWarning;
+    else
+      Ic := fiInfo;
+    end;
+    D.FillEllipse(Pad + 20.0, H * 0.5, 9.0, 9.0, UiColorToD2D(Accent, 255));
+    DrawFlatIcon(D, Ic, Pad + 14.0, H * 0.5 - 6.0, 12.0, UiColorToD2D(Th.TextOnAccent, 255));
+    D.DrawText(FMessage, Pad + 36.0, 0.0, W - Pad - 26.0, H,
+      UiColorToD2D(Th.TextPrimary, 255), Th.FontName, 9.5, True, False, dtaLeft, dvaMiddle, False);
+    DrawFlatIcon(D, fiClose, W - Pad - 18.0, H * 0.5 - 5.0, 10.0, UiColorToD2D(Th.TextSecondary, 255));
+  finally
+    D.EndPaint();
+  end;
 end;
 
 end.

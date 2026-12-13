@@ -7,19 +7,19 @@
 ## Mục lục nhanh
 | Archive | Unit | Types | Consts | Vars | Routines |
 |---|---|---:|---:|---:|---:|
-| `libgui.a` | [gui.win32](#unit-gui-win32) | 47 | 400 | 0 | 145 |
-| `libgui.a` | [gui.classes](#unit-gui-classes) | 10 | 0 | 0 | 0 |
+| `libgui.a` | [gui.win32](#unit-gui-win32) | 51 | 442 | 0 | 147 |
+| `libgui.a` | [gui.classes](#unit-gui-classes) | 11 | 0 | 0 | 0 |
 | `libgui.a` | [gui.graphics](#unit-gui-graphics) | 9 | 19 | 0 | 1 |
 | `libgui.a` | [gui.controls](#unit-gui-controls) | 7 | 9 | 0 | 8 |
 | `libgui.a` | [gui.menus](#unit-gui-menus) | 3 | 0 | 0 | 0 |
-| `libgui.a` | [gui.stdctrls](#unit-gui-stdctrls) | 16 | 0 | 0 | 0 |
+| `libgui.a` | [gui.stdctrls](#unit-gui-stdctrls) | 18 | 0 | 0 | 0 |
 | `libgui.a` | [gui.buttons](#unit-gui-buttons) | 3 | 0 | 0 | 0 |
 | `libgui.a` | [gui.extctrls](#unit-gui-extctrls) | 21 | 0 | 0 | 0 |
 | `libgui.a` | [gui.actnlist](#unit-gui-actnlist) | 2 | 0 | 0 | 0 |
 | `libgui.a` | [gui.grids](#unit-gui-grids) | 3 | 0 | 0 | 0 |
-| `libgui.a` | [gui.comctrls](#unit-gui-comctrls) | 26 | 0 | 0 | 0 |
+| `libgui.a` | [gui.comctrls](#unit-gui-comctrls) | 30 | 0 | 0 | 0 |
 | `libgui.a` | [gui.forms](#unit-gui-forms) | 9 | 0 | 2 | 2 |
-| `libgui.a` | [gui.dialogs](#unit-gui-dialogs) | 17 | 0 | 1 | 3 |
+| `libgui.a` | [gui.dialogs](#unit-gui-dialogs) | 19 | 0 | 1 | 3 |
 | `libgui.a` | [gui.inifiles](#unit-gui-inifiles) | 5 | 0 | 0 | 0 |
 | `libgui.a` | [gui.registry](#unit-gui-registry) | 1 | 13 | 4 | 0 |
 | `libgui.a` | [gui.shell](#unit-gui-shell) | 2 | 12 | 0 | 1 |
@@ -31,7 +31,7 @@
 
 ## Unit `gui.win32`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 47 | **Consts**: 400 | **Vars**: 0 | **Routines**: 145
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 51 | **Consts**: 442 | **Vars**: 0 | **Routines**: 147
 - **External Libs**: `kernel32,user32,gdi32,comctl32`
 
 ### Hằng số (`const`)
@@ -408,9 +408,51 @@
 | `IDYES` | `6` |
 | `IDNO` | `7` |
 | `ICC_WIN95_CLASSES` | `255` |
+| `ICC_ANIMATE_CLASS` | `128` |
 | `ICC_DATE_CLASSES` | `256` |
+| `ICC_USEREX_CLASSES` | `512` |
+| `ICC_COOL_CLASSES` | `1024` |
+| `ICC_INTERNET_CLASSES` | `2048` |
+| `ICC_PAGESCROLLER_CLASS` | `4096` |
 | `ICC_STANDARD_CLASSES` | `16384` |
 | `ICC_LINK_CLASS` | `32768` |
+| `WM_MOUSEWHEEL` | `522` |
+| `EM_SETCUEBANNER` | `5377` |
+| `BS_SPLITBUTTON` | `12` |
+| `BS_COMMANDLINK` | `14` |
+| `BCM_SETNOTE` | `5641` |
+| `BCM_SETSHIELD` | `5644` |
+| `BCN_DROPDOWN` | `4294966048` |
+| `IPM_CLEARADDRESS` | `1124` |
+| `IPM_SETADDRESS` | `1125` |
+| `IPM_GETADDRESS` | `1126` |
+| `IPM_ISBLANK` | `1129` |
+| `IPN_FIELDCHANGED` | `4294966436` |
+| `CBEM_SETIMAGELIST` | `1026` |
+| `CBEM_INSERTITEMW` | `1035` |
+| `CBEIF_TEXT` | `1` |
+| `CBEIF_IMAGE` | `2` |
+| `CBEIF_SELECTEDIMAGE` | `4` |
+| `CBEIF_INDENT` | `16` |
+| `RBS_VARHEIGHT` | `512` |
+| `RBS_BANDBORDERS` | `1024` |
+| `RB_INSERTBANDW` | `1034` |
+| `RBBIM_STYLE` | `1` |
+| `RBBIM_TEXT` | `4` |
+| `RBBIM_CHILD` | `16` |
+| `RBBIM_CHILDSIZE` | `32` |
+| `RBBIM_SIZE` | `64` |
+| `RBBS_GRIPPERALWAYS` | `128` |
+| `PGS_VERT` | `0` |
+| `PGS_HORZ` | `1` |
+| `PGM_SETCHILD` | `5121` |
+| `PGM_RECALCSIZE` | `5122` |
+| `PD_RETURNDC` | `256` |
+| `PD_NOSELECTION` | `4` |
+| `PD_NOPAGENUMS` | `8` |
+| `PSD_RETURNDEFAULT` | `1024` |
+| `PSD_INTHOUSANDTHSOFINCHES` | `4` |
+| `PSD_INHUNDREDTHSOFMILLIMETERS` | `8` |
 | `NM_CLICK` | `4294967294` |
 | `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` | `-4` |
 | `HDI_WIDTH` | `1` |
@@ -764,6 +806,106 @@ type
     public LpszText: Pointer;
     public LParam: Int64;
     public LpReserved: Pointer;
+  end;
+```
+
+#### record `TComboBoxExItemW`
+
+```pascal
+  TComboBoxExItemW = record
+    public Mask: UInt32;
+    public Pad0: UInt32;
+    public IItem: Int64;
+    public PszText: Pointer;
+    public CchTextMax: Int32;
+    public IImage: Int32;
+    public ISelectedImage: Int32;
+    public IOverlay: Int32;
+    public IIndent: Int32;
+    public Pad1: UInt32;
+    public LParam: Int64;
+  end;
+```
+
+#### record `TReBarBandInfoW`
+
+```pascal
+  TReBarBandInfoW = record
+    public CbSize: UInt32;
+    public FMask: UInt32;
+    public FStyle: UInt32;
+    public ClrFore: UInt32;
+    public ClrBack: UInt32;
+    public Pad0: UInt32;
+    public LpText: Pointer;
+    public Cch: UInt32;
+    public IImage: Int32;
+    public HwndChild: Pointer;
+    public CxMinChild: UInt32;
+    public CyMinChild: UInt32;
+    public Cx: UInt32;
+    public Pad1: UInt32;
+    public HbmBack: Pointer;
+    public WId: UInt32;
+    public CyChild: UInt32;
+    public CyMaxChild: UInt32;
+    public CyIntegral: UInt32;
+    public CxIdeal: UInt32;
+    public Pad2: UInt32;
+    public LParam: Int64;
+    public CxHeader: UInt32;
+    public Pad3: UInt32;
+  end;
+```
+
+#### record `TPrintDlgW`
+
+```pascal
+  TPrintDlgW = record
+    public LStructSize: UInt32;
+    public Pad0: UInt32;
+    public HwndOwner: Pointer;
+    public HDevMode: Pointer;
+    public HDevNames: Pointer;
+    public HDC: Pointer;
+    public Flags: UInt32;
+    public NFromPage: UInt16;
+    public NToPage: UInt16;
+    public NMinPage: UInt16;
+    public NMaxPage: UInt16;
+    public NCopies: UInt16;
+    public Pad1: UInt16;
+    public HInstance: Pointer;
+    public LCustData: Int64;
+    public LpfnPrintHook: Pointer;
+    public LpfnSetupHook: Pointer;
+    public LpPrintTemplateName: Pointer;
+    public LpSetupTemplateName: Pointer;
+    public HPrintTemplate: Pointer;
+    public HSetupTemplate: Pointer;
+  end;
+```
+
+#### record `TPageSetupDlgW`
+
+```pascal
+  TPageSetupDlgW = record
+    public LStructSize: UInt32;
+    public Pad0: UInt32;
+    public HwndOwner: Pointer;
+    public HDevMode: Pointer;
+    public HDevNames: Pointer;
+    public Flags: UInt32;
+    public PtPaperSize: TPoint;
+    public RtMinMargin: TRect;
+    public RtMargin: TRect;
+    public Pad1: UInt32;
+    public HInstance: Pointer;
+    public LCustData: Int64;
+    public LpfnPageSetupHook: Pointer;
+    public LpfnPagePaintHook: Pointer;
+    public LpPageSetupTemplateName: Pointer;
+    public HPageSetupTemplate: Pointer;
   end;
 ```
 
@@ -1134,6 +1276,8 @@ type
 | `function GetSaveFileNameW(AOfnPtr: Pointer): Int32;` | `Res := GetSaveFileNameW(AAOfnPtr);` |
 | `function ChooseColorW(ACcPtr: Pointer): Int32;` | `Res := ChooseColorW(AACcPtr);` |
 | `function ChooseFontW(ACfPtr: Pointer): Int32;` | `Res := ChooseFontW(AACfPtr);` |
+| `function PrintDlgW(APdPtr: Pointer): Int32;` | `Res := PrintDlgW(AAPdPtr);` |
+| `function PageSetupDlgW(APsdPtr: Pointer): Int32;` | `Res := PageSetupDlgW(AAPsdPtr);` |
 | `function ShellExecuteW(AHwnd: Pointer; AOp: Pointer; AFile: Pointer; AParams: Pointer; ADir: Pointer; AShow: Int32): Pointer;` | `Res := ShellExecuteW(AAHwnd, AAOp, AAFile, AAParams, AADir, 0);` |
 | `function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;` | `Res := SHBrowseForFolderW(AABiPtr);` |
 | `function SHGetPathFromIDListW(APidl: Pointer; APathPtr: Pointer): Int32;` | `Res := SHGetPathFromIDListW(AAPidl, AAPathPtr);` |
@@ -1163,7 +1307,7 @@ type
 
 ## Unit `gui.classes`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 10 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 11 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
 
 ### Cây kế thừa Class
 ```text
@@ -1183,6 +1327,7 @@ type
   TShiftState = set of TShiftStateItem;
   TMouseEvent = procedure(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X: Int32; Y: Int32) of object;
   TMouseMoveEvent = procedure(Sender: TObject; Shift: TShiftState; X: Int32; Y: Int32) of object;
+  TMouseWheelEvent = procedure(Sender: TObject; ADelta: Int32; AX: Int32; AY: Int32) of object;
   TKeyEvent = procedure(Sender: TObject; var Key: UInt16; Shift: TShiftState) of object;
 ```
 
@@ -1912,6 +2057,7 @@ end.
     private FCanvas: TCanvas;
     private FOnPaint: TNotifyEvent;
     private FOnKeyDown: TKeyEvent;
+    private FOnMouseWheel: TMouseWheelEvent;
     private FCreatingHandle: Boolean;
     private procedure InsertControl(ACtrl: TControl);
     private procedure RemoveControl(ACtrl: TControl);
@@ -1938,6 +2084,7 @@ end.
     protected procedure HandleTimer(ATimerId: UInt64); virtual;
     protected procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); virtual;
     protected procedure HandleKeyDown(AVKey: UInt16); virtual;
+    protected procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); virtual;
     protected procedure HandleDropFiles(AHDrop: Pointer); virtual;
     protected function HandleCloseQuery(): Boolean; virtual;
     protected procedure HandleDestroy(); virtual;
@@ -1967,6 +2114,7 @@ end.
     public property Canvas: TCanvas read FCanvas;
     public property OnPaint: TNotifyEvent read FOnPaint write FOnPaint;
     public property OnKeyDown: TKeyEvent read FOnKeyDown write FOnKeyDown;
+    public property OnMouseWheel: TMouseWheelEvent read FOnMouseWheel write FOnMouseWheel;
   end;
 ```
 
@@ -1982,6 +2130,7 @@ end.
 | `Canvas` | `TCanvas` | `read` |
 | `OnPaint` | `TNotifyEvent` | `read / write` |
 | `OnKeyDown` | `TKeyEvent` | `read / write` |
+| `OnMouseWheel` | `TMouseWheelEvent` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -2010,6 +2159,7 @@ end.
 | `protected` | `procedure HandleTimer(ATimerId: UInt64); virtual;` |
 | `protected` | `procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); virtual;` |
 | `protected` | `procedure HandleKeyDown(AVKey: UInt16); virtual;` |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); virtual;` |
 | `protected` | `procedure HandleDropFiles(AHDrop: Pointer); virtual;` |
 | `protected` | `function HandleCloseQuery(): Boolean; virtual;` |
 | `protected` | `procedure HandleDestroy(); virtual;` |
@@ -2238,8 +2388,8 @@ end.
 
 ## Unit `gui.stdctrls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 16 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls`
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.menus`
 
 ### Cây kế thừa Class
 ```text
@@ -2247,6 +2397,8 @@ TWinControl
   `-- TLabel
 TWinControl
   `-- TButton
+      |-- TSplitButton
+      `-- TCommandLink
 TWinControl
   `-- TCheckBox
 TWinControl
@@ -2318,14 +2470,18 @@ end.
     private FDefault: Boolean;
     private FCancel: Boolean;
     private FModalResult: Int32;
+    private FElevationRequired: Boolean;
     private procedure SetDefault(AValue: Boolean);
+    private procedure SetElevationRequired(AValue: Boolean);
     protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
     protected procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
     public constructor Create(AOwner: TComponent); override;
     public procedure Click(); override;
     public property Default: Boolean read FDefault write SetDefault;
     public property Cancel: Boolean read FCancel write FCancel;
     public property ModalResult: Int32 read FModalResult write FModalResult;
+    public property ElevationRequired: Boolean read FElevationRequired write SetElevationRequired;
   end;
 ```
 
@@ -2334,11 +2490,14 @@ end.
 | `Default` | `Boolean` | `read / write` |
 | `Cancel` | `Boolean` | `read / write` |
 | `ModalResult` | `Int32` | `read / write` |
+| `ElevationRequired` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
 | `private` | `procedure SetDefault(AValue: Boolean);` |
+| `private` | `procedure SetElevationRequired(AValue: Boolean);` |
 | `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
 | `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
 | `public` | `constructor Create(AOwner: TComponent); override;` |
 | `public` | `procedure Click(); override;` |
@@ -2353,6 +2512,89 @@ begin
   try
     Obj.Default := True;
     Obj.Click();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TSplitButton`
+
+- **Kế thừa**: `TButton`
+
+```pascal
+  TSplitButton = class(TButton)
+    private FDropDownMenu: TPopupMenu;
+    private FOnDropDown: TNotifyEvent;
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure HandleNotify(ANm: PNMHdr); override;
+    public constructor Create(AOwner: TComponent); override;
+    public property DropDownMenu: TPopupMenu read FDropDownMenu write FDropDownMenu;
+    public property OnDropDown: TNotifyEvent read FOnDropDown write FOnDropDown;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `DropDownMenu` | `TPopupMenu` | `read / write` |
+| `OnDropDown` | `TNotifyEvent` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+
+**Mẫu sử dụng (`TSplitButton`):**
+```pascal
+uses gui.stdctrls;
+var
+  Obj: TSplitButton;
+begin
+  Obj := TSplitButton.Create(AAOwner);
+  try
+    { Obj.DropDownMenu: TPopupMenu }
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TCommandLink`
+
+- **Kế thừa**: `TButton`
+
+```pascal
+  TCommandLink = class(TButton)
+    private FNote: string;
+    private procedure SetNote(const AValue: string);
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
+    public constructor Create(AOwner: TComponent); override;
+    public property Note: string read FNote write SetNote;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Note` | `string` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure SetNote(const AValue: string);` |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+
+**Mẫu sử dụng (`TCommandLink`):**
+```pascal
+uses gui.stdctrls;
+var
+  Obj: TCommandLink;
+begin
+  Obj := TCommandLink.Create(AAOwner);
+  try
+    Obj.Note := '...';
   finally
     Obj.Free();
   end;
@@ -2491,9 +2733,11 @@ end.
     private FReadOnly: Boolean;
     private FMaxLength: Int32;
     private FPasswordChar: string;
+    private FTextHint: string;
     private FOnChange: TNotifyEvent;
     private procedure SetReadOnly(AValue: Boolean);
     private procedure SetMaxLength(AValue: Int32);
+    private procedure SetTextHint(const AValue: string);
     protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
     protected procedure AfterCreateHandle(); override;
     protected procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
@@ -2503,6 +2747,7 @@ end.
     public property ReadOnly: Boolean read FReadOnly write SetReadOnly;
     public property MaxLength: Int32 read FMaxLength write SetMaxLength;
     public property PasswordChar: string read FPasswordChar write FPasswordChar;
+    public property TextHint: string read FTextHint write SetTextHint;
     public property OnChange: TNotifyEvent read FOnChange write FOnChange;
   end;
 ```
@@ -2512,12 +2757,14 @@ end.
 | `ReadOnly` | `Boolean` | `read / write` |
 | `MaxLength` | `Int32` | `read / write` |
 | `PasswordChar` | `string` | `read / write` |
+| `TextHint` | `string` | `read / write` |
 | `OnChange` | `TNotifyEvent` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
 | `private` | `procedure SetReadOnly(AValue: Boolean);` |
 | `private` | `procedure SetMaxLength(AValue: Int32);` |
+| `private` | `procedure SetTextHint(const AValue: string);` |
 | `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
 | `protected` | `procedure AfterCreateHandle(); override;` |
 | `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
@@ -3877,6 +4124,7 @@ end.
     protected procedure AfterCreateHandle(); override;
     protected procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;
     protected procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;
+    protected procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;
     public constructor Create(AOwner: TComponent); override;
     public property HorzPosition: Int32 read FHorzPos write SetHorzPos;
     public property VertPosition: Int32 read FVertPos write SetVertPos;
@@ -3904,6 +4152,7 @@ end.
 | `protected` | `procedure AfterCreateHandle(); override;` |
 | `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
 | `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` |
 | `public` | `constructor Create(AOwner: TComponent); override;` |
 
 **Mẫu sử dụng (`TScrollBox`):**
@@ -4274,7 +4523,7 @@ end.
 
 ## Unit `gui.comctrls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 26 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 30 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls,gui.buttons,gui.actnlist`
 
 ### Cây kế thừa Class
@@ -4321,6 +4570,14 @@ TWinControl
   `-- THeaderControl
 TComponent
   `-- TToolTip
+TWinControl
+  `-- TIPAddressEdit
+TWinControl
+  `-- TComboBoxEx
+TWinControl
+  `-- TReBar
+TWinControl
+  `-- TPager
 ```
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
@@ -5532,6 +5789,214 @@ begin
 end.
 ```
 
+#### class `TIPAddressEdit`
+
+- **Kế thừa**: `TWinControl`
+
+```pascal
+  TIPAddressEdit = class(TWinControl)
+    private FAddress: UInt32;
+    private FOnChange: TNotifyEvent;
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
+    protected procedure HandleNotify(ANm: PNMHdr); override;
+    public constructor Create(AOwner: TComponent); override;
+    public procedure SetAddressBytes(B1: UInt8; B2: UInt8; B3: UInt8; B4: UInt8);
+    public function GetAddressBytes(out B1: UInt8; out B2: UInt8; out B3: UInt8; out B4: UInt8): Boolean;
+    public function GetAddressStr(): string;
+    public procedure Clear();
+    public function IsBlank(): Boolean;
+    public property Address: UInt32 read FAddress;
+    public property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Address` | `UInt32` | `read` |
+| `OnChange` | `TNotifyEvent` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `procedure SetAddressBytes(B1: UInt8; B2: UInt8; B3: UInt8; B4: UInt8);` |
+| `public` | `function GetAddressBytes(out B1: UInt8; out B2: UInt8; out B3: UInt8; out B4: UInt8): Boolean;` |
+| `public` | `function GetAddressStr(): string;` |
+| `public` | `procedure Clear();` |
+| `public` | `function IsBlank(): Boolean;` |
+
+**Mẫu sử dụng (`TIPAddressEdit`):**
+```pascal
+uses gui.comctrls;
+var
+  Obj: TIPAddressEdit;
+begin
+  Obj := TIPAddressEdit.Create(AAOwner);
+  try
+    { Obj.OnChange: TNotifyEvent }
+    Obj.SetAddressBytes(0, 0, 0, 0);
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TComboBoxEx`
+
+- **Kế thừa**: `TWinControl`
+
+```pascal
+  TComboBoxEx = class(TWinControl)
+    private FImages: TImageList;
+    private FItemIndex: Int32;
+    private FPendingText: array of string;
+    private FPendingImg: array of Int32;
+    private FOnChange: TNotifyEvent;
+    private function GetItemIndex(): Int32;
+    private procedure SetItemIndex(AValue: Int32);
+    private procedure SetImages(AValue: TImageList);
+    private procedure InsertNativeItem(const AText: string; AImgIdx: Int32);
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
+    protected procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
+    public constructor Create(AOwner: TComponent); override;
+    public function AddItem(const AText: string; AImageIndex: Int32 = <default>): Int32;
+    public procedure Clear();
+    public function ItemCount(): Int32;
+    public property Images: TImageList read FImages write SetImages;
+    public property ItemIndex: Int32 read GetItemIndex write SetItemIndex;
+    public property OnChange: TNotifyEvent read FOnChange write FOnChange;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Images` | `TImageList` | `read / write` |
+| `ItemIndex` | `Int32` | `read / write` |
+| `OnChange` | `TNotifyEvent` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function GetItemIndex(): Int32;` |
+| `private` | `procedure SetItemIndex(AValue: Int32);` |
+| `private` | `procedure SetImages(AValue: TImageList);` |
+| `private` | `procedure InsertNativeItem(const AText: string; AImgIdx: Int32);` |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `function AddItem(const AText: string; AImageIndex: Int32 = <default>): Int32;` |
+| `public` | `procedure Clear();` |
+| `public` | `function ItemCount(): Int32;` |
+
+**Mẫu sử dụng (`TComboBoxEx`):**
+```pascal
+uses gui.comctrls;
+var
+  Obj: TComboBoxEx;
+begin
+  Obj := TComboBoxEx.Create(AAOwner);
+  try
+    { Obj.Images: TImageList }
+    Res := Obj.AddItem('...', 0);
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TReBar`
+
+- **Kế thừa**: `TWinControl`
+
+```pascal
+  TReBar = class(TWinControl)
+    private FBandTitles: array of string;
+    private FBandCtrls: array of gui.controls.TWinControl;
+    private FBandWidths: array of Int32;
+    private procedure InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
+    public constructor Create(AOwner: TComponent); override;
+    public function AddBand(ACtrl: TWinControl; const ATitle: string = <default>; AWidth: Int32 = <default>): Int32;
+    public function BandCount(): Int32;
+  end;
+```
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);` |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `function AddBand(ACtrl: TWinControl; const ATitle: string = <default>; AWidth: Int32 = <default>): Int32;` |
+| `public` | `function BandCount(): Int32;` |
+
+**Mẫu sử dụng (`TReBar`):**
+```pascal
+uses gui.comctrls;
+var
+  Obj: TReBar;
+begin
+  Obj := TReBar.Create(AAOwner);
+  try
+    Res := Obj.AddBand(AACtrl, '...', 0);
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TPager`
+
+- **Kế thừa**: `TWinControl`
+
+```pascal
+  TPager = class(TWinControl)
+    private FChildCtrl: TWinControl;
+    private FHorizontal: Boolean;
+    private procedure SetChildCtrl(AValue: TWinControl);
+    protected procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;
+    protected procedure AfterCreateHandle(); override;
+    public constructor Create(AOwner: TComponent); override;
+    public procedure RecalcSize();
+    public property ChildControl: TWinControl read FChildCtrl write SetChildCtrl;
+    public property Horizontal: Boolean read FHorizontal write FHorizontal;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `ChildControl` | `TWinControl` | `read / write` |
+| `Horizontal` | `Boolean` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure SetChildCtrl(AValue: TWinControl);` |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
+| `protected` | `procedure AfterCreateHandle(); override;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `procedure RecalcSize();` |
+
+**Mẫu sử dụng (`TPager`):**
+```pascal
+uses gui.comctrls;
+var
+  Obj: TPager;
+begin
+  Obj := TPager.Create(AAOwner);
+  try
+    { Obj.ChildControl: TWinControl }
+    Obj.RecalcSize();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
 ---
 
 ## Unit `gui.forms`
@@ -5807,7 +6272,7 @@ end.
 
 ## Unit `gui.dialogs`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 17 | **Consts**: 0 | **Vars**: 1 | **Routines**: 3
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 19 | **Consts**: 0 | **Vars**: 1 | **Routines**: 3
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls`
 
 ### Cây kế thừa Class
@@ -5819,8 +6284,10 @@ TComponent
       |-- TColorDialog
       |-- TFontDialog
       |-- TTaskDialog
-      `-- TFindDialog
-          `-- TReplaceDialog
+      |-- TFindDialog
+      |   `-- TReplaceDialog
+      |-- TPrintDialog
+      `-- TPageSetupDialog
 TObject
   `-- TClipboard
 ```
@@ -6218,6 +6685,117 @@ begin
   Obj := TReplaceDialog.Create(AAOwner);
   try
     Obj.ReplaceText := '...';
+    Res := Obj.Execute();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TPrintDialog`
+
+- **Kế thừa**: `TCommonDialog`
+
+```pascal
+  TPrintDialog = class(TCommonDialog)
+    private FFromPage: Int32;
+    private FToPage: Int32;
+    private FMinPage: Int32;
+    private FMaxPage: Int32;
+    private FCopies: Int32;
+    private FPrintToFile: Boolean;
+    private FPrinterDC: Pointer;
+    public constructor Create(AOwner: TComponent); override;
+    public procedure Destroy(); override;
+    public function Execute(): Boolean; override;
+    public property FromPage: Int32 read FFromPage write FFromPage;
+    public property ToPage: Int32 read FToPage write FToPage;
+    public property MinPage: Int32 read FMinPage write FMinPage;
+    public property MaxPage: Int32 read FMaxPage write FMaxPage;
+    public property Copies: Int32 read FCopies write FCopies;
+    public property PrintToFile: Boolean read FPrintToFile write FPrintToFile;
+    public property PrinterDC: Pointer read FPrinterDC;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `FromPage` | `Int32` | `read / write` |
+| `ToPage` | `Int32` | `read / write` |
+| `MinPage` | `Int32` | `read / write` |
+| `MaxPage` | `Int32` | `read / write` |
+| `Copies` | `Int32` | `read / write` |
+| `PrintToFile` | `Boolean` | `read / write` |
+| `PrinterDC` | `Pointer` | `read` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `function Execute(): Boolean; override;` |
+
+**Mẫu sử dụng (`TPrintDialog`):**
+```pascal
+uses gui.dialogs;
+var
+  Obj: TPrintDialog;
+begin
+  Obj := TPrintDialog.Create(AAOwner);
+  try
+    Obj.FromPage := 0;
+    Res := Obj.Execute();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TPageSetupDialog`
+
+- **Kế thừa**: `TCommonDialog`
+
+```pascal
+  TPageSetupDialog = class(TCommonDialog)
+    private FMarginLeft: Int32;
+    private FMarginTop: Int32;
+    private FMarginRight: Int32;
+    private FMarginBottom: Int32;
+    private FPaperWidth: Int32;
+    private FPaperHeight: Int32;
+    public constructor Create(AOwner: TComponent); override;
+    public function Execute(): Boolean; override;
+    public property MarginLeft: Int32 read FMarginLeft write FMarginLeft;
+    public property MarginTop: Int32 read FMarginTop write FMarginTop;
+    public property MarginRight: Int32 read FMarginRight write FMarginRight;
+    public property MarginBottom: Int32 read FMarginBottom write FMarginBottom;
+    public property PaperWidth: Int32 read FPaperWidth;
+    public property PaperHeight: Int32 read FPaperHeight;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `MarginLeft` | `Int32` | `read / write` |
+| `MarginTop` | `Int32` | `read / write` |
+| `MarginRight` | `Int32` | `read / write` |
+| `MarginBottom` | `Int32` | `read / write` |
+| `PaperWidth` | `Int32` | `read` |
+| `PaperHeight` | `Int32` | `read` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `function Execute(): Boolean; override;` |
+
+**Mẫu sử dụng (`TPageSetupDialog`):**
+```pascal
+uses gui.dialogs;
+var
+  Obj: TPageSetupDialog;
+begin
+  Obj := TPageSetupDialog.Create(AAOwner);
+  try
+    Obj.MarginLeft := 0;
     Res := Obj.Execute();
   finally
     Obj.Free();

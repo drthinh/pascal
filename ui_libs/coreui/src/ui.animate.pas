@@ -1,11 +1,12 @@
 {
-  CoreUI Animation & Easing — Frame-Timer Tweening with Multiple Easing Curves
+  CoreUI Animation & Easing — Frame-Timer Tweening, Color Interpolation & Easing Curves
 }
 unit ui.animate;
 
 interface
 
 uses
+  Math,
   gui.win32,
   gui.classes,
   gui.graphics,
@@ -18,10 +19,14 @@ type
     ekEaseOutQuad,
     ekEaseInOutQuad,
     ekEaseOutCubic,
-    ekEaseOutBack
+    ekEaseInOutCubic,
+    ekEaseOutBack,
+    ekEaseOutExpo,
+    ekEaseOutBounce
   );
 
   TTweenStepEvent = procedure(AValue: Float32; ADone: Boolean) of object;
+  TColorTweenStepEvent = procedure(AColor: TColor; ADone: Boolean) of object;
 
   TUiTween = class(TComponent)
   private
@@ -53,6 +58,24 @@ type
     property OnComplete: TNotifyEvent read FOnComplete write FOnComplete;
   end;
 
+  TUiColorTween = class(TComponent)
+  private
+    FTween: TUiTween;
+    FStartColor: TColor;
+    FEndColor: TColor;
+    FCurrentColor: TColor;
+    FOnColorStep: TColorTweenStepEvent;
+    procedure HandleStep(AValue: Float32; ADone: Boolean);
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Start(AStartClr, AEndClr: TColor; ADurationMs: Int32 = 220;
+      AEasing: TEasingKind = ekEaseOutCubic);
+    procedure Stop;
+    property CurrentColor: TColor read FCurrentColor;
+    property OnColorStep: TColorTweenStepEvent read FOnColorStep write FOnColorStep;
+  end;
+
 function UiEase(AKind: TEasingKind; AT: Float32): Float32;
 function UiLerpF(A, B, AT: Float32): Float32;
 function UiLerpI(A, B: Int32; AT: Float32): Int32;
@@ -64,7 +87,8 @@ function AnimGetTickCount64(): UInt64; cdecl;
   external 'kernel32' name 'GetTickCount64';
 
 type
-  TTweenSlot = record
+  TTweenSlot = class
+  public
     TimerId: UInt64;
     [Weak] Tween: TUiTween;
   end;
@@ -74,7 +98,7 @@ var
 
 function UiEase(AKind: TEasingKind; AT: Float32): Float32;
 var
-  Inv, S, C1, C3: Float32;
+  Inv, S, C1, C3, T2: Float32;
 begin
   if AT <= 0.0 then Exit(0.0);
   if AT >= 1.0 then Exit(1.0);
@@ -96,12 +120,42 @@ begin
         Inv := 1.0 - AT;
         Result := 1.0 - Inv * Inv * Inv;
       end;
+    ekEaseInOutCubic:
+      if AT < 0.5 then
+        Result := 4.0 * AT * AT * AT
+      else
+      begin
+        Inv := -2.0 * AT + 2.0;
+        Result := 1.0 - (Inv * Inv * Inv) * 0.5;
+      end;
     ekEaseOutBack:
       begin
         C1 := 1.70158;
         C3 := C1 + 1.0;
         S := AT - 1.0;
         Result := 1.0 + C3 * S * S * S + C1 * S * S;
+      end;
+    ekEaseOutExpo:
+      Result := 1.0 - Float32(Power(2.0, -10.0 * AT));
+    ekEaseOutBounce:
+      begin
+        if AT < (1.0 / 2.75) then
+          Result := 7.5625 * AT * AT
+        else if AT < (2.0 / 2.75) then
+        begin
+          T2 := AT - (1.5 / 2.75);
+          Result := 7.5625 * T2 * T2 + 0.75;
+        end
+        else if AT < (2.5 / 2.75) then
+        begin
+          T2 := AT - (2.25 / 2.75);
+          Result := 7.5625 * T2 * T2 + 0.9375;
+        end
+        else
+        begin
+          T2 := AT - (2.625 / 2.75);
+          Result := 7.5625 * T2 * T2 + 0.984375;
+        end;
       end;
   else
     Result := AT;
@@ -141,11 +195,14 @@ end;
 procedure RegisterTweenSlot(ATimerId: UInt64; ATween: TUiTween);
 var
   N: Int;
+  Sl: TTweenSlot;
 begin
+  Sl := TTweenSlot.Create();
+  Sl.TimerId := ATimerId;
+  Sl.Tween := ATween;
   N := Length(GTweens);
   SetLength(GTweens, N + 1);
-  GTweens[N].TimerId := ATimerId;
-  GTweens[N].Tween := ATween;
+  GTweens[N] := Sl;
 end;
 
 procedure UnregisterTweenSlot(ATween: TUiTween);
@@ -154,12 +211,11 @@ var
 begin
   N := Length(GTweens);
   for I := N - 1 downto 0 do
-    if (GTweens[I].Tween = ATween) or (GTweens[I].Tween = nil) then
+    if (GTweens[I] = nil) or (GTweens[I].Tween = ATween) or (GTweens[I].Tween = nil) then
     begin
       for J := I to N - 2 do
         GTweens[J] := GTweens[J + 1];
-      GTweens[N - 1].Tween := nil;
-      GTweens[N - 1].TimerId := 0;
+      GTweens[N - 1] := nil;
       Dec(N);
     end;
   SetLength(GTweens, N);
@@ -254,6 +310,60 @@ begin
     DoneEv := FOnComplete;
     if Assigned(DoneEv) then
       DoneEv(Self);
+  end;
+end;
+
+{ TUiColorTween }
+
+constructor TUiColorTween.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FTween := TUiTween.Create(Self);
+  FTween.StartVal := 0.0;
+  FTween.EndVal := 1.0;
+  FStartColor := clWhite;
+  FEndColor := clWhite;
+  FCurrentColor := clWhite;
+end;
+
+destructor TUiColorTween.Destroy;
+begin
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
+  end;
+  FOnColorStep := nil;
+  inherited Destroy();
+end;
+
+procedure TUiColorTween.HandleStep(AValue: Float32; ADone: Boolean);
+var
+  Ev: TColorTweenStepEvent;
+begin
+  FCurrentColor := UiBlendColor(FStartColor, FEndColor, AValue);
+  Ev := FOnColorStep;
+  if Assigned(Ev) then Ev(FCurrentColor, ADone);
+end;
+
+procedure TUiColorTween.Start(AStartClr, AEndClr: TColor; ADurationMs: Int32 = 220;
+  AEasing: TEasingKind = ekEaseOutCubic);
+begin
+  FStartColor := AStartClr;
+  FEndColor := AEndClr;
+  FCurrentColor := AStartClr;
+  FTween.DurationMs := ADurationMs;
+  FTween.Easing := AEasing;
+  FTween.OnStep := @Self.HandleStep;
+  FTween.Start();
+end;
+
+procedure TUiColorTween.Stop;
+begin
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
   end;
 end;
 

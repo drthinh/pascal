@@ -13,16 +13,16 @@ Thư viện được viết thuần Object Pascal bởi **Nguyễn Đức Thịn
 | `gui.win32` | Win32 `W` APIs (`user32`, `gdi32`, `comctl32`, `DeferWindowPos`), tải lười `comdlg32`/`shell32`/`ole32`/`dwmapi`/`uxtheme`, preallocated buffer cho `Utf8ToWide`/`WideToUtf8` |
 | `gui.classes` | `TComponent` (ownership + `[Weak]` tránh chu trình ARC), `TStringItems`, event types (`TNotifyEvent`, `TMouseEvent`, `TKeyEvent`, `TCloseQueryEvent`) |
 | `gui.graphics` | `TColor`, `TFont`, `TPen`, `TBrush`, `TCanvas` (cached `HPEN`/`HBRUSH`, `Draw`, `StretchDraw`), **`TBitmap`** (DIBSection 32-bit, `SetSize`, `Clear`, `SetPixel`/`GetPixel`, BMP 24/32-bit `LoadFromFile`/`SaveToFile`) |
-| `gui.controls` | `TControl`, `TWinControl`, bảng băm HWND O(1), **`Realign` dùng `BeginDeferWindowPos`**, `HandleNotifyResult`, **`DoDpiChanged`**, `TCursor`, `Refresh`, `TAlign`, `TAnchors`, `TSizeConstraints`, double buffering |
+| `gui.controls` | `TControl`, `TWinControl`, bảng băm HWND O(1), **`Realign` dùng `BeginDeferWindowPos`**, `HandleNotifyResult`, **`DoDpiChanged`**, `OnMouseWheel`/`DoMouseWheel`, `TCursor`, `Refresh`, `TAlign`, `TAnchors`, `TSizeConstraints`, double buffering |
 | `gui.forms` | `TForm` (`DarkMode`, `AcceptDropFiles`, `OnDropFiles`, **`OnDpiChanged`**, `Position`, `BorderStyle`, `WindowState`, `FormStyle`, `AlphaBlend`, `PixelsPerInch`), `TScreen`, `TApplication`, `InputQuery`, `InputBox` |
-| `gui.stdctrls` | `TLabel`, `TButton` (`Default`/`Cancel`), `TCheckBox`, `TRadioButton`, `TGroupBox`, `TEdit` (`MaxLength`, `SelectAll`), `TMemo`, `TListBox`, `TComboBox`, `TScrollBar`, `TStaticText` |
+| `gui.stdctrls` | `TLabel`, `TButton` (`Default`/`Cancel`/`ElevationRequired`), **`TSplitButton`**, **`TCommandLink`**, `TCheckBox`, `TRadioButton`, `TGroupBox`, `TEdit` (`MaxLength`, `SelectAll`, **`TextHint`**), `TMemo`, `TListBox`, `TComboBox`, `TScrollBar`, `TStaticText` |
 | `gui.buttons` | `TBitBtn` (`bkOK`, `bkCancel`...), `TSpeedButton` |
-| `gui.extctrls` | `TPanel`, **`TStackPanel`**, **`TFlowPanel`**, **`TGridPanel`**, **`TCardPanel`**, **`TCollapsiblePanel`**, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox`, `TImage` |
+| `gui.extctrls` | `TPanel`, **`TStackPanel`**, **`TFlowPanel`**, **`TGridPanel`**, **`TCardPanel`**, **`TCollapsiblePanel`**, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox` (cuộn lăn chuột), `TImage` |
 | `gui.menus` | `TMenuItem`, `TMainMenu`, `TPopupMenu` |
 | `gui.actnlist` | `TAction`, `TActionList` |
 | `gui.grids` | `TStringGrid`, **`TValueListEditor`** (`KeyTitle`, `ValueTitle`, `InsertRow`, `FindRow`, `GetValue`, `SetValue`, `DeleteRow`) |
-| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`OwnerData`/`OnData`**, **`SetSortColumn`**, **`SortByColumn`**, **`OnCustomDraw`**, `SmallImages`), `TTreeView`, `TProgressBar`, `TTrackBar`, `TStatusBar`, `TToolBar`, `TToolButton`, **`TToolTip`**, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel` |
-| `gui.dialogs` | `ShowMessage`, `MessageDlg`, **`TTaskDialog`**, **`SelectDirectory` (`IFileOpenDialog` + fallback)**, `TOpenDialog`, `TSaveDialog`, `TColorDialog`, `TFontDialog`, `TFindDialog`, `TReplaceDialog`, **`TClipboard`** (`HasText`/`AsText`/`HasFiles`/`GetFiles`/`SetFiles`/`HasBitmap`/`SetBitmap`) |
+| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`OwnerData`/`OnData`**, **`SetSortColumn`**, **`SortByColumn`**, **`OnCustomDraw`**, `SmallImages`), `TTreeView`, `TProgressBar`, `TTrackBar`, `TStatusBar`, `TToolBar`, `TToolButton`, **`TToolTip`**, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel`, **`TIPAddressEdit`**, **`TComboBoxEx`**, **`TReBar`**, **`TPager`** |
+| `gui.dialogs` | `ShowMessage`, `MessageDlg`, **`TTaskDialog`**, **`SelectDirectory` (`IFileOpenDialog` + fallback)**, `TOpenDialog`, `TSaveDialog`, `TColorDialog`, `TFontDialog`, `TFindDialog`, `TReplaceDialog`, **`TPrintDialog`**, **`TPageSetupDialog`**, **`TClipboard`** (`HasText`/`AsText`/`HasFiles`/`GetFiles`/`SetFiles`/`HasBitmap`/`SetBitmap`) |
 | `gui.d2d` | **`TD2DCanvas`**, **`TD2DPaintBox`**, **`TD2DImage`**, **`TD2DOffscreenBitmap`** (Direct2D + DirectWrite + WIC tải lười: linear/radial gradient, `SetTransform`/`SetRotate`/`SetScale`, `MeasureText`, `DrawImageRect`, `PushClip`/`PopClip`) |
 | `gui.inifiles` | `TCustomIniFile`, `TIniFile`, `TMemIniFile` (UTF-8, `ReadString`/`Integer`/`Bool`/`Float`, `ReadSection`...) |
 | `gui.registry` | `TRegistry` (`HKEY_CURRENT_USER`, `HKEY_LOCAL_MACHINE`...) |
@@ -61,12 +61,14 @@ Tự động được `blaise.cfg` liên kết sẵn khi dùng `pascal.exe` ho�
 
 | Thư viện | Unit | Thành phần & Chức năng chính |
 |---|---|---|
-| `lib\libcoreui.a` | `ui.theme` | `TUiThemeKind` (`utLight`, `utDark`, `utNord`, `utHighContrast`), `TUiThemeManager`, `UiThemeManager()`, `UiCurrentTheme()`, `ApplyToTree`, `UiBlendColor`/`UiColorToD2D` |
-| `lib\libcoreui.a` | `ui.layout` | `TUiStackLayout` (Dọc/Ngang + Gap/Margins), `TUiGridLayout` (Cột tự chia đều hoặc `RowHeight`), `TUiWrapLayout` |
-| `lib\libcoreui.a` | `ui.animate` | `TUiTween`, `TEasingKind` (`ekLinear`, `ekEaseInQuad`, `ekEaseOutQuad`, `ekEaseInOutQuad`, `ekEaseOutCubic`, `ekEaseOutBack`), `UiEase`, `UiLerpColor` |
-| `lib\libflatui.a` | `flat.controls` | `TFlatButton` (7 variant: Primary/Secondary/Outline/Ghost/Success/Warning/Danger), `TFlatSwitch`, `TFlatCard`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress` (D2D), `TFlatSearchBox` |
-| `lib\libflatui.a` | `flat.nav` | `TFlatNavBar` (sidebar dọc), `TFlatTabBar` (tab gạch chân), `TFlatToast` (thông báo tự ẩn theo timer) |
-| `lib\lib2dui.a` | `ui2d.charts` | `TLineChart` (multi-series + fill area), `TBarChart`, `TPieChart` (Pie & Donut), `TGaugeControl`, `TSparkline` |
-| `lib\lib2dui.a` | `ui2d.scene` | `TCanvas2DScene` (Pan kéo chuột, Zoom, `HitTest`, node `snRect`/`snRoundRect`/`snEllipse`/`snLine`/`snText`) |
+| `lib\libcoreui.a` | `ui.theme` | `TUiThemeKind` (`utLight`, `utDark`, `utNord`, `utHighContrast`, **`utOfficeColorful`**, **`utOfficeDarkGray`**, **`utOfficeBlack`**, **`utOfficeWhite`**), `TUiThemeManager`, **`UiResolveParentBg`**, `UiBlendColor`/`UiColorToD2D` |
+| `lib\libcoreui.a` | `ui.layout` | `TUiEdges` (`UiEdges`/`UiEdgesHV`/`UiEdgesLTRB`), `TUiStackLayout`, **`TUiFlexLayout`**, `TUiGridLayout` (**`SetColumnSpecs`/`SetRowSpecs`/`PlaceCell` spans**), `TUiWrapLayout`, **`TUiDockLayout`**, **`TUiFormLayout`**, **`TUiSplitLayout`**, **`TUiScrollLayout`** |
+| `lib\libcoreui.a` | `ui.animate` | `TUiTween`, **`TUiColorTween`**, `TEasingKind` (`ekLinear`..`ekEaseInOutCubic`/`ekEaseOutExpo`/`ekEaseOutBounce`), `UiEase`, `UiLerpColor` |
+| `lib\libcoreui.a` | `ui.widgets` | **`TUiDivider`**, **`TUiSectionHeader`**, **`TUiKpiTile`**, **`TUiEmptyState`** (Direct2D) |
+| `lib\libflatui.a` | `flat.controls` | Direct2D/DirectWrite + **`TFlatIcon`** (32 vector glyph): `TFlatButton` (8 variant), `TFlatSwitch`, `TFlatCard` (2-layer shadow), `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress`, `TFlatSearchBox`, **`TFlatSlider`**, **`TFlatExpander`** |
+| `lib\libflatui.a` | `flat.nav` | Direct2D: `TFlatNavBar`, `TFlatTabBar`, **`TFlatBreadcrumb`**, **`TFlatStepper`**, `TFlatToast` |
+| `lib\libflatui.a` | `flat.ribbon` | Direct2D Office 2019: **`TFlatRibbon`** (File tab, tabs, collapse, nhóm large/small button, toggle), **`TFlatCommandBar`**, **`TFlatStatusStrip`** |
+| `lib\lib2dui.a` | `ui2d.charts` | `TLineChart`, `TBarChart`, `TPieChart` (Pie & Donut), `TGaugeControl`, `TSparkline` (`OuterBackgroundColor`, `ShowShadow`, `PushClip` bo góc sắc nét) |
+| `lib\lib2dui.a` | `ui2d.scene` | `TCanvas2DScene` (Pan kéo chuột, **Zoom lăn chuột quanh con trỏ**, `HitTest`, node hình học, bo góc chuẩn) |
 
-> Xem toàn bộ chữ ký hàm, bảng thuộc tính và mẫu code từng lớp tại [api/INDEX.md](api/INDEX.md) (sinh trực tiếp bởi `libinfo --export-md`).
+> Xem toàn bộ chữ ký hàm, bảng thuộc tính và mẫu code từng lớp tại [Website Javadoc HTML](../html/index.html) hoặc [api/INDEX.md](api/INDEX.md) (sinh trực tiếp bởi `libinfo`).

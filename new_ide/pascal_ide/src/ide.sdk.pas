@@ -130,6 +130,8 @@ function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
   out AResults: TApiList): Boolean;
 function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;
   AAsMarkdown: Boolean; out AOutput: string): Boolean;
+function ExportLibInfoHtmlSite(const ASdk: TSdkPaths; const AOutDir: string;
+  out AOutput: string): Boolean;
 
 function CollectCompletions(const ASdk: TSdkPaths; const ASourceFile: string;
   const AUnitPaths: TStringArray; const APrefix: string): string;
@@ -990,6 +992,18 @@ begin
     Args := Args + ' --all';
   if Trim(AUnitName) <> '' then
     Args := Args + ' --unit "' + Trim(AUnitName) + '"';
+  Result := RunCommandCapture(ASdk.LibInfoExe, Args, ASdk.SdkRoot, AOutput, ExCode) and (ExCode = 0);
+end;
+
+function ExportLibInfoHtmlSite(const ASdk: TSdkPaths; const AOutDir: string;
+  out AOutput: string): Boolean;
+var
+  Args: string;
+  ExCode: Int32;
+begin
+  AOutput := '';
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Trim(AOutDir) = '') then Exit(False);
+  Args := '--export-html "' + NormalizeBackslashes(AOutDir) + '" --all';
   Result := RunCommandCapture(ASdk.LibInfoExe, Args, ASdk.SdkRoot, AOutput, ExCode) and (ExCode = 0);
 end;
 

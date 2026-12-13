@@ -7,14 +7,14 @@
 ## Mục lục nhanh
 | Archive | Unit | Types | Consts | Vars | Routines |
 |---|---|---:|---:|---:|---:|
-| `lib2dui.a` | [ui2d.charts](#unit-ui2d-charts) | 8 | 0 | 0 | 0 |
+| `lib2dui.a` | [ui2d.charts](#unit-ui2d-charts) | 8 | 0 | 0 | 2 |
 | `lib2dui.a` | [ui2d.scene](#unit-ui2d-scene) | 4 | 0 | 0 | 0 |
 
 ---
 
 ## Unit `ui2d.charts`
 
-- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 8 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 8 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2
 - **Uses**: `SysUtils,Math,gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d,ui.theme`
 
 ### Cây kế thừa Class
@@ -52,6 +52,12 @@ TD2DPaintBox
     private FShowGrid: Boolean;
     private FShowLegend: Boolean;
     private FShowPoints: Boolean;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private FSeries: array of ui2d.charts.TChartSeries;
     private FLabels: array of string;
     protected procedure DoPaint(); override;
@@ -64,6 +70,12 @@ TD2DPaintBox
     public property ShowGrid: Boolean read FShowGrid write FShowGrid;
     public property ShowLegend: Boolean read FShowLegend write FShowLegend;
     public property ShowPoints: Boolean read FShowPoints write FShowPoints;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
   end;
 ```
 
@@ -73,6 +85,12 @@ TD2DPaintBox
 | `ShowGrid` | `Boolean` | `read / write` |
 | `ShowLegend` | `Boolean` | `read / write` |
 | `ShowPoints` | `Boolean` | `read / write` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -119,6 +137,12 @@ end.
     private FShowGrid: Boolean;
     private FShowValues: Boolean;
     private FDefaultColor: TColor;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private FBars: array of ui2d.charts.TBarItem;
     protected procedure DoPaint(); override;
     public constructor Create(AOwner: TComponent); override;
@@ -129,6 +153,12 @@ end.
     public property ShowGrid: Boolean read FShowGrid write FShowGrid;
     public property ShowValues: Boolean read FShowValues write FShowValues;
     public property DefaultColor: TColor read FDefaultColor write FDefaultColor;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
   end;
 ```
 
@@ -138,6 +168,12 @@ end.
 | `ShowGrid` | `Boolean` | `read / write` |
 | `ShowValues` | `Boolean` | `read / write` |
 | `DefaultColor` | `TColor` | `read / write` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -182,6 +218,12 @@ end.
     private FTitle: string;
     private FDonutRatio: Float32;
     private FCenterText: string;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private FSlices: array of ui2d.charts.TPieSlice;
     protected procedure DoPaint(); override;
     public constructor Create(AOwner: TComponent); override;
@@ -191,6 +233,12 @@ end.
     public property Title: string read FTitle write FTitle;
     public property DonutRatio: Float32 read FDonutRatio write FDonutRatio;
     public property CenterText: string read FCenterText write FCenterText;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
   end;
 ```
 
@@ -199,6 +247,12 @@ end.
 | `Title` | `string` | `read / write` |
 | `DonutRatio` | `Float32` | `read / write` |
 | `CenterText` | `string` | `read / write` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -238,6 +292,12 @@ end.
     private FAccentColor: TColor;
     private FWarnThreshold: Float64;
     private FDangerThreshold: Float64;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private procedure SetValue(AValue: Float64);
     protected procedure DoPaint(); override;
     public constructor Create(AOwner: TComponent); override;
@@ -250,6 +310,12 @@ end.
     public property AccentColor: TColor read FAccentColor write FAccentColor;
     public property WarnThreshold: Float64 read FWarnThreshold write FWarnThreshold;
     public property DangerThreshold: Float64 read FDangerThreshold write FDangerThreshold;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
   end;
 ```
 
@@ -263,6 +329,12 @@ end.
 | `AccentColor` | `TColor` | `read / write` |
 | `WarnThreshold` | `Float64` | `read / write` |
 | `DangerThreshold` | `Float64` | `read / write` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -295,6 +367,12 @@ end.
     private FLineColor: TColor;
     private FFillColor: TColor;
     private FMaxPoints: Int32;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private FValues: array of Float64;
     protected procedure DoPaint(); override;
     public constructor Create(AOwner: TComponent); override;
@@ -304,6 +382,12 @@ end.
     public property LineColor: TColor read FLineColor write FLineColor;
     public property FillColor: TColor read FFillColor write FFillColor;
     public property MaxPoints: Int32 read FMaxPoints write FMaxPoints;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
   end;
 ```
 
@@ -312,6 +396,12 @@ end.
 | `LineColor` | `TColor` | `read / write` |
 | `FillColor` | `TColor` | `read / write` |
 | `MaxPoints` | `Int32` | `read / write` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 
 | Phạm vi | Phương thức |
 |---|---|
@@ -337,12 +427,18 @@ begin
 end.
 ```
 
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `procedure Ui2DBeginCardFrame(ACtrl: TWinControl; D: TD2DCanvas; const Th: TUiTheme; W: Float32; H: Float32; AOuterBg: TColor; ASurfaceClr: TColor; ACornerRadius: Float32; AShowShadow: Boolean; out APad: Float32; out ALeft: Float32; out ATop: Float32; out ARight: Float32; out ABottom: Float32);` | `Ui2DBeginCardFrame(AACtrl, AD, ATh, 1.0, 1.0, AAOuterBg, AASurfaceClr, 1.0, True, OutAPad, OutALeft, OutATop, OutARight, OutABottom);` |
+| `procedure Ui2DEndCardFrame(D: TD2DCanvas; const Th: TUiTheme; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ABorderClr: TColor; ACornerRadius: Float32; AShowBorder: Boolean);` | `Ui2DEndCardFrame(AD, ATh, 1.0, 1.0, 1.0, 1.0, AABorderClr, 1.0, True);` |
+
 ---
 
 ## Unit `ui2d.scene`
 
 - **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d,ui.theme`
+- **Uses**: `SysUtils,gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d,ui.theme,ui2d.charts`
 
 ### Cây kế thừa Class
 ```text
@@ -396,6 +492,12 @@ type
     private FDragStartPanX: Float32;
     private FDragStartPanY: Float32;
     private FDragMoved: Boolean;
+    private FOuterBgColor: TColor;
+    private FSurfaceColor: TColor;
+    private FBorderColor: TColor;
+    private FCornerRadius: Float32;
+    private FShowBorder: Boolean;
+    private FShowShadow: Boolean;
     private FOnNodeClick: TSceneNodeEvent;
     private procedure SetZoom(AValue: Float32);
     private procedure SetShowGrid(AValue: Boolean);
@@ -403,6 +505,7 @@ type
     protected procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;
     protected procedure DoMouseMove(AX: Int32; AY: Int32); override;
     protected procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;
+    protected procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;
     public constructor Create(AOwner: TComponent); override;
     public procedure Destroy(); override;
     public procedure ClearNodes();
@@ -421,6 +524,12 @@ type
     public property Zoom: Float32 read FZoom write SetZoom;
     public property ShowGrid: Boolean read FShowGrid write SetShowGrid;
     public property SelectedIndex: Int32 read FSelectedIndex;
+    public property OuterBackgroundColor: TColor read FOuterBgColor write FOuterBgColor;
+    public property SurfaceColor: TColor read FSurfaceColor write FSurfaceColor;
+    public property BorderColor: TColor read FBorderColor write FBorderColor;
+    public property CornerRadius: Float32 read FCornerRadius write FCornerRadius;
+    public property ShowBorder: Boolean read FShowBorder write FShowBorder;
+    public property ShowShadow: Boolean read FShowShadow write FShowShadow;
     public property OnNodeClick: TSceneNodeEvent read FOnNodeClick write FOnNodeClick;
   end;
 ```
@@ -432,6 +541,12 @@ type
 | `Zoom` | `Float32` | `read / write` |
 | `ShowGrid` | `Boolean` | `read / write` |
 | `SelectedIndex` | `Int32` | `read` |
+| `OuterBackgroundColor` | `TColor` | `read / write` |
+| `SurfaceColor` | `TColor` | `read / write` |
+| `BorderColor` | `TColor` | `read / write` |
+| `CornerRadius` | `Float32` | `read / write` |
+| `ShowBorder` | `Boolean` | `read / write` |
+| `ShowShadow` | `Boolean` | `read / write` |
 | `OnNodeClick` | `TSceneNodeEvent` | `read / write` |
 
 | Phạm vi | Phương thức |
@@ -442,6 +557,7 @@ type
 | `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
 | `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` |
 | `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` |
 | `public` | `constructor Create(AOwner: TComponent); override;` |
 | `public` | `procedure Destroy(); override;` |
 | `public` | `procedure ClearNodes();` |

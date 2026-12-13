@@ -655,6 +655,7 @@ const
   WM_DESTROY = $0002;
   WM_SIZE = $0005;
   WM_SETFOCUS = $0007;
+  WM_KILLFOCUS = $0008;
   WM_SETREDRAW = $000B;
   WM_PAINT = $000F;
   WM_CLOSE = $0010;
@@ -669,6 +670,7 @@ const
   WM_CONTEXTMENU = $007B;
   WM_SETICON = $0080;
   WM_KEYDOWN = $0100;
+  WM_CHAR = $0102;
   WM_COMMAND = $0111;
   WM_TIMER = $0113;
   WM_HSCROLL = $0114;
@@ -677,6 +679,7 @@ const
   WM_MOUSEMOVE = $0200;
   WM_LBUTTONDOWN = $0201;
   WM_LBUTTONUP = $0202;
+  WM_LBUTTONDBLCLK = $0203;
   WM_RBUTTONDOWN = $0204;
   WM_RBUTTONUP = $0205;
   WM_MBUTTONDOWN = $0207;
@@ -767,6 +770,7 @@ const
 
   BS_PUSHBUTTON = $00000000;
   BS_DEFPUSHBUTTON = $00000001;
+  BS_NOTIFY = $00004000;
   BS_AUTOCHECKBOX = $00000003;
   BS_AUTORADIOBUTTON = $00000009;
   BS_GROUPBOX = $00000007;
@@ -788,9 +792,20 @@ const
   SBARS_SIZEGRIP = $0100;
 
   BN_CLICKED = 0;
+  BN_SETFOCUS = 6;
+  BN_KILLFOCUS = 7;
+  EN_SETFOCUS = $0100;
+  EN_KILLFOCUS = $0200;
   EN_CHANGE = $0300;
   LBN_SELCHANGE = 1;
+  LBN_SETFOCUS = 4;
+  LBN_KILLFOCUS = 5;
   CBN_SELCHANGE = 1;
+  CBN_SETFOCUS = 3;
+  CBN_KILLFOCUS = 4;
+  GW_HWNDNEXT = 2;
+  OBJID_CLIENT = UInt32($FFFFFFFC);
+  CHILDID_SELF = 0;
 
   BM_GETCHECK = $00F0;
   BM_SETCHECK = $00F1;
@@ -1218,6 +1233,10 @@ function LoadIconW(AInst: Pointer; AName: UInt64): Pointer; cdecl;
   external 'user32' name 'LoadIconW';
 function SetFocus(AHwnd: Pointer): Pointer; cdecl;
   external 'user32' name 'SetFocus';
+function GetFocus(): Pointer; cdecl;
+  external 'user32' name 'GetFocus';
+function GetWindow(AHwnd: Pointer; AUCmd: UInt32): Pointer; cdecl;
+  external 'user32' name 'GetWindow';
 function SetCapture(AHwnd: Pointer): Pointer; cdecl;
   external 'user32' name 'SetCapture';
 function ReleaseCapture(): Int32; cdecl;
@@ -1420,6 +1439,9 @@ function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
 function SetWindowTheme(AHwnd, ASubApp, ASubIdList: Pointer): Int32;
 procedure ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);
 procedure ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);
+procedure SetHwndAccessibleName(AHwnd: Pointer; const AName: string);
+procedure SetHwndAccessibleRole(AHwnd: Pointer; ARoleId: Int32);
+procedure ClearHwndAccessibleProps(AHwnd: Pointer);
 
 function Utf8ToWide(const S: string): TWideBuf;
 function WideToUtf8(P: Pointer; ACount: Int): string;
@@ -1749,6 +1771,118 @@ begin
   else
     W := Utf8ToWide('Explorer');
   SetWindowTheme(AHwnd, WidePtr(W), nil);
+end;
+
+type
+  TAccPtrArr = array[0..31] of Pointer;
+  PAccPtrArr = ^TAccPtrArr;
+  TAccSetHwndPropFn = function(AThis, AHwnd: Pointer; AIdObj, AIdChild: UInt32;
+    APropGuid, AVarPtr: Pointer): Int32; cdecl;
+  TAccSetHwndPropStrFn = function(AThis, AHwnd: Pointer; AIdObj, AIdChild: UInt32;
+    APropGuid, AStr: Pointer): Int32; cdecl;
+  TAccClearHwndPropsFn = function(AThis, AHwnd: Pointer; AIdObj, AIdChild: UInt32;
+    APropsArr: Pointer; ACount: Int32): Int32; cdecl;
+  TWinVariantI4 = packed record
+    Vt: UInt16;
+    Res1, Res2, Res3: UInt16;
+    ValI4: Int32;
+    Pad1: Int32;
+    Pad2: Int64;
+  end;
+
+const
+  CLSID_AccPropServices: array[0..15] of UInt8 = (
+    $0B, $35, $F8, $B5, $48, $05, $B1, $48, $A6, $EE, $88, $BD, $00, $B4, $A5, $E7
+  );
+  IID_IAccPropServices: array[0..15] of UInt8 = (
+    $76, $E7, $26, $6E, $F0, $04, $5D, $49, $80, $E4, $33, $30, $35, $2E, $31, $69
+  );
+  PROPID_ACC_NAME: array[0..15] of UInt8 = (
+    $F8, $3D, $8D, $60, $28, $81, $A7, $4A, $A4, $28, $F5, $5E, $49, $26, $72, $91
+  );
+  PROPID_ACC_ROLE: array[0..15] of UInt8 = (
+    $F2, $5F, $90, $CB, $D1, $7B, $05, $4C, $B3, $C8, $E6, $C2, $41, $36, $4D, $70
+  );
+
+var
+  GAccPropSvc: Pointer = nil;
+  GAccPropTried: Boolean = False;
+
+function EnsureAccPropServices(): Pointer;
+var
+  Hr: Int32;
+  Svc: Pointer;
+begin
+  if GAccPropSvc <> nil then Exit(GAccPropSvc);
+  if GAccPropTried then Exit(nil);
+  GAccPropTried := True;
+  Hr := CoInitializeEx(nil, 2); { COINIT_APARTMENTTHREADED }
+  { S_OK (0), S_FALSE (1), RPC_E_CHANGED_MODE ($80010106) are all initialized states }
+  if (Hr < 0) and (UInt32(Hr) <> $80010106) then Exit(nil);
+  Svc := nil;
+  Hr := CoCreateInstance(@CLSID_AccPropServices[0], nil, 1 {CLSCTX_INPROC_SERVER},
+    @IID_IAccPropServices[0], @Svc);
+  if (Hr >= 0) and (Svc <> nil) then
+    GAccPropSvc := Svc;
+  Result := GAccPropSvc;
+end;
+
+function AccComSlot(AObj: Pointer; ASlot: Int32): Pointer;
+var
+  Vtbl: Pointer;
+begin
+  Vtbl := PPointer(AObj)^;
+  Result := PAccPtrArr(Vtbl)^[ASlot];
+end;
+
+procedure SetHwndAccessibleName(AHwnd: Pointer; const AName: string);
+var
+  Svc: Pointer;
+  Fn: TAccSetHwndPropStrFn;
+  W: TWideBuf;
+begin
+  if AHwnd = nil then Exit;
+  Svc := EnsureAccPropServices();
+  if Svc = nil then Exit;
+  W := Utf8ToWide(AName);
+  Fn := TAccSetHwndPropStrFn(AccComSlot(Svc, 7));
+  Fn(Svc, AHwnd, OBJID_CLIENT, CHILDID_SELF, @PROPID_ACC_NAME[0], WidePtr(W));
+end;
+
+procedure SetHwndAccessibleRole(AHwnd: Pointer; ARoleId: Int32);
+var
+  Svc: Pointer;
+  Fn: TAccSetHwndPropFn;
+  V: TWinVariantI4;
+begin
+  if (AHwnd = nil) or (ARoleId <= 0) then Exit;
+  Svc := EnsureAccPropServices();
+  if Svc = nil then Exit;
+  V.Vt := 3; { VT_I4 }
+  V.Res1 := 0; V.Res2 := 0; V.Res3 := 0;
+  V.ValI4 := ARoleId;
+  V.Pad1 := 0; V.Pad2 := 0;
+  Fn := TAccSetHwndPropFn(AccComSlot(Svc, 6));
+  Fn(Svc, AHwnd, OBJID_CLIENT, CHILDID_SELF, @PROPID_ACC_ROLE[0], @V);
+end;
+
+procedure ClearHwndAccessibleProps(AHwnd: Pointer);
+var
+  Svc: Pointer;
+  Fn: TAccClearHwndPropsFn;
+  Guids: array[0..31] of UInt8;
+  I: Int32;
+begin
+  if AHwnd = nil then Exit;
+  Svc := EnsureAccPropServices();
+  if Svc = nil then Exit;
+  for I := 0 to 15 do
+  begin
+    Guids[I] := PROPID_ACC_NAME[I];
+    Guids[16 + I] := PROPID_ACC_ROLE[I];
+  end;
+  Fn := TAccClearHwndPropsFn(AccComSlot(Svc, 9));
+  Fn(Svc, AHwnd, OBJID_CLIENT, CHILDID_SELF, @Guids[0], 2);
 end;
 
 function Utf8ToWide(const S: string): TWideBuf;

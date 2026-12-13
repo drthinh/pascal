@@ -23,7 +23,8 @@ uses
   gui.inifiles,
   gui.registry,
   gui.shell,
-  gui.mask;
+  gui.mask,
+  gui.validation;
 
 function GuiVersion(): string;
 
@@ -31,7 +32,7 @@ implementation
 
 function GuiVersion(): string;
 begin
-  Result := 'GUI 0.7.0 (Object Pascal Win32 GUI + ComCtl6 + PerMonitorV2 + Delphi 7 VCL)';
+  Result := 'GUI 0.8.0 (Object Pascal Win32 GUI + ComCtl6 + PerMonitorV2 + Delphi 7 VCL + MSAA + Validation)';
 end;
 
 end.

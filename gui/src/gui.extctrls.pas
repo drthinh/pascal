@@ -364,7 +364,13 @@ type
     FColors: array of TColor;
     FColorNames: array of string;
     FSelectedColor: TColor;
+    FAllowCustomColor: Boolean;
+    FCustomIndex: Int32;
+    FLastValidIndex: Int32;
+    FCustomColors: array[0..15] of UInt32;
     procedure InitStandardColors;
+    procedure EnsureCustomEntry;
+    procedure SetAllowCustomColor(AValue: Boolean);
     function GetSelected(): TColor;
     procedure SetSelected(AValue: TColor);
     function GetColorCount(): Int32;
@@ -372,6 +378,7 @@ type
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); override;
     procedure AfterCreateHandle; override;
+    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
     function HandleDrawItem(ADis: PDrawItemStruct): Boolean; override;
     procedure ChangeScale(ANewDpi: UInt32); override;
   public
@@ -379,8 +386,10 @@ type
     destructor Destroy; override;
     function AddColor(const AName: string; AColor: TColor): Int32;
     function GetColorAt(AIndex: Int32): TColor;
+    function SelectCustomColor(): Boolean;
     property Selected: TColor read GetSelected write SetSelected;
     property ColorCount: Int32 read GetColorCount;
+    property AllowCustomColor: Boolean read FAllowCustomColor write SetAllowCustomColor;
   end;
 
 implementation
@@ -2049,11 +2058,18 @@ end;
 { TColorBox }
 
 constructor TColorBox.Create(AOwner: TComponent);
+var
+  I: Int32;
 begin
   inherited Create(AOwner);
   Width := 160;
   Height := 24;
   FSelectedColor := clBlack;
+  FAllowCustomColor := False;
+  FCustomIndex := -1;
+  FLastValidIndex := 0;
+  for I := 0 to 15 do FCustomColors[I] := $00FFFFFF;
+  AccessibleRole := arComboBox;
   InitStandardColors();
 end;
 
@@ -2160,19 +2176,102 @@ begin
   Result := FSelectedColor;
 end;
 
+procedure TColorBox.EnsureCustomEntry;
+begin
+  if (not FAllowCustomColor) or (FCustomIndex >= 0) then Exit;
+  FCustomIndex := AddColor('Custom...', FSelectedColor);
+end;
+
+procedure TColorBox.SetAllowCustomColor(AValue: Boolean);
+begin
+  if FAllowCustomColor <> AValue then
+  begin
+    FAllowCustomColor := AValue;
+    if FAllowCustomColor then EnsureCustomEntry();
+  end;
+end;
+
+function TColorBox.SelectCustomColor(): Boolean;
+var
+  CC: TChooseColorW;
+  OwnerH: Pointer;
+  Ev: TNotifyEvent;
+begin
+  OwnerH := nil;
+  if Parent <> nil then OwnerH := Parent.HandleNeeded();
+  if OwnerH = nil then OwnerH := GetMainFormHwnd();
+  CC.LStructSize := SizeOf(TChooseColorW);
+  CC.Pad0 := 0;
+  CC.HwndOwner := OwnerH;
+  CC.HInstance := nil;
+  CC.RgbResult := UInt32(FSelectedColor);
+  CC.Pad1 := 0;
+  CC.LpCustColors := @FCustomColors[0];
+  CC.Flags := CC_RGBINIT or CC_FULLOPEN;
+  CC.Pad2 := 0;
+  CC.LCustData := 0;
+  CC.LpfnHook := nil;
+  CC.LpTemplateName := nil;
+  if ChooseColorW(@CC) <> 0 then
+  begin
+    SetSelected(TColor(CC.RgbResult));
+    FLastValidIndex := ItemIndex;
+    Ev := OnChange;
+    if Assigned(Ev) then Ev(Self);
+    Exit(True);
+  end;
+  Result := False;
+end;
+
+procedure TColorBox.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
+var
+  Idx: Int32;
+begin
+  if ANotifyCode = CBN_SELCHANGE then
+  begin
+    Idx := ItemIndex;
+    if FAllowCustomColor and (FCustomIndex >= 0) and (Idx = FCustomIndex) then
+    begin
+      if not SelectCustomColor() then
+        ItemIndex := FLastValidIndex;
+      Exit;
+    end;
+    if (Idx >= 0) and (Int(Idx) < Length(FColors)) then
+    begin
+      FLastValidIndex := Idx;
+      FSelectedColor := FColors[Idx];
+    end;
+  end;
+  inherited HandleCommand(ANotifyCode, ACmdId, ALParam);
+end;
+
 procedure TColorBox.SetSelected(AValue: TColor);
 var
-  I, Idx: Int;
+  I, Idx, InsertAt: Int;
 begin
   FSelectedColor := AValue;
   for I := 0 to Length(FColors) - 1 do
+  begin
+    if Int32(I) = FCustomIndex then Continue;
     if FColors[I] = AValue then
     begin
       ItemIndex := Int32(I);
+      FLastValidIndex := Int32(I);
       Exit;
     end;
+  end;
+  if FCustomIndex >= 0 then
+  begin
+    InsertAt := FCustomIndex;
+    FColors[InsertAt] := AValue;
+    ItemIndex := Int32(InsertAt);
+    FLastValidIndex := Int32(InsertAt);
+    Invalidate();
+    Exit;
+  end;
   Idx := AddColor('Custom', AValue);
   ItemIndex := Int32(Idx);
+  FLastValidIndex := Int32(Idx);
 end;
 
 function TColorBox.HandleDrawItem(ADis: PDrawItemStruct): Boolean;

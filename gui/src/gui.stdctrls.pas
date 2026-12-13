@@ -133,6 +133,7 @@ type
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
   public
     constructor Create(AOwner: TComponent); override;
+    function GetValidationValue(): string; override;
     procedure Clear;
     procedure SelectAll;
     property ReadOnly: Boolean read FReadOnly write SetReadOnly;
@@ -154,6 +155,7 @@ type
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
   public
     constructor Create(AOwner: TComponent); override;
+    function GetValidationValue(): string; override;
     procedure Clear;
     procedure Append(const ALine: string);
     procedure SelectAll;
@@ -224,6 +226,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function GetValidationValue(): string; override;
     property Items: TComboBoxItems read FItems;
     property ItemIndex: Int32 read GetItemIndex write SetItemIndex;
     property DropDownStyle: TComboBoxStyle read FStyle write FStyle;
@@ -317,7 +320,7 @@ procedure TButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: 
 begin
   AClassName := 'BUTTON';
   AExStyle := 0;
-  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_PUSHBUTTON;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or BS_PUSHBUTTON or BS_NOTIFY;
   if FDefault then AStyle := AStyle or BS_DEFPUSHBUTTON;
   if not Visible then AStyle := AStyle and (not WS_VISIBLE);
   if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
@@ -367,7 +370,11 @@ begin
       NotifyParentModalResult(FModalResult);
     Ev := OnClick;
     if Assigned(Ev) then Ev(Self);
-  end;
+  end
+  else if ANotifyCode = BN_SETFOCUS then
+    DoEnter()
+  else if ANotifyCode = BN_KILLFOCUS then
+    DoExit();
 end;
 
 procedure TButton.Click;
@@ -676,6 +683,11 @@ begin
   Text := '';
 end;
 
+function TEdit.GetValidationValue(): string;
+begin
+  Result := Text;
+end;
+
 procedure TEdit.SelectAll;
 begin
   if HandleNeeded() <> nil then
@@ -690,7 +702,11 @@ begin
   begin
     Ev := FOnChange;
     if Assigned(Ev) then Ev(Self);
-  end;
+  end
+  else if ANotifyCode = EN_SETFOCUS then
+    DoEnter()
+  else if ANotifyCode = EN_KILLFOCUS then
+    DoExit();
 end;
 
 { TMemo }
@@ -736,6 +752,11 @@ begin
   Text := '';
 end;
 
+function TMemo.GetValidationValue(): string;
+begin
+  Result := Text;
+end;
+
 procedure TMemo.Append(const ALine: string);
 var
   H: Pointer;
@@ -770,7 +791,11 @@ begin
   begin
     Ev := FOnChange;
     if Assigned(Ev) then Ev(Self);
-  end;
+  end
+  else if ANotifyCode = EN_SETFOCUS then
+    DoEnter()
+  else if ANotifyCode = EN_KILLFOCUS then
+    DoExit();
 end;
 
 { TListBoxItems & TListBox }
@@ -910,7 +935,11 @@ begin
   begin
     Ev := OnClick;
     if Assigned(Ev) then Ev(Self);
-  end;
+  end
+  else if ANotifyCode = LBN_SETFOCUS then
+    DoEnter()
+  else if ANotifyCode = LBN_KILLFOCUS then
+    DoExit();
 end;
 
 { TComboBoxItems & TComboBox }
@@ -1003,6 +1032,16 @@ begin
     SendMessageW(HandleNeeded(), CB_SETCURSEL, UInt64(FPendingIndex), 0);
 end;
 
+function TComboBox.GetValidationValue(): string;
+var
+  Idx: Int32;
+begin
+  Idx := ItemIndex;
+  if (Idx >= 0) and (Idx < FItems.Count()) then
+    Exit(FItems.GetString(Idx));
+  Result := Text;
+end;
+
 function TComboBox.GetItemIndex(): Int32;
 begin
   if HandleNeeded() = nil then Exit(FPendingIndex);
@@ -1024,7 +1063,11 @@ begin
   begin
     Ev := FOnChange;
     if Assigned(Ev) then Ev(Self);
-  end;
+  end
+  else if ANotifyCode = CBN_SETFOCUS then
+    DoEnter()
+  else if ANotifyCode = CBN_KILLFOCUS then
+    DoExit();
 end;
 
 { TScrollBar }

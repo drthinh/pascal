@@ -474,6 +474,8 @@ begin
   Self.Width := 560;
   Self.Height := 300;
   Self.Cursor := crArrow;
+  TabStop := True;
+  AccessibleRole := arGrid;
   SetLength(FCols, 0);
   SetLength(FRows, 0);
   SetLength(FViewMap, 0);
@@ -1136,7 +1138,10 @@ begin
     DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
-    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(BorderClr, 255), 1.0);
+    if Focused then
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Primary, 255), 1.8)
+    else
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(BorderClr, 255), 1.0);
   finally
     D.EndPaint();
   end;
@@ -1339,6 +1344,8 @@ begin
   Self.Width := 280;
   Self.Height := 260;
   Self.Cursor := crHandPoint;
+  TabStop := True;
+  AccessibleRole := arList;
   SetLength(FItems, 0);
   FSelectedIndex := -1;
   FHoverIndex := -1;
@@ -1614,7 +1621,10 @@ begin
     DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
-    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
+    if Focused then
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Primary, 255), 1.8)
+    else
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
   finally
     D.EndPaint();
   end;
@@ -1784,6 +1794,8 @@ begin
   Self.Width := 260;
   Self.Height := 300;
   Self.Cursor := crHandPoint;
+  TabStop := True;
+  AccessibleRole := arTree;
   SetLength(FNodes, 0);
   SetLength(FVisible, 0);
   FSelectedId := -1;
@@ -2099,7 +2111,10 @@ begin
     DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
-    D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
+    if Focused then
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Primary, 255), 1.8)
+    else
+      D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
   finally
     D.EndPaint();
   end;

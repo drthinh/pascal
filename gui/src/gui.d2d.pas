@@ -195,6 +195,8 @@ type
   protected
     procedure DoPaint; override;
     procedure DoResize; override;
+    procedure DoEnter; override;
+    procedure DoExit; override;
     procedure ChangeScale(ANewDpi: UInt32); override;
     procedure HandleDestroy; override;
   public
@@ -1580,6 +1582,18 @@ end;
 procedure TD2DPaintBox.ChangeScale(ANewDpi: UInt32);
 begin
   inherited ChangeScale(ANewDpi);
+  Invalidate();
+end;
+
+procedure TD2DPaintBox.DoEnter;
+begin
+  inherited DoEnter();
+  Invalidate();
+end;
+
+procedure TD2DPaintBox.DoExit;
+begin
+  inherited DoExit();
   Invalidate();
 end;
 

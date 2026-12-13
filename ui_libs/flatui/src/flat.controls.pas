@@ -708,6 +708,8 @@ begin
   FRadius := 4;
   FHover := False;
   FPressed := False;
+  TabStop := True;
+  AccessibleRole := arButton;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -897,6 +899,15 @@ begin
     else
       D.DrawText(Caption, 8.0, 0.0, W - 8.0, H, UiColorToD2D(TextClr, 255),
         Th.FontName, Float32(Th.FontSize), BoldTxt, False, dtaCenter, dvaMiddle, False);
+    if Focused then
+    begin
+      if FVariant in [fvOutline, fvGhost, fvSubtle] then
+        D.DrawRoundRect(Pad + 2.0, Pad + 2.0, W - Pad - 2.0, H - Pad - 2.0, Rad, Rad,
+          UiColorToD2D(Th.Primary, 230), 1.5)
+      else
+        D.DrawRoundRect(Pad + 2.5, Pad + 2.5, W - Pad - 2.5, H - Pad - 2.5, Rad, Rad,
+          UiColorToD2D(clWhite, 220), 1.4);
+    end;
   finally
     D.EndPaint();
   end;
@@ -913,6 +924,8 @@ begin
   FChecked := False;
   FHover := False;
   FKnobPos := 0.0;
+  TabStop := True;
+  AccessibleRole := arCheckBox;
   FTween := TUiTween.Create(Self);
   FTween.DurationMs := 140;
   FTween.Easing := ekEaseOutCubic;
@@ -1073,6 +1086,9 @@ begin
     end;
 
     D.FillEllipse(KnobCx, KnobCy, KnobR, KnobR, UiColorToD2D(KnobClr, 255));
+    if Focused then
+      D.DrawRoundRect(0.5, TrackY - 2.0, 4.0 + TrackW, TrackY + TrackH + 2.0,
+        TrackH * 0.5 + 2.0, TrackH * 0.5 + 2.0, UiColorToD2D(Th.Primary, 200), 1.4);
 
     if Caption <> '' then
       D.DrawText(Caption, TrackW + 10.0, 0.0, W - 2.0, H,
@@ -1742,6 +1758,8 @@ begin
   FPosition := 50;
   FHover := False;
   FDragging := False;
+  TabStop := True;
+  AccessibleRole := arSlider;
   UiThemeManager().SubscribeControl(Self);
 end;
 

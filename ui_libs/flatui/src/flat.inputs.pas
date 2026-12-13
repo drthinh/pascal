@@ -55,6 +55,7 @@ type
     function GetPasswordChar(): string;
     procedure SetPasswordChar(const AValue: string);
   protected
+    procedure SetAccessibleName(const AValue: string); override;
     procedure DoPaint; override;
     procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
@@ -65,6 +66,8 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function GetValidationValue(): string; override;
+    procedure SetValidationError(const AMsg: string); override;
     procedure Realign; override;
     procedure Clear;
     property Text: string read GetBoxText write SetBoxText;
@@ -323,6 +326,7 @@ begin
   FEdit.Parent := Self;
   FEdit.TextHint := FPlaceholder;
   FEdit.SetBounds(10, 6, Width - 34, 20);
+  AccessibleRole := arText;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -391,6 +395,23 @@ begin
   FPlaceholder := AValue;
   if FEdit <> nil then FEdit.TextHint := AValue;
   Invalidate();
+end;
+
+procedure TFlatTextBox.SetAccessibleName(const AValue: string);
+begin
+  inherited SetAccessibleName(AValue);
+  if FEdit <> nil then FEdit.AccessibleName := AValue;
+end;
+
+function TFlatTextBox.GetValidationValue(): string;
+begin
+  Result := GetBoxText();
+end;
+
+procedure TFlatTextBox.SetValidationError(const AMsg: string);
+begin
+  inherited SetValidationError(AMsg);
+  SetErrorText(AMsg);
 end;
 
 procedure TFlatTextBox.SetErrorText(const AValue: string);
@@ -565,6 +586,8 @@ begin
   FState := fcsUnchecked;
   FThreeState := False;
   FHover := False;
+  TabStop := True;
+  AccessibleRole := arCheckBox;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -720,6 +743,8 @@ begin
   FChecked := False;
   FGroupIndex := 0;
   FHover := False;
+  TabStop := True;
+  AccessibleRole := arRadioButton;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -966,6 +991,8 @@ begin
   FPlaceholder := 'Select item...';
   FHover := False;
   FOpen := False;
+  TabStop := True;
+  AccessibleRole := arComboBox;
   SetLength(FItems, 0);
   FPopup := TFlatComboPopup.CreateWithOwner(Self, Self);
   UiThemeManager().SubscribeControl(Self);
@@ -1168,6 +1195,8 @@ begin
   FValue := 10;
   FSuffix := '';
   FHoverPart := 0;
+  TabStop := True;
+  AccessibleRole := arText;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -1321,6 +1350,8 @@ begin
   FSelectedIndex := -1;
   FHoverIndex := -1;
   FPillPos := 0.0;
+  TabStop := True;
+  AccessibleRole := arTab;
   FTween := TUiTween.Create(Self);
   FTween.DurationMs := 150;
   FTween.Easing := ekEaseOutCubic;

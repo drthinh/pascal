@@ -34,6 +34,12 @@ type
 
   TWinControl = class;
 
+  TAccessibleRole = (
+    arNone, arWindow, arPanel, arButton, arCheckBox, arRadioButton,
+    arText, arComboBox, arList, arListItem, arTree, arGrid, arTab,
+    arSlider, arProgressBar, arToolbar, arStatusBar, arLink
+  );
+
   TSizeConstraints = class
   private
     FMinWidth: Int32;
@@ -69,6 +75,9 @@ type
     FCursorId: UInt64;
     FHint: string;
     FShowHint: Boolean;
+    FAccessibleName: string;
+    FAccessibleRole: TAccessibleRole;
+    FValidationError: string;
     FOnClick: TNotifyEvent;
     FOnResize: TNotifyEvent;
     FOnMouseDown: TMouseEvent;
@@ -91,6 +100,8 @@ type
     procedure SetColor(AValue: TColor); virtual;
     procedure SetHint(const AValue: string); virtual;
     procedure SetShowHint(AValue: Boolean); virtual;
+    procedure SetAccessibleName(const AValue: string); virtual;
+    procedure SetAccessibleRole(AValue: TAccessibleRole); virtual;
     procedure SyncHintToHandle; virtual;
     procedure UpdateMargins; virtual;
     procedure ApplyFontToHandle; virtual;
@@ -108,6 +119,8 @@ type
     function ScaleValue(AValue: Int32): Int32;
     function UnscaleValue(AValue: Int32): Int32;
     procedure SyncLogicalBoundsFromPhysical(APhysL, APhysT, APhysW, APhysH: Int32);
+    function GetValidationValue(): string; virtual;
+    procedure SetValidationError(const AMsg: string); virtual;
     procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); virtual;
     procedure Invalidate; virtual;
     procedure Update; virtual;
@@ -133,6 +146,9 @@ type
     property CursorId: UInt64 read FCursorId write FCursorId;
     property Hint: string read FHint write SetHint;
     property ShowHint: Boolean read FShowHint write SetShowHint;
+    property AccessibleName: string read FAccessibleName write SetAccessibleName;
+    property AccessibleRole: TAccessibleRole read FAccessibleRole write SetAccessibleRole;
+    property ValidationError: string read FValidationError write SetValidationError;
     property OnClick: TNotifyEvent read FOnClick write FOnClick;
     property OnResize: TNotifyEvent read FOnResize write FOnResize;
     property OnMouseDown: TMouseEvent read FOnMouseDown write FOnMouseDown;
@@ -160,9 +176,21 @@ type
     FCreatingHandle: Boolean;
     FSkipGdiErase: Boolean;
     FRealigning: Boolean;
+    FTabStop: Boolean;
+    FTabStopSet: Boolean;
+    FTabOrder: Int32;
+    FFocused: Boolean;
+    FOnEnter: TNotifyEvent;
+    FOnExit: TNotifyEvent;
+    FOnDblClick: TNotifyEvent;
     procedure InsertControl(ACtrl: TControl);
     procedure RemoveControl(ACtrl: TControl);
     procedure SetAcceptDropFiles(AValue: Boolean);
+    procedure SetTabStop(AValue: Boolean);
+    procedure SetTabOrder(AValue: Int32);
+    function GetFocused(): Boolean;
+    procedure ApplyTabStopStyle;
+    procedure SyncAccessibleToHandle;
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); virtual;
@@ -177,6 +205,8 @@ type
     procedure SetEnabled(AValue: Boolean); override;
     procedure SetCaption(const AValue: string); override;
     function GetCaption(): string; override;
+    procedure SetAccessibleName(const AValue: string); override;
+    procedure SetAccessibleRole(AValue: TAccessibleRole); override;
     function GetClientWidth(): Int32; virtual;
     function GetClientHeight(): Int32; virtual;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;
@@ -190,6 +220,10 @@ type
     procedure HandleTimer(ATimerId: UInt64); virtual;
     procedure HandleContextMenu(AXScreen, AYScreen: Int32); virtual;
     procedure HandleKeyDown(AVKey: UInt16); virtual;
+    procedure HandleChar(ACh: UInt16); virtual;
+    procedure DoEnter; virtual;
+    procedure DoExit; virtual;
+    procedure DoDblClick(AX, AY: Int32); virtual;
     procedure DoMouseWheel(ADelta, AX, AY: Int32); virtual;
     procedure HandleDropFiles(AHDrop: Pointer); virtual;
     procedure HandleCaptureChanged; virtual;
@@ -207,6 +241,7 @@ type
     function HandleNeeded(): Pointer;
     function SetBoundsDeferred(var AHDwp: Pointer; ALeft, ATop, AWidth, AHeight: Int32): Boolean;
     procedure Realign; virtual;
+    procedure SyncTabOrder;
     procedure SetFocus; virtual;
     procedure Invalidate; override;
     procedure Update; override;
@@ -228,7 +263,15 @@ type
     property AcceptDropFiles: Boolean read FAcceptDropFiles write SetAcceptDropFiles;
     property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
     property SkipGdiErase: Boolean read FSkipGdiErase write FSkipGdiErase;
+    property TabStop: Boolean read FTabStop write SetTabStop;
+    property TabOrder: Int32 read FTabOrder write SetTabOrder;
+    property Focused: Boolean read GetFocused;
+    property OnEnter: TNotifyEvent read FOnEnter write FOnEnter;
+    property OnExit: TNotifyEvent read FOnExit write FOnExit;
+    property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
   end;
+
+function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;
 
 procedure EnsureGuiInitialized();
 procedure SetAppNotifyHook(AHook: TAppNotifyHook);
@@ -696,6 +739,8 @@ begin
     end
     else if AMsg = WM_LBUTTONDOWN then
       Ctrl.DoMouseDown(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
+    else if AMsg = WM_LBUTTONDBLCLK then
+      Ctrl.DoDblClick(Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
     else if AMsg = WM_RBUTTONDOWN then
       Ctrl.DoMouseDown(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
     else if AMsg = WM_MOUSEMOVE then
@@ -741,8 +786,20 @@ begin
       Ctrl.DoMouseUp(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
     else if AMsg = WM_CONTEXTMENU then
       Ctrl.HandleContextMenu(SignedLo16(ALParam), SignedHi16(ALParam))
+    else if AMsg = WM_SETFOCUS then
+    begin
+      Ctrl.FFocused := True;
+      Ctrl.DoEnter();
+    end
+    else if AMsg = WM_KILLFOCUS then
+    begin
+      Ctrl.FFocused := False;
+      Ctrl.DoExit();
+    end
     else if AMsg = WM_KEYDOWN then
       Ctrl.HandleKeyDown(UInt16(AWParam))
+    else if AMsg = WM_CHAR then
+      Ctrl.HandleChar(UInt16(AWParam))
     else if AMsg = WM_SETCURSOR then
     begin
       if ((UInt64(ALParam) and $FFFF) = HTCLIENT) and (Ctrl.FCursorId <> 0) then
@@ -867,6 +924,9 @@ begin
   FCursorId := 0;
   FHint := '';
   FShowHint := True;
+  FAccessibleName := '';
+  FAccessibleRole := arNone;
+  FValidationError := '';
 end;
 
 destructor TControl.Destroy;
@@ -1103,6 +1163,51 @@ begin
   if Assigned(Ev) then Ev(Self);
 end;
 
+function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;
+begin
+  case ARole of
+    arWindow:      Result := $09; { ROLE_SYSTEM_WINDOW }
+    arPanel:       Result := $0A; { ROLE_SYSTEM_CLIENT }
+    arButton:      Result := $2B; { ROLE_SYSTEM_PUSHBUTTON }
+    arCheckBox:    Result := $2C; { ROLE_SYSTEM_CHECKBUTTON }
+    arRadioButton: Result := $2D; { ROLE_SYSTEM_RADIOBUTTON }
+    arText:        Result := $2A; { ROLE_SYSTEM_TEXT }
+    arComboBox:    Result := $2E; { ROLE_SYSTEM_COMBOBOX }
+    arList:        Result := $21; { ROLE_SYSTEM_LIST }
+    arListItem:    Result := $22; { ROLE_SYSTEM_LISTITEM }
+    arTree:        Result := $23; { ROLE_SYSTEM_OUTLINE }
+    arGrid:        Result := $18; { ROLE_SYSTEM_TABLE }
+    arTab:         Result := $3C; { ROLE_SYSTEM_PAGETABLIST }
+    arSlider:      Result := $33; { ROLE_SYSTEM_SLIDER }
+    arProgressBar: Result := $30; { ROLE_SYSTEM_PROGRESSBAR }
+    arToolbar:     Result := $16; { ROLE_SYSTEM_TOOLBAR }
+    arStatusBar:   Result := $17; { ROLE_SYSTEM_STATUSBAR }
+    arLink:        Result := $1E; { ROLE_SYSTEM_LINK }
+  else
+    Result := 0;
+  end;
+end;
+
+procedure TControl.SetAccessibleName(const AValue: string);
+begin
+  FAccessibleName := AValue;
+end;
+
+procedure TControl.SetAccessibleRole(AValue: TAccessibleRole);
+begin
+  FAccessibleRole := AValue;
+end;
+
+function TControl.GetValidationValue(): string;
+begin
+  Result := Caption;
+end;
+
+procedure TControl.SetValidationError(const AMsg: string);
+begin
+  FValidationError := AMsg;
+end;
+
 { TWinControl }
 
 constructor TWinControl.Create(AOwner: TComponent);
@@ -1119,6 +1224,10 @@ begin
   FCreatingHandle := False;
   FSkipGdiErase := False;
   FRealigning := False;
+  FTabStop := False;
+  FTabStopSet := False;
+  FTabOrder := -1;
+  FFocused := False;
 end;
 
 destructor TWinControl.Destroy;
@@ -1212,7 +1321,165 @@ begin
   for I := 0 to Length(FControls) - 1 do
     if FControls[I] is TWinControl then
       TWinControl(FControls[I]).HandleNeeded();
+  if FTabStopSet then
+    ApplyTabStopStyle()
+  else
+    FTabStop := (GetWindowLongPtrW(FHandle, GWL_STYLE) and WS_TABSTOP) <> 0;
+  SyncAccessibleToHandle();
+  if (Self.Parent <> nil) and (FTabOrder >= 0) then
+    Self.Parent.SyncTabOrder();
   Realign();
+end;
+
+procedure TWinControl.ApplyTabStopStyle;
+var
+  St: Int64;
+begin
+  if FHandle = nil then Exit;
+  St := GetWindowLongPtrW(FHandle, GWL_STYLE);
+  if FTabStop then
+    St := St or WS_TABSTOP
+  else
+    St := St and (not Int64(WS_TABSTOP));
+  SetWindowLongPtrW(FHandle, GWL_STYLE, St);
+end;
+
+procedure TWinControl.SetTabStop(AValue: Boolean);
+begin
+  FTabStop := AValue;
+  FTabStopSet := True;
+  if FHandle <> nil then
+    ApplyTabStopStyle();
+end;
+
+procedure TWinControl.SetTabOrder(AValue: Int32);
+begin
+  FTabOrder := AValue;
+  if (Self.Parent <> nil) and (Self.Parent.FHandle <> nil) then
+    Self.Parent.SyncTabOrder();
+end;
+
+function TWinControl.GetFocused(): Boolean;
+begin
+  if FHandle = nil then Exit(False);
+  Result := FFocused or (GetFocus() = FHandle);
+end;
+
+procedure TWinControl.SyncTabOrder;
+var
+  Items: array of TWinControl;
+  Keys: array of Int32;
+  I, J, N, TmpK: Int;
+  TmpC: TWinControl;
+  C: TControl;
+  PrevH: Pointer;
+begin
+  if FHandle = nil then Exit;
+  N := 0;
+  SetLength(Items, 0);
+  SetLength(Keys, 0);
+  for I := 0 to Length(FControls) - 1 do
+  begin
+    C := FControls[I];
+    if (C is TWinControl) and (TWinControl(C).FHandle <> nil) then
+    begin
+      Inc(N);
+      SetLength(Items, N);
+      SetLength(Keys, N);
+      Items[N - 1] := TWinControl(C);
+      if TWinControl(C).FTabOrder >= 0 then
+        Keys[N - 1] := TWinControl(C).FTabOrder
+      else
+        Keys[N - 1] := 1000000 + Int32(I);
+    end;
+  end;
+  if N <= 1 then Exit;
+  for I := 1 to N - 1 do
+  begin
+    TmpC := Items[I];
+    TmpK := Keys[I];
+    J := I - 1;
+    while (J >= 0) and (Keys[J] > TmpK) do
+    begin
+      Items[J + 1] := Items[J];
+      Keys[J + 1] := Keys[J];
+      Dec(J);
+    end;
+    Items[J + 1] := TmpC;
+    Keys[J + 1] := TmpK;
+  end;
+  PrevH := Pointer(HWND_TOP);
+  for I := 0 to N - 1 do
+  begin
+    SetWindowPos(Items[I].FHandle, PrevH, 0, 0, 0, 0,
+      SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE);
+    PrevH := Items[I].FHandle;
+  end;
+end;
+
+procedure TWinControl.SyncAccessibleToHandle;
+var
+  RoleId: Int32;
+begin
+  if FHandle = nil then Exit;
+  if FAccessibleName <> '' then
+    SetHwndAccessibleName(FHandle, FAccessibleName);
+  if FAccessibleRole <> arNone then
+  begin
+    RoleId := AccessibleRoleToMsaa(FAccessibleRole);
+    if RoleId > 0 then
+      SetHwndAccessibleRole(FHandle, RoleId);
+  end;
+end;
+
+procedure TWinControl.SetAccessibleName(const AValue: string);
+begin
+  inherited SetAccessibleName(AValue);
+  if FHandle <> nil then
+    SetHwndAccessibleName(FHandle, AValue);
+end;
+
+procedure TWinControl.SetAccessibleRole(AValue: TAccessibleRole);
+var
+  RoleId: Int32;
+begin
+  inherited SetAccessibleRole(AValue);
+  if FHandle <> nil then
+  begin
+    RoleId := AccessibleRoleToMsaa(AValue);
+    if RoleId > 0 then
+      SetHwndAccessibleRole(FHandle, RoleId);
+  end;
+end;
+
+procedure TWinControl.DoEnter;
+var
+  Ev: TNotifyEvent;
+begin
+  FFocused := True;
+  Ev := FOnEnter;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TWinControl.DoExit;
+var
+  Ev: TNotifyEvent;
+begin
+  FFocused := False;
+  Ev := FOnExit;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TWinControl.DoDblClick(AX, AY: Int32);
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnDblClick;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+procedure TWinControl.HandleChar(ACh: UInt16);
+begin
 end;
 
 procedure TWinControl.SetAcceptDropFiles(AValue: Boolean);
@@ -1650,6 +1917,8 @@ end;
 function TWinControl.HandleCloseQuery(): Boolean; begin Result := True; end;
 procedure TWinControl.HandleDestroy;
 begin
+  if (FHandle <> nil) and ((FAccessibleName <> '') or (FAccessibleRole <> arNone)) then
+    ClearHwndAccessibleProps(FHandle);
   UnregisterWinControl(Self);
   FHandle := nil;
 end;

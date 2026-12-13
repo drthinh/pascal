@@ -152,7 +152,7 @@ try {
     'gui.win32', 'gui.classes', 'gui.graphics', 'gui.controls', 'gui.menus',
     'gui.stdctrls', 'gui.buttons', 'gui.extctrls', 'gui.actnlist', 'gui.grids',
     'gui.comctrls', 'gui.forms', 'gui.dialogs', 'gui.printers', 'gui.inifiles',
-    'gui.registry', 'gui.shell', 'gui.mask', 'gui'
+    'gui.registry', 'gui.shell', 'gui.mask', 'gui.validation', 'gui'
   )
   if (Test-Path (Join-Path $GuiSrc 'gui.d2d.pas')) {
     $GuiUnits += 'gui.d2d'

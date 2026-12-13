@@ -9,7 +9,8 @@ uses
   gui.win32,
   gui.classes,
   gui.graphics,
-  gui.controls;
+  gui.controls,
+  gui.stdctrls;
 
 type
   TGridSelectCellEvent = procedure(Sender: TObject; ACol, ARow: Int32;
@@ -18,6 +19,12 @@ type
   TGridDrawStates = set of TGridDrawState;
   TDrawCellEvent = procedure(Sender: TObject; ACol, ARow: Int32;
     ALeft, ATop, ARight, ABottom: Int32; AState: TGridDrawStates) of object;
+  TGridOption = (goEditing, goAlwaysShowEditor);
+  TGridOptions = set of TGridOption;
+  TSetEditEvent = procedure(Sender: TObject; ACol, ARow: Int32;
+    const AValue: string) of object;
+  TValidateCellEvent = procedure(Sender: TObject; ACol, ARow: Int32;
+    const AKeyName, AKeyValue: string; var AAccept: Boolean) of object;
 
   TDrawGrid = class(TWinControl)
   private
@@ -60,6 +67,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function GetColWidth(ACol: Int32): Int32;
     procedure SetColWidth(ACol, AWidth: Int32);
     function GetRowHeight(ARow: Int32): Int32;
@@ -82,37 +90,82 @@ type
     property OnDrawCell: TDrawCellEvent read FOnDrawCell write FOnDrawCell;
   end;
 
+  TStringGrid = class;
+
+  TGridInplaceEdit = class(TEdit)
+  private
+    [Weak] FGrid: TStringGrid;
+    FOldProc: Pointer;
+  protected
+    procedure AfterCreateHandle; override;
+    procedure HandleDestroy; override;
+    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
+  public
+    constructor CreateWithGrid(AOwner: TComponent; AGrid: TStringGrid);
+  end;
+
   TStringGrid = class(TDrawGrid)
   private
     FRows: array of array of string;
+    FOptions: TGridOptions;
+    FEditor: TGridInplaceEdit;
+    FEditing: Boolean;
+    FClosingEditor: Boolean;
+    FEditCol: Int32;
+    FEditRow: Int32;
+    FOrigValue: string;
+    FOnSetEditText: TSetEditEvent;
   protected
     procedure ResizeStorage; override;
     procedure DrawCell(ACol, ARow: Int32; ALeft, ATop, ARight, ABottom: Int32;
       AState: TGridDrawStates); override;
+    function CanEditCell(ACol, ARow: Int32): Boolean; virtual;
+    procedure CommitEdit(ACol, ARow: Int32; const ANewValue: string); virtual;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoDblClick(AX, AY: Int32); override;
+    procedure HandleKeyDown(AVKey: UInt16); override;
+    procedure HandleChar(ACh: UInt16); override;
+    procedure DoResize; override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     function GetCell(ACol, ARow: Int32): string;
     procedure SetCell(ACol, ARow: Int32; const AValue: string);
+    procedure ShowEditor;
+    procedure HideEditor(ACommit: Boolean);
+    property Options: TGridOptions read FOptions write FOptions;
+    property EditorMode: Boolean read FEditing;
+    property OnSetEditText: TSetEditEvent read FOnSetEditText write FOnSetEditText;
   end;
 
   TValueListEditor = class(TStringGrid)
   private
     FKeyTitle: string;
     FValueTitle: string;
+    FKeyEditable: Boolean;
+    FOnValidate: TValidateCellEvent;
+    FOnStringsChange: TNotifyEvent;
     procedure SetKeyTitle(const AValue: string);
     procedure SetValueTitle(const AValue: string);
+  protected
+    function CanEditCell(ACol, ARow: Int32): Boolean; override;
+    procedure CommitEdit(ACol, ARow: Int32; const ANewValue: string); override;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure Clear;
     function KeyCount(): Int32;
     function InsertRow(const AKey, AValue: string): Int32;
     function FindRow(const AKey: string): Int32;
     function GetKey(AIndex: Int32): string;
     function GetValue(const AKey: string): string;
     procedure SetValue(const AKey, AValue: string);
+    procedure SetValueByRow(ARow: Int32; const AValue: string);
     procedure DeleteRow(ARow: Int32);
     property KeyTitle: string read FKeyTitle write SetKeyTitle;
     property ValueTitle: string read FValueTitle write SetValueTitle;
+    property KeyEditable: Boolean read FKeyEditable write FKeyEditable;
+    property OnValidate: TValidateCellEvent read FOnValidate write FOnValidate;
+    property OnStringsChange: TNotifyEvent read FOnStringsChange write FOnStringsChange;
   end;
 
 implementation
@@ -138,7 +191,13 @@ begin
   FTopRow := 1;
   FLeftCol := 1;
   FDefaultDrawing := True;
+  AccessibleRole := arGrid;
   ResizeStorage();
+end;
+
+function TDrawGrid.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
 end;
 
 destructor TDrawGrid.Destroy;
@@ -521,18 +580,230 @@ begin
   end;
 end;
 
+{ TGridInplaceEdit }
+
+function GridInplaceEditWndProc(AHwnd: Pointer; AMsg: UInt32;
+  AWParam: UInt64; ALParam: Int64): Int64; cdecl;
+var
+  Ctrl: TWinControl;
+  Ed: TGridInplaceEdit;
+  OldP: Pointer;
+begin
+  Ctrl := FindWinControl(AHwnd);
+  if (Ctrl <> nil) and (Ctrl is TGridInplaceEdit) then
+  begin
+    Ed := TGridInplaceEdit(Ctrl);
+    OldP := Ed.FOldProc;
+    if AMsg = WM_KEYDOWN then
+    begin
+      if (AWParam = 13) and (Ed.FGrid <> nil) then
+      begin
+        Ed.FGrid.HideEditor(True);
+        Exit(0);
+      end;
+      if (AWParam = 27) and (Ed.FGrid <> nil) then
+      begin
+        Ed.FGrid.HideEditor(False);
+        Exit(0);
+      end;
+    end
+    else if AMsg = WM_DESTROY then
+    begin
+      Ed.FOldProc := nil;
+      if OldP <> nil then
+        SetWindowLongPtrW(AHwnd, GWLP_WNDPROC, Int64(OldP));
+      Ed.HandleDestroy();
+      if OldP <> nil then
+        Exit(CallWindowProcW(OldP, AHwnd, AMsg, AWParam, ALParam));
+    end;
+    if OldP <> nil then
+      Exit(CallWindowProcW(OldP, AHwnd, AMsg, AWParam, ALParam));
+  end;
+  Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);
+end;
+
+constructor TGridInplaceEdit.CreateWithGrid(AOwner: TComponent; AGrid: TStringGrid);
+begin
+  inherited Create(AOwner);
+  FGrid := AGrid;
+  FOldProc := nil;
+  TabStop := False;
+end;
+
+procedure TGridInplaceEdit.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  if (Handle <> nil) and (FOldProc = nil) then
+    FOldProc := Pointer(SetWindowLongPtrW(Handle, GWLP_WNDPROC, Int64(@GridInplaceEditWndProc)));
+end;
+
+procedure TGridInplaceEdit.HandleDestroy;
+begin
+  if (Handle <> nil) and (FOldProc <> nil) then
+  begin
+    SetWindowLongPtrW(Handle, GWLP_WNDPROC, Int64(FOldProc));
+    FOldProc := nil;
+  end;
+  inherited HandleDestroy();
+end;
+
+procedure TGridInplaceEdit.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
+begin
+  inherited HandleCommand(ANotifyCode, ACmdId, ALParam);
+  if (ANotifyCode = EN_KILLFOCUS) and (FGrid <> nil) and FGrid.FEditing and (not FGrid.FClosingEditor) then
+    FGrid.HideEditor(True);
+end;
+
 { TStringGrid }
 
 constructor TStringGrid.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
+  FOptions := [];
+  FEditor := nil;
+  FEditing := False;
+  FClosingEditor := False;
+  FEditCol := 0;
+  FEditRow := 0;
+  FOrigValue := '';
   ResizeStorage();
 end;
 
 destructor TStringGrid.Destroy;
 begin
+  FOnSetEditText := nil;
+  if FEditor <> nil then FEditor.FGrid := nil;
   SetLength(FRows, 0);
   inherited Destroy();
+end;
+
+function TStringGrid.CanEditCell(ACol, ARow: Int32): Boolean;
+begin
+  Result := (goEditing in FOptions) and (ACol >= FixedCols) and (ACol < ColCount) and
+            (ARow >= FixedRows) and (ARow < RowCount);
+end;
+
+procedure TStringGrid.CommitEdit(ACol, ARow: Int32; const ANewValue: string);
+var
+  Ev: TSetEditEvent;
+begin
+  SetCell(ACol, ARow, ANewValue);
+  Ev := FOnSetEditText;
+  if Assigned(Ev) then Ev(Self, ACol, ARow, ANewValue);
+end;
+
+procedure TStringGrid.ShowEditor;
+var
+  L, T, R, B, EW, EH: Int32;
+begin
+  if not CanEditCell(FCol, FRow) then Exit;
+  if not CellRect(FCol, FRow, L, T, R, B) then Exit;
+  if FEditor = nil then
+  begin
+    FEditor := TGridInplaceEdit.CreateWithGrid(Self, Self);
+    FEditor.Parent := Self;
+    FEditor.Font.Assign(Self.Font);
+  end;
+  EW := R - L - 2;
+  EH := B - T - 2;
+  if EW < 16 then EW := 16;
+  if EH < 16 then EH := 16;
+  FEditing := True;
+  FEditCol := FCol;
+  FEditRow := FRow;
+  FOrigValue := GetCell(FCol, FRow);
+  FEditor.SetBounds(L + 1, T + 1, EW, EH);
+  FEditor.Text := FOrigValue;
+  FEditor.Visible := True;
+  FEditor.SetFocus();
+  FEditor.SelectAll();
+end;
+
+procedure TStringGrid.HideEditor(ACommit: Boolean);
+var
+  NewVal: string;
+begin
+  if (not FEditing) or FClosingEditor then Exit;
+  FClosingEditor := True;
+  try
+    NewVal := FOrigValue;
+    if FEditor <> nil then NewVal := FEditor.Text;
+    FEditing := False;
+    if FEditor <> nil then FEditor.Visible := False;
+    if ACommit then
+      CommitEdit(FEditCol, FEditRow, NewVal);
+    Invalidate();
+  finally
+    FClosingEditor := False;
+  end;
+end;
+
+procedure TStringGrid.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  HitC, HitR: Int32;
+begin
+  MouseToCell(AX, AY, HitC, HitR);
+  if FEditing and ((HitC <> FEditCol) or (HitR <> FEditRow)) then
+    HideEditor(True);
+  inherited DoMouseDown(AButton, AX, AY);
+  if FEditing then
+    ShowEditor();
+end;
+
+procedure TStringGrid.DoDblClick(AX, AY: Int32);
+var
+  HitC, HitR: Int32;
+begin
+  inherited DoDblClick(AX, AY);
+  MouseToCell(AX, AY, HitC, HitR);
+  if CanEditCell(HitC, HitR) then
+  begin
+    MoveSel(HitC, HitR);
+    ShowEditor();
+  end;
+end;
+
+procedure TStringGrid.HandleKeyDown(AVKey: UInt16);
+begin
+  if ((AVKey = 113) or (AVKey = 13)) and CanEditCell(FCol, FRow) then
+  begin
+    ShowEditor();
+    Exit;
+  end;
+  if FEditing then HideEditor(True);
+  inherited HandleKeyDown(AVKey);
+end;
+
+procedure TStringGrid.HandleChar(ACh: UInt16);
+var
+  W: array[0..1] of UInt16;
+begin
+  inherited HandleChar(ACh);
+  if (not FEditing) and (ACh >= 32) and (ACh <> 127) and CanEditCell(FCol, FRow) then
+  begin
+    ShowEditor();
+    if FEditor <> nil then
+    begin
+      W[0] := ACh;
+      W[1] := 0;
+      FEditor.Text := WideToUtf8(@W[0], 1);
+      SendMessageW(FEditor.Handle, EM_SETSEL, 1, 1);
+    end;
+  end;
+end;
+
+procedure TStringGrid.DoResize;
+var
+  L, T, R, B: Int32;
+begin
+  if FEditing and (FEditor <> nil) then
+  begin
+    if CellRect(FEditCol, FEditRow, L, T, R, B) then
+      FEditor.SetBounds(L + 1, T + 1, R - L - 2, B - T - 2)
+    else
+      HideEditor(True);
+  end;
+  inherited DoResize();
 end;
 
 procedure TStringGrid.ResizeStorage;
@@ -612,6 +883,8 @@ begin
   inherited Create(AOwner);
   FKeyTitle := 'Key';
   FValueTitle := 'Value';
+  FKeyEditable := False;
+  Options := [goEditing];
   ColCount := 2;
   RowCount := 1;
   FixedCols := 0;
@@ -620,6 +893,41 @@ begin
   SetColWidth(1, 210);
   SetCell(0, 0, FKeyTitle);
   SetCell(1, 0, FValueTitle);
+end;
+
+function TValueListEditor.CanEditCell(ACol, ARow: Int32): Boolean;
+begin
+  Result := (goEditing in Options) and (ARow >= 1) and (ARow < RowCount) and
+            ((ACol = 1) or (FKeyEditable and (ACol = 0)));
+end;
+
+procedure TValueListEditor.CommitEdit(ACol, ARow: Int32; const ANewValue: string);
+var
+  KName, KVal: string;
+  Accept: Boolean;
+  EvV: TValidateCellEvent;
+  EvC: TNotifyEvent;
+begin
+  if ACol = 0 then KName := ANewValue else KName := GetCell(0, ARow);
+  if ACol = 1 then KVal := ANewValue else KVal := GetCell(1, ARow);
+  Accept := True;
+  EvV := FOnValidate;
+  if Assigned(EvV) then EvV(Self, ACol, ARow, KName, KVal, Accept);
+  if not Accept then Exit;
+  inherited CommitEdit(ACol, ARow, ANewValue);
+  EvC := FOnStringsChange;
+  if Assigned(EvC) then EvC(Self);
+end;
+
+procedure TValueListEditor.Clear;
+var
+  EvC: TNotifyEvent;
+begin
+  HideEditor(False);
+  RowCount := 1;
+  Invalidate();
+  EvC := FOnStringsChange;
+  if Assigned(EvC) then EvC(Self);
 end;
 
 procedure TValueListEditor.SetKeyTitle(const AValue: string);
@@ -651,17 +959,22 @@ end;
 function TValueListEditor.InsertRow(const AKey, AValue: string): Int32;
 var
   Idx: Int32;
+  EvC: TNotifyEvent;
 begin
   Idx := FindRow(AKey);
   if Idx >= 1 then
   begin
     SetCell(1, Idx, AValue);
+    EvC := FOnStringsChange;
+    if Assigned(EvC) then EvC(Self);
     Exit(Idx);
   end;
   Idx := RowCount;
   RowCount := Idx + 1;
   SetCell(0, Idx, AKey);
   SetCell(1, Idx, AValue);
+  EvC := FOnStringsChange;
+  if Assigned(EvC) then EvC(Self);
   Result := Idx;
 end;
 
@@ -688,17 +1001,27 @@ begin
   InsertRow(AKey, AValue);
 end;
 
+procedure TValueListEditor.SetValueByRow(ARow: Int32; const AValue: string);
+begin
+  if (ARow < 1) or (ARow >= RowCount) then Exit;
+  CommitEdit(1, ARow, AValue);
+end;
+
 procedure TValueListEditor.DeleteRow(ARow: Int32);
 var
   R: Int32;
+  EvC: TNotifyEvent;
 begin
   if (ARow < 1) or (ARow >= RowCount) then Exit;
+  if FEditing and (FEditRow = ARow) then HideEditor(False);
   for R := ARow to RowCount - 2 do
   begin
     SetCell(0, R, GetCell(0, R + 1));
     SetCell(1, R, GetCell(1, R + 1));
   end;
   RowCount := RowCount - 1;
+  EvC := FOnStringsChange;
+  if Assigned(EvC) then EvC(Self);
 end;
 
 end.

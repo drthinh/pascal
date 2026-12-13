@@ -300,6 +300,19 @@ begin
   Result.Right := ARight; Result.Bottom := ABottom;
 end;
 
+function LayoutPlaceChild(var AHDwp: Pointer; ACtrl: TControl; AL, AT, AW, AH: Int32): Boolean;
+begin
+  if AW < 1 then AW := 1;
+  if AH < 1 then AH := 1;
+  if ACtrl is TWinControl then
+    Result := TWinControl(ACtrl).SetBoundsDeferred(AHDwp, AL, AT, AW, AH)
+  else
+  begin
+    ACtrl.SetBounds(AL, AT, AW, AH);
+    Result := False;
+  end;
+end;
+
 procedure ComputeTrackSizes(ATotalSize, AGap, ACount: Int32;
   const ASpecs: array of Float32; out ASizes: array of Int32);
 var
@@ -424,9 +437,15 @@ procedure TUiStackLayout.Realign;
 var
   I, N, PosCur, AvailCross, CW, CH, XPos, YPos: Int32;
   C: TControl;
+  HDwp: Pointer;
+  Resized: array of Boolean;
 begin
   if Handle = nil then Exit;
   N := ControlCount();
+  SetLength(Resized, N);
+  for I := 0 to N - 1 do Resized[I] := False;
+  if N > 1 then HDwp := BeginDeferWindowPos(N) else HDwp := nil;
+
   if FOrientation = uoVertical then
   begin
     PosCur := FPadTop;
@@ -443,14 +462,17 @@ begin
         XPos := FPadLeft;
         CW := AvailCross;
       end
-      else if FCrossAlign = uaCenter then
-        XPos := FPadLeft + (AvailCross - CW) div 2
-      else if FCrossAlign = uaEnd then
-        XPos := FPadLeft + AvailCross - CW
       else
-        XPos := FPadLeft;
-      C.SetBounds(XPos, PosCur, CW, CH);
-      if C is TWinControl then TWinControl(C).Realign();
+      begin
+        if CW > AvailCross then CW := AvailCross;
+        if FCrossAlign = uaCenter then
+          XPos := FPadLeft + (AvailCross - CW) div 2
+        else if FCrossAlign = uaEnd then
+          XPos := FPadLeft + AvailCross - CW
+        else
+          XPos := FPadLeft;
+      end;
+      Resized[I] := LayoutPlaceChild(HDwp, C, XPos, PosCur, CW, CH);
       PosCur := PosCur + CH + FGap;
     end;
   end
@@ -470,16 +492,27 @@ begin
         YPos := FPadTop;
         CH := AvailCross;
       end
-      else if FCrossAlign = uaCenter then
-        YPos := FPadTop + (AvailCross - CH) div 2
-      else if FCrossAlign = uaEnd then
-        YPos := FPadTop + AvailCross - CH
       else
-        YPos := FPadTop;
-      C.SetBounds(PosCur, YPos, CW, CH);
-      if C is TWinControl then TWinControl(C).Realign();
+      begin
+        if CH > AvailCross then CH := AvailCross;
+        if FCrossAlign = uaCenter then
+          YPos := FPadTop + (AvailCross - CH) div 2
+        else if FCrossAlign = uaEnd then
+          YPos := FPadTop + AvailCross - CH
+        else
+          YPos := FPadTop;
+      end;
+      Resized[I] := LayoutPlaceChild(HDwp, C, PosCur, YPos, CW, CH);
       PosCur := PosCur + CW + FGap;
     end;
+  end;
+
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C <> nil) and C.Visible and (C is TWinControl) and (not Resized[I]) then
+      TWinControl(C).Realign();
   end;
 end;
 
@@ -515,17 +548,28 @@ end;
 
 procedure TUiFlexLayout.AddFixed(ACtrl: TControl; ASize: Int32);
 var
-  N: Int;
+  N, Idx: Int;
   Sl: TFlexSlot;
+  EffFixed: Int32;
 begin
   if ACtrl = nil then Exit;
   if ACtrl.Parent <> Self then ACtrl.Parent := Self;
+  if ASize >= 0 then EffFixed := ASize
+  else if FDirection = uoHorizontal then EffFixed := ACtrl.Width
+  else EffFixed := ACtrl.Height;
+  Idx := FindSlot(ACtrl);
+  if Idx >= 0 then
+  begin
+    FSlots[Idx].Flex := 0.0;
+    FSlots[Idx].FixedSize := EffFixed;
+    FSlots[Idx].IsSpacer := False;
+    Realign();
+    Exit;
+  end;
   Sl := TFlexSlot.Create();
   Sl.Ctrl := ACtrl;
   Sl.Flex := 0.0;
-  if ASize >= 0 then Sl.FixedSize := ASize
-  else if FDirection = uoHorizontal then Sl.FixedSize := ACtrl.Width
-  else Sl.FixedSize := ACtrl.Height;
+  Sl.FixedSize := EffFixed;
   Sl.IsSpacer := False;
   N := Length(FSlots);
   SetLength(FSlots, N + 1);
@@ -535,12 +579,21 @@ end;
 
 procedure TUiFlexLayout.AddFlex(ACtrl: TControl; AWeight: Float32 = 1.0);
 var
-  N: Int;
+  N, Idx: Int;
   Sl: TFlexSlot;
 begin
   if ACtrl = nil then Exit;
   if ACtrl.Parent <> Self then ACtrl.Parent := Self;
   if AWeight <= 0.0 then AWeight := 1.0;
+  Idx := FindSlot(ACtrl);
+  if Idx >= 0 then
+  begin
+    FSlots[Idx].Flex := AWeight;
+    FSlots[Idx].FixedSize := -1;
+    FSlots[Idx].IsSpacer := False;
+    Realign();
+    Exit;
+  end;
   Sl := TFlexSlot.Create();
   Sl.Ctrl := ACtrl;
   Sl.Flex := AWeight;
@@ -621,10 +674,12 @@ procedure TUiFlexLayout.Realign;
 var
   VisSlots: array of Int;
   Sizes: array of Int32;
-  I, K, N, AvailMain, AvailCross, FixedSum, Rem, PosCur, ExtraGap, CW, CH, X, Y: Int32;
+  Resized: array of Boolean;
+  I, K, N, AvailMain, AvailCross, FixedSum, Rem, TargetFixed, PosCur, ExtraGap, CW, CH, X, Y: Int32;
   TotalFlex: Float32;
   Sl: TFlexSlot;
   C: TControl;
+  HDwp: Pointer;
 begin
   if Handle = nil then Exit;
 
@@ -672,6 +727,8 @@ begin
   if AvailCross < 1 then AvailCross := 1;
 
   SetLength(Sizes, N);
+  SetLength(Resized, N);
+  for K := 0 to N - 1 do Resized[K] := False;
   FixedSum := 0;
   TotalFlex := 0.0;
   for K := 0 to N - 1 do
@@ -691,13 +748,30 @@ begin
     end;
   end;
 
+  { Scale fixed slots down proportionally when total fixed width exceeds container }
+  TargetFixed := AvailMain - FGap * (N - 1);
+  if TargetFixed < N * 12 then TargetFixed := N * 12;
+  if (FixedSum > 0) and (FixedSum > TargetFixed) then
+  begin
+    for K := 0 to N - 1 do
+      if Sizes[K] > 0 then
+      begin
+        Sizes[K] := (Sizes[K] * TargetFixed) div FixedSum;
+        if Sizes[K] < 16 then Sizes[K] := 16;
+      end;
+    FixedSum := TargetFixed;
+  end;
+
   Rem := AvailMain - FixedSum - FGap * (N - 1);
   if Rem < 0 then Rem := 0;
   if TotalFlex > 0.0 then
   begin
     for K := 0 to N - 1 do
       if Sizes[K] < 0 then
+      begin
         Sizes[K] := Trunc((Float32(Rem) * FSlots[VisSlots[K]].Flex) / TotalFlex);
+        if Sizes[K] < 12 then Sizes[K] := 12;
+      end;
     ExtraGap := 0;
     if FDirection = uoHorizontal then PosCur := FEdges.Left else PosCur := FEdges.Top;
   end
@@ -713,6 +787,7 @@ begin
     end;
   end;
 
+  if N > 1 then HDwp := BeginDeferWindowPos(N) else HDwp := nil;
   for K := 0 to N - 1 do
   begin
     Sl := FSlots[VisSlots[K]];
@@ -721,7 +796,12 @@ begin
       if FDirection = uoHorizontal then
       begin
         CW := Sizes[K];
-        if FCrossAlign = uaStretch then CH := AvailCross else CH := Sl.Ctrl.Height;
+        if FCrossAlign = uaStretch then CH := AvailCross
+        else
+        begin
+          CH := Sl.Ctrl.Height;
+          if CH > AvailCross then CH := AvailCross;
+        end;
         X := PosCur;
         case FCrossAlign of
           uaCenter: Y := FEdges.Top + (AvailCross - CH) div 2;
@@ -733,7 +813,12 @@ begin
       else
       begin
         CH := Sizes[K];
-        if FCrossAlign = uaStretch then CW := AvailCross else CW := Sl.Ctrl.Width;
+        if FCrossAlign = uaStretch then CW := AvailCross
+        else
+        begin
+          CW := Sl.Ctrl.Width;
+          if CW > AvailCross then CW := AvailCross;
+        end;
         Y := PosCur;
         case FCrossAlign of
           uaCenter: X := FEdges.Left + (AvailCross - CW) div 2;
@@ -742,10 +827,16 @@ begin
           X := FEdges.Left;
         end;
       end;
-      Sl.Ctrl.SetBounds(X, Y, CW, CH);
-      if Sl.Ctrl is TWinControl then TWinControl(Sl.Ctrl).Realign();
+      Resized[K] := LayoutPlaceChild(HDwp, Sl.Ctrl, X, Y, CW, CH);
     end;
     PosCur := PosCur + Sizes[K] + FGap + ExtraGap;
+  end;
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for K := 0 to N - 1 do
+  begin
+    Sl := FSlots[VisSlots[K]];
+    if (not Sl.IsSpacer) and (Sl.Ctrl <> nil) and (Sl.Ctrl is TWinControl) and (not Resized[K]) then
+      TWinControl(Sl.Ctrl).Realign();
   end;
 end;
 
@@ -863,8 +954,10 @@ procedure TUiGridLayout.Realign;
 var
   I, N, VisCount, EffCols, EffRows, AutoIdx, PlIdx, R, Col, CS, RS, SpanIdx: Int32;
   ColW, RowH, ColX, RowY: array of Int32;
+  Resized: array of Boolean;
   X, Y, CW, CH: Int32;
   C: TControl;
+  HDwp: Pointer;
 begin
   if Handle = nil then Exit;
   N := ControlCount();
@@ -913,6 +1006,10 @@ begin
     Y := Y + RowH[I] + FGapY;
   end;
 
+  SetLength(Resized, N);
+  for I := 0 to N - 1 do Resized[I] := False;
+  if N > 1 then HDwp := BeginDeferWindowPos(N) else HDwp := nil;
+
   AutoIdx := 0;
   for I := 0 to N - 1 do
   begin
@@ -951,8 +1048,15 @@ begin
       CH := CH + RowH[R + SpanIdx];
       if SpanIdx > 0 then CH := CH + FGapY;
     end;
-    C.SetBounds(ColX[Col], RowY[R], CW, CH);
-    if C is TWinControl then TWinControl(C).Realign();
+    Resized[I] := LayoutPlaceChild(HDwp, C, ColX[Col], RowY[R], CW, CH);
+  end;
+
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C <> nil) and C.Visible and (C is TWinControl) and (not Resized[I]) then
+      TWinControl(C).Realign();
   end;
 end;
 
@@ -985,20 +1089,29 @@ end;
 
 procedure TUiWrapLayout.Realign;
 var
-  I, N, X, Y, MaxX, RowH, CW, CH: Int32;
+  I, N, X, Y, MaxX, AvailW, RowH, CW, CH: Int32;
   C: TControl;
+  HDwp: Pointer;
+  Resized: array of Boolean;
 begin
   if Handle = nil then Exit;
   N := ControlCount();
   MaxX := ClientWidth - FPadding;
+  AvailW := ClientWidth - FPadding * 2;
+  if AvailW < 16 then AvailW := 16;
   X := FPadding;
   Y := FPadding;
   RowH := 0;
+  SetLength(Resized, N);
+  for I := 0 to N - 1 do Resized[I] := False;
+  if N > 1 then HDwp := BeginDeferWindowPos(N) else HDwp := nil;
+
   for I := 0 to N - 1 do
   begin
     C := GetControl(I);
     if (C = nil) or (not C.Visible) then Continue;
     CW := C.Width;
+    if CW > AvailW then CW := AvailW;
     CH := C.Height;
     if (X > FPadding) and (X + CW > MaxX) then
     begin
@@ -1006,10 +1119,17 @@ begin
       Y := Y + RowH + FGapY;
       RowH := 0;
     end;
-    C.SetBounds(X, Y, CW, CH);
-    if C is TWinControl then TWinControl(C).Realign();
+    Resized[I] := LayoutPlaceChild(HDwp, C, X, Y, CW, CH);
     X := X + CW + FGapX;
     if CH > RowH then RowH := CH;
+  end;
+
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C <> nil) and C.Visible and (C is TWinControl) and (not Resized[I]) then
+      TWinControl(C).Realign();
   end;
 end;
 
@@ -1103,6 +1223,8 @@ var
   L, T, R, B, CW, CH: Int32;
   I: Int;
   C: TControl;
+  HDwp: Pointer;
+  Resized: array of Boolean;
 begin
   if Handle = nil then Exit;
   L := FEdges.Left;
@@ -1111,6 +1233,10 @@ begin
   B := ClientHeight - FEdges.Bottom;
   if R < L then R := L;
   if B < T then B := T;
+
+  SetLength(Resized, Length(FDocks));
+  for I := 0 to Length(FDocks) - 1 do Resized[I] := False;
+  if Length(FDocks) > 1 then HDwp := BeginDeferWindowPos(Int32(Length(FDocks))) else HDwp := nil;
 
   for I := 0 to Length(FDocks) - 1 do
   begin
@@ -1121,41 +1247,45 @@ begin
       udTop:
         begin
           CH := C.Height;
-          C.SetBounds(L, T, R - L, CH);
+          Resized[I] := LayoutPlaceChild(HDwp, C, L, T, R - L, CH);
           T := T + CH + FGap;
         end;
       udBottom:
         begin
           CH := C.Height;
-          C.SetBounds(L, B - CH, R - L, CH);
+          Resized[I] := LayoutPlaceChild(HDwp, C, L, B - CH, R - L, CH);
           B := B - CH - FGap;
         end;
       udLeft:
         begin
           CW := C.Width;
-          C.SetBounds(L, T, CW, B - T);
+          Resized[I] := LayoutPlaceChild(HDwp, C, L, T, CW, B - T);
           L := L + CW + FGap;
         end;
       udRight:
         begin
           CW := C.Width;
-          C.SetBounds(R - CW, T, CW, B - T);
+          Resized[I] := LayoutPlaceChild(HDwp, C, R - CW, T, CW, B - T);
           R := R - CW - FGap;
         end;
     end;
     if R < L then R := L;
     if B < T then B := T;
-    if C is TWinControl then TWinControl(C).Realign();
   end;
 
   for I := 0 to Length(FDocks) - 1 do
   begin
     C := FDocks[I].Ctrl;
     if (C <> nil) and C.Visible and (FDocks[I].Side = udCenter) then
-    begin
-      C.SetBounds(L, T, R - L, B - T);
-      if C is TWinControl then TWinControl(C).Realign();
-    end;
+      Resized[I] := LayoutPlaceChild(HDwp, C, L, T, R - L, B - T);
+  end;
+
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for I := 0 to Length(FDocks) - 1 do
+  begin
+    C := FDocks[I].Ctrl;
+    if (C <> nil) and C.Visible and (C is TWinControl) and (not Resized[I]) then
+      TWinControl(C).Realign();
   end;
 end;
 
@@ -1242,27 +1372,41 @@ end;
 
 procedure TUiFormLayout.Realign;
 var
-  I, Y, EdX, EdW, RH: Int32;
+  I, Y, EffLabelW, InnerW, EdX, EdW, RH: Int32;
+  HDwp: Pointer;
+  Resized: array of Boolean;
 begin
   if Handle = nil then Exit;
   Y := FEdges.Top;
-  EdX := FEdges.Left + FLabelWidth + FColGap;
+  InnerW := ClientWidth - FEdges.Left - FEdges.Right - FColGap;
+  EffLabelW := FLabelWidth;
+  if InnerW < EffLabelW + 70 then
+  begin
+    EffLabelW := (InnerW * 38) div 100;
+    if EffLabelW < 48 then EffLabelW := 48;
+  end;
+  EdX := FEdges.Left + EffLabelW + FColGap;
   EdW := ClientWidth - EdX - FEdges.Right;
   if EdW < 40 then EdW := 40;
+
+  SetLength(Resized, Length(FRows));
+  for I := 0 to Length(FRows) - 1 do Resized[I] := False;
+  if Length(FRows) > 0 then HDwp := BeginDeferWindowPos(Int32(Length(FRows) * 2)) else HDwp := nil;
 
   for I := 0 to Length(FRows) - 1 do
   begin
     RH := FRows[I].RowHeight;
     if FRows[I].Lbl <> nil then
-      FRows[I].Lbl.SetBounds(FEdges.Left, Y + (RH - 20) div 2, FLabelWidth, 20);
+      LayoutPlaceChild(HDwp, FRows[I].Lbl, FEdges.Left, Y + (RH - 20) div 2, EffLabelW, 20);
     if FRows[I].Editor <> nil then
-    begin
-      FRows[I].Editor.SetBounds(EdX, Y, EdW, RH);
-      if FRows[I].Editor is TWinControl then
-        TWinControl(FRows[I].Editor).Realign();
-    end;
+      Resized[I] := LayoutPlaceChild(HDwp, FRows[I].Editor, EdX, Y, EdW, RH);
     Y := Y + RH + FRowGap;
   end;
+
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  for I := 0 to Length(FRows) - 1 do
+    if (FRows[I].Editor <> nil) and (FRows[I].Editor is TWinControl) and (not Resized[I]) then
+      TWinControl(FRows[I].Editor).Realign();
 end;
 
 { TUiSplitBar & TUiSplitLayout }
@@ -1402,39 +1546,50 @@ end;
 
 procedure TUiSplitLayout.Realign;
 var
-  Avail, P1, P2: Int32;
+  Avail, P1, P2, Min1, Min2: Int32;
+  HDwp: Pointer;
+  R1, R2: Boolean;
 begin
   if Handle = nil then Exit;
   if FOrientation = uoHorizontal then
+    Avail := ClientWidth - FSplitterWidth
+  else
+    Avail := ClientHeight - FSplitterWidth;
+  if Avail < 48 then Avail := 48;
+
+  P1 := Trunc(Float32(Avail) * FRatio);
+  if Avail >= FMinPane1 + FMinPane2 then
   begin
-    Avail := ClientWidth - FSplitterWidth;
-    if Avail < 20 then Avail := 20;
-    P1 := Trunc(Float32(Avail) * FRatio);
     if P1 < FMinPane1 then P1 := FMinPane1;
     if Avail - P1 < FMinPane2 then P1 := Avail - FMinPane2;
-    if P1 < 20 then P1 := 20;
-    P2 := Avail - P1;
-    if P2 < 20 then P2 := 20;
-    FPane1.SetBounds(0, 0, P1, ClientHeight);
-    FBar.SetBounds(P1, 0, FSplitterWidth, ClientHeight);
-    FPane2.SetBounds(P1 + FSplitterWidth, 0, P2, ClientHeight);
   end
   else
   begin
-    Avail := ClientHeight - FSplitterWidth;
-    if Avail < 20 then Avail := 20;
-    P1 := Trunc(Float32(Avail) * FRatio);
-    if P1 < FMinPane1 then P1 := FMinPane1;
-    if Avail - P1 < FMinPane2 then P1 := Avail - FMinPane2;
-    if P1 < 20 then P1 := 20;
-    P2 := Avail - P1;
-    if P2 < 20 then P2 := 20;
-    FPane1.SetBounds(0, 0, ClientWidth, P1);
-    FBar.SetBounds(0, P1, ClientWidth, FSplitterWidth);
-    FPane2.SetBounds(0, P1 + FSplitterWidth, ClientWidth, P2);
+    Min1 := 24;
+    Min2 := 24;
+    if P1 < Min1 then P1 := Min1;
+    if Avail - P1 < Min2 then P1 := Avail - Min2;
   end;
-  FPane1.Realign();
-  FPane2.Realign();
+  if P1 < 24 then P1 := 24;
+  P2 := Avail - P1;
+  if P2 < 24 then P2 := 24;
+
+  HDwp := BeginDeferWindowPos(3);
+  if FOrientation = uoHorizontal then
+  begin
+    R1 := LayoutPlaceChild(HDwp, FPane1, 0, 0, P1, ClientHeight);
+    LayoutPlaceChild(HDwp, FBar, P1, 0, FSplitterWidth, ClientHeight);
+    R2 := LayoutPlaceChild(HDwp, FPane2, P1 + FSplitterWidth, 0, P2, ClientHeight);
+  end
+  else
+  begin
+    R1 := LayoutPlaceChild(HDwp, FPane1, 0, 0, ClientWidth, P1);
+    LayoutPlaceChild(HDwp, FBar, 0, P1, ClientWidth, FSplitterWidth);
+    R2 := LayoutPlaceChild(HDwp, FPane2, 0, P1 + FSplitterWidth, ClientWidth, P2);
+  end;
+  if HDwp <> nil then EndDeferWindowPos(HDwp);
+  if not R1 then FPane1.Realign();
+  if not R2 then FPane2.Realign();
 end;
 
 { TUiScrollLayout }
@@ -1470,28 +1625,34 @@ end;
 
 procedure TUiScrollLayout.Realign;
 var
-  I, NeedH, CW: Int32;
+  I, VisCnt, NeedH, CW: Int32;
   C: TControl;
+  Resized: Boolean;
+  HDwp: Pointer;
 begin
   if FInRealign or (Handle = nil) or (FContent = nil) then Exit;
   FInRealign := True;
   try
     NeedH := FContent.PadTop + FContent.PadBottom;
+    VisCnt := 0;
     for I := 0 to FContent.ControlCount() - 1 do
     begin
       C := FContent.GetControl(I);
       if (C <> nil) and C.Visible then
       begin
         NeedH := NeedH + C.Height;
-        if I > 0 then NeedH := NeedH + FContent.Gap;
+        if VisCnt > 0 then NeedH := NeedH + FContent.Gap;
+        Inc(VisCnt);
       end;
     end;
     if NeedH < ClientHeight then NeedH := ClientHeight;
+    { Update VertRange first so scrollbar appearance updates ClientWidth before sizing FContent }
+    if VertRange <> NeedH then VertRange := NeedH;
     CW := ClientWidth;
     if CW < 40 then CW := 40;
-    FContent.SetBounds(0, -VertPosition, CW, NeedH);
-    FContent.Realign();
-    if VertRange <> NeedH then VertRange := NeedH;
+    HDwp := nil;
+    Resized := LayoutPlaceChild(HDwp, FContent, 0, -VertPosition, CW, NeedH);
+    if not Resized then FContent.Realign();
   finally
     FInRealign := False;
   end;

@@ -735,6 +735,23 @@ begin
       UiThemeManager().ApplyPreset(utOfficeColorful);
       Application.ProcessMessages();
 
+      { Resize & anti-clipping verification }
+      F.Width := 680; F.Height := 500;
+      Application.ProcessMessages();
+      if (F.FormInputs.Left + F.FormInputs.Width > F.CardInputs.ClientWidth) or
+         (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(20);
+      if F.MainScroll.Content.Width > F.MainScroll.ClientWidth then Halt(21);
+      if F.TxtTitle.EditControl.Left + F.TxtTitle.EditControl.Width > F.TxtTitle.ClientWidth then Halt(22);
+
+      F.Width := 1320; F.Height := 840;
+      Application.ProcessMessages();
+      if (F.FormInputs.Left + F.FormInputs.Width > F.CardInputs.ClientWidth) or
+         (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(23);
+      if F.MainScroll.Content.Width > F.MainScroll.ClientWidth then Halt(24);
+
+      F.Width := 1180; F.Height := 780;
+      Application.ProcessMessages();
+
       F.Hide();
       F.ClearStudioEvents();
       WriteLn('FLATUI_WAVE2_STUDIO_OK qat=', F.Ribbon.QuickActionCount(), ' zoom=', F.StatusStrip.ZoomPercent, ' chips=', F.ChipBar.ChipCount());

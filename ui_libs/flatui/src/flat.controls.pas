@@ -120,6 +120,8 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function HeaderHeight(): Int32;
+    procedure Realign; override;
     property Title: string read FTitle write SetTitle;
     property Subtitle: string read FSubtitle write SetSubtitle;
     property Radius: Int32 read FRadius write SetRadius;
@@ -221,6 +223,7 @@ type
     procedure SetPlaceholder(const AValue: string);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
@@ -771,9 +774,12 @@ end;
 procedure TFlatButton.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  FPressed := False;
-  Invalidate();
+  if FHover or FPressed then
+  begin
+    FHover := False;
+    FPressed := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatButton.DoPaint;
@@ -999,8 +1005,11 @@ end;
 procedure TFlatSwitch.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatSwitch.DoPaint;
@@ -1082,6 +1091,7 @@ begin
   Height := 170;
   CustomPaint := True;
   DoubleBuffered := False;
+  SkipGdiErase := True;
   FCardD2D := TD2DCanvas.Create();
   FRadius := 6;
   FAccentColor := RGB(43, 87, 154);
@@ -1118,14 +1128,54 @@ begin
     FCardD2D.Resize(PW, PH);
   end;
   inherited DoResize();
+  Realign();
 end;
 
-procedure TFlatCard.SetTitle(const AValue: string); begin FTitle := AValue; Invalidate(); end;
-procedure TFlatCard.SetSubtitle(const AValue: string); begin FSubtitle := AValue; Invalidate(); end;
-procedure TFlatCard.SetRadius(AValue: Int32); begin if AValue < 0 then AValue := 0; FRadius := AValue; Invalidate(); end;
-procedure TFlatCard.SetAccentColor(AValue: TColor); begin FAccentColor := AValue; Invalidate(); end;
-procedure TFlatCard.SetShowAccentBar(AValue: Boolean); begin FShowAccentBar := AValue; Invalidate(); end;
-procedure TFlatCard.SetShowShadow(AValue: Boolean); begin FShowShadow := AValue; Invalidate(); end;
+function TFlatCard.HeaderHeight(): Int32;
+begin
+  if (FTitle <> '') and (FSubtitle <> '') then Result := 50
+  else if (FTitle <> '') or (FSubtitle <> '') then Result := 34
+  else Result := 8;
+end;
+
+procedure TFlatCard.Realign;
+var
+  I, Pad, TopY, CW, CH: Int32;
+  C: TControl;
+  HDwp: Pointer;
+begin
+  if Handle = nil then Exit;
+  Pad := 12;
+  TopY := HeaderHeight() + 4;
+  CW := ClientWidth - Pad * 2;
+  CH := ClientHeight - TopY - Pad;
+  if CW < 16 then CW := 16;
+  if CH < 16 then CH := 16;
+
+  HDwp := nil;
+  for I := 0 to ControlCount() - 1 do
+  begin
+    C := GetControl(I);
+    if (C = nil) or (not C.Visible) then Continue;
+    if (C.Align = alClient) or
+       ((C.Align = alNone) and (akLeft in C.Anchors) and (akRight in C.Anchors) and
+        (akTop in C.Anchors) and (akBottom in C.Anchors)) then
+    begin
+      if C is TWinControl then
+        TWinControl(C).SetBoundsDeferred(HDwp, Pad, TopY, CW, CH)
+      else
+        C.SetBounds(Pad, TopY, CW, CH);
+    end;
+  end;
+  inherited Realign();
+end;
+
+procedure TFlatCard.SetTitle(const AValue: string); begin if FTitle <> AValue then begin FTitle := AValue; Realign(); Invalidate(); end; end;
+procedure TFlatCard.SetSubtitle(const AValue: string); begin if FSubtitle <> AValue then begin FSubtitle := AValue; Realign(); Invalidate(); end; end;
+procedure TFlatCard.SetRadius(AValue: Int32); begin if AValue < 0 then AValue := 0; if FRadius <> AValue then begin FRadius := AValue; Invalidate(); end; end;
+procedure TFlatCard.SetAccentColor(AValue: TColor); begin if FAccentColor <> AValue then begin FAccentColor := AValue; Invalidate(); end; end;
+procedure TFlatCard.SetShowAccentBar(AValue: Boolean); begin if FShowAccentBar <> AValue then begin FShowAccentBar := AValue; Invalidate(); end; end;
+procedure TFlatCard.SetShowShadow(AValue: Boolean); begin if FShowShadow <> AValue then begin FShowShadow := AValue; Invalidate(); end; end;
 
 procedure TFlatCard.DoPaint;
 var
@@ -1141,15 +1191,11 @@ begin
   if RC.Right > RC.Left then PW := UInt32(RC.Right - RC.Left) else PW := 1;
   if RC.Bottom > RC.Top then PH := UInt32(RC.Bottom - RC.Top) else PH := 1;
   Th := UiCurrentTheme();
-  if Color <> Th.Surface then
-  begin
-    Color := Th.Surface;
-    Exit;
-  end;
   OuterBg := UiResolveParentBg(Self);
   D := FCardD2D;
   if (D = nil) or (not D.BeginPaint(Handle, EffectiveDpi(), PW, PH)) then
   begin
+    Color := Th.Surface;
     inherited DoPaint();
     Exit;
   end;
@@ -1214,8 +1260,8 @@ begin
   inherited Destroy();
 end;
 
-procedure TFlatBadge.SetVariant(AValue: TFlatVariant); begin FVariant := AValue; Invalidate(); end;
-procedure TFlatBadge.SetRadius(AValue: Int32); begin FRadius := AValue; Invalidate(); end;
+procedure TFlatBadge.SetVariant(AValue: TFlatVariant); begin if FVariant <> AValue then begin FVariant := AValue; Invalidate(); end; end;
+procedure TFlatBadge.SetRadius(AValue: Int32); begin if FRadius <> AValue then begin FRadius := AValue; Invalidate(); end; end;
 procedure TFlatBadge.SetCaption(const AValue: string); begin inherited SetCaption(AValue); Invalidate(); end;
 
 procedure TFlatBadge.DoPaint;
@@ -1525,10 +1571,16 @@ var
 begin
   if (Handle = nil) or (FEdit = nil) then Exit;
   EW := ClientWidth - 60;
-  if EW < 40 then EW := 40;
+  if EW < 32 then EW := 32;
   EH := ClientHeight - 12;
   if EH < 18 then EH := 18;
   FEdit.SetBounds(30, (ClientHeight - EH) div 2, EW, EH);
+end;
+
+procedure TFlatSearchBox.DoResize;
+begin
+  Realign();
+  inherited DoResize();
 end;
 
 function TFlatSearchBox.GetSearchText(): string;
@@ -1583,8 +1635,11 @@ end;
 procedure TFlatSearchBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverClear := False;
-  Invalidate();
+  if FHoverClear then
+  begin
+    FHoverClear := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatSearchBox.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -1743,8 +1798,11 @@ end;
 procedure TFlatSlider.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatSlider.DoPaint;
@@ -1813,8 +1871,11 @@ end;
 procedure TFlatExpanderHeader.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatExpanderHeader.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);

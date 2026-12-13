@@ -453,6 +453,19 @@ begin
       UiThemeManager().ApplyPreset(utOfficeColorful);
       Application.ProcessMessages();
 
+      { 6. Resize & anti-clipping verification }
+      F.Width := 680; F.Height := 500;
+      Application.ProcessMessages();
+      if F.DetailFrame.Width > F.CenterDock.ClientWidth then Halt(20);
+      if F.TxtFilter.EditControl.Left + F.TxtFilter.EditControl.Width > F.TxtFilter.ClientWidth then Halt(21);
+
+      F.Width := 1320; F.Height := 840;
+      Application.ProcessMessages();
+      if (F.DataGrid.Width <= 100) or (F.DetailFrame.Width > F.CenterDock.ClientWidth) then Halt(22);
+
+      F.Width := 1200; F.Height := 800;
+      Application.ProcessMessages();
+
       F.Hide();
       F.ClearStudioEvents();
       WriteLn('FLATUI_DATA_STUDIO_OK nodes=', AllNodes, ' multi=', MultiCnt, ' filter=', VisRows, ' sql_rows=', F.SqlGridProbe.RowCount());

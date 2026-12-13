@@ -56,6 +56,7 @@ type
     procedure SetPasswordChar(const AValue: string);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
@@ -252,6 +253,8 @@ type
     FHoverIdx: Int32;
     FOnChange: TNotifyEvent;
     procedure SetSelectedColor(AValue: TColor);
+    procedure CalcSwatchGrid(W, H: Float32; out Cols, Rows: Int32;
+      out CellSz, StepX, StepY, StartX, StartY: Float32);
     function HitCell(AX, AY: Int32): Int32;
   protected
     procedure DoPaint; override;
@@ -340,11 +343,22 @@ begin
   if FShowClearButton then RightPad := 28 else RightPad := 10;
   if FErrorText <> '' then BoxH := ClientHeight - 16 else BoxH := ClientHeight;
   if BoxH < 24 then BoxH := 24;
+  if ClientWidth < LeftPad + RightPad + 16 then
+  begin
+    LeftPad := 4;
+    RightPad := 4;
+  end;
   EW := ClientWidth - LeftPad - RightPad;
-  if EW < 32 then EW := 32;
+  if EW < 8 then EW := 8;
   EH := BoxH - 12;
   if EH < 18 then EH := 18;
   FEdit.SetBounds(LeftPad, (BoxH - EH) div 2, EW, EH);
+end;
+
+procedure TFlatTextBox.DoResize;
+begin
+  Realign();
+  inherited DoResize();
 end;
 
 function TFlatTextBox.GetBoxText(): string;
@@ -444,9 +458,12 @@ end;
 procedure TFlatTextBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  FHoverClear := False;
-  Invalidate();
+  if FHover or FHoverClear then
+  begin
+    FHover := False;
+    FHoverClear := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatTextBox.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -610,8 +627,11 @@ end;
 procedure TFlatCheckBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatCheckBox.HandleKeyDown(AVKey: UInt16);
@@ -760,8 +780,11 @@ end;
 procedure TFlatRadioButton.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatRadioButton.HandleKeyDown(AVKey: UInt16);
@@ -1053,8 +1076,11 @@ end;
 procedure TFlatComboBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHover := False;
-  Invalidate();
+  if FHover then
+  begin
+    FHover := False;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatComboBox.HandleKeyDown(AVKey: UInt16);
@@ -1192,8 +1218,11 @@ end;
 procedure TFlatSpinBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverPart := 0;
-  Invalidate();
+  if FHoverPart <> 0 then
+  begin
+    FHoverPart := 0;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatSpinBox.DoMouseWheel(ADelta, AX, AY: Int32);
@@ -1396,8 +1425,11 @@ end;
 procedure TFlatSegmentedControl.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverIndex := -1;
-  Invalidate();
+  if FHoverIndex <> -1 then
+  begin
+    FHoverIndex := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatSegmentedControl.HandleKeyDown(AVKey: UInt16);
@@ -1444,6 +1476,7 @@ begin
     N := Int32(Length(FCaptions));
     if N > 0 then
     begin
+      D.PushClip(2.0, 2.0, W - 2.0, H - 2.0);
       SegW := (W - 6.0) / Float32(N);
       if FSelectedIndex >= 0 then
       begin
@@ -1460,6 +1493,7 @@ begin
         D.DrawText(FCaptions[I], X + 4.0, 0.0, X + SegW - 4.0, H,
           UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (I = FSelectedIndex), False, dtaCenter, dvaMiddle, False);
       end;
+      D.PopClip();
     end;
   finally
     D.EndPaint();
@@ -1513,13 +1547,48 @@ begin
   end;
 end;
 
-function TFlatColorSwatch.HitCell(AX, AY: Int32): Int32;
-var C, R, Idx: Int32;
+procedure TFlatColorSwatch.CalcSwatchGrid(W, H: Float32; out Cols, Rows: Int32;
+  out CellSz, StepX, StepY, StartX, StartY: Float32);
+var
+  Pad, MaxW, MaxH, Gap: Float32;
 begin
-  C := (AX - 6) div 27;
-  R := (AY - 6) div 27;
-  if (C < 0) or (C >= 8) or (R < 0) or (R >= 2) then Exit(-1);
-  Idx := R * 8 + C;
+  Pad := 6.0;
+  Gap := 4.0;
+  if H < 50.0 then
+  begin
+    Rows := 1;
+    Cols := 16;
+    if W < 220.0 then Cols := 8;
+  end
+  else
+  begin
+    Rows := 2;
+    Cols := 8;
+  end;
+  MaxW := (W - Pad * 2.0 - Gap * Float32(Cols - 1)) / Float32(Cols);
+  MaxH := (H - Pad * 2.0 - Gap * Float32(Rows - 1)) / Float32(Rows);
+  CellSz := MaxW;
+  if MaxH < CellSz then CellSz := MaxH;
+  if CellSz > 24.0 then CellSz := 24.0;
+  if CellSz < 10.0 then CellSz := 10.0;
+  StepX := CellSz + Gap;
+  StepY := CellSz + Gap;
+  StartX := Pad;
+  StartY := (H - (Float32(Rows) * CellSz + Float32(Rows - 1) * Gap)) * 0.5;
+  if StartY < 3.0 then StartY := 3.0;
+end;
+
+function TFlatColorSwatch.HitCell(AX, AY: Int32): Int32;
+var
+  Cols, Rows, C, R, Idx: Int32;
+  CellSz, StepX, StepY, StartX, StartY: Float32;
+begin
+  CalcSwatchGrid(Float32(ClientWidth), Float32(ClientHeight), Cols, Rows, CellSz, StepX, StepY, StartX, StartY);
+  if (Float32(AX) < StartX) or (Float32(AY) < StartY) then Exit(-1);
+  C := Trunc((Float32(AX) - StartX) / StepX);
+  R := Trunc((Float32(AY) - StartY) / StepY);
+  if (C < 0) or (C >= Cols) or (R < 0) or (R >= Rows) then Exit(-1);
+  Idx := R * Cols + C;
   if (Idx < 0) or (Idx > 15) then Exit(-1);
   Result := Idx;
 end;
@@ -1547,8 +1616,11 @@ end;
 procedure TFlatColorSwatch.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverIdx := -1;
-  Invalidate();
+  if FHoverIdx <> -1 then
+  begin
+    FHoverIdx := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatColorSwatch.DoPaint;
@@ -1557,8 +1629,8 @@ var
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, X, Y: Float32;
-  I, R, C: Int32;
+  W, H, X, Y, CellSz, StepX, StepY, StartX, StartY: Float32;
+  Cols, Rows, I, R, C, VisCount: Int32;
   OuterBg: TColor;
 begin
   if Handle = nil then Exit;
@@ -1577,22 +1649,27 @@ begin
   try
     D.Clear(UiColorToD2D(OuterBg, 255));
     W := Float32(ClientWidth); if W < 60.0 then W := Float32(PW);
-    H := Float32(ClientHeight); if H < 30.0 then H := Float32(PH);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
     D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, 6.0, 6.0, UiColorToD2D(Th.Surface, 255));
     D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 6.0, 6.0, UiColorToD2D(Th.Border, 220), 1.0);
 
-    for I := 0 to 15 do
+    D.PushClip(2.0, 2.0, W - 2.0, H - 2.0);
+    CalcSwatchGrid(W, H, Cols, Rows, CellSz, StepX, StepY, StartX, StartY);
+    VisCount := Cols * Rows;
+    if VisCount > 16 then VisCount := 16;
+    for I := 0 to VisCount - 1 do
     begin
-      R := I div 8;
-      C := I mod 8;
-      X := 7.0 + Float32(C) * 27.0;
-      Y := 6.0 + Float32(R) * 27.0;
-      D.FillRoundRect(X, Y, X + 22.0, Y + 22.0, 4.0, 4.0, UiColorToD2D(FColors[I], 255));
+      R := I div Cols;
+      C := I mod Cols;
+      X := StartX + Float32(C) * StepX;
+      Y := StartY + Float32(R) * StepY;
+      D.FillRoundRect(X, Y, X + CellSz, Y + CellSz, 3.5, 3.5, UiColorToD2D(FColors[I], 255));
       if FColors[I] = FSelectedColor then
-        D.DrawRoundRect(X - 1.5, Y - 1.5, X + 23.5, Y + 23.5, 5.0, 5.0, UiColorToD2D(Th.Primary, 255), 2.2)
+        D.DrawRoundRect(X - 1.5, Y - 1.5, X + CellSz + 1.5, Y + CellSz + 1.5, 4.5, 4.5, UiColorToD2D(Th.Primary, 255), 2.0)
       else if I = FHoverIdx then
-        D.DrawRoundRect(X - 1.0, Y - 1.0, X + 23.0, Y + 23.0, 4.5, 4.5, UiColorToD2D(Th.TextSecondary, 255), 1.4);
+        D.DrawRoundRect(X - 1.0, Y - 1.0, X + CellSz + 1.0, Y + CellSz + 1.0, 4.0, 4.0, UiColorToD2D(Th.TextSecondary, 255), 1.4);
     end;
+    D.PopClip();
   finally
     D.EndPaint();
   end;

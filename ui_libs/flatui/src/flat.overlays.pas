@@ -112,14 +112,19 @@ type
   private
     FChips: array of TFlatChipEntry;
     FHoverClose: Int32;
+    FScrollY: Int32;
+    FContentH: Int32;
     FOnRemove: TFlatNavSelectEvent;
     procedure ComputeLayout;
+    procedure ClampScroll;
     function HitCloseBtn(AX, AY: Int32): Int32;
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure DoMouseWheel(ADelta: Int32; AX, AY: Int32); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -224,8 +229,11 @@ end;
 procedure TFlatInfoBar.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverBtn := 0;
-  Invalidate();
+  if FHoverBtn <> 0 then
+  begin
+    FHoverBtn := 0;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatInfoBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -286,6 +294,7 @@ begin
 
     D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, Rad, Rad, UiColorToD2D(FillClr, 255));
     D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, Rad, Rad, UiColorToD2D(AccentClr, 170), 1.0);
+    D.PushClip(2.0, 2.0, W - 2.0, H - 2.0);
     D.FillRoundRect(2.0, 8.0, 5.5, H - 8.0, 1.5, 1.5, UiColorToD2D(AccentClr, 255));
     DrawFlatIcon(D, Ic, 14.0, (H - 18.0) * 0.5, 18.0, UiColorToD2D(AccentClr, 255));
 
@@ -297,7 +306,7 @@ begin
         D.FillRoundRect(W - 32.0, 8.0, W - 8.0, H - 8.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
       DrawFlatIcon(D, fiClose, W - 26.0, (H - 12.0) * 0.5, 12.0, UiColorToD2D(Th.TextSecondary, 255));
     end;
-    if FActionCaption <> '' then
+    if (FActionCaption <> '') and (W >= 240.0) then
     begin
       if FHoverBtn = 1 then
         D.FillRoundRect(W - 122.0, 7.0, W - 38.0, H - 7.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
@@ -307,8 +316,10 @@ begin
       TextR := W - 130.0;
     end;
 
-    D.DrawText(FTitle + '  ' + FMessageText, 40.0, 2.0, TextR, H - 2.0,
-      UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), False, False, dtaLeft, dvaMiddle, False);
+    if TextR > 48.0 then
+      D.DrawText(FTitle + '  ' + FMessageText, 40.0, 2.0, TextR, H - 2.0,
+        UiColorToD2D(Th.TextPrimary, 255), Th.FontName, Float32(Th.FontSize), False, False, dtaLeft, dvaMiddle, False);
+    D.PopClip();
   finally
     D.EndPaint();
   end;
@@ -594,18 +605,46 @@ begin
   for I := 0 to Int32(Length(FChips)) - 1 do
   begin
     Cw := Float32(Length(FChips[I].Caption)) * 7.2 + 34.0;
+    if Cw > W - 8.0 then Cw := W - 8.0;
+    if Cw < 36.0 then Cw := 36.0;
     if (X > 4.0) and (X + Cw > W - 4.0) then
     begin
       X := 4.0;
       Y := Y + 30.0;
     end;
     FChips[I].X1 := X;
-    FChips[I].Y1 := Y;
+    FChips[I].Y1 := Y - Float32(FScrollY);
     FChips[I].X2 := X + Cw;
-    FChips[I].Y2 := Y + 24.0;
+    FChips[I].Y2 := Y + 24.0 - Float32(FScrollY);
     FChips[I].CloseX1 := X + Cw - 20.0;
     X := X + Cw + 6.0;
   end;
+  if Length(FChips) > 0 then FContentH := Trunc(Y + 28.0) else FContentH := 0;
+end;
+
+procedure TFlatChipBar.ClampScroll;
+var
+  MaxS: Int32;
+begin
+  ComputeLayout();
+  MaxS := FContentH - ClientHeight;
+  if MaxS < 0 then MaxS := 0;
+  if FScrollY < 0 then FScrollY := 0;
+  if FScrollY > MaxS then FScrollY := MaxS;
+end;
+
+procedure TFlatChipBar.DoResize;
+begin
+  ClampScroll();
+  inherited DoResize();
+end;
+
+procedure TFlatChipBar.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
+begin
+  inherited DoMouseWheel(ADelta, AX, AY);
+  FScrollY := FScrollY - (ADelta div 120) * 24;
+  ClampScroll();
+  Invalidate();
 end;
 
 function TFlatChipBar.HitCloseBtn(AX, AY: Int32): Int32;
@@ -630,8 +669,11 @@ end;
 procedure TFlatChipBar.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverClose := -1;
-  Invalidate();
+  if FHoverClose <> -1 then
+  begin
+    FHoverClose := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatChipBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
@@ -652,6 +694,7 @@ var
   D: TD2DCanvas;
   Th: TUiTheme;
   I: Int32;
+  W, H: Float32;
   OuterBg, AccentClr, PillBg: TColor;
 begin
   if Handle = nil then Exit;
@@ -669,9 +712,13 @@ begin
   end;
   try
     D.Clear(UiColorToD2D(OuterBg, 255));
+    W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
+    H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
     ComputeLayout();
+    D.PushClip(2.0, 2.0, W - 2.0, H - 2.0);
     for I := 0 to Int32(Length(FChips)) - 1 do
     begin
+      if (FChips[I].Y2 < 0.0) or (FChips[I].Y1 > H) then Continue;
       AccentClr := FlatVariantAccent(FChips[I].Variant, Th);
       PillBg := UiBlendColor(Th.Surface, AccentClr, 0.18);
       D.FillRoundRect(FChips[I].X1, FChips[I].Y1, FChips[I].X2, FChips[I].Y2, 12.0, 12.0,
@@ -686,6 +733,7 @@ begin
       DrawFlatIcon(D, fiClose, FChips[I].CloseX1 + 4.0, FChips[I].Y1 + 7.0, 10.0,
         UiColorToD2D(Th.TextSecondary, 255));
     end;
+    D.PopClip();
   finally
     D.EndPaint();
   end;

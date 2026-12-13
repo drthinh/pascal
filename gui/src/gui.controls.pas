@@ -157,6 +157,8 @@ type
     FOnDropFiles: TDropFilesEvent;
     FOldDropProc: Pointer;
     FCreatingHandle: Boolean;
+    FSkipGdiErase: Boolean;
+    FRealigning: Boolean;
     procedure InsertControl(ACtrl: TControl);
     procedure RemoveControl(ACtrl: TControl);
     procedure SetAcceptDropFiles(AValue: Boolean);
@@ -200,6 +202,7 @@ type
     destructor Destroy; override;
     function EffectiveDpi(): UInt32; override;
     function HandleNeeded(): Pointer;
+    function SetBoundsDeferred(var AHDwp: Pointer; ALeft, ATop, AWidth, AHeight: Int32): Boolean;
     procedure Realign; virtual;
     procedure SetFocus; virtual;
     procedure Invalidate; override;
@@ -221,6 +224,7 @@ type
     property OnMouseWheel: TMouseWheelEvent read FOnMouseWheel write FOnMouseWheel;
     property AcceptDropFiles: Boolean read FAcceptDropFiles write SetAcceptDropFiles;
     property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
+    property SkipGdiErase: Boolean read FSkipGdiErase write FSkipGdiErase;
   end;
 
 procedure EnsureGuiInitialized();
@@ -563,7 +567,7 @@ begin
     end
     else if AMsg = WM_ERASEBKGND then
     begin
-      if Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint)) then
+      if Ctrl.FSkipGdiErase or (Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint))) then
         Exit(1);
     end
     else if AMsg = WM_PAINT then
@@ -576,9 +580,15 @@ begin
         H := RC.Bottom - RC.Top;
         if W < 1 then W := 1;
         if H < 1 then H := 1;
-        Brush := CreateSolidBrush(Ctrl.Color);
-        if Ctrl.FDoubleBuffered then
+        if Ctrl.FSkipGdiErase and Ctrl.FCustomPaint and (not Ctrl.FDoubleBuffered) then
         begin
+          Ctrl.FCanvas.Bind(Hdc, Ctrl.EffectiveDpi());
+          Ctrl.DoPaint();
+          Ctrl.FCanvas.Bind(nil, 96);
+        end
+        else if Ctrl.FDoubleBuffered then
+        begin
+          Brush := CreateSolidBrush(Ctrl.Color);
           MemDc := CreateCompatibleDC(Hdc);
           MemBmp := CreateCompatibleBitmap(Hdc, W, H);
           OldBmp := SelectObject(MemDc, MemBmp);
@@ -594,6 +604,7 @@ begin
         end
         else
         begin
+          Brush := CreateSolidBrush(Ctrl.Color);
           gui.win32.FillRect(Hdc, @RC, Brush);
           DeleteObject(Brush);
           Ctrl.FCanvas.Bind(Hdc, Ctrl.EffectiveDpi());
@@ -981,6 +992,8 @@ begin
     AWidth := FConstraints.MaxWidth;
   if (FConstraints.MaxHeight > 0) and (AHeight > FConstraints.MaxHeight) then
     AHeight := FConstraints.MaxHeight;
+  if (ALeft = FLeft) and (ATop = FTop) and (AWidth = FWidth) and (AHeight = FHeight) then
+    Exit;
   FLeft := ALeft;
   FTop := ATop;
   FWidth := AWidth;
@@ -1072,6 +1085,8 @@ begin
   FModalResult := 0;
   FCanvas := TCanvas.Create();
   FCreatingHandle := False;
+  FSkipGdiErase := False;
+  FRealigning := False;
 end;
 
 destructor TWinControl.Destroy;
@@ -1141,7 +1156,7 @@ procedure TWinControl.GetWindowParams(var AClassName: string;
 begin
   AClassName := 'GuiWindowPanel';
   AExStyle := WS_EX_CONTROLPARENT;
-  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or WS_CLIPSIBLINGS;
   if not Visible then AStyle := AStyle and (not WS_VISIBLE);
   if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
   else AParentHwnd := nil;
@@ -1337,6 +1352,47 @@ begin
   Result := UnscaleValue(RC.Bottom - RC.Top);
 end;
 
+function TWinControl.SetBoundsDeferred(var AHDwp: Pointer; ALeft, ATop, AWidth, AHeight: Int32): Boolean;
+var
+  SizeChanged: Boolean;
+  NewDwp: Pointer;
+begin
+  if (FConstraints.MinWidth > 0) and (AWidth < FConstraints.MinWidth) then
+    AWidth := FConstraints.MinWidth;
+  if (FConstraints.MinHeight > 0) and (AHeight < FConstraints.MinHeight) then
+    AHeight := FConstraints.MinHeight;
+  if (FConstraints.MaxWidth > 0) and (AWidth > FConstraints.MaxWidth) then
+    AWidth := FConstraints.MaxWidth;
+  if (FConstraints.MaxHeight > 0) and (AHeight > FConstraints.MaxHeight) then
+    AHeight := FConstraints.MaxHeight;
+  if (ALeft = FLeft) and (ATop = FTop) and (AWidth = FWidth) and (AHeight = FHeight) then
+    Exit(False);
+  SizeChanged := (AWidth <> FWidth) or (AHeight <> FHeight);
+  FLeft := ALeft;
+  FTop := ATop;
+  FWidth := AWidth;
+  FHeight := AHeight;
+  UpdateMargins();
+  if FHandle <> nil then
+  begin
+    if AHDwp <> nil then
+    begin
+      NewDwp := DeferWindowPos(AHDwp, FHandle, nil,
+        ScaleValue(ALeft), ScaleValue(ATop), ScaleValue(AWidth), ScaleValue(AHeight),
+        SWP_NOZORDER or SWP_NOACTIVATE);
+      if NewDwp <> nil then
+        AHDwp := NewDwp
+      else
+        UpdatePhysicalBounds();
+    end
+    else
+      UpdatePhysicalBounds();
+  end
+  else
+    SizeChanged := False;
+  Result := SizeChanged;
+end;
+
 procedure TWinControl.Realign;
 var
   RL, RT, RR, RB, CW, CH: Int32;
@@ -1344,129 +1400,116 @@ var
   C: TControl;
   NL, NT, NW, NH: Int32;
   HDwp: Pointer;
+  ChildResized: array of Boolean;
 
-  procedure PlaceChild(AChild: TControl; AL, AT, AW, AH: Int32);
-  var
-    WC: TWinControl;
-    NewDwp: Pointer;
+  procedure PlaceChild(AIdx: Int; AChild: TControl; AL, AT, AW, AH: Int32);
   begin
     if AW < 8 then AW := 8;
     if AH < 8 then AH := 8;
-    if (AChild.Left = AL) and (AChild.Top = AT) and
-       (AChild.Width = AW) and (AChild.Height = AH) then Exit;
-    AChild.FLeft := AL;
-    AChild.FTop := AT;
-    AChild.FWidth := AW;
-    AChild.FHeight := AH;
-    if (AChild is TWinControl) and (TWinControl(AChild).FHandle <> nil) then
-    begin
-      WC := TWinControl(AChild);
-      if HDwp <> nil then
-      begin
-        NewDwp := DeferWindowPos(HDwp, WC.FHandle, nil,
-          WC.ScaleValue(AL), WC.ScaleValue(AT), WC.ScaleValue(AW), WC.ScaleValue(AH),
-          SWP_NOZORDER or SWP_NOACTIVATE);
-        if NewDwp <> nil then
-          HDwp := NewDwp
-        else
-          WC.UpdatePhysicalBounds();
-      end
-      else
-        WC.UpdatePhysicalBounds();
-    end
+    if AChild is TWinControl then
+      ChildResized[AIdx] := TWinControl(AChild).SetBoundsDeferred(HDwp, AL, AT, AW, AH)
     else
-      AChild.UpdatePhysicalBounds();
+      AChild.SetBounds(AL, AT, AW, AH);
   end;
 begin
-  if FHandle = nil then Exit;
-  CW := GetClientWidth();
-  CH := GetClientHeight();
-  RL := 0; RT := 0; RR := CW; RB := CH;
+  if (FHandle = nil) or FRealigning then Exit;
+  FRealigning := True;
+  try
+    CW := GetClientWidth();
+    CH := GetClientHeight();
+    RL := 0; RT := 0; RR := CW; RB := CH;
 
-  if Length(FControls) > 1 then
-    HDwp := BeginDeferWindowPos(Int32(Length(FControls)))
-  else
-    HDwp := nil;
+    SetLength(ChildResized, Length(FControls));
+    for I := 0 to Length(ChildResized) - 1 do
+      ChildResized[I] := False;
 
-  for I := 0 to Length(FControls) - 1 do
-  begin
-    C := FControls[I];
-    if not C.Visible then Continue;
-    if C.Align = alTop then
-    begin
-      PlaceChild(C, RL, RT, RR - RL, C.Height);
-      RT := RT + C.Height;
-    end
-    else if C.Align = alBottom then
-    begin
-      PlaceChild(C, RL, RB - C.Height, RR - RL, C.Height);
-      RB := RB - C.Height;
-    end
-    else if C.Align = alLeft then
-    begin
-      PlaceChild(C, RL, RT, C.Width, RB - RT);
-      RL := RL + C.Width;
-    end
-    else if C.Align = alRight then
-    begin
-      PlaceChild(C, RR - C.Width, RT, C.Width, RB - RT);
-      RR := RR - C.Width;
-    end;
-  end;
+    if Length(FControls) > 1 then
+      HDwp := BeginDeferWindowPos(Int32(Length(FControls)))
+    else
+      HDwp := nil;
 
-  for I := 0 to Length(FControls) - 1 do
-  begin
-    C := FControls[I];
-    if not C.Visible then Continue;
-    if C.Align = alClient then
-      PlaceChild(C, RL, RT, RR - RL, RB - RT)
-    else if C.Align = alNone then
+    for I := 0 to Length(FControls) - 1 do
     begin
-      if (akLeft in C.Anchors) and (akRight in C.Anchors) then
+      C := FControls[I];
+      if not C.Visible then Continue;
+      if C.Align = alTop then
       begin
-        NL := C.Left;
-        NW := CW - C.FRightMargin - NL;
+        PlaceChild(I, C, RL, RT, RR - RL, C.Height);
+        RT := RT + C.Height;
       end
-      else if (akRight in C.Anchors) and (not (akLeft in C.Anchors)) then
+      else if C.Align = alBottom then
       begin
-        NW := C.Width;
-        NL := CW - C.FRightMargin - NW;
+        PlaceChild(I, C, RL, RB - C.Height, RR - RL, C.Height);
+        RB := RB - C.Height;
       end
-      else
+      else if C.Align = alLeft then
       begin
-        NL := C.Left;
-        NW := C.Width;
+        PlaceChild(I, C, RL, RT, C.Width, RB - RT);
+        RL := RL + C.Width;
+      end
+      else if C.Align = alRight then
+      begin
+        PlaceChild(I, C, RR - C.Width, RT, C.Width, RB - RT);
+        RR := RR - C.Width;
       end;
-
-      if (akTop in C.Anchors) and (akBottom in C.Anchors) then
-      begin
-        NT := C.Top;
-        NH := CH - C.FBottomMargin - NT;
-      end
-      else if (akBottom in C.Anchors) and (not (akTop in C.Anchors)) then
-      begin
-        NH := C.Height;
-        NT := CH - C.FBottomMargin - NH;
-      end
-      else
-      begin
-        NT := C.Top;
-        NH := C.Height;
-      end;
-
-      if (NL <> C.Left) or (NT <> C.Top) or (NW <> C.Width) or (NH <> C.Height) then
-        PlaceChild(C, NL, NT, NW, NH);
     end;
-  end;
 
-  if HDwp <> nil then
-    EndDeferWindowPos(HDwp);
+    for I := 0 to Length(FControls) - 1 do
+    begin
+      C := FControls[I];
+      if not C.Visible then Continue;
+      if C.Align = alClient then
+        PlaceChild(I, C, RL, RT, RR - RL, RB - RT)
+      else if C.Align = alNone then
+      begin
+        if (akLeft in C.Anchors) and (akRight in C.Anchors) then
+        begin
+          NL := C.Left;
+          NW := CW - C.FRightMargin - NL;
+        end
+        else if (akRight in C.Anchors) and (not (akLeft in C.Anchors)) then
+        begin
+          NW := C.Width;
+          NL := CW - C.FRightMargin - NW;
+        end
+        else
+        begin
+          NL := C.Left;
+          NW := C.Width;
+        end;
 
-  for I := 0 to Length(FControls) - 1 do
-  begin
-    C := FControls[I];
-    if C.Visible and (C is TWinControl) and (C.Align <> alNone) then
-      TWinControl(C).Realign();
+        if (akTop in C.Anchors) and (akBottom in C.Anchors) then
+        begin
+          NT := C.Top;
+          NH := CH - C.FBottomMargin - NT;
+        end
+        else if (akBottom in C.Anchors) and (not (akTop in C.Anchors)) then
+        begin
+          NH := C.Height;
+          NT := CH - C.FBottomMargin - NH;
+        end
+        else
+        begin
+          NT := C.Top;
+          NH := C.Height;
+        end;
+
+        if (NL <> C.Left) or (NT <> C.Top) or (NW <> C.Width) or (NH <> C.Height) then
+          PlaceChild(I, C, NL, NT, NW, NH);
+      end;
+    end;
+
+    if HDwp <> nil then
+      EndDeferWindowPos(HDwp);
+
+    for I := 0 to Length(FControls) - 1 do
+    begin
+      C := FControls[I];
+      if C.Visible and (C is TWinControl) and (C.Align <> alNone) and (not ChildResized[I]) then
+        TWinControl(C).Realign();
+    end;
+  finally
+    FRealigning := False;
   end;
 end;
 

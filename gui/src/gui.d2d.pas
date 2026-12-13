@@ -684,7 +684,7 @@ begin
     HwProps.Hwnd := AHwnd;
     HwProps.PixW := APixW;
     HwProps.PixH := APixH;
-    HwProps.PresentOptions := 0;
+    HwProps.PresentOptions := 2; { D2D1_PRESENT_OPTIONS_IMMEDIATELY }
     HwProps.Pad := 0;
 
     FnCreate := TID2D1CreateHwndRtFn(ComSlot(GD2DFactory, 14));
@@ -1540,6 +1540,7 @@ begin
   Height := 200;
   DoubleBuffered := False;
   CustomPaint := True;
+  SkipGdiErase := True;
   Color := clWindow;
 end;
 

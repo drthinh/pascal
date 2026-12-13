@@ -59,23 +59,29 @@ type
     FRowHeight: Int32;
     FScrollY: Int32;
     FEmptyText: string;
+    FAutoFitColumns: Boolean;
+    FColX: array of Float32;
+    FColWs: array of Float32;
     FOnSelectRow: TFlatRowSelectEvent;
     FOnCellClick: TFlatCellClickEvent;
     FOnSort: TFlatSortEvent;
     procedure RebuildViewMap;
     procedure ClampScroll;
     procedure EnsureVisRowVisible(AVisRow: Int32);
+    procedure ComputeColumnLayout(W: Float32);
     procedure SetFilterText(const AValue: string);
     procedure SetSelectedRow(AValue: Int32);
     procedure SetZebraStripes(AValue: Boolean);
     procedure SetHeaderHeight(AValue: Int32);
     procedure SetRowHeight(AValue: Int32);
     procedure SetEmptyText(const AValue: string);
+    procedure SetAutoFitColumns(AValue: Boolean);
     function HitColAtX(AX: Int32): Int32;
     function FindVisIndexOfRow(ABackRow: Int32): Int32;
     function CompareRows(ARowA, ARowB, ACol: Int32): Int32;
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
@@ -110,6 +116,7 @@ type
     property HeaderHeight: Int32 read FHeaderHeight write SetHeaderHeight;
     property RowHeight: Int32 read FRowHeight write SetRowHeight;
     property EmptyText: string read FEmptyText write SetEmptyText;
+    property AutoFitColumns: Boolean read FAutoFitColumns write SetAutoFitColumns;
     property OnSelectRow: TFlatRowSelectEvent read FOnSelectRow write FOnSelectRow;
     property OnCellClick: TFlatCellClickEvent read FOnCellClick write FOnCellClick;
     property OnSort: TFlatSortEvent read FOnSort write FOnSort;
@@ -145,6 +152,7 @@ type
     procedure SetEmptyText(const AValue: string);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
@@ -207,6 +215,7 @@ type
     procedure SetRowHeight(AValue: Int32);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
@@ -344,6 +353,9 @@ begin
   FRowHeight := 32;
   FScrollY := 0;
   FEmptyText := 'No rows to display';
+  FAutoFitColumns := True;
+  SetLength(FColX, 0);
+  SetLength(FColWs, 0);
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -355,6 +367,8 @@ begin
   SetLength(FCols, 0);
   SetLength(FRows, 0);
   SetLength(FViewMap, 0);
+  SetLength(FColX, 0);
+  SetLength(FColWs, 0);
   UiThemeManager().UnsubscribeControl(Self);
   inherited Destroy();
 end;
@@ -491,6 +505,59 @@ procedure TFlatDataGrid.SetEmptyText(const AValue: string);
 begin
   FEmptyText := AValue;
   Self.Invalidate();
+end;
+
+procedure TFlatDataGrid.SetAutoFitColumns(AValue: Boolean);
+begin
+  if FAutoFitColumns <> AValue then
+  begin
+    FAutoFitColumns := AValue;
+    Self.Invalidate();
+  end;
+end;
+
+procedure TFlatDataGrid.DoResize;
+begin
+  ClampScroll();
+  inherited DoResize();
+end;
+
+procedure TFlatDataGrid.ComputeColumnLayout(W: Float32);
+var
+  C, N: Int;
+  AvailW, SumW, Scale, XPos, ColW: Float32;
+begin
+  N := Length(FCols);
+  SetLength(FColX, N);
+  SetLength(FColWs, N);
+  if N <= 0 then Exit;
+
+  AvailW := W - 22.0;
+  if AvailW < Float32(N) * 44.0 then AvailW := Float32(N) * 44.0;
+  SumW := 0.0;
+  for C := 0 to N - 1 do
+    SumW := SumW + Float32(FCols[C].Width);
+
+  if FAutoFitColumns and (SumW > AvailW) and (SumW > 0.0) then
+    Scale := AvailW / SumW
+  else
+    Scale := 1.0;
+
+  XPos := 10.0;
+  for C := 0 to N - 1 do
+  begin
+    FColX[C] := XPos;
+    ColW := Float32(FCols[C].Width) * Scale;
+    if ColW < 40.0 then ColW := 40.0;
+    if C = N - 1 then
+    begin
+      if (W - 14.0) - XPos > ColW then ColW := (W - 14.0) - XPos;
+      if FAutoFitColumns and (XPos + ColW > W - 12.0) and ((W - 12.0) - XPos >= 36.0) then
+        ColW := (W - 12.0) - XPos;
+    end;
+    FColWs[C] := ColW;
+    XPos := XPos + ColW;
+  end;
 end;
 
 function TFlatDataGrid.AddColumn(const ATitle: string; AWidth: Int32;
@@ -757,22 +824,12 @@ end;
 
 function TFlatDataGrid.HitColAtX(AX: Int32): Int32;
 var
-  I: Int;
-  CurX, ColW: Int32;
+  C: Int;
 begin
-  CurX := 10;
-  for I := 0 to Length(FCols) - 1 do
-  begin
-    if I = Length(FCols) - 1 then
-    begin
-      ColW := Self.Width - 14 - CurX;
-      if ColW < FCols[I].Width then ColW := FCols[I].Width;
-    end
-    else
-      ColW := FCols[I].Width;
-    if (AX >= CurX) and (AX < CurX + ColW) then Exit(Int32(I));
-    CurX := CurX + ColW;
-  end;
+  ComputeColumnLayout(Float32(Self.ClientWidth));
+  for C := 0 to Length(FColX) - 1 do
+    if (Float32(AX) >= FColX[C]) and (Float32(AX) < FColX[C] + FColWs[C]) then
+      Exit(Int32(C));
   Result := -1;
 end;
 
@@ -782,13 +839,11 @@ var
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, XPos, ColW, Y1, Y2, Pct, BarW: Float32;
+  W, H, Y1, Y2, Pct, BarW: Float32;
   I, VIdx, BRow, C: Int;
   HeaderBg, RowBg, Fg, AccentClr, BorderClr: TColor;
   CellTxt: string;
   FV: Float64;
-  ColX: array of Float32;
-  ColWs: array of Float32;
   BodyH, ContentH: Int32;
 begin
   if Self.Handle = nil then Exit;
@@ -812,23 +867,7 @@ begin
     BorderClr := Th.Border;
     D.FillRoundRect(1.0, 1.0, W - 1.0, H - 1.0, 8.0, 8.0, UiColorToD2D(Th.Surface, 255));
 
-    { Precompute column layout }
-    SetLength(ColX, Length(FCols));
-    SetLength(ColWs, Length(FCols));
-    XPos := 10.0;
-    for C := 0 to Length(FCols) - 1 do
-    begin
-      ColX[C] := XPos;
-      if C = Length(FCols) - 1 then
-      begin
-        ColW := (W - 14.0) - XPos;
-        if ColW < Float32(FCols[C].Width) then ColW := Float32(FCols[C].Width);
-      end
-      else
-        ColW := Float32(FCols[C].Width);
-      ColWs[C] := ColW;
-      XPos := XPos + ColW;
-    end;
+    ComputeColumnLayout(W);
 
     { Sticky Header }
     HeaderBg := UiBlendColor(Th.Surface, Th.SurfaceAlt, 0.70);
@@ -836,21 +875,25 @@ begin
     D.FillRect(2.0, Float32(FHeaderHeight) - 8.0, W - 2.0, Float32(FHeaderHeight), UiColorToD2D(HeaderBg, 255));
     D.DrawLine(2.0, Float32(FHeaderHeight), W - 2.0, Float32(FHeaderHeight), UiColorToD2D(Th.Border, 255), 1.0);
 
+    D.PushClip(2.0, 2.0, W - 2.0, Float32(FHeaderHeight));
     for C := 0 to Length(FCols) - 1 do
     begin
-      D.DrawText(FCols[C].Title, ColX[C] + 4.0, 2.0, ColX[C] + ColWs[C] - 20.0, Float32(FHeaderHeight),
+      D.PushClip(FColX[C] + 2.0, 2.0, FColX[C] + FColWs[C] - 2.0, Float32(FHeaderHeight));
+      D.DrawText(FCols[C].Title, FColX[C] + 4.0, 2.0, FColX[C] + FColWs[C] - 18.0, Float32(FHeaderHeight),
         UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), True, False,
         FCols[C].Align, dvaMiddle, False);
       if C = FSortColumn then
       begin
         if FSortAscending then
-          DrawFlatIcon(D, fiChevronUp, ColX[C] + ColWs[C] - 18.0, (Float32(FHeaderHeight) - 12.0) * 0.5, 12.0,
+          DrawFlatIcon(D, fiChevronUp, FColX[C] + FColWs[C] - 16.0, (Float32(FHeaderHeight) - 12.0) * 0.5, 12.0,
             UiColorToD2D(Th.Primary, 255))
         else
-          DrawFlatIcon(D, fiChevronDown, ColX[C] + ColWs[C] - 18.0, (Float32(FHeaderHeight) - 12.0) * 0.5, 12.0,
+          DrawFlatIcon(D, fiChevronDown, FColX[C] + FColWs[C] - 16.0, (Float32(FHeaderHeight) - 12.0) * 0.5, 12.0,
             UiColorToD2D(Th.Primary, 255));
       end;
+      D.PopClip();
     end;
+    D.PopClip();
 
     { Clipped Body Rows }
     D.PushClip(2.0, Float32(FHeaderHeight) + 1.0, W - 2.0, H - 2.0);
@@ -896,9 +939,9 @@ begin
               AccentClr := FlatVariantAccent(FRows[BRow].Cells[C].BadgeVariant, Th)
             else
               AccentClr := Th.Primary;
-            D.FillRoundRect(ColX[C] + 4.0, Y1 + 5.0, ColX[C] + ColWs[C] - 12.0, Y2 - 5.0, 10.0, 10.0,
+            D.FillRoundRect(FColX[C] + 4.0, Y1 + 5.0, FColX[C] + FColWs[C] - 10.0, Y2 - 5.0, 10.0, 10.0,
               UiColorToD2D(UiBlendColor(Th.Surface, AccentClr, 0.18), 255));
-            D.DrawText(CellTxt, ColX[C] + 8.0, Y1, ColX[C] + ColWs[C] - 16.0, Y2,
+            D.DrawText(CellTxt, FColX[C] + 6.0, Y1, FColX[C] + FColWs[C] - 12.0, Y2,
               UiColorToD2D(AccentClr, 255), Th.FontName, Float32(Th.FontSize - 1), True, False,
               dtaCenter, dvaMiddle, False);
           end
@@ -908,25 +951,25 @@ begin
             if FV < 0.0 then FV := 0.0;
             if FV > 100.0 then FV := 100.0;
             Pct := Float32(FV / 100.0);
-            BarW := ColWs[C] - 54.0;
-            if BarW > 20.0 then
+            BarW := FColWs[C] - 50.0;
+            if BarW > 18.0 then
             begin
-              D.FillRoundRect(ColX[C] + 4.0, Y1 + Float32(FRowHeight) * 0.5 - 4.0,
-                ColX[C] + 4.0 + BarW, Y1 + Float32(FRowHeight) * 0.5 + 4.0, 4.0, 4.0,
+              D.FillRoundRect(FColX[C] + 4.0, Y1 + Float32(FRowHeight) * 0.5 - 4.0,
+                FColX[C] + 4.0 + BarW, Y1 + Float32(FRowHeight) * 0.5 + 4.0, 4.0, 4.0,
                 UiColorToD2D(UiBlendColor(Th.Surface, Th.Border, 0.70), 255));
               if Pct > 0.01 then
-                D.FillRoundRect(ColX[C] + 4.0, Y1 + Float32(FRowHeight) * 0.5 - 4.0,
-                  ColX[C] + 4.0 + BarW * Pct, Y1 + Float32(FRowHeight) * 0.5 + 4.0, 4.0, 4.0,
+                D.FillRoundRect(FColX[C] + 4.0, Y1 + Float32(FRowHeight) * 0.5 - 4.0,
+                  FColX[C] + 4.0 + BarW * Pct, Y1 + Float32(FRowHeight) * 0.5 + 4.0, 4.0, 4.0,
                   UiColorToD2D(Th.Primary, 255));
-              D.DrawText(IntToStr(Round(FV)) + '%', ColX[C] + 8.0 + BarW, Y1, ColX[C] + ColWs[C] - 4.0, Y2,
+              D.DrawText(IntToStr(Round(FV)) + '%', FColX[C] + 8.0 + BarW, Y1, FColX[C] + FColWs[C] - 4.0, Y2,
                 UiColorToD2D(Th.TextSecondary, 255), Th.FontName, Float32(Th.FontSize - 1), False, False,
                 dtaRight, dvaMiddle, False);
             end;
           end
           else
           begin
-            if BRow = FSelectedRow then Fg := Th.TextPrimary else Fg := Th.TextPrimary;
-            D.DrawText(CellTxt, ColX[C] + 4.0, Y1, ColX[C] + ColWs[C] - 8.0, Y2,
+            Fg := Th.TextPrimary;
+            D.DrawText(CellTxt, FColX[C] + 4.0, Y1, FColX[C] + FColWs[C] - 8.0, Y2,
               UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (BRow = FSelectedRow), False,
               FCols[C].Align, dvaMiddle, False);
           end;
@@ -1090,6 +1133,12 @@ begin
   if MaxS < 0 then MaxS := 0;
   if FScrollY < 0 then FScrollY := 0;
   if FScrollY > MaxS then FScrollY := MaxS;
+end;
+
+procedure TFlatListBox.DoResize;
+begin
+  ClampScroll();
+  inherited DoResize();
 end;
 
 procedure TFlatListBox.EnsureItemVisible(AIndex: Int32);
@@ -1478,6 +1527,12 @@ begin
   if MaxS < 0 then MaxS := 0;
   if FScrollY < 0 then FScrollY := 0;
   if FScrollY > MaxS then FScrollY := MaxS;
+end;
+
+procedure TFlatTreeView.DoResize;
+begin
+  ClampScroll();
+  inherited DoResize();
 end;
 
 function TFlatTreeView.FindVisIndex(ANodeId: Int32): Int32;

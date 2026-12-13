@@ -28,17 +28,21 @@ type
     FSelectedIndex: Int32;
     FHoverIndex: Int32;
     FItemHeight: Int32;
+    FScrollY: Int32;
     FOnSelect: TFlatNavSelectEvent;
     procedure SetHeaderTitle(const AValue: string);
     procedure SetSelectedIndex(AValue: Int32);
     procedure SetItemHeight(AValue: Int32);
+    procedure ClampScroll;
     function HitItemIndex(AY: Int32): Int32;
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
+    procedure DoMouseWheel(ADelta: Int32; AX, AY: Int32); override;
     procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -64,10 +68,12 @@ type
     FOnSelect: TFlatNavSelectEvent;
     procedure SetSelectedIndex(AValue: Int32);
     procedure SetTabWidth(AValue: Int32);
+    function EffectiveTabWidth(): Float32;
     function HitTabIndex(AX: Int32): Int32;
     procedure HandleTweenStep(AValue: Float32; ADone: Boolean);
   protected
     procedure DoPaint; override;
+    procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
@@ -260,6 +266,35 @@ begin
   SetLength(FIcons, 0);
   FSelectedIndex := -1;
   FHoverIndex := -1;
+  FScrollY := 0;
+  Invalidate();
+end;
+
+procedure TFlatNavBar.ClampScroll;
+var
+  TopStart, ViewH, ContentH, MaxS: Int32;
+begin
+  if FHeaderTitle <> '' then TopStart := 46 else TopStart := 10;
+  ViewH := ClientHeight - TopStart - 6;
+  if ViewH < 10 then ViewH := 10;
+  ContentH := Int32(Length(FItems)) * FItemHeight;
+  MaxS := ContentH - ViewH;
+  if MaxS < 0 then MaxS := 0;
+  if FScrollY < 0 then FScrollY := 0;
+  if FScrollY > MaxS then FScrollY := MaxS;
+end;
+
+procedure TFlatNavBar.DoResize;
+begin
+  ClampScroll();
+  inherited DoResize();
+end;
+
+procedure TFlatNavBar.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
+begin
+  inherited DoMouseWheel(ADelta, AX, AY);
+  FScrollY := FScrollY - (ADelta div 120) * FItemHeight;
+  ClampScroll();
   Invalidate();
 end;
 
@@ -276,7 +311,7 @@ var
 begin
   if FHeaderTitle <> '' then TopStart := 46 else TopStart := 10;
   if AY < TopStart then Exit(-1);
-  Idx := (AY - TopStart) div FItemHeight;
+  Idx := (AY - TopStart + FScrollY) div FItemHeight;
   if (Idx < 0) or (Idx >= Int32(Length(FItems))) then Exit(-1);
   Result := Idx;
 end;
@@ -320,8 +355,11 @@ end;
 procedure TFlatNavBar.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverIndex := -1;
-  Invalidate();
+  if FHoverIndex <> -1 then
+  begin
+    FHoverIndex := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatNavBar.DoPaint;
@@ -333,6 +371,8 @@ var
   W, H, TopStart, Y, TextX: Float32;
   I: Int;
   Fg: TColor;
+  ViewH, ContentH: Int32;
+  TrackH, ThumbH, ThumbY: Float32;
 begin
   if Handle = nil then Exit;
   GetClientRect(Handle, @RC);
@@ -360,9 +400,11 @@ begin
       TopStart := 46.0;
     end;
 
+    D.PushClip(0.0, TopStart, W - 1.0, H - 2.0);
     for I := 0 to Length(FItems) - 1 do
     begin
-      Y := TopStart + Float32(I) * Float32(FItemHeight);
+      Y := TopStart + Float32(I * FItemHeight - FScrollY);
+      if (Y + Float32(FItemHeight) < TopStart) or (Y > H) then Continue;
       if Int32(I) = FSelectedIndex then
       begin
         D.FillRoundRect(8.0, Y + 2.0, W - 10.0, Y + Float32(FItemHeight) - 2.0, 6.0, 6.0,
@@ -391,6 +433,18 @@ begin
       D.DrawText(FItems[I], TextX, Y, W - 12.0, Y + Float32(FItemHeight),
         UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (Int32(I) = FSelectedIndex), False, dtaLeft, dvaMiddle, False);
     end;
+
+    ViewH := Trunc(H - TopStart - 4.0);
+    ContentH := Int32(Length(FItems)) * FItemHeight;
+    if (ViewH > 20) and (ContentH > ViewH) then
+    begin
+      TrackH := Float32(ViewH);
+      ThumbH := (TrackH / Float32(ContentH)) * TrackH;
+      if ThumbH < 20.0 then ThumbH := 20.0;
+      ThumbY := TopStart + (Float32(FScrollY) / Float32(ContentH - ViewH)) * (TrackH - ThumbH);
+      D.FillRoundRect(W - 6.0, ThumbY, W - 2.0, ThumbY + ThumbH, 2.0, 2.0, UiColorToD2D(Th.Border, 210));
+    end;
+    D.PopClip();
   finally
     D.EndPaint();
   end;
@@ -434,6 +488,32 @@ begin
   Invalidate();
 end;
 
+function TFlatTabBar.EffectiveTabWidth(): Float32;
+var
+  N: Int32;
+  AvailW, EffW: Float32;
+begin
+  EffW := Float32(FTabWidth);
+  N := Int32(Length(FTabs));
+  if (N > 0) and (ClientWidth > 20) then
+  begin
+    AvailW := Float32(ClientWidth - 12);
+    if Float32(N) * EffW > AvailW then
+    begin
+      EffW := AvailW / Float32(N);
+      if EffW < 48.0 then EffW := 48.0;
+    end;
+  end;
+  Result := EffW;
+end;
+
+procedure TFlatTabBar.DoResize;
+begin
+  if (FSelectedIndex >= 0) and (Length(FTabs) > 0) then
+    FIndicatorX := 6.0 + Float32(FSelectedIndex) * EffectiveTabWidth();
+  inherited DoResize();
+end;
+
 procedure TFlatTabBar.SetSelectedIndex(AValue: Int32);
 var
   Ev: TFlatNavSelectEvent;
@@ -445,7 +525,7 @@ begin
   if FSelectedIndex <> AValue then
   begin
     FSelectedIndex := AValue;
-    TargetX := 6.0 + Float32(FSelectedIndex) * Float32(FTabWidth);
+    TargetX := 6.0 + Float32(FSelectedIndex) * EffectiveTabWidth();
     if Handle <> nil then
     begin
       FTween.Stop();
@@ -463,7 +543,7 @@ begin
   end;
 end;
 
-procedure TFlatTabBar.SetTabWidth(AValue: Int32); begin if AValue < 56 then AValue := 56; FTabWidth := AValue; Invalidate(); end;
+procedure TFlatTabBar.SetTabWidth(AValue: Int32); begin if AValue < 56 then AValue := 56; if FTabWidth <> AValue then begin FTabWidth := AValue; Invalidate(); end; end;
 
 function TFlatTabBar.AddTab(const ATitle: string): Int32;
 var N: Int;
@@ -480,10 +560,13 @@ procedure TFlatTabBar.Clear; begin SetLength(FTabs, 0); FSelectedIndex := -1; FH
 function TFlatTabBar.TabCount(): Int32; begin Result := Int32(Length(FTabs)); end;
 
 function TFlatTabBar.HitTabIndex(AX: Int32): Int32;
-var Idx: Int32;
+var
+  Idx: Int32;
+  EffW: Float32;
 begin
-  if (AX < 6) or (FTabWidth <= 0) then Exit(-1);
-  Idx := (AX - 6) div FTabWidth;
+  EffW := EffectiveTabWidth();
+  if (AX < 6) or (EffW <= 0.0) then Exit(-1);
+  Idx := Trunc(Float32(AX - 6) / EffW);
   if (Idx < 0) or (Idx >= Int32(Length(FTabs))) then Exit(-1);
   Result := Idx;
 end;
@@ -525,8 +608,11 @@ end;
 procedure TFlatTabBar.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverIndex := -1;
-  Invalidate();
+  if FHoverIndex <> -1 then
+  begin
+    FHoverIndex := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatTabBar.DoPaint;
@@ -535,7 +621,7 @@ var
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, X: Float32;
+  W, H, X, EffW: Float32;
   I: Int;
   Fg: TColor;
 begin
@@ -557,24 +643,27 @@ begin
     H := Float32(ClientHeight); if H < 20.0 then H := Float32(PH);
     D.DrawLine(0.0, H - 0.5, W, H - 0.5, UiColorToD2D(Th.Border, 255), 1.0);
 
+    EffW := EffectiveTabWidth();
+    D.PushClip(2.0, 0.0, W - 2.0, H);
     for I := 0 to Length(FTabs) - 1 do
     begin
-      X := 6.0 + Float32(I) * Float32(FTabWidth);
+      X := 6.0 + Float32(I) * EffW;
       if Int32(I) = FSelectedIndex then
         Fg := Th.Primary
       else if Int32(I) = FHoverIndex then
       begin
-        D.FillRoundRect(X + 4.0, 4.0, X + Float32(FTabWidth) - 4.0, H - 4.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
+        D.FillRoundRect(X + 4.0, 4.0, X + EffW - 4.0, H - 4.0, 4.0, 4.0, UiColorToD2D(Th.SurfaceHover, 255));
         Fg := Th.TextPrimary;
       end
       else
         Fg := Th.TextSecondary;
 
-      D.DrawText(FTabs[I], X + 4.0, 0.0, X + Float32(FTabWidth) - 4.0, H - 3.0,
+      D.DrawText(FTabs[I], X + 4.0, 0.0, X + EffW - 4.0, H - 3.0,
         UiColorToD2D(Fg, 255), Th.FontName, Float32(Th.FontSize), (Int32(I) = FSelectedIndex), False, dtaCenter, dvaMiddle, False);
     end;
     if (FSelectedIndex >= 0) and (Length(FTabs) > 0) then
-      D.FillRoundRect(FIndicatorX + 12.0, H - 3.5, FIndicatorX + Float32(FTabWidth) - 12.0, H, 1.5, 1.5, UiColorToD2D(Th.Primary, 255));
+      D.FillRoundRect(FIndicatorX + 10.0, H - 3.5, FIndicatorX + EffW - 10.0, H, 1.5, 1.5, UiColorToD2D(Th.Primary, 255));
+    D.PopClip();
   finally
     D.EndPaint();
   end;
@@ -655,8 +744,11 @@ end;
 procedure TFlatBreadcrumb.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  FHoverIndex := -1;
-  Invalidate();
+  if FHoverIndex <> -1 then
+  begin
+    FHoverIndex := -1;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatBreadcrumb.DoPaint;
@@ -686,6 +778,7 @@ begin
     D.Clear(UiColorToD2D(OuterBg, 255));
     W := Float32(ClientWidth); if W < 40.0 then W := Float32(PW);
     H := Float32(ClientHeight); if H < 18.0 then H := Float32(PH);
+    D.PushClip(2.0, 0.0, W - 2.0, H);
     SetLength(FItemLefts, Length(FItems));
     SetLength(FItemRights, Length(FItems));
     X := 4.0;
@@ -708,6 +801,7 @@ begin
         X := X + 16.0;
       end;
     end;
+    D.PopClip();
   finally
     D.EndPaint();
   end;

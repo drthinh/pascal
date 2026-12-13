@@ -240,7 +240,7 @@ end;
 ```
 - `TForm.OnDpiChanged` tự động được gọi khi người dùng kéo cửa sổ sang màn hình có DPI khác (`WM_DPICHANGED`), sau khi `libgui` đã cập nhật font, tỷ lệ control và `Realign()` bằng `BeginDeferWindowPos`.
 
-### 3.4 `TCardPanel`, `TCollapsiblePanel` & `TToolTip` (`libgui.a`)
+### 3.4 `TCardPanel`, `TCollapsiblePanel`, `TToolTip` & Delphi 7 VCL mở rộng (`libgui.a` 20 units)
 ```pascal
 Cards := TCardPanel.Create(Self);
 Cards.Parent := Self;
@@ -259,7 +259,19 @@ Tip := TToolTip.Create(Self);
 Tip.Balloon := True;
 Tip.SetTitle('Meo nhanh', 1);
 Tip.Attach(BtnRun, 'Bien dich va chay (F9)');
+
+// TDrawGrid (owner-draw), TColorBox, TApplicationEvents, TPrinter & WIC PNG/JPG/ICO
+CB := TColorBox.Create(Self);
+CB.Parent := Self;
+CB.Selected := RGB(0, 120, 212);
+
+Printer().RefreshPrinters();
+// Printer().BeginDoc(); Printer().Canvas.TextOut(100, 100, 'Hello'); Printer().EndDoc();
+// Nho ReleasePrinter() khi thoat neu kiem thu --debug 0 leaks
+
+Bmp.LoadFromFile('logo.png'); // Ho tro PNG, JPG, ICO, GIF, TIFF qua WIC (khong static import)
 ```
+- Ngoài ra `TFrame` (hỗ trợ biên dịch từ `.frm` bằng `frm2pas v1.4.0`), `AcceptDropFiles`/`OnDropFiles` trên mọi `TWinControl`, `TListView.OwnerData` (`VirtualCount`/`OnData`), `TPrinterSetupDialog`, `TOpenPictureDialog`/`TSavePictureDialog` đều đã sẵn sàng — xem `examples\17_delphi7_vcl_wave1`.
 
 ---
 
@@ -288,7 +300,7 @@ Tween.Start();
 ```
 - Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `MainForm.Free();` nếu kiểm thử không rò rỉ với `--debug`.
 
-### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout` & `.frm` với `frm2pas v1.3.0`)
+### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout` & `.frm` với `frm2pas v1.4.0`)
 - Thay vì đặt cứng `SetBounds(X, Y, W, H)`, hãy phối hợp:
   - `TUiDockLayout` (`DockTop`/`DockBottom`/`DockLeft`/`DockRight`/`DockCenter`) cho khung Ribbon + Sidebar + StatusStrip.
   - `TUiSplitLayout` (chia 2 pane có thanh kéo tỉ lệ `Ratio`).
@@ -304,7 +316,7 @@ object RootDock: TUiDockLayout
   object ToolbarFlex: TUiFlexLayout
     Dock = Top
     Height = 36
-    Orientation = uoHorizontal
+    Direction = uoHorizontal
     Gap = 8
     object EdQuery: TEdit
       Flex = 1.0
@@ -316,7 +328,7 @@ object RootDock: TUiDockLayout
     object BtnRun: TFlatButton
       FixedSize = 110
       Caption = 'Ap dung'
-      OnClick = 'BtnRunClick'
+      OnClick = BtnRunClick
     end
   end
 end

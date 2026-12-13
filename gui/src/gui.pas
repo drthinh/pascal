@@ -19,6 +19,7 @@ uses
   gui.comctrls,
   gui.dialogs,
   gui.forms,
+  gui.printers,
   gui.inifiles,
   gui.registry,
   gui.shell,
@@ -30,7 +31,7 @@ implementation
 
 function GuiVersion(): string;
 begin
-  Result := 'GUI 0.6.0 (Object Pascal Win32 GUI + ComCtl6 + PerMonitorV2)';
+  Result := 'GUI 0.7.0 (Object Pascal Win32 GUI + ComCtl6 + PerMonitorV2 + Delphi 7 VCL)';
 end;
 
 end.

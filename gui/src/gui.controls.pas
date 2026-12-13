@@ -29,6 +29,9 @@ type
   TCursor = (crDefault, crArrow, crIBeam, crWait, crCross, crHandPoint,
     crSizeAll, crNo, crSizeWE, crSizeNS);
 
+  TDropFilesEvent = procedure(Sender: TObject; AFiles: TStringItems) of object;
+  TAppNotifyHook = procedure(AEventKind: Int32);
+
   TWinControl = class;
 
   TSizeConstraints = class
@@ -150,9 +153,13 @@ type
     FOnPaint: TNotifyEvent;
     FOnKeyDown: TKeyEvent;
     FOnMouseWheel: TMouseWheelEvent;
+    FAcceptDropFiles: Boolean;
+    FOnDropFiles: TDropFilesEvent;
+    FOldDropProc: Pointer;
     FCreatingHandle: Boolean;
     procedure InsertControl(ACtrl: TControl);
     procedure RemoveControl(ACtrl: TControl);
+    procedure SetAcceptDropFiles(AValue: Boolean);
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); virtual;
@@ -172,6 +179,8 @@ type
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;
     procedure HandleNotify(ANm: PNMHdr); virtual;
     function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; virtual;
+    function HandleDrawItem(ADis: PDrawItemStruct): Boolean; virtual;
+    function HandleMeasureItem(AMis: PMeasureItemStruct): Boolean; virtual;
     procedure HandleHScroll; virtual;
     procedure HandleHScrollCode(ACode, AThumbPos: Int32); virtual;
     procedure HandleVScrollCode(ACode, AThumbPos: Int32); virtual;
@@ -210,9 +219,12 @@ type
     property OnPaint: TNotifyEvent read FOnPaint write FOnPaint;
     property OnKeyDown: TKeyEvent read FOnKeyDown write FOnKeyDown;
     property OnMouseWheel: TMouseWheelEvent read FOnMouseWheel write FOnMouseWheel;
+    property AcceptDropFiles: Boolean read FAcceptDropFiles write SetAcceptDropFiles;
+    property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
   end;
 
 procedure EnsureGuiInitialized();
+procedure SetAppNotifyHook(AHook: TAppNotifyHook);
 function FindWinControl(AHwnd: Pointer): TWinControl;
 function GetMainFormHwnd(): Pointer;
 procedure SetMainFormHwnd(AHwnd: Pointer);
@@ -234,6 +246,13 @@ var
   GMainFormHwnd: Pointer;
   GOpenTopLevelForms: Int32;
   GToolTipHwnd: Pointer;
+  GAppNotifyHook: TAppNotifyHook;
+  GMainWasMinimized: Boolean;
+
+procedure SetAppNotifyHook(AHook: TAppNotifyHook);
+begin
+  GAppNotifyHook := AHook;
+end;
 
 procedure TrackLeaveFor(AHwnd: Pointer);
 var
@@ -436,6 +455,36 @@ begin
   Result := U;
 end;
 
+function ChildDropWndProc(AHwnd: Pointer; AMsg: UInt32;
+  AWParam: UInt64; ALParam: Int64): Int64; cdecl;
+var
+  Ctrl: TWinControl;
+  OldP: Pointer;
+begin
+  Ctrl := FindWinControl(AHwnd);
+  if Ctrl <> nil then
+  begin
+    if AMsg = WM_DROPFILES then
+    begin
+      Ctrl.HandleDropFiles(Pointer(AWParam));
+      Exit(0);
+    end
+    else if AMsg = WM_DESTROY then
+    begin
+      OldP := Ctrl.FOldDropProc;
+      Ctrl.FOldDropProc := nil;
+      if OldP <> nil then
+        SetWindowLongPtrW(AHwnd, GWLP_WNDPROC, Int64(OldP));
+      Ctrl.HandleDestroy();
+      if OldP <> nil then
+        Exit(CallWindowProcW(OldP, AHwnd, AMsg, AWParam, ALParam));
+    end;
+    if Ctrl.FOldDropProc <> nil then
+      Exit(CallWindowProcW(Ctrl.FOldDropProc, AHwnd, AMsg, AWParam, ALParam));
+  end;
+  Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);
+end;
+
 function WinControlWndProc(AHwnd: Pointer; AMsg: UInt32;
   AWParam: UInt64; ALParam: Int64): Int64; cdecl;
 var
@@ -557,8 +606,46 @@ begin
     end
     else if AMsg = WM_SIZE then
     begin
+      if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
+      begin
+        if AWParam = SIZE_MINIMIZED then
+        begin
+          GMainWasMinimized := True;
+          GAppNotifyHook(2);
+        end
+        else if GMainWasMinimized and ((AWParam = SIZE_RESTORED) or (AWParam = SIZE_MAXIMIZED)) then
+        begin
+          GMainWasMinimized := False;
+          GAppNotifyHook(3);
+        end;
+      end;
       Ctrl.Realign();
       Ctrl.DoResize();
+    end
+    else if AMsg = WM_ACTIVATEAPP then
+    begin
+      if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
+      begin
+        if AWParam <> 0 then GAppNotifyHook(0)
+        else GAppNotifyHook(1);
+      end;
+    end
+    else if AMsg = WM_DRAWITEM then
+    begin
+      if ALParam <> 0 then
+      begin
+        Child := FindWinControl(PDrawItemStruct(ALParam)^.HwndItem);
+        if (Child <> nil) and Child.HandleDrawItem(PDrawItemStruct(ALParam)) then
+          Exit(1);
+      end;
+    end
+    else if AMsg = WM_MEASUREITEM then
+    begin
+      if ALParam <> 0 then
+      begin
+        if Ctrl.HandleMeasureItem(PMeasureItemStruct(ALParam)) then
+          Exit(1);
+      end;
     end
     else if AMsg = WM_DPICHANGED then
     begin
@@ -1068,10 +1155,34 @@ begin
   SyncHintToHandle();
   if not Enabled then
     EnableWindow(FHandle, 0);
+  if FAcceptDropFiles then
+  begin
+    if (GetWindowLongPtrW(FHandle, GWLP_WNDPROC) <> Int64(@WinControlWndProc)) and
+       (FOldDropProc = nil) then
+      FOldDropProc := Pointer(SetWindowLongPtrW(FHandle, GWLP_WNDPROC, Int64(@ChildDropWndProc)));
+    DragAcceptFiles(FHandle, 1);
+  end;
   for I := 0 to Length(FControls) - 1 do
     if FControls[I] is TWinControl then
       TWinControl(FControls[I]).HandleNeeded();
   Realign();
+end;
+
+procedure TWinControl.SetAcceptDropFiles(AValue: Boolean);
+begin
+  FAcceptDropFiles := AValue;
+  if FHandle <> nil then
+  begin
+    if AValue then
+    begin
+      if (GetWindowLongPtrW(FHandle, GWLP_WNDPROC) <> Int64(@WinControlWndProc)) and
+         (FOldDropProc = nil) then
+        FOldDropProc := Pointer(SetWindowLongPtrW(FHandle, GWLP_WNDPROC, Int64(@ChildDropWndProc)));
+      DragAcceptFiles(FHandle, 1);
+    end
+    else
+      DragAcceptFiles(FHandle, 0);
+  end;
 end;
 
 procedure TWinControl.CreateHandle;
@@ -1408,6 +1519,14 @@ begin
   AHandled := False;
   Result := 0;
 end;
+function TWinControl.HandleDrawItem(ADis: PDrawItemStruct): Boolean;
+begin
+  Result := False;
+end;
+function TWinControl.HandleMeasureItem(AMis: PMeasureItemStruct): Boolean;
+begin
+  Result := False;
+end;
 procedure TWinControl.DoDpiChanged(ANewDpi: UInt32); begin end;
 procedure TWinControl.HandleHScroll; begin end;
 procedure TWinControl.HandleTimer(ATimerId: UInt64); begin end;
@@ -1419,7 +1538,40 @@ begin
   Ev := FOnKeyDown;
   if Assigned(Ev) then Ev(Self, AVKey, []);
 end;
-procedure TWinControl.HandleDropFiles(AHDrop: Pointer); begin end;
+procedure TWinControl.HandleDropFiles(AHDrop: Pointer);
+var
+  Count, I, Len: UInt32;
+  Buf: TWideBuf;
+  Files: TStringItems;
+  Ev: TDropFilesEvent;
+begin
+  if AHDrop = nil then Exit;
+  Files := TStringItems.Create();
+  try
+    try
+      Count := DragQueryFileW(AHDrop, $FFFFFFFF, nil, 0);
+      if Count > 0 then
+      begin
+        for I := 0 to Count - 1 do
+        begin
+          Len := DragQueryFileW(AHDrop, I, nil, 0);
+          if Len > 0 then
+          begin
+            SetLength(Buf, Len + 1);
+            if DragQueryFileW(AHDrop, I, @Buf[0], Len + 1) > 0 then
+              Files.Add(WideToUtf8(@Buf[0], Int(Len)));
+          end;
+        end;
+      end;
+    finally
+      DragFinish(AHDrop);
+    end;
+    Ev := FOnDropFiles;
+    if Assigned(Ev) then Ev(Self, Files);
+  finally
+    Files.Free();
+  end;
+end;
 function TWinControl.HandleCloseQuery(): Boolean; begin Result := True; end;
 procedure TWinControl.HandleDestroy;
 begin

@@ -153,6 +153,7 @@ type
     property Height: Int32 read FHeight;
     property Handle: Pointer read FHandle;
     property MemDc: Pointer read FMemDc;
+    property Bits: Pointer read FBits;
     property Canvas: TCanvas read FCanvas;
   end;
 
@@ -644,6 +645,114 @@ begin
   PUInt8(P + 3)^ := UInt8((V shr 24) and $FF);
 end;
 
+const
+  CLSID_WICFactory: array[0..15] of UInt8 = (
+    $62, $F2, $CA, $CA, $70, $93, $15, $46,
+    $A1, $3B, $9F, $55, $39, $DA, $4C, $0A
+  );
+  IID_IWICFactory: array[0..15] of UInt8 = (
+    $A9, $C8, $5E, $EC, $95, $C3, $14, $43,
+    $9C, $77, $54, $D7, $A9, $35, $FF, $70
+  );
+  GUID_WIC32bppBGRA: array[0..15] of UInt8 = (
+    $24, $C3, $DD, $6F, $03, $4E, $FE, $4B,
+    $B1, $85, $3D, $77, $76, $8D, $C9, $0F
+  );
+
+type
+  TWicPtrArr = array[0..63] of Pointer;
+  PWicPtrArr = ^TWicPtrArr;
+  TWicRelFn = function(AThis: Pointer): UInt32; cdecl;
+  TWicCreateDecFn = function(AThis, AFname, AVendor: Pointer;
+    AAccess, AOpts: UInt32; AOutDec: PPointer): Int32; cdecl;
+  TWicGetFrmFn = function(AThis: Pointer; AIdx: UInt32; AOutFrm: PPointer): Int32; cdecl;
+  TWicGetSzFn = function(AThis: Pointer; AWPtr, AHPtr: PUInt32): Int32; cdecl;
+  TWicCreateConvFn = function(AThis: Pointer; AOutConv: PPointer): Int32; cdecl;
+  TWicConvInitFn = function(AThis, ASrc, ADstFmt: Pointer; ADither: UInt32;
+    APal: Pointer; AAlphaThresh: Float64; APalTrans: UInt32): Int32; cdecl;
+  TWicCopyPixFn = function(AThis, ARectPtr: Pointer; AStride, ABufSize: UInt32;
+    ABuf: Pointer): Int32; cdecl;
+
+function WicVSlot(AObj: Pointer; ASlot: Int32): Pointer;
+var
+  VT: PPointer;
+begin
+  VT := PPointer(AObj)^;
+  Result := PWicPtrArr(VT)^[ASlot];
+end;
+
+procedure WicSafeRelease(var AObj: Pointer);
+var
+  Fn: TWicRelFn;
+begin
+  if AObj <> nil then
+  begin
+    Fn := TWicRelFn(WicVSlot(AObj, 2));
+    Fn(AObj);
+    AObj := nil;
+  end;
+end;
+
+function LoadBitmapViaWic(const AFileName: string; ABmp: TBitmap): Boolean;
+var
+  Fac, Dec, Frm, Conv: Pointer;
+  WPath: TWideBuf;
+  Hr: Int32;
+  W, H, Stride, BufSz: UInt32;
+  FnDec: TWicCreateDecFn;
+  FnFrm: TWicGetFrmFn;
+  FnSz: TWicGetSzFn;
+  FnConv: TWicCreateConvFn;
+  FnInit: TWicConvInitFn;
+  FnCopy: TWicCopyPixFn;
+begin
+  Result := False;
+  if (ABmp = nil) or (AFileName = '') then Exit(False);
+  CoInitializeEx(nil, 2 {COINIT_APARTMENTTHREADED});
+  Fac := nil;
+  Dec := nil;
+  Frm := nil;
+  Conv := nil;
+  Hr := CoCreateInstance(@CLSID_WICFactory[0], nil, 1, @IID_IWICFactory[0], @Fac);
+  if (Hr < 0) or (Fac = nil) then Exit(False);
+  try
+    WPath := Utf8ToWide(AFileName);
+    FnDec := TWicCreateDecFn(WicVSlot(Fac, 3));
+    Hr := FnDec(Fac, WidePtr(WPath), nil, $80000000 {GENERIC_READ}, 0, @Dec);
+    if (Hr < 0) or (Dec = nil) then Exit(False);
+
+    FnFrm := TWicGetFrmFn(WicVSlot(Dec, 13));
+    Hr := FnFrm(Dec, 0, @Frm);
+    if (Hr < 0) or (Frm = nil) then Exit(False);
+
+    W := 0; H := 0;
+    FnSz := TWicGetSzFn(WicVSlot(Frm, 3));
+    Hr := FnSz(Frm, @W, @H);
+    if (Hr < 0) or (W = 0) or (H = 0) or (W > 16384) or (H > 16384) then Exit(False);
+
+    FnConv := TWicCreateConvFn(WicVSlot(Fac, 10));
+    Hr := FnConv(Fac, @Conv);
+    if (Hr < 0) or (Conv = nil) then Exit(False);
+
+    FnInit := TWicConvInitFn(WicVSlot(Conv, 8));
+    Hr := FnInit(Conv, Frm, @GUID_WIC32bppBGRA[0], 0, nil, Float64(0.0), 0);
+    if Hr < 0 then Exit(False);
+
+    ABmp.SetSize(Int32(W), Int32(H));
+    if ABmp.Bits = nil then Exit(False);
+    Stride := W * 4;
+    BufSz := Stride * H;
+    FnCopy := TWicCopyPixFn(WicVSlot(Conv, 7));
+    Hr := FnCopy(Conv, nil, Stride, BufSz, ABmp.Bits);
+    Result := Hr >= 0;
+  finally
+    WicSafeRelease(Conv);
+    WicSafeRelease(Frm);
+    WicSafeRelease(Dec);
+    WicSafeRelease(Fac);
+  end;
+end;
+
 function TBitmap.LoadFromFile(const AFileName: string): Boolean;
 var
   WFile: TWideBuf;
@@ -673,7 +782,8 @@ begin
   end;
 
   P := @Buf[0];
-  if (Buf[0] <> 66) or (Buf[1] <> 77) then Exit(False); { 'BM' }
+  if (Buf[0] <> 66) or (Buf[1] <> 77) then
+    Exit(LoadBitmapViaWic(AFileName, Self)); { Try WIC for PNG/JPG/GIF/ICO/TIFF }
   DataOff := ReadBmpI32(P + 10);
   W := ReadBmpI32(P + 18);
   RawH := ReadBmpI32(P + 22);
@@ -681,8 +791,8 @@ begin
   if TopDown then AbsH := -RawH else AbsH := RawH;
   Bpp := Int32(ReadBmpU16(P + 28));
   Comp := ReadBmpI32(P + 30);
-  if (W <= 0) or (AbsH <= 0) or (Comp <> 0) then Exit(False);
-  if (Bpp <> 24) and (Bpp <> 32) then Exit(False);
+  if (W <= 0) or (AbsH <= 0) or (Comp <> 0) or ((Bpp <> 24) and (Bpp <> 32)) then
+    Exit(LoadBitmapViaWic(AFileName, Self));
 
   if Bpp = 24 then Stride := ((W * 3) + 3) and (not 3) else Stride := W * 4;
   if Int64(DataOff) + Int64(Stride) * Int64(AbsH) > Int64(BytesRead) then Exit(False);

@@ -188,6 +188,49 @@ type
     Pad1: UInt32;
   end;
 
+  PDrawItemStruct = ^TDrawItemStruct;
+  TDrawItemStruct = record
+    CtlType: UInt32;
+    CtlID: UInt32;
+    ItemID: UInt32;
+    ItemAction: UInt32;
+    ItemState: UInt32;
+    Pad0: UInt32;
+    HwndItem: Pointer;
+    HDC: Pointer;
+    RcItem: TRect;
+    ItemData: UInt64;
+  end;
+
+  PMeasureItemStruct = ^TMeasureItemStruct;
+  TMeasureItemStruct = record
+    CtlType: UInt32;
+    CtlID: UInt32;
+    ItemID: UInt32;
+    ItemWidth: UInt32;
+    ItemHeight: UInt32;
+    Pad0: UInt32;
+    ItemData: UInt64;
+  end;
+
+  TDocInfoW = record
+    CbSize: Int32;
+    Pad0: Int32;
+    LpszDocName: Pointer;
+    LpszOutput: Pointer;
+    LpszDatatype: Pointer;
+    FwType: UInt32;
+    Pad1: UInt32;
+  end;
+
+  PPrinterInfo4W = ^TPrinterInfo4W;
+  TPrinterInfo4W = record
+    PPrinterName: Pointer;
+    PServerName: Pointer;
+    Attributes: UInt32;
+    Pad0: UInt32;
+  end;
+
   TOpenFileNameW = record
     LStructSize: UInt32;
     Pad0: UInt32;
@@ -556,6 +599,7 @@ const
   WS_EX_LAYERED = $00080000;
   LWA_ALPHA = $00000002;
   GWL_EXSTYLE = -20;
+  GWLP_WNDPROC = -4;
 
   SS_LEFT = $00000000;
   SS_SUNKEN = $00001000;
@@ -588,7 +632,15 @@ const
 
   CBS_DROPDOWN = $0002;
   CBS_DROPDOWNLIST = $0003;
+  CBS_OWNERDRAWFIXED = $0010;
   CBS_HASSTRINGS = $0200;
+
+  ODS_SELECTED = $0001;
+  ODS_FOCUS = $0010;
+
+  SIZE_RESTORED = 0;
+  SIZE_MINIMIZED = 1;
+  SIZE_MAXIMIZED = 2;
 
   SW_HIDE = 0;
   SW_SHOWNORMAL = 1;
@@ -608,7 +660,10 @@ const
   WM_CLOSE = $0010;
   WM_QUIT = $0012;
   WM_ERASEBKGND = $0014;
+  WM_ACTIVATEAPP = $001C;
   WM_GETMINMAXINFO = $0024;
+  WM_DRAWITEM = $002B;
+  WM_MEASUREITEM = $002C;
   WM_SETFONT = $0030;
   WM_NOTIFY = $004E;
   WM_CONTEXTMENU = $007B;
@@ -992,6 +1047,20 @@ const
   PD_RETURNDC = $00000100;
   PD_NOSELECTION = $00000004;
   PD_NOPAGENUMS = $00000008;
+  PD_PRINTSETUP = $00000040;
+  PD_RETURNDEFAULT = $00000400;
+
+  HORZRES = 8;
+  VERTRES = 10;
+  LOGPIXELSX = 88;
+  LOGPIXELSY = 90;
+  PHYSICALWIDTH = 110;
+  PHYSICALHEIGHT = 111;
+  PHYSICALOFFSETX = 112;
+  PHYSICALOFFSETY = 113;
+
+  PRINTER_ENUM_LOCAL = $00000002;
+  PRINTER_ENUM_CONNECTIONS = $00000004;
   PSD_RETURNDEFAULT = $00000400;
   PSD_INTHOUSANDTHSOFINCHES = $00000004;
   PSD_INHUNDREDTHSOFMILLIMETERS = $00000008;
@@ -1119,6 +1188,11 @@ function TranslateMessage(AMsgPtr: Pointer): Int32; cdecl;
   external 'user32' name 'TranslateMessage';
 function DispatchMessageW(AMsgPtr: Pointer): Int64; cdecl;
   external 'user32' name 'DispatchMessageW';
+function CallWindowProcW(APrevProc, AHwnd: Pointer; AMsg: UInt32;
+  AWParam: UInt64; ALParam: Int64): Int64; cdecl;
+  external 'user32' name 'CallWindowProcW';
+function WaitMessage(): Int32; cdecl;
+  external 'user32' name 'WaitMessage';
 function IsDialogMessageW(ADlg, AMsgPtr: Pointer): Int32; cdecl;
   external 'user32' name 'IsDialogMessageW';
 function SendMessageW(AHwnd: Pointer; AMsg: UInt32;
@@ -1265,6 +1339,20 @@ function SetPixel(AHdc: Pointer; AX, AY: Int32; AColor: UInt32): UInt32; cdecl;
   external 'gdi32' name 'SetPixel';
 function GetPixel(AHdc: Pointer; AX, AY: Int32): UInt32; cdecl;
   external 'gdi32' name 'GetPixel';
+function CreateDCW(ADriver, ADevice, APort, ADevMode: Pointer): Pointer; cdecl;
+  external 'gdi32' name 'CreateDCW';
+function GetDeviceCaps(AHdc: Pointer; AIndex: Int32): Int32; cdecl;
+  external 'gdi32' name 'GetDeviceCaps';
+function StartDocW(AHdc, ADocInfo: Pointer): Int32; cdecl;
+  external 'gdi32' name 'StartDocW';
+function EndDoc(AHdc: Pointer): Int32; cdecl;
+  external 'gdi32' name 'EndDoc';
+function AbortDoc(AHdc: Pointer): Int32; cdecl;
+  external 'gdi32' name 'AbortDoc';
+function StartPage(AHdc: Pointer): Int32; cdecl;
+  external 'gdi32' name 'StartPage';
+function EndPage(AHdc: Pointer): Int32; cdecl;
+  external 'gdi32' name 'EndPage';
 
 function InitCommonControlsEx(AIccPtr: Pointer): Int32; cdecl;
   external 'comctl32' name 'InitCommonControlsEx';
@@ -1304,6 +1392,9 @@ function CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;
 procedure CoUninitialize;
 function CoCreateInstance(AClsId, AOuter: Pointer; ACtx: UInt32;
   ARiid, AOutObj: Pointer): Int32;
+function EnumPrintersW(AFlags: UInt32; AName: Pointer; ALevel: UInt32;
+  APrinterEnum: Pointer; ACbBuf: UInt32; APcbNeeded, APcReturned: PUInt32): Int32;
+function GetDefaultPrinterW(ABuf: Pointer; APcchBuf: PUInt32): Int32;
 function TaskDialogIndirect(AConfigPtr, ABtnPtr, ARadioPtr, AVerifPtr: Pointer): Int32;
 function HasTaskDialogIndirect(): Boolean;
 
@@ -1340,6 +1431,9 @@ type
   TCoUninitializeFn = procedure(); cdecl;
   TCoCreateInstanceFn = function(AClsId, AOuter: Pointer; ACtx: UInt32;
     ARiid, AOutObj: Pointer): Int32; cdecl;
+  TEnumPrintersWFn = function(AFlags: UInt32; AName: Pointer; ALevel: UInt32;
+    APrinterEnum: Pointer; ACbBuf: UInt32; APcbNeeded, APcReturned: PUInt32): Int32; cdecl;
+  TGetDefaultPrinterWFn = function(ABuf: Pointer; APcchBuf: PUInt32): Int32; cdecl;
   TTaskDialogIndirectFn = function(ACfg, ABtn, ARadio, AVerif: Pointer): Int32; cdecl;
   TDwmSetWindowAttributeFn = function(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
     AValSize: UInt32): Int32; cdecl;
@@ -1352,6 +1446,7 @@ var
   GModComCtl32: Pointer;
   GModDwmapi: Pointer;
   GModUxtheme: Pointer;
+  GModWinSpool: Pointer;
 
 function LoadLazyModule(var ACached: Pointer; const ADllName: string): Pointer;
 var
@@ -1551,6 +1646,29 @@ begin
   if P = nil then Exit(-1);
   Fn := TCoCreateInstanceFn(P);
   Result := Fn(AClsId, AOuter, ACtx, ARiid, AOutObj);
+end;
+
+function EnumPrintersW(AFlags: UInt32; AName: Pointer; ALevel: UInt32;
+  APrinterEnum: Pointer; ACbBuf: UInt32; APcbNeeded, APcReturned: PUInt32): Int32;
+var
+  P: Pointer;
+  Fn: TEnumPrintersWFn;
+begin
+  P := ResolveLazyProc(GModWinSpool, 'winspool.drv', 'EnumPrintersW');
+  if P = nil then Exit(0);
+  Fn := TEnumPrintersWFn(P);
+  Result := Fn(AFlags, AName, ALevel, APrinterEnum, ACbBuf, APcbNeeded, APcReturned);
+end;
+
+function GetDefaultPrinterW(ABuf: Pointer; APcchBuf: PUInt32): Int32;
+var
+  P: Pointer;
+  Fn: TGetDefaultPrinterWFn;
+begin
+  P := ResolveLazyProc(GModWinSpool, 'winspool.drv', 'GetDefaultPrinterW');
+  if P = nil then Exit(0);
+  Fn := TGetDefaultPrinterWFn(P);
+  Result := Fn(ABuf, APcchBuf);
 end;
 
 function HasTaskDialogIndirect(): Boolean;

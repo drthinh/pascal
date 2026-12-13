@@ -332,6 +332,7 @@ type
   TImage = class(TWinControl)
   private
     FBitmap: Pointer;
+    FPicture: TBitmap;
     FImgW: Int32;
     FImgH: Int32;
     FStretch: Boolean;
@@ -340,6 +341,7 @@ type
     procedure ClearBitmap;
     procedure SetStretch(AValue: Boolean);
     procedure SetCenter(AValue: Boolean);
+    procedure SetProportional(AValue: Boolean);
   protected
     procedure DoPaint; override;
   public
@@ -349,9 +351,34 @@ type
     procedure Clear;
     property PictureWidth: Int32 read FImgW;
     property PictureHeight: Int32 read FImgH;
+    property Bitmap: TBitmap read FPicture;
     property Stretch: Boolean read FStretch write SetStretch;
     property Center: Boolean read FCenter write SetCenter;
-    property Proportional: Boolean read FProportional write FProportional;
+    property Proportional: Boolean read FProportional write SetProportional;
+  end;
+
+  TColorBox = class(TComboBox)
+  private
+    FColors: array of TColor;
+    FColorNames: array of string;
+    FSelectedColor: TColor;
+    procedure InitStandardColors;
+    function GetSelected(): TColor;
+    procedure SetSelected(AValue: TColor);
+    function GetColorCount(): Int32;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+    procedure AfterCreateHandle; override;
+    function HandleDrawItem(ADis: PDrawItemStruct): Boolean; override;
+    procedure ChangeScale(ANewDpi: UInt32); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    function AddColor(const AName: string; AColor: TColor): Int32;
+    function GetColorAt(AIndex: Int32): TColor;
+    property Selected: TColor read GetSelected write SetSelected;
+    property ColorCount: Int32 read GetColorCount;
   end;
 
 implementation
@@ -1360,6 +1387,7 @@ begin
   DoubleBuffered := True;
   CustomPaint := True;
   FBitmap := nil;
+  FPicture := TBitmap.Create();
   FImgW := 0;
   FImgH := 0;
   FStretch := False;
@@ -1370,6 +1398,7 @@ end;
 destructor TImage.Destroy;
 begin
   ClearBitmap();
+  FPicture.Free();
   inherited Destroy();
 end;
 
@@ -1380,6 +1409,8 @@ begin
     DeleteObject(FBitmap);
     FBitmap := nil;
   end;
+  if FPicture <> nil then
+    FPicture.SetSize(0, 0);
   FImgW := 0;
   FImgH := 0;
 end;
@@ -1396,10 +1427,17 @@ var
   HBmp: Pointer;
   Br: TBitmapRec;
 begin
+  ClearBitmap();
+  if FPicture.LoadFromFile(AFileName) and (FPicture.Width > 0) and (FPicture.Height > 0) then
+  begin
+    FImgW := FPicture.Width;
+    FImgH := FPicture.Height;
+    Invalidate();
+    Exit(True);
+  end;
   W := Utf8ToWide(AFileName);
   HBmp := LoadImageW(nil, WidePtr(W), IMAGE_BITMAP, 0, 0, LR_LOADFROMFILE);
   if HBmp = nil then Exit(False);
-  ClearBitmap();
   FBitmap := HBmp;
   if GetObjectW(FBitmap, SizeOf(TBitmapRec), @Br) <> 0 then
   begin
@@ -1422,27 +1460,62 @@ begin
   Invalidate();
 end;
 
+procedure TImage.SetProportional(AValue: Boolean);
+begin
+  FProportional := AValue;
+  Invalidate();
+end;
+
 procedure TImage.DoPaint;
 var
-  CW, CH, DX, DY, DW, DH: Int32;
+  CW, CH, PhysW, PhysH, DX, DY, DW, DH: Int32;
   MemDC, OldObj: Pointer;
+  UsePicture: Boolean;
 begin
   CW := ClientWidth;
   CH := ClientHeight;
   Self.Canvas.Brush.Color := Color;
   Self.Canvas.FillRect(0, 0, CW, CH);
-  if (FBitmap <> nil) and (FImgW > 0) and (FImgH > 0) then
+  UsePicture := (FPicture <> nil) and (FPicture.MemDc <> nil) and (FImgW > 0) and (FImgH > 0);
+  if (UsePicture or (FBitmap <> nil)) and (FImgW > 0) and (FImgH > 0) then
   begin
-    MemDC := CreateCompatibleDC(Self.Canvas.Handle);
+    OldObj := nil;
+    if UsePicture then
+      MemDC := FPicture.MemDc
+    else
+    begin
+      MemDC := CreateCompatibleDC(Self.Canvas.Handle);
+      if MemDC <> nil then
+        OldObj := SelectObject(MemDC, FBitmap);
+    end;
     if MemDC <> nil then
     begin
-      OldObj := SelectObject(MemDC, FBitmap);
+      PhysW := MulDiv(CW, Int32(EffectiveDpi()), 96);
+      PhysH := MulDiv(CH, Int32(EffectiveDpi()), 96);
       if FStretch then
       begin
         DX := 0;
         DY := 0;
-        DW := MulDiv(CW, Int32(EffectiveDpi()), 96);
-        DH := MulDiv(CH, Int32(EffectiveDpi()), 96);
+        DW := PhysW;
+        DH := PhysH;
+        if FProportional and (PhysW > 0) and (PhysH > 0) then
+        begin
+          if (Int64(PhysW) * Int64(FImgH)) > (Int64(FImgW) * Int64(PhysH)) then
+          begin
+            DH := PhysH;
+            DW := Int32((Int64(FImgW) * Int64(PhysH)) div Int64(FImgH));
+          end
+          else
+          begin
+            DW := PhysW;
+            DH := Int32((Int64(FImgH) * Int64(PhysW)) div Int64(FImgW));
+          end;
+          if FCenter then
+          begin
+            DX := (PhysW - DW) div 2;
+            DY := (PhysH - DH) div 2;
+          end;
+        end;
         SetStretchBltMode(Self.Canvas.Handle, HALFTONE);
         StretchBlt(Self.Canvas.Handle, DX, DY, DW, DH, MemDC, 0, 0, FImgW, FImgH, SRCCOPY);
       end
@@ -1452,8 +1525,8 @@ begin
         DH := FImgH;
         if FCenter then
         begin
-          DX := (MulDiv(CW, Int32(EffectiveDpi()), 96) - DW) div 2;
-          DY := (MulDiv(CH, Int32(EffectiveDpi()), 96) - DH) div 2;
+          DX := (PhysW - DW) div 2;
+          DY := (PhysH - DH) div 2;
         end
         else
         begin
@@ -1462,8 +1535,11 @@ begin
         end;
         BitBlt(Self.Canvas.Handle, DX, DY, DW, DH, MemDC, 0, 0, SRCCOPY);
       end;
-      SelectObject(MemDC, OldObj);
-      DeleteDC(MemDC);
+      if not UsePicture then
+      begin
+        SelectObject(MemDC, OldObj);
+        DeleteDC(MemDC);
+      end;
     end;
   end;
   inherited DoPaint();
@@ -1943,6 +2019,191 @@ end;
 procedure TCollapsiblePanel.Toggle;
 begin
   Expanded := not FExpanded;
+end;
+
+{ TColorBox }
+
+constructor TColorBox.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 160;
+  Height := 24;
+  FSelectedColor := clBlack;
+  InitStandardColors();
+end;
+
+destructor TColorBox.Destroy;
+begin
+  SetLength(FColors, 0);
+  SetLength(FColorNames, 0);
+  inherited Destroy();
+end;
+
+procedure TColorBox.InitStandardColors;
+begin
+  AddColor('Black', clBlack);
+  AddColor('Maroon', clMaroon);
+  AddColor('Green', clGreen);
+  AddColor('Olive', clOlive);
+  AddColor('Navy', clNavy);
+  AddColor('Purple', clPurple);
+  AddColor('Teal', clTeal);
+  AddColor('Gray', clGray);
+  AddColor('Silver', clSilver);
+  AddColor('Red', clRed);
+  AddColor('Lime', clLime);
+  AddColor('Yellow', clYellow);
+  AddColor('Blue', clBlue);
+  AddColor('Fuchsia', clFuchsia);
+  AddColor('Aqua', clAqua);
+  AddColor('White', clWhite);
+  ItemIndex := 0;
+end;
+
+procedure TColorBox.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'COMBOBOX';
+  AExStyle := 0;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or WS_VSCROLL or
+            CBS_DROPDOWNLIST or CBS_OWNERDRAWFIXED or CBS_HASSTRINGS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TColorBox.AfterCreateHandle;
+var
+  I, SelIdx: Int;
+begin
+  inherited AfterCreateHandle();
+  Self.Items.Clear();
+  SelIdx := 0;
+  for I := 0 to Length(FColorNames) - 1 do
+  begin
+    Self.Items.Add(FColorNames[I]);
+    if FColors[I] = FSelectedColor then SelIdx := I;
+  end;
+  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, UInt64(-1), ScaleValue(18));
+  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, 0, ScaleValue(20));
+  if Length(FColors) > 0 then
+    ItemIndex := SelIdx;
+end;
+
+procedure TColorBox.ChangeScale(ANewDpi: UInt32);
+begin
+  inherited ChangeScale(ANewDpi);
+  if Handle <> nil then
+  begin
+    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, UInt64(-1), ScaleValue(18));
+    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, 0, ScaleValue(20));
+  end;
+end;
+
+function TColorBox.AddColor(const AName: string; AColor: TColor): Int32;
+var
+  N: Int;
+begin
+  N := Length(FColors);
+  SetLength(FColors, N + 1);
+  SetLength(FColorNames, N + 1);
+  FColors[N] := AColor;
+  FColorNames[N] := AName;
+  if Handle <> nil then
+    Self.Items.Add(AName);
+  Result := Int32(N);
+end;
+
+function TColorBox.GetColorCount(): Int32;
+begin
+  Result := Int32(Length(FColors));
+end;
+
+function TColorBox.GetColorAt(AIndex: Int32): TColor;
+begin
+  if (AIndex < 0) or (Int(AIndex) >= Length(FColors)) then Exit(clBlack);
+  Result := FColors[AIndex];
+end;
+
+function TColorBox.GetSelected(): TColor;
+var
+  Idx: Int32;
+begin
+  Idx := ItemIndex;
+  if (Idx >= 0) and (Int(Idx) < Length(FColors)) then
+    Exit(FColors[Idx]);
+  Result := FSelectedColor;
+end;
+
+procedure TColorBox.SetSelected(AValue: TColor);
+var
+  I, Idx: Int;
+begin
+  FSelectedColor := AValue;
+  for I := 0 to Length(FColors) - 1 do
+    if FColors[I] = AValue then
+    begin
+      ItemIndex := Int32(I);
+      Exit;
+    end;
+  Idx := AddColor('Custom', AValue);
+  ItemIndex := Int32(Idx);
+end;
+
+function TColorBox.HandleDrawItem(ADis: PDrawItemStruct): Boolean;
+var
+  Hdc, BgBr, SwBr, OldBr, OldPen, BorderPen, FontH, OldFont: Pointer;
+  RC, TxtRc: TRect;
+  Idx: Int;
+  IsSel: Boolean;
+  SwSize, Pad: Int32;
+  WTxt: TWideBuf;
+begin
+  if ADis = nil then Exit(False);
+  Hdc := ADis^.HDC;
+  RC := ADis^.RcItem;
+  IsSel := (ADis^.ItemState and ODS_SELECTED) <> 0;
+  if IsSel then
+    BgBr := CreateSolidBrush(RGB(0, 120, 215))
+  else
+    BgBr := CreateSolidBrush(clWindow);
+  gui.win32.FillRect(Hdc, @RC, BgBr);
+  DeleteObject(BgBr);
+
+  Idx := Int(Int32(ADis^.ItemID));
+  if (Idx >= 0) and (Idx < Length(FColors)) then
+  begin
+    Pad := ScaleValue(3);
+    SwSize := (RC.Bottom - RC.Top) - Pad * 2;
+    if SwSize < 8 then SwSize := 8;
+
+    SwBr := CreateSolidBrush(FColors[Idx]);
+    BorderPen := CreatePen(0, 1, RGB(64, 72, 84));
+    OldBr := SelectObject(Hdc, SwBr);
+    OldPen := SelectObject(Hdc, BorderPen);
+    gui.win32.Rectangle(Hdc, RC.Left + Pad, RC.Top + Pad,
+      RC.Left + Pad + SwSize + 4, RC.Top + Pad + SwSize);
+    SelectObject(Hdc, OldPen);
+    SelectObject(Hdc, OldBr);
+    DeleteObject(BorderPen);
+    DeleteObject(SwBr);
+
+    FontH := Self.Font.CreateHandleForDpi(EffectiveDpi());
+    if FontH <> nil then OldFont := SelectObject(Hdc, FontH)
+    else OldFont := nil;
+    SetBkMode(Hdc, 1 {TRANSPARENT});
+    if IsSel then SetTextColor(Hdc, clWhite)
+    else SetTextColor(Hdc, clBlack);
+
+    TxtRc.Left := RC.Left + Pad * 2 + SwSize + 6;
+    TxtRc.Top := RC.Top;
+    TxtRc.Right := RC.Right - Pad;
+    TxtRc.Bottom := RC.Bottom;
+    WTxt := Utf8ToWide(FColorNames[Idx]);
+    DrawTextW(Hdc, WidePtr(WTxt), -1, @TxtRc, DT_LEFT or DT_VCENTER or DT_SINGLELINE);
+    if OldFont <> nil then SelectObject(Hdc, OldFont);
+  end;
+  Result := True;
 end;
 
 end.

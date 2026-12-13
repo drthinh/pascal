@@ -1,8 +1,8 @@
 {
-  frm2pas 1.3.0 — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
+  frm2pas 1.4.0 — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
   Compile-time code generation (Option A): parses declarative .frm object trees
   including libcoreui declarative layouts (Dock/Flex/Grid/Form/Split/Scroll/Stack/Wrap)
-  and emits strongly typed GUI TForm base units without runtime RTTI overhead.
+  and TForm/TFrame roots without runtime RTTI overhead.
 }
 program frm2pas;
 
@@ -367,6 +367,18 @@ begin
     Exit('(Sender: TObject; ANodeIndex: Int32)');
   if (PL = 'ontabchange') and (CL = 'tflatribbon') then
     Exit('(Sender: TObject; ATabIndex: Int32; const ATitle: string)');
+  if PL = 'ondrawcell' then
+    Exit('(Sender: TObject; ACol, ARow: Int32; ALeft, ATop, ARight, ABottom: Int32; AState: TGridDrawStates)');
+  if PL = 'onselectcell' then
+    Exit('(Sender: TObject; ACol, ARow: Int32; var CanSelect: Boolean)');
+  if PL = 'ondropfiles' then
+    Exit('(Sender: TObject; AFiles: TStringItems)');
+  if PL = 'onidle' then
+    Exit('(Sender: TObject; var Done: Boolean)');
+  if PL = 'onexception' then
+    Exit('(Sender: TObject; const AMessage: string)');
+  if PL = 'onhint' then
+    Exit('(Sender: TObject; const AHint: string)');
   Result := '(Sender: TObject)';
 end;
 
@@ -566,16 +578,26 @@ var
   end;
 
 var
-  BaseClassName: string;
+  BaseClassName, RootAncestor: string;
 begin
   if ARoot = nil then
   begin
     WriteLn(StdErr, 'frm2pas error: no root object found in .frm');
     Halt(1);
   end;
+  RootAncestor := 'TForm';
+  if SameText(ARoot.ClassNameStr, 'TFrame') or
+     ((Length(ARoot.ClassNameStr) >= 5) and
+      SameText(Copy(ARoot.ClassNameStr, Length(ARoot.ClassNameStr) - 5, 5), 'frame')) then
+    RootAncestor := 'TFrame';
   BaseClassName := 'T' + ARoot.ObjName + 'Base';
   if (Length(ARoot.ClassNameStr) > 1) and (ARoot.ClassNameStr[0] = Ord('T')) then
-    BaseClassName := ARoot.ClassNameStr + 'Base';
+  begin
+    if SameText(ARoot.ClassNameStr, 'TFrame') and (ARoot.ObjName <> '') then
+      BaseClassName := 'T' + ARoot.ObjName + 'Base'
+    else
+      BaseClassName := ARoot.ClassNameStr + 'Base';
+  end;
 
   SL := TStringList.Create();
   Events := TStringList.Create();
@@ -588,7 +610,7 @@ begin
   try
     CollectMeta(ARoot, True);
 
-    SL.Add('{ Generated automatically by frm2pas 1.3.0 - DO NOT EDIT MANUALLY }');
+    SL.Add('{ Generated automatically by frm2pas 1.4.0 - DO NOT EDIT MANUALLY }');
     SL.Add('unit ' + AUnitName + ';');
     SL.Add('');
     SL.Add('interface');
@@ -610,7 +632,7 @@ begin
       SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask;');
     SL.Add('');
     SL.Add('type');
-    SL.Add('  ' + BaseClassName + ' = class(TForm)');
+    SL.Add('  ' + BaseClassName + ' = class(' + RootAncestor + ')');
     SL.Add('  public');
     for I := 0 to Fields.Count - 1 do
       SL.Add(Fields.Strings[I]);
@@ -659,13 +681,13 @@ begin
   begin
     if (ParamStr(I) = '--version') or (ParamStr(I) = '-v') then
     begin
-      WriteLn('frm2pas 1.3.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.4.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       Halt(0);
     end
     else if (ParamStr(I) = '--help') or (ParamStr(I) = '-h') then
     begin
-      WriteLn('frm2pas 1.3.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.4.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       WriteLn('Usage: frm2pas <input.frm> [output_ui.pas]');
       Halt(0);

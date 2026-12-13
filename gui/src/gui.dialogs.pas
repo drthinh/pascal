@@ -42,6 +42,21 @@ type
     function Execute(): Boolean; override;
   end;
 
+  TOpenPictureDialog = class(TOpenDialog)
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TSavePictureDialog = class(TSaveDialog)
+  public
+    constructor Create(AOwner: TComponent); override;
+  end;
+
+  TPrinterSetupDialog = class(TCommonDialog)
+  public
+    function Execute(): Boolean; override;
+  end;
+
   TColorDialog = class(TCommonDialog)
   private
     FColor: TColor;
@@ -329,6 +344,32 @@ end;
 function TSaveDialog.Execute(): Boolean;
 begin
   Result := RunFileDlg(True, Owner, FTitle, FFilter, FDefaultExt, FFileName);
+end;
+
+constructor TOpenPictureDialog.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Title := 'Open Picture';
+  Filter := 'Image Files (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico|All Files (*.*)|*.*';
+end;
+
+constructor TSavePictureDialog.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Title := 'Save Picture';
+  DefaultExt := 'png';
+  Filter := 'PNG Image (*.png)|*.png|Bitmap Image (*.bmp)|*.bmp|All Files (*.*)|*.*';
+end;
+
+function TPrinterSetupDialog.Execute(): Boolean;
+var
+  Pd: TPrintDlgW;
+begin
+  FillByte(Pd, SizeOf(TPrintDlgW), 0);
+  Pd.LStructSize := SizeOf(TPrintDlgW);
+  Pd.HwndOwner := GetMainFormHwnd();
+  Pd.Flags := PD_PRINTSETUP;
+  Result := PrintDlgW(@Pd) <> 0;
 end;
 
 function TColorDialog.Execute(): Boolean;

@@ -51,4 +51,7 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp016_frm_declarative_layout\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 16 examples built and tested successfully.
+"%PB%" test "%~dp017_delphi7_vcl_wave1\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 17 examples built and tested successfully.

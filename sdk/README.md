@@ -3,7 +3,7 @@
 **Tác giả SDK & Thư viện Win32 mở rộng**: **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`)  
 **Nền tảng trình biên dịch**: **Blaise Object Pascal** — Copyright (c) 2026 Graeme Geldenhuys (Apache-2.0)
 
-Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API Markdown/Javadoc HTML và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.3.0` hỗ trợ layout khai báo), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`**, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.2.0`** (`deps=`, `gui`, `docs --html`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.3.0`** (`--export-md` / `--export-txt` / `--export-html`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
+Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x64 (`windows-x86_64`)** — biên dịch với `-d WIN64_ONLY -Oz` (tối ưu kích thước tối đa), phân phối hoàn toàn dưới dạng nhị phân & 8 thư viện tĩnh biên dịch sẵn (`.a`), biên dịch trực tiếp ra `.exe`, `.dll`, `.o`, `.a` bằng linker PE tích hợp; đi kèm **`pascal_ide.exe`** (IDE Pascal gọn nhẹ dùng `libgui.a` + `Scintilla.dll`/`Lexilla.dll` x64, song ngữ Anh/Việt, Project Options GUI, kiểm lỗi real-time `--check`, nhảy định nghĩa/tham chiếu, gợi ý code, xem trước `.frm`, xuất API Markdown/Javadoc HTML và gỡ lỗi OPDF trực quan), hỗ trợ đa Form `.frm` (`frm2pas v1.4.0` hỗ trợ `TForm`/`TFrame` & layout khai báo), đa Resource `.rc`/`.res`, chỉ thị chuẩn **`{$APPTYPE GUI|CONSOLE}`** & **`{$R ...}`**, hệ sinh thái đồ họa 4 tầng (**`libgui.a`**, **`libcoreui.a`**, **`libflatui.a`**, **`lib2dui.a`**), bộ tối ưu `-O0`..`-O3` / `-Os` / `-Oz`, **`pbuild v2.2.0`** (`deps=`, `gui`, `docs --html`, build tăng dần), bộ kiểm thử & benchmark `tests\`, công cụ tạo tài liệu & tra cứu không mã nguồn **`libinfo v1.3.0`** (`--export-md` / `--export-txt` / `--export-html`), và gỡ lỗi OPDF (`pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`).
 
 > **Kiến trúc hỗ trợ**: Windows 64-bit (`windows-x86_64`).
 
@@ -11,7 +11,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 
 ## Tài liệu chi tiết (Tiếng Việt)
 
-1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 16 examples & lộ trình học nhanh.
+1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 17 examples & lộ trình học nhanh.
 2. [**Hướng dẫn Ngôn ngữ Blaise Object Pascal (`docs/LANGUAGE_GUIDE.md`)**](docs/LANGUAGE_GUIDE.md) — Kiểu dữ liệu, chuỗi 0-based UTF-8, ARC + `[Weak]`, OOP, Generics, Closures, chỉ thị `{$APPTYPE}` / `{$R}` / `{$EMBED}` và lý do chọn `.frm`.
 3. [**Cẩm nang Chuyển đổi từ Delphi 7 (`docs/DELPHI_MIGRATION_GUIDE.md`)**](docs/DELPHI_MIGRATION_GUIDE.md) — Bảng đối chiếu chi tiết, 5 lỗi hay gặp, 3 khuyến nghị chuẩn khi dựng/port dự án và `ClassicPascalTypes`.
 4. [**Hướng dẫn Công cụ & `pbuild.exe v2.2.0` (`docs/TOOLS_AND_PBUILD_GUIDE.md`)**](docs/TOOLS_AND_PBUILD_GUIDE.md) — Chi tiết `-O0`..`-O3`/`-Os`/`-Oz`, `deps=`, `pbuild gui`/`docs --html`, Project Options GUI, `libinfo v1.3.0` xuất `.md/.txt/HTML Site`, `frm2pas` và `pdr`/`pdr-dap`/`opdf_dump`.
@@ -28,7 +28,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 bin\pascal_ide.exe
 bin\pascal_ide.exe --test
 
-# 1. Build và kiểm thử toàn bộ 16 dự án mẫu (kể cả chuỗi deps=, Task Manager, Office 2019 FlatUI, 2D Charts, Native Win32 & Declarative Layout .frm)
+# 1. Build và kiểm thử toàn bộ 17 dự án mẫu (kể cả chuỗi deps=, Task Manager, Office 2019 FlatUI, 2D Charts, Native Win32, Declarative Layout & Delphi 7 VCL)
 powershell -NoProfile -ExecutionPolicy Bypass -File examples\build_all.ps1
 
 # 2. Mở cấu hình Project Options trực quan, xuất API Markdown hoặc Javadoc HTML Site
@@ -56,7 +56,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 
 ---
 
-## Danh sách 16 Dự án mẫu trong `examples\` & Kiểm thử trong `tests\`
+## Danh sách 17 Dự án mẫu trong `examples\` & Kiểm thử trong `tests\`
 
 - [01_hello](examples/01_hello/hello.pas) — Chương trình Console tối giản (~5–6 KB với `-Oz`, ~15 KB với `-Os` kèm `app_console.ico`)
 - [02_generics_stdlib](examples/02_generics_stdlib/generics_demo.pas) — Generics `TList<T>`, `TStringBuilder`, `libstdlib.a`
@@ -74,6 +74,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 - [14_gui_layouts_and_libinfo](examples/14_gui_layouts_and_libinfo/gui_layouts_libinfo.pas) — `TCardPanel`, `TCollapsiblePanel`, `TToolTip` Balloon, `TFlowPanel`/`TGridPanel`, `TColorDialog`/`TFontDialog` + chạy `libinfo --export-md` trực tiếp
 - [15_win32_native_controls](examples/15_win32_native_controls/win32_native_controls.pas) — Controls Win32 ComCtl6 bổ sung trong `libgui.a` (`TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TButton.ElevationRequired`, `TPrintDialog`, `TPageSetupDialog`) kèm `TUiFormLayout` & `TUiScrollLayout`
 - [16_frm_declarative_layout](examples/16_frm_declarative_layout/layout_form.frm) — **Form `.frm` không tọa độ cứng (`frm2pas v1.3.0`)**: phối hợp `TUiDockLayout` (`Dock=Top/Left/Bottom/Center`), `TUiFlexLayout` (`Flex`/`FixedSize`/`TUiSpacer`), `TUiGridLayout` (`ColumnSpecs`/`GridCol`/`ColSpan`) và `TUiFormLayout` (`FormLabel`/`AutoHeight`) tự đáp ứng theo DPI & kích thước cửa sổ
+- [17_delphi7_vcl_wave1](examples/17_delphi7_vcl_wave1/delphi7_vcl_demo.pas) — **Delphi 7 VCL Đợt 1 (`libgui.a` 20 units)**: `TFrame` (`card_frame.frm` + `frm2pas v1.4.0`), `TDrawGrid` (`OnDrawCell`), `TColorBox`, `TApplicationEvents`, `TPrinter` (`gui.printers`) + `TPrinterSetupDialog`, `AcceptDropFiles`/`OnDropFiles`, `TListView.OwnerData` (10.000 dòng ảo), và `TBitmap`/`TImage` giải mã PNG/JPG/ICO qua WIC (`ole32.dll` nạp động)
 - [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`) và benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`)
 
 ---

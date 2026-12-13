@@ -7,6 +7,7 @@ unit gui.forms;
 interface
 
 uses
+  SysUtils,
   gui.win32,
   gui.classes,
   gui.graphics,
@@ -20,8 +21,11 @@ type
   TFormBorderStyle = (bsSizeable, bsDialog);
   TFormWindowState = (wsNormal, wsMinimized, wsMaximized);
   TFormStyle = (fsNormal, fsStayOnTop);
-  TDropFilesEvent = procedure(Sender: TObject; AFiles: TStringItems) of object;
+  TDropFilesEvent = gui.controls.TDropFilesEvent;
   TDpiChangedEvent = procedure(Sender: TObject; ANewDpi: UInt32) of object;
+  TIdleEvent = procedure(Sender: TObject; var Done: Boolean) of object;
+  TExceptionEvent = procedure(Sender: TObject; const AMessage: string) of object;
+  TAppHintEvent = procedure(Sender: TObject; const AHint: string) of object;
 
   TScreen = class
   private
@@ -44,14 +48,12 @@ type
     FAlphaBlend: Boolean;
     FAlphaBlendValue: UInt8;
     FDarkMode: Boolean;
-    FAcceptDropFiles: Boolean;
     FModalRunning: Boolean;
     FMenu: TMainMenu;
     FPopupMenu: TPopupMenu;
     FOnCreate: TNotifyEvent;
     FOnClose: TNotifyEvent;
     FOnCloseQuery: TCloseQueryEvent;
-    FOnDropFiles: TDropFilesEvent;
     FOnDpiChanged: TDpiChangedEvent;
     procedure SetMenu(AValue: TMainMenu);
     procedure SetWindowState(AValue: TFormWindowState);
@@ -60,7 +62,6 @@ type
     procedure SetAlphaBlendValue(AValue: UInt8);
     procedure SyncAlphaBlend;
     procedure SetDarkMode(AValue: Boolean);
-    procedure SetAcceptDropFiles(AValue: Boolean);
     procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);
     function GetPixelsPerInch(): UInt32;
   protected
@@ -69,7 +70,6 @@ type
     procedure AfterCreateHandle; override;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
     procedure HandleContextMenu(AXScreen, AYScreen: Int32); override;
-    procedure HandleDropFiles(AHDrop: Pointer); override;
     function HandleCloseQuery(): Boolean; override;
     procedure HandleDestroy; override;
     procedure DoDpiChanged(ANewDpi: UInt32); override;
@@ -89,15 +89,51 @@ type
     property AlphaBlend: Boolean read FAlphaBlend write SetAlphaBlend;
     property AlphaBlendValue: UInt8 read FAlphaBlendValue write SetAlphaBlendValue;
     property DarkMode: Boolean read FDarkMode write SetDarkMode;
-    property AcceptDropFiles: Boolean read FAcceptDropFiles write SetAcceptDropFiles;
     property Menu: TMainMenu read FMenu write SetMenu;
     property PopupMenu: TPopupMenu read FPopupMenu write FPopupMenu;
     property PixelsPerInch: UInt32 read GetPixelsPerInch;
     property OnCreate: TNotifyEvent read FOnCreate write FOnCreate;
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
     property OnCloseQuery: TCloseQueryEvent read FOnCloseQuery write FOnCloseQuery;
-    property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
     property OnDpiChanged: TDpiChangedEvent read FOnDpiChanged write FOnDpiChanged;
+  end;
+
+  TFrame = class(TWinControl)
+  private
+    FOnCreate: TNotifyEvent;
+  protected
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure DoCreate; virtual;
+    property OnCreate: TNotifyEvent read FOnCreate write FOnCreate;
+  end;
+
+  TApplicationEvents = class(TComponent)
+  private
+    FOnIdle: TIdleEvent;
+    FOnException: TExceptionEvent;
+    FOnActivate: TNotifyEvent;
+    FOnDeactivate: TNotifyEvent;
+    FOnMinimize: TNotifyEvent;
+    FOnRestore: TNotifyEvent;
+    FOnHint: TAppHintEvent;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    property OnIdle: TIdleEvent read FOnIdle write FOnIdle;
+    property OnException: TExceptionEvent read FOnException write FOnException;
+    property OnActivate: TNotifyEvent read FOnActivate write FOnActivate;
+    property OnDeactivate: TNotifyEvent read FOnDeactivate write FOnDeactivate;
+    property OnMinimize: TNotifyEvent read FOnMinimize write FOnMinimize;
+    property OnRestore: TNotifyEvent read FOnRestore write FOnRestore;
+    property OnHint: TAppHintEvent read FOnHint write FOnHint;
+  end;
+
+  TAppEventSlot = class
+  public
+    [Weak] Target: TApplicationEvents;
   end;
 
   TApplication = class
@@ -106,12 +142,22 @@ type
     FTitle: string;
     FTerminated: Boolean;
     FInitialized: Boolean;
+    FEventSlots: array of TAppEventSlot;
+    procedure RegisterEvents(AEv: TApplicationEvents);
+    procedure UnregisterEvents(AEv: TApplicationEvents);
+    function HasIdleHandlers(): Boolean;
+    function HasExceptionHandlers(): Boolean;
+    procedure DispatchNotifyEvent(AKind: Int32);
   public
     constructor Create;
+    destructor Destroy; override;
     procedure Initialize;
     procedure Run;
     procedure Terminate;
     procedure ProcessMessages;
+    procedure TriggerIdle;
+    procedure HandleException(ASender: TObject; const AMessage: string);
+    procedure NotifyHint(const AHint: string);
     function ComCtlMajorVersion(): UInt32;
     function ExeName(): string;
     function MessageBox(const AText, ACaption: string; AFlags: UInt32): Int32;
@@ -240,18 +286,6 @@ begin
     ApplyWindowDarkTitleBar(HandleNeeded(), True);
     ApplyDarkModeRecursive(Self, True);
   end;
-  if FAcceptDropFiles then
-    DragAcceptFiles(HandleNeeded(), 1);
-end;
-
-procedure TForm.SetAcceptDropFiles(AValue: Boolean);
-begin
-  FAcceptDropFiles := AValue;
-  if Handle <> nil then
-  begin
-    if AValue then DragAcceptFiles(Handle, 1)
-    else DragAcceptFiles(Handle, 0);
-  end;
 end;
 
 procedure TForm.DoDpiChanged(ANewDpi: UInt32);
@@ -260,41 +294,6 @@ var
 begin
   Ev := FOnDpiChanged;
   if Assigned(Ev) then Ev(Self, ANewDpi);
-end;
-
-procedure TForm.HandleDropFiles(AHDrop: Pointer);
-var
-  Count, I, Len: UInt32;
-  Buf: TWideBuf;
-  Files: TStringItems;
-  Ev: TDropFilesEvent;
-begin
-  if AHDrop = nil then Exit;
-  Files := TStringItems.Create();
-  try
-    try
-      Count := DragQueryFileW(AHDrop, $FFFFFFFF, nil, 0);
-      if Count > 0 then
-      begin
-        for I := 0 to Count - 1 do
-        begin
-          Len := DragQueryFileW(AHDrop, I, nil, 0);
-          if Len > 0 then
-          begin
-            SetLength(Buf, Len + 1);
-            if DragQueryFileW(AHDrop, I, @Buf[0], Len + 1) > 0 then
-              Files.Add(WideToUtf8(@Buf[0], Int(Len)));
-          end;
-        end;
-      end;
-    finally
-      DragFinish(AHDrop);
-    end;
-    Ev := FOnDropFiles;
-    if Assigned(Ev) then Ev(Self, Files);
-  finally
-    Files.Free();
-  end;
 end;
 
 procedure TForm.SyncAlphaBlend;
@@ -519,6 +518,65 @@ begin
     SendMessageW(HandleNeeded(), WM_COMMAND, UInt64(AItem.CommandId), 0);
 end;
 
+{ TFrame }
+
+constructor TFrame.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 320;
+  Height := 240;
+  Color := clBtnFace;
+  DoCreate();
+end;
+
+procedure TFrame.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  AClassName := 'GuiWindowPanel';
+  AExStyle := WS_EX_CONTROLPARENT;
+  AStyle := WS_CHILD or WS_VISIBLE or WS_CLIPCHILDREN or WS_CLIPSIBLINGS;
+  if not Visible then AStyle := AStyle and (not WS_VISIBLE);
+  if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
+  else AParentHwnd := nil;
+end;
+
+procedure TFrame.DoCreate;
+var
+  Ev: TNotifyEvent;
+begin
+  Ev := FOnCreate;
+  if Assigned(Ev) then Ev(Self);
+end;
+
+{ TApplicationEvents }
+
+constructor TApplicationEvents.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  if Application <> nil then
+    Application.RegisterEvents(Self);
+end;
+
+destructor TApplicationEvents.Destroy;
+begin
+  FOnIdle := nil;
+  FOnException := nil;
+  FOnActivate := nil;
+  FOnDeactivate := nil;
+  FOnMinimize := nil;
+  FOnRestore := nil;
+  FOnHint := nil;
+  if Application <> nil then
+    Application.UnregisterEvents(Self);
+  inherited Destroy();
+end;
+
+procedure GlobalAppNotifyDispatch(AKind: Int32);
+begin
+  if Application <> nil then
+    Application.DispatchNotifyEvent(AKind);
+end;
+
 { TApplication }
 
 constructor TApplication.Create;
@@ -530,11 +588,162 @@ begin
   FTitle := 'GUI Application';
 end;
 
+destructor TApplication.Destroy;
+begin
+  SetLength(FEventSlots, 0);
+  inherited Destroy();
+end;
+
+procedure TApplication.RegisterEvents(AEv: TApplicationEvents);
+var
+  I, N: Int;
+  Slot: TAppEventSlot;
+begin
+  if AEv = nil then Exit;
+  for I := 0 to Length(FEventSlots) - 1 do
+    if (FEventSlots[I] <> nil) and (FEventSlots[I].Target = AEv) then Exit;
+  Slot := TAppEventSlot.Create();
+  Slot.Target := AEv;
+  N := Length(FEventSlots);
+  SetLength(FEventSlots, N + 1);
+  FEventSlots[N] := Slot;
+end;
+
+procedure TApplication.UnregisterEvents(AEv: TApplicationEvents);
+var
+  I, J, N: Int;
+begin
+  N := Length(FEventSlots);
+  for I := 0 to N - 1 do
+    if (FEventSlots[I] <> nil) and (FEventSlots[I].Target = AEv) then
+    begin
+      FEventSlots[I].Target := nil;
+      for J := I to N - 2 do
+        FEventSlots[J] := FEventSlots[J + 1];
+      FEventSlots[N - 1] := nil;
+      SetLength(FEventSlots, N - 1);
+      Exit;
+    end;
+end;
+
+function TApplication.HasIdleHandlers(): Boolean;
+var
+  I: Int;
+  Ev: TIdleEvent;
+begin
+  for I := 0 to Length(FEventSlots) - 1 do
+    if (FEventSlots[I] <> nil) and (FEventSlots[I].Target <> nil) then
+    begin
+      Ev := FEventSlots[I].Target.FOnIdle;
+      if Assigned(Ev) then Exit(True);
+    end;
+  Result := False;
+end;
+
+function TApplication.HasExceptionHandlers(): Boolean;
+var
+  I: Int;
+  Ev: TExceptionEvent;
+begin
+  for I := 0 to Length(FEventSlots) - 1 do
+    if (FEventSlots[I] <> nil) and (FEventSlots[I].Target <> nil) then
+    begin
+      Ev := FEventSlots[I].Target.FOnException;
+      if Assigned(Ev) then Exit(True);
+    end;
+  Result := False;
+end;
+
+procedure TApplication.DispatchNotifyEvent(AKind: Int32);
+var
+  I: Int;
+  T: TApplicationEvents;
+  Ev: TNotifyEvent;
+begin
+  for I := 0 to Length(FEventSlots) - 1 do
+  begin
+    if FEventSlots[I] = nil then Continue;
+    T := FEventSlots[I].Target;
+    if T = nil then Continue;
+    case AKind of
+      0: Ev := T.FOnActivate;
+      1: Ev := T.FOnDeactivate;
+      2: Ev := T.FOnMinimize;
+      3: Ev := T.FOnRestore;
+    else
+      Ev := nil;
+    end;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+procedure TApplication.TriggerIdle;
+var
+  I: Int;
+  T: TApplicationEvents;
+  Ev: TIdleEvent;
+  Done: Boolean;
+begin
+  for I := 0 to Length(FEventSlots) - 1 do
+  begin
+    if FEventSlots[I] = nil then Continue;
+    T := FEventSlots[I].Target;
+    if T = nil then Continue;
+    Ev := T.FOnIdle;
+    if Assigned(Ev) then
+    begin
+      Done := True;
+      Ev(Self, Done);
+    end;
+  end;
+end;
+
+procedure TApplication.HandleException(ASender: TObject; const AMessage: string);
+var
+  I: Int;
+  T: TApplicationEvents;
+  Ev: TExceptionEvent;
+  Handled: Boolean;
+begin
+  Handled := False;
+  for I := 0 to Length(FEventSlots) - 1 do
+  begin
+    if FEventSlots[I] = nil then Continue;
+    T := FEventSlots[I].Target;
+    if T = nil then Continue;
+    Ev := T.FOnException;
+    if Assigned(Ev) then
+    begin
+      Ev(ASender, AMessage);
+      Handled := True;
+    end;
+  end;
+  if not Handled then
+    MessageBox(AMessage, 'Application Error', $10);
+end;
+
+procedure TApplication.NotifyHint(const AHint: string);
+var
+  I: Int;
+  T: TApplicationEvents;
+  Ev: TAppHintEvent;
+begin
+  for I := 0 to Length(FEventSlots) - 1 do
+  begin
+    if FEventSlots[I] = nil then Continue;
+    T := FEventSlots[I].Target;
+    if T = nil then Continue;
+    Ev := T.FOnHint;
+    if Assigned(Ev) then Ev(Self, AHint);
+  end;
+end;
+
 procedure TApplication.Initialize;
 begin
   if FInitialized then Exit;
   FInitialized := True;
   EnsureGuiInitialized();
+  SetAppNotifyHook(@GlobalAppNotifyDispatch);
 end;
 
 function TApplication.ComCtlMajorVersion(): UInt32;
@@ -588,6 +797,31 @@ procedure TApplication.Run;
 var
   M: TMsg;
   MainH: Pointer;
+  IdleDone: Boolean;
+  I: Int;
+  T: TApplicationEvents;
+  Ev: TIdleEvent;
+
+  procedure DispatchOneMsg(var AMsg: TMsg);
+  begin
+    MainH := GetMainFormHwnd();
+    if (MainH = nil) or (IsDialogMessageW(MainH, @AMsg) = 0) then
+    begin
+      TranslateMessage(@AMsg);
+      if HasExceptionHandlers() then
+      begin
+        try
+          DispatchMessageW(@AMsg);
+        except
+          on E: Exception do
+            HandleException(Self, E.Message);
+        end;
+      end
+      else
+        DispatchMessageW(@AMsg);
+    end;
+  end;
+
 begin
   Initialize();
   if FMainForm <> nil then
@@ -595,13 +829,39 @@ begin
     SetMainFormHwnd(FMainForm.Handle);
     FMainForm.Show();
   end;
-  while (not FTerminated) and (GetMessageW(@M, nil, 0, 0) > 0) do
+  while not FTerminated do
   begin
-    MainH := GetMainFormHwnd();
-    if (MainH = nil) or (IsDialogMessageW(MainH, @M) = 0) then
+    if HasIdleHandlers() then
     begin
-      TranslateMessage(@M);
-      DispatchMessageW(@M);
+      if PeekMessageW(@M, nil, 0, 0, 1) <> 0 then
+      begin
+        if M.Message = WM_QUIT then
+        begin
+          FTerminated := True;
+          Break;
+        end;
+        DispatchOneMsg(M);
+      end
+      else
+      begin
+        IdleDone := True;
+        for I := 0 to Length(FEventSlots) - 1 do
+        begin
+          if FEventSlots[I] = nil then Continue;
+          T := FEventSlots[I].Target;
+          if T = nil then Continue;
+          Ev := T.FOnIdle;
+          if Assigned(Ev) then
+            Ev(Self, IdleDone);
+        end;
+        if IdleDone and (not FTerminated) then
+          WaitMessage();
+      end;
+    end
+    else
+    begin
+      if GetMessageW(@M, nil, 0, 0) <= 0 then Break;
+      DispatchOneMsg(M);
     end;
   end;
 end;

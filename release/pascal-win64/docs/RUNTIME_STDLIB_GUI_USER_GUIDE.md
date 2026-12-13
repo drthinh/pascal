@@ -288,13 +288,39 @@ Tween.Start();
 ```
 - Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `MainForm.Free();` nếu kiểm thử không rò rỉ với `--debug`.
 
-### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout`)
+### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout` & `.frm` với `frm2pas v1.3.0`)
 - Thay vì đặt cứng `SetBounds(X, Y, W, H)`, hãy phối hợp:
   - `TUiDockLayout` (`DockTop`/`DockBottom`/`DockLeft`/`DockRight`/`DockCenter`) cho khung Ribbon + Sidebar + StatusStrip.
   - `TUiSplitLayout` (chia 2 pane có thanh kéo tỉ lệ `Ratio`).
   - `TUiGridLayout` (`SetColumnSpecs([1.2, 1.0, 1.0])`, `SetRowSpecs`, `PlaceCell(Ctrl, Col, Row, ColSpan, RowSpan)`).
   - `TUiFlexLayout` (`AddFixed`, `AddFlex`, `AddSpacer`) và `TUiFormLayout` (`AddRow('Label:', Edit, 28)`).
   - `TUiScrollLayout` (tự bật thanh cuộn dọc và hỗ trợ lăn chuột `WM_MOUSEWHEEL`).
+- Bạn cũng có thể mô tả trực tiếp cây layout trong `.frm` (không cần `Left`/`Top`) — xem đầy đủ trong `examples\16_frm_declarative_layout`:
+```pascal
+object RootDock: TUiDockLayout
+  Align = alClient
+  Padding = 12
+  Gap = 10
+  object ToolbarFlex: TUiFlexLayout
+    Dock = Top
+    Height = 36
+    Orientation = uoHorizontal
+    Gap = 8
+    object EdQuery: TEdit
+      Flex = 1.0
+      TextHint = 'Tim kiem...'
+    end
+    object Spacer1: TUiSpacer
+      Width = 8
+    end
+    object BtnRun: TFlatButton
+      FixedSize = 110
+      Caption = 'Ap dung'
+      OnClick = 'BtnRunClick'
+    end
+  end
+end
+```
 
 ### 4.3 Biểu đồ & Scene 2D Direct2D (`lib2dui.a`)
 ```pascal

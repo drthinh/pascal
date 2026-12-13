@@ -3439,8 +3439,47 @@ begin
       Exit(False);
     end;
   end;
+  { Also verify declarative layout .frm parsing & frm2pas v1.3.0 generation }
+  FrmText :=
+    'object LayForm: TForm' + #10 +
+    '  Width = 640' + #10 +
+    '  Height = 400' + #10 +
+    '  object Dock1: TUiDockLayout' + #10 +
+    '    Align = alClient' + #10 +
+    '    object TopFlex: TUiFlexLayout' + #10 +
+    '      Dock = udTop' + #10 +
+    '      Height = 36' + #10 +
+    '      object EdQ: TEdit' + #10 +
+    '        Flex = 1.0' + #10 +
+    '      end' + #10 +
+    '    end' + #10 +
+    '    object Grid1: TUiGridLayout' + #10 +
+    '      Dock = udCenter' + #10 +
+    '      ColumnSpecs = (1.0, 1.0)' + #10 +
+    '      object CardA: TFlatCard' + #10 +
+    '        GridCol = 0' + #10 +
+    '        GridRow = 0' + #10 +
+    '      end' + #10 +
+    '    end' + #10 +
+    '  end' + #10 +
+    'end' + #10;
+  FTabs[TabIdx].Preview.LoadFromText(FrmText);
+  if (FTabs[TabIdx].Preview.NodeCount() <> 6) or (FTabs[TabIdx].Preview.GetNode(3).RenderW <= 0) then
+  begin
+    WriteLn('[FAIL] Phase 4: declarative layout TFrmPreviewBox check failed');
+    CloseTab(TabIdx);
+    Exit(False);
+  end;
+  WriteFileUtf8(PathJoin(ExtractFileDir(CreatedIni), 'layout_check.frm'), FrmText);
+  if FileExistsW(FSdk.Frm2PasExe) then
+    if not CompileFrmWithTool(FSdk.Frm2PasExe, PathJoin(ExtractFileDir(CreatedIni), 'layout_check.frm'), OutLog) then
+    begin
+      WriteLn('[FAIL] Phase 4: frm2pas layout_check.frm failed: ', OutLog);
+      CloseTab(TabIdx);
+      Exit(False);
+    end;
   CloseTab(TabIdx);
-  WriteLn('[PASS] Phase 3 & 4: TFrmPreviewBox interactive designer round-trip + LoadAppExeIcon');
+  WriteLn('[PASS] Phase 3 & 4: TFrmPreviewBox interactive designer round-trip + layout .frm + LoadAppExeIcon');
   if LoadAppExeIcon(False) = nil then
   begin
     WriteLn('[FAIL] LoadAppExeIcon returned nil');

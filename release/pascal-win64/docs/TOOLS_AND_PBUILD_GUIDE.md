@@ -124,7 +124,7 @@ define = APP_PRO; LOGGING
   3. **Thư mục, Thư viện & Thứ tự phụ thuộc**: Quản lý `unit-path`, `lib` (`.a`/`.o`), và sắp xếp thứ tự biên dịch liên dự án **`deps=`**.
   4. **Xem trước `project.ini`**: Kiểm tra chính xác nội dung tệp cấu hình trước khi lưu.
 - **Xuất tài liệu API trong IDE**: Menu **Điều hướng -> Xuất tài liệu API SDK (.md / .txt)...** và **Xuất tài liệu Javadoc HTML Site (libinfo)...** gọi `libinfo.exe` và mở ngay tệp Markdown/Text hoặc trình duyệt xem `index.html`.
-- **Interactive Visual Form Designer**: Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật Form Designer song song với mã nguồn Scintilla (bảng công cụ `+Btn/+Lbl/+Edit/+Chk/+Pnl/+List`, tay cầm kéo thả 8px grid, nút `Sinh mã .pas (frm2pas)`).
+- **Interactive Visual Form Designer**: Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật Form Designer (`TFrmPreviewBox`) song song với mã nguồn Scintilla (bảng công cụ `+Btn/+Lbl/+Edit/+Chk/+Pnl/+List`, tay cầm kéo thả 8px grid, xem trước tự động cây layout `TUiDockLayout`/`TUiFlexLayout`/`TUiGridLayout`/`TUiFormLayout`/`TUiSplitLayout`, nút `Sinh mã .pas (frm2pas)`).
 
 ---
 
@@ -158,8 +158,16 @@ bin\libinfo.exe --export-txt lib2dui_api.txt lib\lib2dui.a
 
 ---
 
-## 6. `bin\rcc.exe` & `bin\frm2pas.exe`
+## 6. `bin\rcc.exe` & `bin\frm2pas.exe v1.3.0`
 
 - `rcc.exe [--icon-base N] input.rc output.res`: biên dịch `.rc` (`ICON`, `VERSIONINFO`, `STRINGTABLE`, `RCDATA`, `MANIFEST`, `#define`).
 - **Lưu ý về `STRINGTABLE` khi tách nhiều `.rc`**: Theo chuẩn Win32 PE, `STRINGTABLE` lưu theo cụm **16 chuỗi một block** (`block = (ID div 16) + 1`). Khi dùng nhiều file `.rc` (hoặc `.rc` trong thư viện `.a` và `.rc` ở app), hãy chọn dải ID nằm ở các block 16-ID khác nhau (ví dụ file 1 dùng `100..115`, file 2 dùng `200..215`, thư viện dùng `700..715`) để không ghi đè cùng block.
 - `frm2pas.exe form.frm [unit_ui.pas]`: chuyển cây đối tượng `.frm` sang Pascal kế thừa `TForm`. Tự nhận diện các control của `gui.d2d` (`TD2D*`), `libcoreui.a` (`TUi*`, kể cả `ui.widgets`), `libflatui.a` (`TFlat*`, kể cả `flat.ribbon`) và `lib2dui.a` (`TLineChart`, `TBarChart`, `TPieChart`, `TGaugeControl`, `TSparkline`, `TCanvas2DScene`) để tự động sinh đủ các unit trong mục `uses`.
+- **Hỗ trợ Layout khai báo trong `.frm` (`v1.3.0`)**:
+  - `TUiDockLayout`: thuộc tính con `Dock = Top|Bottom|Left|Right|Center` (hoặc `DockSide`, kết hợp `Width`/`Height` làm kích thước cạnh) -> tự sinh `DockTop` / `DockBottom` / `DockLeft` / `DockRight` / `DockCenter`.
+  - `TUiFlexLayout`: thuộc tính con `Flex = 1.0` hoặc `FixedSize = 120` -> tự sinh `AddFlex` / `AddFixed`; hỗ trợ node ảo `TUiSpacer` -> `AddSpacer(Size)`.
+  - `TUiGridLayout`: thuộc tính container `ColumnSpecs = (1.2, 1.0, 1.0)` / `RowSpecs = (...)` -> `SetColumnSpecs`/`SetRowSpecs`; thuộc tính con `GridCol`, `GridRow`, `ColSpan`, `RowSpan` -> tự sinh `PlaceCell(...)`.
+  - `TUiFormLayout`: thuộc tính con `FormLabel = 'Tên:'`, `RowHeight = 28` -> tự sinh `AddRow(...)`; `AutoHeight = True` trên container -> tự tính `Height := RequiredHeight() + 4`.
+  - `TUiSplitLayout`: `Slot = Pane1|Pane2` (hoặc tự phân bổ 2 pane con đầu tiên theo thứ tự).
+  - Container con bọc nội dung: `TUiScrollLayout` (gắn vào `.Content`), `TFlatExpander` (gắn vào `.Body`), `TCardPanel` (thuộc tính `CardTitle`), `TUiEdges` dùng `Padding = 12` -> `SetPadding(12)`.
+  - Tiện ích bổ sung: `Items = (...)` tự sinh `AddItem` / `AddTab` / `AddStep` cho `TFlatNavBar`, `TFlatBreadcrumb`, `TFlatTabBar`, `TFlatStepper`, `TComboBoxEx`; và event chuẩn chữ ký cho `OnSelect`, `OnCommand`, `OnNodeClick`, `OnTabChange`, `OnChange`, `OnClick`. Tự gọi `.Realign()` sau khi lắp xong cây layout.

@@ -1,4 +1,4 @@
-{ Generated automatically by frm2pas 1.2.0 - DO NOT EDIT MANUALLY }
+{ Generated automatically by frm2pas 1.3.0 - DO NOT EDIT MANUALLY }
 unit gui_frm_demo_ui;
 
 interface

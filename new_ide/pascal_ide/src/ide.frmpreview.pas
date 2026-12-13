@@ -1,5 +1,7 @@
 {
   .frm Form Parser, Visual Preview Canvas (TFrmPreviewBox) & frm2pas.exe Runner
+  Supports both traditional Left/Top/Align controls and declarative libcoreui layouts
+  (TUiDockLayout, TUiSplitLayout, TUiFlexLayout, TUiGridLayout, TUiFormLayout, TUiStackLayout, TUiScrollLayout).
 }
 unit ide.frmpreview;
 
@@ -27,6 +29,26 @@ type
     ParentIdx: Int32;
     AbsX: Int32;
     AbsY: Int32;
+    RenderW: Int32;
+    RenderH: Int32;
+    Dock: string;
+    Slot: string;
+    Orientation: string;
+    Gap: Int32;
+    Padding: Int32;
+    LabelWidth: Int32;
+    Columns: Int32;
+    GridCol: Int32;
+    GridRow: Int32;
+    ColSpan: Int32;
+    RowSpan: Int32;
+    HasGridPos: Boolean;
+    Flex: Float32;
+    FixedSize: Int32;
+    FormLabel: string;
+    RowHeight: Int32;
+    Ratio: Float32;
+    ExtraLines: TStringArray;
   end;
   TFrmNodeList = array of TFrmNode;
 
@@ -46,6 +68,7 @@ type
     FDragMoved: Boolean;
     FOnSelectNode: TFrmSelectNodeEvent;
     FOnNodesChanged: TNotifyEvent;
+    procedure ComputeNodeChildren(APIdx: Int; ACX, ACY, ACW, ACH: Int32);
     procedure ComputeLayout;
     function HitHandle(const ANode: TFrmNode; AX, AY: Int32): Int32;
     function NameExists(const AName: string): Boolean;
@@ -87,6 +110,110 @@ begin
     Result := T;
 end;
 
+function ParseFloatSimple(const S: string; ADefault: Float32): Float32;
+var
+  T: string;
+  I, N, DecDiv: Int;
+  Neg, InDec: Boolean;
+  Acc: Float32;
+  Ch: Byte;
+begin
+  T := Trim(S);
+  N := Length(T);
+  if N = 0 then Exit(ADefault);
+  I := 0;
+  Neg := False;
+  if T[0] = '-' then begin Neg := True; Inc(I); end
+  else if T[0] = '+' then Inc(I);
+  if I >= N then Exit(ADefault);
+  Acc := 0.0;
+  InDec := False;
+  DecDiv := 1;
+  while I < N do
+  begin
+    Ch := UInt8(T[I]);
+    if (Ch = Ord('.')) and (not InDec) then
+      InDec := True
+    else if (Ch >= Ord('0')) and (Ch <= Ord('9')) then
+    begin
+      if not InDec then
+        Acc := Acc * 10.0 + Float32(Ch - Ord('0'))
+      else
+      begin
+        DecDiv := DecDiv * 10;
+        Acc := Acc + Float32(Ch - Ord('0')) / Float32(DecDiv);
+      end;
+    end
+    else
+      Exit(ADefault);
+    Inc(I);
+  end;
+  if Neg then Result := -Acc else Result := Acc;
+end;
+
+function IsLayoutClassStr(const S: string): Boolean;
+var
+  L: string;
+begin
+  L := LowerAsciiStr(Trim(S));
+  Result := (L = 'tuidocklayout') or (L = 'tuisplitlayout') or
+            (L = 'tuiflexlayout') or (L = 'tuigridlayout') or
+            (L = 'tuistacklayout') or (L = 'tuiwraplayout') or
+            (L = 'tuiformlayout') or (L = 'tuiscrolllayout');
+end;
+
+procedure AppendExtraLine(var ANode: TFrmNode; const ALine: string);
+var
+  N: Int;
+begin
+  N := Length(ANode.ExtraLines);
+  SetLength(ANode.ExtraLines, N + 1);
+  ANode.ExtraLines[N] := ALine;
+end;
+
+procedure InitDefaultFrmNode(var ANode: TFrmNode; const AName, AClass: string; AParentIdx: Int32);
+begin
+  ANode.Name := AName;
+  ANode.ClassName := AClass;
+  ANode.Caption := '';
+  ANode.Align := 'alNone';
+  ANode.Left := 0;
+  ANode.Top := 0;
+  if AParentIdx < 0 then
+  begin
+    ANode.Width := 480;
+    ANode.Height := 340;
+  end
+  else
+  begin
+    ANode.Width := 120;
+    ANode.Height := 28;
+  end;
+  ANode.ParentIdx := AParentIdx;
+  ANode.AbsX := 0;
+  ANode.AbsY := 0;
+  ANode.RenderW := ANode.Width;
+  ANode.RenderH := ANode.Height;
+  ANode.Dock := '';
+  ANode.Slot := '';
+  ANode.Orientation := '';
+  ANode.Gap := 8;
+  ANode.Padding := 8;
+  ANode.LabelWidth := 130;
+  ANode.Columns := 2;
+  ANode.GridCol := 0;
+  ANode.GridRow := 0;
+  ANode.ColSpan := 1;
+  ANode.RowSpan := 1;
+  ANode.HasGridPos := False;
+  ANode.Flex := 0.0;
+  ANode.FixedSize := -1;
+  ANode.FormLabel := '';
+  ANode.RowHeight := 30;
+  ANode.Ratio := 0.25;
+  SetLength(ANode.ExtraLines, 0);
+end;
+
 procedure ParseFrmText(const AText: string; out ANodes: TFrmNodeList);
 var
   Lines: TStringArray;
@@ -99,9 +226,11 @@ begin
   SetLength(Stack, 0);
   SplitLines(AText, Lines);
 
-  for I := 0 to Length(Lines) - 1 do
+  I := 0;
+  while I < Length(Lines) do
   begin
     Line := Trim(Lines[I]);
+    Inc(I);
     if Line = '' then Continue;
 
     if StrStartsWithCI(Line, 'object ') then
@@ -121,33 +250,20 @@ begin
       if Length(Stack) > 0 then ParentIdx := Stack[Length(Stack) - 1]
       else ParentIdx := -1;
 
-      Node.Name := NameStr;
-      Node.ClassName := ClassStr;
-      Node.Caption := '';
-      Node.Align := 'alNone';
-      Node.Left := 0;
-      Node.Top := 0;
-      if ParentIdx < 0 then
+      InitDefaultFrmNode(Node, NameStr, ClassStr, ParentIdx);
+      if LowerAsciiStr(ClassStr) = 'tuidocklayout' then
       begin
-        Node.Width := 480;
-        Node.Height := 340;
-      end
-      else
-      begin
-        Node.Width := 120;
-        Node.Height := 28;
+        Node.Padding := 0;
+        Node.Gap := 0;
       end;
-      Node.ParentIdx := ParentIdx;
-      Node.AbsX := 0;
-      Node.AbsY := 0;
 
-      CurIdx := Length(ANodes);
+      CurIdx := Int32(Length(ANodes));
       SetLength(ANodes, CurIdx + 1);
       ANodes[CurIdx] := Node;
 
       N := Length(Stack);
       SetLength(Stack, N + 1);
-      Stack[N] := Int32(CurIdx);
+      Stack[N] := CurIdx;
     end
     else if LowerAsciiStr(Line) = 'end' then
     begin
@@ -162,13 +278,118 @@ begin
       begin
         Key := LowerAsciiStr(Trim(Copy(Line, 0, EqP)));
         Val := Trim(Copy(Line, EqP + 1, Length(Line) - EqP - 1));
+        if (Length(Val) > 0) and (Val[0] = '(') and (Val[Length(Val) - 1] <> ')') then
+        begin
+          while (I < Length(Lines)) and (Val[Length(Val) - 1] <> ')') do
+          begin
+            Val := Val + #10'    ' + Trim(Lines[I]);
+            Inc(I);
+          end;
+          Line := Trim(Copy(Line, 0, EqP)) + ' = ' + Val;
+        end;
+
         if (Key = 'caption') or (Key = 'text') or (Key = 'simpletext') then
-          ANodes[CurIdx].Caption := StripQuotes(Val)
+        begin
+          ANodes[CurIdx].Caption := StripQuotes(Val);
+          if Key <> 'caption' then AppendExtraLine(ANodes[CurIdx], Line);
+        end
         else if Key = 'left' then ANodes[CurIdx].Left := Int32(StrToIntTiny(Val))
         else if Key = 'top' then ANodes[CurIdx].Top := Int32(StrToIntTiny(Val))
-        else if Key = 'width' then ANodes[CurIdx].Width := Int32(StrToIntTiny(Val))
-        else if Key = 'height' then ANodes[CurIdx].Height := Int32(StrToIntTiny(Val))
-        else if Key = 'align' then ANodes[CurIdx].Align := Val;
+        else if Key = 'width' then
+        begin
+          ANodes[CurIdx].Width := Int32(StrToIntTiny(Val));
+          ANodes[CurIdx].RenderW := ANodes[CurIdx].Width;
+        end
+        else if Key = 'height' then
+        begin
+          ANodes[CurIdx].Height := Int32(StrToIntTiny(Val));
+          ANodes[CurIdx].RenderH := ANodes[CurIdx].Height;
+        end
+        else if Key = 'align' then ANodes[CurIdx].Align := Val
+        else if (Key = 'dock') or (Key = 'dockside') then
+        begin
+          ANodes[CurIdx].Dock := Val;
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'slot' then
+        begin
+          ANodes[CurIdx].Slot := Val;
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if (Key = 'orientation') or (Key = 'direction') then
+        begin
+          ANodes[CurIdx].Orientation := Val;
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if (Key = 'gap') or (Key = 'rowgap') or (Key = 'gapx') then
+        begin
+          ANodes[CurIdx].Gap := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'padding' then
+        begin
+          ANodes[CurIdx].Padding := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'labelwidth' then
+        begin
+          ANodes[CurIdx].LabelWidth := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'columns' then
+        begin
+          ANodes[CurIdx].Columns := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'gridcol' then
+        begin
+          ANodes[CurIdx].GridCol := Int32(StrToIntTiny(Val));
+          ANodes[CurIdx].HasGridPos := True;
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'gridrow' then
+        begin
+          ANodes[CurIdx].GridRow := Int32(StrToIntTiny(Val));
+          ANodes[CurIdx].HasGridPos := True;
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'colspan' then
+        begin
+          ANodes[CurIdx].ColSpan := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'rowspan' then
+        begin
+          ANodes[CurIdx].RowSpan := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'flex' then
+        begin
+          ANodes[CurIdx].Flex := ParseFloatSimple(Val, 1.0);
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'fixedsize' then
+        begin
+          ANodes[CurIdx].FixedSize := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'formlabel' then
+        begin
+          ANodes[CurIdx].FormLabel := StripQuotes(Val);
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'rowheight' then
+        begin
+          ANodes[CurIdx].RowHeight := Int32(StrToIntTiny(Val));
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else if Key = 'ratio' then
+        begin
+          ANodes[CurIdx].Ratio := ParseFloatSimple(Val, 0.25);
+          AppendExtraLine(ANodes[CurIdx], Line);
+        end
+        else
+          AppendExtraLine(ANodes[CurIdx], Line);
       end;
     end;
   end;
@@ -193,22 +414,27 @@ var
   I: Int;
   Ind, PInd: string;
   Node: TFrmNode;
+  ParentIsLayout: Boolean;
 begin
   Ind := '';
   for I := 1 to ADepth do Ind := Ind + '  ';
   PInd := Ind + '  ';
   Node := ANodes[AIdx];
+  ParentIsLayout := (Node.ParentIdx >= 0) and (Node.ParentIdx < Int32(Length(ANodes))) and
+                    IsLayoutClassStr(ANodes[Node.ParentIdx].ClassName);
   AOut := AOut + Ind + 'object ' + Node.Name + ': ' + Node.ClassName + #10;
   if Node.Caption <> '' then
     AOut := AOut + PInd + 'Caption = ''' + EscapeFrmQuotes(Node.Caption) + '''' + #10;
-  if (Node.ParentIdx >= 0) or (Node.Left <> 0) then
+  if (Node.Left <> 0) or ((Node.ParentIdx >= 0) and (not ParentIsLayout)) then
     AOut := AOut + PInd + 'Left = ' + IntToStr(Node.Left) + #10;
-  if (Node.ParentIdx >= 0) or (Node.Top <> 0) then
+  if (Node.Top <> 0) or ((Node.ParentIdx >= 0) and (not ParentIsLayout)) then
     AOut := AOut + PInd + 'Top = ' + IntToStr(Node.Top) + #10;
   AOut := AOut + PInd + 'Width = ' + IntToStr(Node.Width) + #10;
   AOut := AOut + PInd + 'Height = ' + IntToStr(Node.Height) + #10;
   if (Node.Align <> '') and (LowerAsciiStr(Node.Align) <> 'alnone') then
     AOut := AOut + PInd + 'Align = ' + Node.Align + #10;
+  for I := 0 to Length(Node.ExtraLines) - 1 do
+    AOut := AOut + PInd + Node.ExtraLines[I] + #10;
   for I := 0 to Length(ANodes) - 1 do
     if ANodes[I].ParentIdx = Int32(AIdx) then
       EmitFrmNodeRec(ANodes, I, ADepth + 1, AOut);
@@ -270,43 +496,294 @@ begin
   inherited Destroy();
 end;
 
+procedure TFrmPreviewBox.ComputeNodeChildren(APIdx: Int; ACX, ACY, ACW, ACH: Int32);
+var
+  CIdx: array of Int;
+  K, N, I, CurX, CurY, L, T, R, B, CW, CH, Pad, Gap: Int32;
+  SplitPos, Cols, Row, Col, CellW, CellH, CS, RS, EdX, EdW, LW: Int32;
+  FixedSum, Rem, X, Y, Avail: Int32;
+  TotalFlex: Float32;
+  LowCls, LowDock, LowAlign, LowSlot: string;
+  IsHorz: Boolean;
+begin
+  SetLength(CIdx, 0);
+  for I := 0 to Length(FNodes) - 1 do
+    if FNodes[I].ParentIdx = Int32(APIdx) then
+    begin
+      N := Int32(Length(CIdx));
+      SetLength(CIdx, N + 1);
+      CIdx[N] := Int32(I);
+    end;
+  N := Int32(Length(CIdx));
+  if N = 0 then Exit;
+
+  LowCls := LowerAsciiStr(Trim(FNodes[APIdx].ClassName));
+  Pad := FNodes[APIdx].Padding;
+  if Pad < 0 then Pad := 0;
+  Gap := FNodes[APIdx].Gap;
+  if Gap < 0 then Gap := 0;
+
+  if LowCls = 'tuidocklayout' then
+  begin
+    L := ACX + Pad; T := ACY + Pad; R := ACX + ACW - Pad; B := ACY + ACH - Pad;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      LowDock := LowerAsciiStr(Trim(FNodes[I].Dock));
+      CW := FNodes[I].Width; if CW < 24 then CW := 160;
+      CH := FNodes[I].Height; if CH < 16 then CH := 32;
+      if (LowDock = 'udtop') or (LowDock = 'top') then
+      begin
+        FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+        FNodes[I].RenderW := R - L; FNodes[I].RenderH := CH;
+        T := T + CH + Gap;
+      end
+      else if (LowDock = 'udbottom') or (LowDock = 'bottom') then
+      begin
+        FNodes[I].AbsX := L; FNodes[I].AbsY := B - CH;
+        FNodes[I].RenderW := R - L; FNodes[I].RenderH := CH;
+        B := B - CH - Gap;
+      end
+      else if (LowDock = 'udleft') or (LowDock = 'left') then
+      begin
+        FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+        FNodes[I].RenderW := CW; FNodes[I].RenderH := B - T;
+        L := L + CW + Gap;
+      end
+      else if (LowDock = 'udright') or (LowDock = 'right') then
+      begin
+        FNodes[I].AbsX := R - CW; FNodes[I].AbsY := T;
+        FNodes[I].RenderW := CW; FNodes[I].RenderH := B - T;
+        R := R - CW - Gap;
+      end
+      else
+      begin
+        FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+        FNodes[I].RenderW := R - L; FNodes[I].RenderH := B - T;
+      end;
+      if FNodes[I].RenderW < 16 then FNodes[I].RenderW := 16;
+      if FNodes[I].RenderH < 16 then FNodes[I].RenderH := 16;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  if LowCls = 'tuisplitlayout' then
+  begin
+    IsHorz := LowerAsciiStr(Trim(FNodes[APIdx].Orientation)) <> 'uovertical';
+    if FNodes[APIdx].Ratio <= 0.05 then FNodes[APIdx].Ratio := 0.25;
+    if FNodes[APIdx].Ratio >= 0.95 then FNodes[APIdx].Ratio := 0.75;
+    if IsHorz then SplitPos := Trunc(Float32(ACW - 6) * FNodes[APIdx].Ratio)
+    else SplitPos := Trunc(Float32(ACH - 6) * FNodes[APIdx].Ratio);
+    if SplitPos < 36 then SplitPos := 36;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      LowSlot := LowerAsciiStr(Trim(FNodes[I].Slot));
+      if (LowSlot = 'pane2') or ((LowSlot = '') and (K >= 1)) then
+      begin
+        if IsHorz then
+        begin FNodes[I].AbsX := ACX + SplitPos + 6; FNodes[I].AbsY := ACY; FNodes[I].RenderW := ACW - SplitPos - 6; FNodes[I].RenderH := ACH; end
+        else
+        begin FNodes[I].AbsX := ACX; FNodes[I].AbsY := ACY + SplitPos + 6; FNodes[I].RenderW := ACW; FNodes[I].RenderH := ACH - SplitPos - 6; end;
+      end
+      else
+      begin
+        if IsHorz then
+        begin FNodes[I].AbsX := ACX; FNodes[I].AbsY := ACY; FNodes[I].RenderW := SplitPos; FNodes[I].RenderH := ACH; end
+        else
+        begin FNodes[I].AbsX := ACX; FNodes[I].AbsY := ACY; FNodes[I].RenderW := ACW; FNodes[I].RenderH := SplitPos; end;
+      end;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  if LowCls = 'tuiflexlayout' then
+  begin
+    IsHorz := LowerAsciiStr(Trim(FNodes[APIdx].Orientation)) <> 'uovertical';
+    if IsHorz then Avail := ACW - Pad * 2 - (N - 1) * Gap else Avail := ACH - Pad * 2 - (N - 1) * Gap;
+    if Avail < 20 then Avail := 20;
+    FixedSum := 0;
+    TotalFlex := 0.0;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      if FNodes[I].FixedSize >= 0 then FixedSum := FixedSum + FNodes[I].FixedSize
+      else if FNodes[I].Flex > 0.0 then TotalFlex := TotalFlex + FNodes[I].Flex
+      else if IsHorz then FixedSum := FixedSum + FNodes[I].Width
+      else FixedSum := FixedSum + FNodes[I].Height;
+    end;
+    Rem := Avail - FixedSum;
+    if Rem < 0 then Rem := 0;
+    CurX := ACX + Pad; CurY := ACY + Pad;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      if FNodes[I].FixedSize >= 0 then CW := FNodes[I].FixedSize
+      else if (FNodes[I].Flex > 0.0) and (TotalFlex > 0.001) then
+        CW := Trunc(Float32(Rem) * (FNodes[I].Flex / TotalFlex))
+      else if IsHorz then CW := FNodes[I].Width
+      else CW := FNodes[I].Height;
+      if CW < 12 then CW := 12;
+      if IsHorz then
+      begin
+        FNodes[I].AbsX := CurX; FNodes[I].AbsY := CurY;
+        FNodes[I].RenderW := CW; FNodes[I].RenderH := ACH - Pad * 2;
+        if FNodes[I].RenderH < 16 then FNodes[I].RenderH := 16;
+        CurX := CurX + CW + Gap;
+      end
+      else
+      begin
+        FNodes[I].AbsX := CurX; FNodes[I].AbsY := CurY;
+        FNodes[I].RenderW := ACW - Pad * 2; FNodes[I].RenderH := CW;
+        if FNodes[I].RenderW < 24 then FNodes[I].RenderW := 24;
+        CurY := CurY + CW + Gap;
+      end;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  if (LowCls = 'tuistacklayout') or (LowCls = 'tuiscrolllayout') then
+  begin
+    IsHorz := (LowCls = 'tuistacklayout') and (LowerAsciiStr(Trim(FNodes[APIdx].Orientation)) = 'uohorizontal');
+    CurX := ACX + Pad; CurY := ACY + Pad;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      if IsHorz then
+      begin
+        FNodes[I].AbsX := CurX; FNodes[I].AbsY := CurY;
+        FNodes[I].RenderW := FNodes[I].Width;
+        FNodes[I].RenderH := ACH - Pad * 2;
+        CurX := CurX + FNodes[I].RenderW + Gap;
+      end
+      else
+      begin
+        FNodes[I].AbsX := CurX; FNodes[I].AbsY := CurY;
+        FNodes[I].RenderW := ACW - Pad * 2;
+        if (LowerAsciiStr(FNodes[I].ClassName) = 'tuiformlayout') and (FNodes[I].Height <= 32) then
+          FNodes[I].RenderH := 120
+        else
+          FNodes[I].RenderH := FNodes[I].Height;
+        CurY := CurY + FNodes[I].RenderH + Gap;
+      end;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  if LowCls = 'tuigridlayout' then
+  begin
+    Cols := FNodes[APIdx].Columns;
+    if Cols < 1 then Cols := 2;
+    Row := (N + Cols - 1) div Cols;
+    if Row < 1 then Row := 1;
+    CellW := (ACW - Pad * 2 - (Cols - 1) * Gap) div Cols;
+    if CellW < 30 then CellW := 30;
+    CellH := (ACH - Pad * 2 - (Row - 1) * Gap) div Row;
+    if CellH < 24 then CellH := 24;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      if FNodes[I].HasGridPos then
+      begin Col := FNodes[I].GridCol; Row := FNodes[I].GridRow; end
+      else
+      begin Col := K mod Cols; Row := K div Cols; end;
+      CS := FNodes[I].ColSpan; if CS < 1 then CS := 1;
+      RS := FNodes[I].RowSpan; if RS < 1 then RS := 1;
+      FNodes[I].AbsX := ACX + Pad + Col * (CellW + Gap);
+      FNodes[I].AbsY := ACY + Pad + Row * (CellH + Gap);
+      FNodes[I].RenderW := CS * CellW + (CS - 1) * Gap;
+      FNodes[I].RenderH := RS * CellH + (RS - 1) * Gap;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  if LowCls = 'tuiformlayout' then
+  begin
+    LW := FNodes[APIdx].LabelWidth; if LW < 40 then LW := 120;
+    EdX := ACX + Pad + LW + 10;
+    EdW := ACW - Pad * 2 - LW - 10;
+    if EdW < 40 then EdW := 40;
+    CurY := ACY + Pad;
+    for K := 0 to N - 1 do
+    begin
+      I := CIdx[K];
+      CH := FNodes[I].RowHeight; if CH < 18 then CH := FNodes[I].Height;
+      if CH < 18 then CH := 28;
+      FNodes[I].AbsX := EdX;
+      FNodes[I].AbsY := CurY;
+      FNodes[I].RenderW := EdW;
+      FNodes[I].RenderH := CH;
+      CurY := CurY + CH + Gap;
+      ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+    end;
+    Exit;
+  end;
+
+  { Default Win32 Align / Left+Top container }
+  L := ACX; T := ACY; R := ACX + ACW; B := ACY + ACH;
+  for K := 0 to N - 1 do
+  begin
+    I := CIdx[K];
+    LowAlign := LowerAsciiStr(Trim(FNodes[I].Align));
+    if LowAlign = 'altop' then
+    begin
+      FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+      FNodes[I].RenderW := R - L; FNodes[I].RenderH := FNodes[I].Height;
+      T := T + FNodes[I].Height;
+    end
+    else if LowAlign = 'albottom' then
+    begin
+      FNodes[I].AbsX := L; FNodes[I].AbsY := B - FNodes[I].Height;
+      FNodes[I].RenderW := R - L; FNodes[I].RenderH := FNodes[I].Height;
+      B := B - FNodes[I].Height;
+    end
+    else if LowAlign = 'alleft' then
+    begin
+      FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+      FNodes[I].RenderW := FNodes[I].Width; FNodes[I].RenderH := B - T;
+      L := L + FNodes[I].Width;
+    end
+    else if LowAlign = 'alright' then
+    begin
+      FNodes[I].AbsX := R - FNodes[I].Width; FNodes[I].AbsY := T;
+      FNodes[I].RenderW := FNodes[I].Width; FNodes[I].RenderH := B - T;
+      R := R - FNodes[I].Width;
+    end
+    else if LowAlign = 'alclient' then
+    begin
+      FNodes[I].AbsX := L; FNodes[I].AbsY := T;
+      FNodes[I].RenderW := R - L; FNodes[I].RenderH := B - T;
+    end
+    else
+    begin
+      X := ACX + FNodes[I].Left;
+      Y := ACY + FNodes[I].Top;
+      FNodes[I].AbsX := X; FNodes[I].AbsY := Y;
+      FNodes[I].RenderW := FNodes[I].Width; FNodes[I].RenderH := FNodes[I].Height;
+    end;
+    if FNodes[I].RenderW < 12 then FNodes[I].RenderW := 12;
+    if FNodes[I].RenderH < 12 then FNodes[I].RenderH := 12;
+    ComputeNodeChildren(I, FNodes[I].AbsX, FNodes[I].AbsY, FNodes[I].RenderW, FNodes[I].RenderH);
+  end;
+end;
+
 procedure TFrmPreviewBox.ComputeLayout;
 var
-  I, PIdx, TopOff, BotOff: Int;
+  FW, FH: Int32;
 begin
   if Length(FNodes) = 0 then Exit;
   FNodes[0].AbsX := 16;
   FNodes[0].AbsY := 16;
-  TopOff := 30;
-  BotOff := FNodes[0].Height;
-  if BotOff < 100 then BotOff := 320;
-
-  for I := 1 to Length(FNodes) - 1 do
-  begin
-    PIdx := FNodes[I].ParentIdx;
-    if (PIdx >= 0) and (PIdx < I) then
-    begin
-      if LowerAsciiStr(FNodes[I].Align) = 'altop' then
-      begin
-        FNodes[I].AbsX := FNodes[PIdx].AbsX + 2;
-        FNodes[I].AbsY := FNodes[PIdx].AbsY + TopOff;
-        FNodes[I].Width := FNodes[PIdx].Width - 4;
-        TopOff := TopOff + FNodes[I].Height;
-      end
-      else if LowerAsciiStr(FNodes[I].Align) = 'albottom' then
-      begin
-        FNodes[I].AbsX := FNodes[PIdx].AbsX + 2;
-        FNodes[I].AbsY := FNodes[PIdx].AbsY + BotOff - FNodes[I].Height;
-        FNodes[I].Width := FNodes[PIdx].Width - 4;
-        BotOff := BotOff - FNodes[I].Height;
-      end
-      else
-      begin
-        FNodes[I].AbsX := FNodes[PIdx].AbsX + FNodes[I].Left;
-        FNodes[I].AbsY := FNodes[PIdx].AbsY + 28 + FNodes[I].Top;
-      end;
-    end;
-  end;
+  FW := FNodes[0].Width; if FW < 200 then FW := 480;
+  FH := FNodes[0].Height; if FH < 140 then FH := 340;
+  FNodes[0].RenderW := FW;
+  FNodes[0].RenderH := FH;
+  ComputeNodeChildren(0, FNodes[0].AbsX + 2, FNodes[0].AbsY + 28, FW - 4, FH - 30);
 end;
 
 procedure TFrmPreviewBox.LoadFromText(const AFrmText: string);
@@ -352,15 +829,8 @@ begin
   if Length(FNodes) = 0 then
   begin
     SetLength(FNodes, 1);
-    FNodes[0].Name := 'Form1';
-    FNodes[0].ClassName := 'TForm';
+    InitDefaultFrmNode(FNodes[0], 'Form1', 'TForm', -1);
     FNodes[0].Caption := 'Form1';
-    FNodes[0].Align := 'alNone';
-    FNodes[0].Left := 0;
-    FNodes[0].Top := 0;
-    FNodes[0].Width := 480;
-    FNodes[0].Height := 340;
-    FNodes[0].ParentIdx := -1;
   end;
   Num := 1;
   NName := ANamePrefix + IntToStr(Num);
@@ -370,10 +840,8 @@ begin
     NName := ANamePrefix + IntToStr(Num);
   end;
   ChildCnt := Int32(Length(FNodes)) - 1;
-  Node.Name := NName;
-  Node.ClassName := AClassName;
+  InitDefaultFrmNode(Node, NName, AClassName, 0);
   Node.Caption := NName;
-  Node.Align := 'alNone';
   Node.Left := Snap8(16 + ((ChildCnt * 24) mod 192));
   Node.Top := Snap8(16 + ((ChildCnt * 16) mod 160));
   if AClassName = 'TLabel' then begin Node.Width := 96; Node.Height := 20; end
@@ -383,9 +851,8 @@ begin
   else if AClassName = 'TPanel' then begin Node.Width := 200; Node.Height := 112; Node.Caption := ''; end
   else if AClassName = 'TListView' then begin Node.Width := 224; Node.Height := 128; Node.Caption := ''; end
   else begin Node.Width := 120; Node.Height := 28; end;
-  Node.ParentIdx := 0;
-  Node.AbsX := 0;
-  Node.AbsY := 0;
+  Node.RenderW := Node.Width;
+  Node.RenderH := Node.Height;
 
   Idx := Int32(Length(FNodes));
   SetLength(FNodes, Idx + 1);
@@ -481,7 +948,7 @@ end;
 
 procedure TFrmPreviewBox.DoPaint;
 var
-  I, X, Y, W, H, GX, GY, MX, MY, Hs: Int32;
+  I, X, Y, W, H, GX, GY, MX, MY, LW: Int32;
   Lbl: string;
   C: TCanvas;
 
@@ -506,7 +973,7 @@ begin
 
   { Draw Form Frame (Node 0) }
   X := FNodes[0].AbsX; Y := FNodes[0].AbsY;
-  W := FNodes[0].Width; H := FNodes[0].Height;
+  W := FNodes[0].RenderW; H := FNodes[0].RenderH;
   if W < 200 then W := 480;
   if H < 140 then H := 320;
   C.Brush.Color := RGB(248, 250, 252);
@@ -546,15 +1013,21 @@ begin
   for I := 1 to Length(FNodes) - 1 do
   begin
     X := FNodes[I].AbsX; Y := FNodes[I].AbsY;
-    W := FNodes[I].Width; H := FNodes[I].Height;
-    if W < 24 then W := 80;
-    if H < 16 then H := 24;
+    W := FNodes[I].RenderW; H := FNodes[I].RenderH;
+    if W < 16 then W := 80;
+    if H < 14 then H := 24;
 
     if FSelectedIdx = Int32(I) then
     begin
       C.Pen.Color := RGB(37, 99, 235);
       C.Pen.Width := 2;
       C.Brush.Color := RGB(219, 234, 254);
+    end
+    else if IsLayoutClassStr(FNodes[I].ClassName) then
+    begin
+      C.Pen.Color := RGB(124, 58, 237);
+      C.Pen.Width := 1;
+      C.Brush.Color := RGB(245, 243, 255);
     end
     else if LowerAsciiStr(FNodes[I].ClassName) = 'tbutton' then
     begin
@@ -577,6 +1050,11 @@ begin
     C.Rectangle(X, Y, X + W, Y + H);
 
     C.Font.Color := RGB(15, 23, 42);
+    if FNodes[I].FormLabel <> '' then
+    begin
+      LW := FNodes[FNodes[I].ParentIdx].LabelWidth; if LW < 40 then LW := 120;
+      C.TextRect(X - LW - 10, Y + 4, X - 4, Y + H, FNodes[I].FormLabel, DT_LEFT or DT_SINGLELINE);
+    end;
     Lbl := FNodes[I].Caption;
     if Lbl = '' then Lbl := FNodes[I].Name + ' (' + FNodes[I].ClassName + ')';
     C.TextRect(X + 4, Y + 3, X + W - 4, Y + H - 2, Lbl, DT_LEFT or DT_SINGLELINE);
@@ -587,15 +1065,13 @@ begin
   begin
     X := FNodes[FSelectedIdx].AbsX;
     Y := FNodes[FSelectedIdx].AbsY;
-    W := FNodes[FSelectedIdx].Width;
-    H := FNodes[FSelectedIdx].Height;
-    if W < 24 then W := 24;
-    if H < 16 then H := 16;
+    W := FNodes[FSelectedIdx].RenderW;
+    H := FNodes[FSelectedIdx].RenderH;
+    if W < 16 then W := 24;
+    if H < 14 then H := 16;
     MX := X + (W div 2);
     MY := Y + (H div 2);
     C.Brush.Color := RGB(37, 99, 235);
-    Hs := 0;
-    if Hs = 0 then ;
     DrawHandle(X, Y);
     DrawHandle(MX, Y);
     DrawHandle(X + W, Y);
@@ -619,8 +1095,8 @@ var
 begin
   X := ANode.AbsX;
   Y := ANode.AbsY;
-  W := ANode.Width;
-  H := ANode.Height;
+  W := ANode.RenderW;
+  H := ANode.RenderH;
   MX := X + (W div 2);
   MY := Y + (H div 2);
   if NearPt(X, Y) then Exit(2);
@@ -665,8 +1141,8 @@ begin
   Hit := -1;
   for I := Int32(Length(FNodes)) - 1 downto 0 do
   begin
-    if (AX >= FNodes[I].AbsX) and (AX <= FNodes[I].AbsX + FNodes[I].Width) and
-       (AY >= FNodes[I].AbsY) and (AY <= FNodes[I].AbsY + FNodes[I].Height) then
+    if (AX >= FNodes[I].AbsX) and (AX <= FNodes[I].AbsX + FNodes[I].RenderW) and
+       (AY >= FNodes[I].AbsY) and (AY <= FNodes[I].AbsY + FNodes[I].RenderH) then
     begin
       Hit := I;
       Break;
@@ -675,7 +1151,8 @@ begin
   if Hit >= 0 then
   begin
     FSelectedIdx := Hit;
-    if (Hit > 0) and ((FNodes[Hit].Align = '') or (LowerAsciiStr(FNodes[Hit].Align) = 'alnone')) then
+    if (Hit > 0) and ((FNodes[Hit].Align = '') or (LowerAsciiStr(FNodes[Hit].Align) = 'alnone')) and
+       ((FNodes[Hit].ParentIdx < 0) or (not IsLayoutClassStr(FNodes[FNodes[Hit].ParentIdx].ClassName))) then
     begin
       FDragMode := 1;
       FDragStartX := AX;

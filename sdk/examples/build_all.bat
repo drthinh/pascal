@@ -48,4 +48,7 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp015_win32_native_controls\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 15 examples built and tested successfully.
+"%PB%" test "%~dp016_frm_declarative_layout\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 16 examples built and tested successfully.

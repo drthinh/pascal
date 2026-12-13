@@ -1,6 +1,7 @@
 {
-  frm2pas — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
+  frm2pas 1.3.0 — Clean-room Object Pascal Form Compiler (.frm -> *_ui.pas)
   Compile-time code generation (Option A): parses declarative .frm object trees
+  including libcoreui declarative layouts (Dock/Flex/Grid/Form/Split/Scroll/Stack/Wrap)
   and emits strongly typed GUI TForm base units without runtime RTTI overhead.
 }
 program frm2pas;
@@ -30,6 +31,7 @@ type
     procedure AddProp(const AName, AVal: string; AIsEvent: Boolean);
     procedure AddItemsProp(const AName: string; const AItems: array of string);
     procedure AddChild(ANode: TFrmNode);
+    function FindPropVal(const AName: string): string;
   end;
 
 destructor TFrmNode.Destroy;
@@ -78,6 +80,16 @@ begin
   N := Length(Children);
   SetLength(Children, N + 1);
   Children[N] := ANode;
+end;
+
+function TFrmNode.FindPropVal(const AName: string): string;
+var
+  I: Int;
+begin
+  for I := 0 to Length(Props) - 1 do
+    if SameText(Props[I].Name, AName) then
+      Exit(Props[I].Value);
+  Result := '';
 end;
 
 function ReadFileStr(const APath: string): string;
@@ -133,6 +145,75 @@ begin
   end;
 end;
 
+function IsPureIntLiteral(const S: string): Boolean;
+var
+  T: string;
+  I, StartI: Int;
+  Ch: Byte;
+begin
+  T := Trim(S);
+  if Length(T) = 0 then Exit(False);
+  StartI := 0;
+  if (T[0] = Ord('-')) or (T[0] = Ord('+')) then
+  begin
+    if Length(T) = 1 then Exit(False);
+    StartI := 1;
+  end;
+  for I := StartI to Length(T) - 1 do
+  begin
+    Ch := T[I];
+    if (Ch < Ord('0')) or (Ch > Ord('9')) then Exit(False);
+  end;
+  Result := True;
+end;
+
+function NormalizeSpecArray(const S: string): string;
+var
+  T: string;
+  N: Int;
+begin
+  T := Trim(S);
+  N := Length(T);
+  if (N >= 2) and ((T[0] = Ord('(')) or (T[0] = Ord('['))) then
+    T := Copy(T, 1, N - 2);
+  Result := '[' + Trim(T) + ']';
+end;
+
+function IsLayoutPseudoProp(const AName: string): Boolean;
+var
+  L: string;
+begin
+  L := LowerCase(Trim(AName));
+  Result := (L = 'dock') or (L = 'dockside') or
+            (L = 'flex') or (L = 'fixedsize') or
+            (L = 'gridcol') or (L = 'gridrow') or (L = 'colspan') or (L = 'rowspan') or
+            (L = 'formlabel') or (L = 'rowheight') or
+            (L = 'slot') or (L = 'cardtitle') or
+            (L = 'columnspecs') or (L = 'rowspecs') or
+            (L = 'autoheight');
+end;
+
+function IsUiEdgesPaddingContainer(const AClassName: string): Boolean;
+var
+  L: string;
+begin
+  L := LowerCase(Trim(AClassName));
+  Result := (L = 'tuistacklayout') or (L = 'tuiflexlayout') or
+            (L = 'tuidocklayout') or (L = 'tuiformlayout') or
+            (L = 'tuiscrolllayout');
+end;
+
+function IsLayoutContainer(const AClassName: string): Boolean;
+var
+  L: string;
+begin
+  L := LowerCase(Trim(AClassName));
+  Result := (L = 'tuistacklayout') or (L = 'tuiflexlayout') or
+            (L = 'tuigridlayout') or (L = 'tuiwraplayout') or
+            (L = 'tuidocklayout') or (L = 'tuiformlayout') or
+            (L = 'tuisplitlayout') or (L = 'tuiscrolllayout');
+end;
+
 function ParseFrmText(const ASrc: string): TFrmNode;
 var
   Lines: TStringList;
@@ -140,9 +221,9 @@ var
 
   function ParseObjectNode(): TFrmNode;
   var
-    Line, Decl, PName, PVal, ItemsAcc, ItemStr: string;
+    Line, Decl, PName, PVal, ItemsAcc, ItemStr, LowName: string;
     ColPos, EqPos, K, N: Int;
-    InQ: Boolean;
+    InQ, IsArraySpec: Boolean;
     ItemsArr: array of string;
   begin
     Result := nil;
@@ -195,7 +276,23 @@ var
       begin
         PName := Trim(Copy(Line, 0, EqPos));
         PVal := Trim(Copy(Line, EqPos + 1, Length(Line) - (EqPos + 1)));
-        if (Length(PVal) > 0) and (PVal[0] = Ord('(')) then
+        LowName := LowerCase(PName);
+        IsArraySpec := (LowName = 'columnspecs') or (LowName = 'rowspecs');
+
+        if IsArraySpec then
+        begin
+          ItemsAcc := PVal;
+          while (Length(ItemsAcc) > 0) and
+                (((ItemsAcc[0] = Ord('(')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(')'))) or
+                 ((ItemsAcc[0] = Ord('[')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(']')))) do
+          begin
+            if LineIdx >= Lines.Count then Break;
+            ItemsAcc := ItemsAcc + ' ' + Trim(Lines.Strings[LineIdx]);
+            Inc(LineIdx);
+          end;
+          Result.AddProp(PName, NormalizeSpecArray(ItemsAcc), False);
+        end
+        else if (Length(PVal) > 0) and (PVal[0] = Ord('(')) then
         begin
           ItemsAcc := PVal;
           while (Length(ItemsAcc) = 0) or (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(')')) do
@@ -255,21 +352,39 @@ begin
   end;
 end;
 
+function EventParamsSigFor(const AClassName, APropName: string): string;
+var
+  CL, PL: string;
+begin
+  CL := LowerCase(Trim(AClassName));
+  PL := LowerCase(Trim(APropName));
+  if (PL = 'onselect') or (PL = 'onitemclick') then
+    if (CL = 'tflatnavbar') or (CL = 'tflattabbar') or (CL = 'tflatbreadcrumb') then
+      Exit('(Sender: TObject; AIndex: Int32; const ATitle: string)');
+  if (PL = 'oncommand') and ((CL = 'tflatribbon') or (CL = 'tflatcommandbar')) then
+    Exit('(Sender: TObject; ACmdId: Int32)');
+  if (PL = 'onnodeclick') and (CL = 'tcanvas2dscene') then
+    Exit('(Sender: TObject; ANodeIndex: Int32)');
+  if (PL = 'ontabchange') and (CL = 'tflatribbon') then
+    Exit('(Sender: TObject; ATabIndex: Int32; const ATitle: string)');
+  Result := '(Sender: TObject)';
+end;
+
 procedure GenerateUnit(ARoot: TFrmNode; const AUnitName, AOutPath: string);
 var
-  SL, Events, Fields: TStringList;
+  SL, Events, EventSigs, Fields: TStringList;
   I: Int;
   NeedD2D, NeedCoreUi, NeedFlatUi, Need2DUi: Boolean;
 
   procedure CollectMeta(ANode: TFrmNode; AIsRoot: Boolean);
   var
     K: Int;
-    CN: string;
+    CN, Sig: string;
   begin
     CN := ANode.ClassNameStr;
     if Pos('TD2D', CN) = 0 then NeedD2D := True;
-    if (Pos('TUi', CN) = 0) then NeedCoreUi := True;
-    if (Pos('TFlat', CN) = 0) then begin NeedCoreUi := True; NeedFlatUi := True; end;
+    if Pos('TUi', CN) = 0 then NeedCoreUi := True;
+    if Pos('TFlat', CN) = 0 then begin NeedCoreUi := True; NeedFlatUi := True; end;
     if (CN = 'TLineChart') or (CN = 'TBarChart') or (CN = 'TPieChart') or
        (CN = 'TGaugeControl') or (CN = 'TSparkline') or (CN = 'TCanvas2DScene') then
     begin
@@ -277,52 +392,177 @@ var
       NeedCoreUi := True;
       Need2DUi := True;
     end;
-    if not AIsRoot then
+    if (not AIsRoot) and (not SameText(CN, 'TUiSpacer')) then
       Fields.Add('    ' + ANode.ObjName + ': ' + ANode.ClassNameStr + ';');
     for K := 0 to Length(ANode.Props) - 1 do
       if ANode.Props[K].IsEvent then
         if Events.IndexOf(ANode.Props[K].Value) < 0 then
+        begin
+          Sig := EventParamsSigFor(CN, ANode.Props[K].Name);
           Events.Add(ANode.Props[K].Value);
+          EventSigs.Add(Sig);
+        end;
     for K := 0 to Length(ANode.Children) - 1 do
       CollectMeta(ANode.Children[K], False);
   end;
 
-  procedure EmitInit(ANode: TFrmNode; const AParentExpr: string; AIsRoot: Boolean);
+  procedure EmitInit(ANode: TFrmNode; const AParentExpr, AParentClass: string;
+    AIsRoot: Boolean; AChildIdx: Int);
   var
     K, J: Int;
-    TargetRef, PropN, PropV: string;
+    TargetRef, EffParent, PropN, PropV, LowProp, LowParentClass: string;
+    DockV, FlexV, FixedV, GColV, GRowV, CSpanV, RSpanV, FLabelV, RHeightV, SlotV, CardTitleV, AutoHV: string;
   begin
+    LowParentClass := LowerCase(Trim(AParentClass));
+
+    { Virtual spacer inside TUiFlexLayout emits AddSpacer() without creating a control }
+    if (not AIsRoot) and SameText(ANode.ClassNameStr, 'TUiSpacer') and
+       (LowParentClass = 'tuiflexlayout') then
+    begin
+      FlexV := Trim(ANode.FindPropVal('Flex'));
+      if FlexV = '' then FlexV := '1.0';
+      SL.Add('  ' + AParentExpr + '.AddSpacer(' + FlexV + ');');
+      Exit;
+    end;
+
     if AIsRoot then
-      TargetRef := 'Self'
+    begin
+      TargetRef := 'Self';
+      EffParent := AParentExpr;
+    end
     else
     begin
       TargetRef := ANode.ObjName;
+      SlotV := LowerCase(Trim(ANode.FindPropVal('Slot')));
+      CardTitleV := Trim(ANode.FindPropVal('CardTitle'));
+
+      if LowParentClass = 'tuisplitlayout' then
+      begin
+        if (SlotV = 'pane2') or ((SlotV = '') and (AChildIdx >= 1)) then
+          EffParent := AParentExpr + '.Pane2'
+        else
+          EffParent := AParentExpr + '.Pane1';
+      end
+      else if LowParentClass = 'tuiscrolllayout' then
+        EffParent := AParentExpr + '.Content'
+      else if LowParentClass = 'tflatexpander' then
+        EffParent := AParentExpr + '.Body'
+      else if (LowParentClass = 'tcardpanel') and (CardTitleV <> '') then
+        EffParent := AParentExpr + '.AddCard(' + CardTitleV + ')'
+      else
+        EffParent := AParentExpr;
+
       SL.Add('  ' + TargetRef + ' := ' + ANode.ClassNameStr + '.Create(Self);');
-      SL.Add('  ' + TargetRef + '.Parent := ' + AParentExpr + ';');
+      SL.Add('  ' + TargetRef + '.Parent := ' + EffParent + ';');
     end;
 
     for K := 0 to Length(ANode.Props) - 1 do
     begin
       PropN := ANode.Props[K].Name;
       PropV := ANode.Props[K].Value;
+      LowProp := LowerCase(Trim(PropN));
+
       if ANode.Props[K].IsItems then
       begin
         for J := 0 to Length(ANode.Props[K].Items) - 1 do
         begin
-          if (ANode.ClassNameStr = 'TRadioGroup') or (ANode.ClassNameStr = 'TCheckListBox') then
+          if SameText(ANode.ClassNameStr, 'TRadioGroup') or
+             SameText(ANode.ClassNameStr, 'TCheckListBox') or
+             SameText(ANode.ClassNameStr, 'TFlatNavBar') or
+             SameText(ANode.ClassNameStr, 'TFlatBreadcrumb') or
+             SameText(ANode.ClassNameStr, 'TComboBoxEx') then
             SL.Add('  ' + TargetRef + '.AddItem(' + ANode.Props[K].Items[J] + ');')
+          else if SameText(ANode.ClassNameStr, 'TFlatTabBar') then
+            SL.Add('  ' + TargetRef + '.AddTab(' + ANode.Props[K].Items[J] + ');')
+          else if SameText(ANode.ClassNameStr, 'TFlatStepper') then
+            SL.Add('  ' + TargetRef + '.AddStep(' + ANode.Props[K].Items[J] + ');')
           else
             SL.Add('  ' + TargetRef + '.Items.Add(' + ANode.Props[K].Items[J] + ');');
         end;
       end
+      else if LowProp = 'columnspecs' then
+        SL.Add('  ' + TargetRef + '.SetColumnSpecs(' + PropV + ');')
+      else if LowProp = 'rowspecs' then
+        SL.Add('  ' + TargetRef + '.SetRowSpecs(' + PropV + ');')
+      else if (LowProp = 'padding') and IsUiEdgesPaddingContainer(ANode.ClassNameStr) and
+              IsPureIntLiteral(PropV) then
+        SL.Add('  ' + TargetRef + '.SetPadding(' + Trim(PropV) + ');')
+      else if IsLayoutPseudoProp(PropN) then
+        { Consumed by parent layout attachment or post-children sizing }
       else if ANode.Props[K].IsEvent then
         SL.Add('  ' + TargetRef + '.' + PropN + ' := @Self.' + PropV + ';')
       else
         SL.Add('  ' + TargetRef + '.' + PropN + ' := ' + PropV + ';');
     end;
 
+    { Attach child into its parent declarative layout after Width/Height/Caption are configured }
+    if not AIsRoot then
+    begin
+      if LowParentClass = 'tuidocklayout' then
+      begin
+        DockV := LowerCase(Trim(ANode.FindPropVal('Dock')));
+        if DockV = '' then DockV := LowerCase(Trim(ANode.FindPropVal('DockSide')));
+        if (DockV = 'udtop') or (DockV = 'top') then
+          SL.Add('  ' + AParentExpr + '.DockTop(' + TargetRef + ');')
+        else if (DockV = 'udbottom') or (DockV = 'bottom') then
+          SL.Add('  ' + AParentExpr + '.DockBottom(' + TargetRef + ');')
+        else if (DockV = 'udleft') or (DockV = 'left') then
+          SL.Add('  ' + AParentExpr + '.DockLeft(' + TargetRef + ');')
+        else if (DockV = 'udright') or (DockV = 'right') then
+          SL.Add('  ' + AParentExpr + '.DockRight(' + TargetRef + ');')
+        else
+          SL.Add('  ' + AParentExpr + '.DockCenter(' + TargetRef + ');');
+      end
+      else if LowParentClass = 'tuiflexlayout' then
+      begin
+        FixedV := Trim(ANode.FindPropVal('FixedSize'));
+        FlexV := Trim(ANode.FindPropVal('Flex'));
+        if FixedV <> '' then
+          SL.Add('  ' + AParentExpr + '.AddFixed(' + TargetRef + ', ' + FixedV + ');')
+        else if FlexV <> '' then
+          SL.Add('  ' + AParentExpr + '.AddFlex(' + TargetRef + ', ' + FlexV + ');')
+        else
+          SL.Add('  ' + AParentExpr + '.AddFixed(' + TargetRef + ', -1);');
+      end
+      else if LowParentClass = 'tuigridlayout' then
+      begin
+        GColV := Trim(ANode.FindPropVal('GridCol'));
+        GRowV := Trim(ANode.FindPropVal('GridRow'));
+        CSpanV := Trim(ANode.FindPropVal('ColSpan'));
+        RSpanV := Trim(ANode.FindPropVal('RowSpan'));
+        if (GColV <> '') or (GRowV <> '') or (CSpanV <> '') or (RSpanV <> '') then
+        begin
+          if GColV = '' then GColV := '0';
+          if GRowV = '' then GRowV := '0';
+          if CSpanV = '' then CSpanV := '1';
+          if RSpanV = '' then RSpanV := '1';
+          SL.Add('  ' + AParentExpr + '.PlaceCell(' + TargetRef + ', ' +
+            GColV + ', ' + GRowV + ', ' + CSpanV + ', ' + RSpanV + ');');
+        end;
+      end
+      else if LowParentClass = 'tuiformlayout' then
+      begin
+        FLabelV := Trim(ANode.FindPropVal('FormLabel'));
+        RHeightV := Trim(ANode.FindPropVal('RowHeight'));
+        if FLabelV <> '' then
+        begin
+          if RHeightV = '' then RHeightV := '30';
+          SL.Add('  ' + AParentExpr + '.AddRow(' + FLabelV + ', ' + TargetRef + ', ' + RHeightV + ');');
+        end;
+      end;
+    end;
+
     for K := 0 to Length(ANode.Children) - 1 do
-      EmitInit(ANode.Children[K], TargetRef, False);
+      EmitInit(ANode.Children[K], TargetRef, ANode.ClassNameStr, False, K);
+
+    if SameText(ANode.ClassNameStr, 'TUiFormLayout') then
+    begin
+      AutoHV := LowerCase(Trim(ANode.FindPropVal('AutoHeight')));
+      if AutoHV = 'true' then
+        SL.Add('  ' + TargetRef + '.Height := ' + TargetRef + '.RequiredHeight() + 4;');
+    end;
+    if IsLayoutContainer(ANode.ClassNameStr) then
+      SL.Add('  ' + TargetRef + '.Realign();');
   end;
 
 var
@@ -339,6 +579,7 @@ begin
 
   SL := TStringList.Create();
   Events := TStringList.Create();
+  EventSigs := TStringList.Create();
   Fields := TStringList.Create();
   NeedD2D := False;
   NeedCoreUi := False;
@@ -347,7 +588,7 @@ begin
   try
     CollectMeta(ARoot, True);
 
-    SL.Add('{ Generated automatically by frm2pas 1.2.0 - DO NOT EDIT MANUALLY }');
+    SL.Add('{ Generated automatically by frm2pas 1.3.0 - DO NOT EDIT MANUALLY }');
     SL.Add('unit ' + AUnitName + ';');
     SL.Add('');
     SL.Add('interface');
@@ -375,7 +616,7 @@ begin
       SL.Add(Fields.Strings[I]);
     SL.Add('    constructor Create(AOwner: TComponent); override;');
     for I := 0 to Events.Count - 1 do
-      SL.Add('    procedure ' + Events.Strings[I] + '(Sender: TObject); virtual;');
+      SL.Add('    procedure ' + Events.Strings[I] + EventSigs.Strings[I] + '; virtual;');
     SL.Add('  end;');
     SL.Add('');
     SL.Add('implementation');
@@ -383,13 +624,13 @@ begin
     SL.Add('constructor ' + BaseClassName + '.Create(AOwner: TComponent);');
     SL.Add('begin');
     SL.Add('  inherited Create(AOwner);');
-    EmitInit(ARoot, 'Self', True);
+    EmitInit(ARoot, 'Self', '', True, 0);
     SL.Add('  Realign();');
     SL.Add('end;');
     SL.Add('');
     for I := 0 to Events.Count - 1 do
     begin
-      SL.Add('procedure ' + BaseClassName + '.' + Events.Strings[I] + '(Sender: TObject);');
+      SL.Add('procedure ' + BaseClassName + '.' + Events.Strings[I] + EventSigs.Strings[I] + ';');
       SL.Add('begin');
       SL.Add('end;');
       SL.Add('');
@@ -399,6 +640,7 @@ begin
     WriteFileStr(AOutPath, SL.Text);
   finally
     Fields.Free();
+    EventSigs.Free();
     Events.Free();
     SL.Free();
   end;
@@ -417,13 +659,13 @@ begin
   begin
     if (ParamStr(I) = '--version') or (ParamStr(I) = '-v') then
     begin
-      WriteLn('frm2pas 1.2.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.3.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       Halt(0);
     end
     else if (ParamStr(I) = '--help') or (ParamStr(I) = '-h') then
     begin
-      WriteLn('frm2pas 1.2.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
+      WriteLn('frm2pas 1.3.0 - Object Pascal Form Compiler (.frm -> *_ui.pas)');
       WriteLn('Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)');
       WriteLn('Usage: frm2pas <input.frm> [output_ui.pas]');
       Halt(0);

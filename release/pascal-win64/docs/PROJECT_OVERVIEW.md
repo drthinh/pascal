@@ -39,7 +39,7 @@ pascal-win64/
 │   ├── ARCHITECTURE_AND_DESIGN.md     Kiến trúc nội bộ trình biên dịch, phân tầng UI & tối ưu hiệu năng
 │   ├── api/                           Tài liệu API Markdown + mẫu sử dụng do libinfo xuất tự động (*.md)
 │   └── html/                          Website Javadoc HTML offline (index.html, hierarchy.html, SVG đồ thị)
-├── examples/                17 dự án mẫu từ Hello World đến Task Manager, Office 2019 FlatUI, 2D Charts, Native Win32 & Delphi 7 VCL
+├── examples/                27 dự án mẫu (mỗi thư mục đều có build.bat riêng) phủ từ Hello World đến libgui & libcoreui toàn diện
 └── tests/                   Bộ kiểm thử ngôn ngữ, ARC 0-leak, GUI stress, benchmark (-O0..-Oz) & upstream Blaise
 ```
 
@@ -67,7 +67,7 @@ pascal-win64/
 
 ---
 
-## 4. Danh sách 17 Dự án mẫu (`examples/`) & Lộ trình học nhanh
+## 4. Danh sách 27 Dự án mẫu (`examples/` — mỗi dự án đều có `build.bat` riêng) & Lộ trình học nhanh
 
 | STT | Thư mục | Chủ đề & Công nghệ minh họa |
 |---|---|---|
@@ -88,6 +88,16 @@ pascal-win64/
 | 15 | `15_win32_native_controls` | `TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TButton.ElevationRequired`, `TPrintDialog`/`TPageSetupDialog`, `TUiFormLayout`/`TUiScrollLayout`. |
 | 16 | `16_frm_declarative_layout` | **`.frm` Declarative Layout (`frm2pas v1.3.0`)**: Giao diện không tọa độ `Left`/`Top` dùng `TUiDockLayout`, `TUiFlexLayout`, `TUiSpacer`, `TUiGridLayout`, `TUiFormLayout` ngay trong `.frm`. |
 | 17 | `17_delphi7_vcl_wave1` | **Delphi 7 VCL Đợt 1 (`GUI 0.7.0`)**: `TFrame` tái sử dụng qua `.frm` (`frm2pas v1.4.0`), `TDrawGrid`, `TColorBox`, `TApplicationEvents`, `TPrinter`, `AcceptDropFiles`, `TListView.OwnerData`, và PNG qua WIC. |
+| 18 | `18_libgui_full_gallery` | **Gallery tổng hợp gần như toàn bộ component `libgui.a`** (6 tab `TPageControl`, `TMainMenu`, `TToolBar`, `TTrayIcon`, `TToolTip`, `TMaskEdit`, `TRichEdit`, `TDrawGrid`/`TStringGrid`/`TValueListEditor`, `TCardPanel`/`TCollapsiblePanel`/`TReBar`/`TPager`, `TD2DPaintBox`, Dialogs & `TPrinter`). |
+| 19 | `19_coreui_full_studio` | **Studio tổng hợp toàn bộ `libcoreui.a`**: cả 8 theme presets, 8 bộ layout (`Dock`/`Split`/`Stack`/`Flex`+`Spacer`/`Grid`+`ColSpan`/`Wrap`/`Form`/`Scroll`), 9 easing (`TUiTween`/`TUiColorTween`), 4 widgets (`TUiSectionHeader`, `TUiDivider`, `TUiKpiTile`, `TUiEmptyState`). |
+| 20 | `20_rich_notepad_editor` | Soạn thảo văn bản phong phú (`TRichEdit`, `TActionList`, `TMainMenu`/`TPopupMenu`, `TToolBar`, `TFindDialog`/`TReplaceDialog`/`TFontDialog`, `TPrinter`, `TClipboard`, `AcceptDropFiles`). |
+| 21 | `21_paint_and_image_studio` | Vẽ tương tác & xem ảnh WIC (`TBitmap`, `TCanvas`, `TPaintBox`, `TColorBox`, `TSpinEdit`, `TTrackBar`, `TRadioGroup`, `TScrollBox`, `TImage.Proportional`). |
+| 22 | `22_file_explorer_browser` | Duyệt thư mục thực tế với `TTreeView`, `TListView` sắp xếp cột, `TUiSplitLayout`, `TEdit.TextHint`, `TStatusBar`, `IO.Files.ListDirectory`. |
+| 23 | `23_inventory_data_manager` | Quản lý kho CRUD (`TStringGrid`, `TValueListEditor`, `TMaskEdit`, `TDateTimePicker`, `TUiFormLayout`, `TUiKpiTile`, `Data.Sqlite` kèm fallback). |
+| 24 | `24_animation_easing_playground` | Phòng thí nghiệm đồ thị 9 hàm `TEasingKind`, `TUiTween`, `TUiColorTween` trên `TD2DPaintBox`. |
+| 25 | `25_responsive_settings_wizard` | Cài đặt đáp ứng: `TCollapsiblePanel`, `TCardPanel`, `TUiScrollLayout`, `TFrame`, `THotKey`, `TIPAddressEdit`, `TLinkLabel`, `TCheckListBox`, `TMemIniFile`. |
+| 26 | `26_calendar_scheduler_app` | Lịch & Lập lịch công việc (`TMonthCalendar`, `TDateTimePicker`, `TCheckListBox`, `TProgressBar`, `TDrawGrid` lịch tuần, `TUiEmptyState`, `TTrayIcon`, `TTimer`). |
+| 27 | `27_custom_dashboard_frm_frames` | Dashboard đa `.frm` (`dashboard_main.frm` + `kpi_card_frame.frm` qua `frm2pas v1.4.0`), 2 `TFrame` tái sử dụng, `TD2DPaintBox`, `TApplicationEvents`, 8 theme. |
 
 ---
 

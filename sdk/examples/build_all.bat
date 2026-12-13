@@ -54,4 +54,34 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp017_delphi7_vcl_wave1\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 17 examples built and tested successfully.
+"%PB%" test "%~dp018_libgui_full_gallery\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp019_coreui_full_studio\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp020_rich_notepad_editor\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp021_paint_and_image_studio\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp022_file_explorer_browser\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp023_inventory_data_manager\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp024_animation_easing_playground\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp025_responsive_settings_wizard\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp026_calendar_scheduler_app\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp027_custom_dashboard_frm_frames\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 27 examples built and tested successfully.

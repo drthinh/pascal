@@ -11,7 +11,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 
 ## Tài liệu chi tiết (Tiếng Việt)
 
-1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 17 examples & lộ trình học nhanh.
+1. [**Tổng quan Dự án & Bản đồ Hệ sinh thái (`docs/PROJECT_OVERVIEW.md`)**](docs/PROJECT_OVERVIEW.md) — Bức tranh toàn cảnh trình biên dịch, 8 thư viện `.a`, CLI tools, IDE, 27 examples & lộ trình học nhanh.
 2. [**Hướng dẫn Ngôn ngữ Blaise Object Pascal (`docs/LANGUAGE_GUIDE.md`)**](docs/LANGUAGE_GUIDE.md) — Kiểu dữ liệu, chuỗi 0-based UTF-8, ARC + `[Weak]`, OOP, Generics, Closures, chỉ thị `{$APPTYPE}` / `{$R}` / `{$EMBED}` và lý do chọn `.frm`.
 3. [**Cẩm nang Chuyển đổi từ Delphi 7 (`docs/DELPHI_MIGRATION_GUIDE.md`)**](docs/DELPHI_MIGRATION_GUIDE.md) — Bảng đối chiếu chi tiết, 5 lỗi hay gặp, 3 khuyến nghị chuẩn khi dựng/port dự án và `ClassicPascalTypes`.
 4. [**Hướng dẫn Công cụ & `pbuild.exe v2.2.0` (`docs/TOOLS_AND_PBUILD_GUIDE.md`)**](docs/TOOLS_AND_PBUILD_GUIDE.md) — Chi tiết `-O0`..`-O3`/`-Os`/`-Oz`, `deps=`, `pbuild gui`/`docs --html`, Project Options GUI, `libinfo v1.3.0` xuất `.md/.txt/HTML Site`, `frm2pas` và `pdr`/`pdr-dap`/`opdf_dump`.
@@ -28,7 +28,7 @@ Bộ công cụ phát triển **Object Pascal gốc chuyên biệt cho Windows x
 bin\pascal_ide.exe
 bin\pascal_ide.exe --test
 
-# 1. Build và kiểm thử toàn bộ 17 dự án mẫu (kể cả chuỗi deps=, Task Manager, Office 2019 FlatUI, 2D Charts, Native Win32, Declarative Layout & Delphi 7 VCL)
+# 1. Build và kiểm thử toàn bộ 27 dự án mẫu (kể cả mọi example đều có build.bat riêng!)
 powershell -NoProfile -ExecutionPolicy Bypass -File examples\build_all.ps1
 
 # 2. Mở cấu hình Project Options trực quan, xuất API Markdown hoặc Javadoc HTML Site
@@ -56,7 +56,7 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 
 ---
 
-## Danh sách 17 Dự án mẫu trong `examples\` & Kiểm thử trong `tests\`
+## Danh sách 27 Dự án mẫu trong `examples\` (mỗi dự án đều có `build.bat` riêng) & Kiểm thử trong `tests\`
 
 - [01_hello](examples/01_hello/hello.pas) — Chương trình Console tối giản (~5–6 KB với `-Oz`, ~15 KB với `-Os` kèm `app_console.ico`)
 - [02_generics_stdlib](examples/02_generics_stdlib/generics_demo.pas) — Generics `TList<T>`, `TStringBuilder`, `libstdlib.a`
@@ -75,6 +75,16 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 - [15_win32_native_controls](examples/15_win32_native_controls/win32_native_controls.pas) — Controls Win32 ComCtl6 bổ sung trong `libgui.a` (`TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TButton.ElevationRequired`, `TPrintDialog`, `TPageSetupDialog`) kèm `TUiFormLayout` & `TUiScrollLayout`
 - [16_frm_declarative_layout](examples/16_frm_declarative_layout/layout_form.frm) — **Form `.frm` không tọa độ cứng (`frm2pas v1.3.0`)**: phối hợp `TUiDockLayout` (`Dock=Top/Left/Bottom/Center`), `TUiFlexLayout` (`Flex`/`FixedSize`/`TUiSpacer`), `TUiGridLayout` (`ColumnSpecs`/`GridCol`/`ColSpan`) và `TUiFormLayout` (`FormLabel`/`AutoHeight`) tự đáp ứng theo DPI & kích thước cửa sổ
 - [17_delphi7_vcl_wave1](examples/17_delphi7_vcl_wave1/delphi7_vcl_demo.pas) — **Delphi 7 VCL Đợt 1 (`libgui.a` 20 units)**: `TFrame` (`card_frame.frm` + `frm2pas v1.4.0`), `TDrawGrid` (`OnDrawCell`), `TColorBox`, `TApplicationEvents`, `TPrinter` (`gui.printers`) + `TPrinterSetupDialog`, `AcceptDropFiles`/`OnDropFiles`, `TListView.OwnerData` (10.000 dòng ảo), và `TBitmap`/`TImage` giải mã PNG/JPG/ICO qua WIC (`ole32.dll` nạp động)
+- [18_libgui_full_gallery](examples/18_libgui_full_gallery/libgui_full_gallery.pas) — **Thư viện tổng hợp gần như toàn bộ component `libgui.a` (6 tab)**: Standard (`TLabel`..`TColorBox`, `TMaskEdit`), ComCtrls (`TProgressBar`..`TRichEdit`), Grids/Views (`TDrawGrid`, `TStringGrid`, `TValueListEditor`, `TTreeView`, `TListView.OwnerData`), Containers/Graphics (`TSplitter`, `TStackPanel`/`TFlowPanel`/`TGridPanel`, `TCardPanel`, `TCollapsiblePanel`, `TReBar`, `TPager`, `TPaintBox`, `TImage`, `TFrame`), Dialogs/Printer/Ini, Direct2D & Drag-Drop
+- [19_coreui_full_studio](examples/19_coreui_full_studio/coreui_full_studio.pas) — **Studio tổng hợp toàn bộ `libcoreui.a`**: đầy đủ **8 preset theme** (`utLight`..`utOfficeWhite`), **8 bộ layout** (`Dock`/`Split`/`Stack`/`Flex`/`Grid`/`Wrap`/`Form`/`Scroll`), **9 đường cong Easing** (`TUiTween`, `TUiColorTween`) và **4 widgets** (`TUiSectionHeader`, `TUiDivider`, `TUiKpiTile`, `TUiEmptyState`)
+- [20_rich_notepad_editor](examples/20_rich_notepad_editor/rich_notepad.pas) — Trình soạn thảo Notepad/WordPad dùng `TRichEdit`, `TMainMenu`, `TPopupMenu`, `TActionList`, `TToolBar`, `TFindDialog`/`TReplaceDialog`/`TFontDialog`/`TPrintDialog`/`TPrinterSetupDialog`, `TClipboard`, `AcceptDropFiles`
+- [21_paint_and_image_studio](examples/21_paint_and_image_studio/paint_image_studio.pas) — Studio vẽ & xem ảnh WIC với `TBitmap`, `TCanvas`, `TPaintBox`, `TColorBox`, `TSpinEdit`, `TTrackBar`, `TRadioGroup`, `TScrollBox`, `TImage` (`Proportional`)
+- [22_file_explorer_browser](examples/22_file_explorer_browser/file_explorer.pas) — Trình duyệt tệp với `TTreeView`, `TListView` sắp xếp theo cột, `TUiSplitLayout`, `TEdit.TextHint`, `TStatusBar`, `TToolTip` & `IO.Files.ListDirectory`
+- [23_inventory_data_manager](examples/23_inventory_data_manager/inventory_manager.pas) — Quản lý kho hàng CRUD: `TStringGrid`, `TValueListEditor`, `TMaskEdit`, `TDateTimePicker`, `TSpinEdit`, `TUiFormLayout`, `TUiKpiTile`, `Data.Sqlite` (kèm fallback bộ nhớ)
+- [24_animation_easing_playground](examples/24_animation_easing_playground/easing_playground.pas) — Phòng thí nghiệm Animation Direct2D vẽ đồ thị 9 hàm `TEasingKind`, `TUiTween`, `TUiColorTween`, `TTrackBar`
+- [25_responsive_settings_wizard](examples/25_responsive_settings_wizard/settings_wizard.pas) — Cửa sổ Cấu hình đáp ứng: `TCollapsiblePanel`, `TCardPanel`, `TUiScrollLayout`, `TUiFormLayout`, `TUiWrapLayout`, `TFrame`, `THotKey`, `TIPAddressEdit`, `TLinkLabel`, `TCheckListBox`, `TMemIniFile`
+- [26_calendar_scheduler_app](examples/26_calendar_scheduler_app/calendar_scheduler.pas) — Lịch & Lập lịch công việc: `TMonthCalendar`, `TDateTimePicker`, `TCheckListBox`, `TProgressBar`, `TDrawGrid` vẽ lịch tuần, `TUiEmptyState`, `TTrayIcon`, `TTimer`
+- [27_custom_dashboard_frm_frames](examples/27_custom_dashboard_frm_frames/dashboard_frm_app.pas) — **Dashboard đa `.frm` không tọa độ cứng**: nhúng 2 `TFrame` tái sử dụng (`kpi_card_frame.frm`) vào `dashboard_main.frm` với `TUiGridLayout`, `TD2DPaintBox`, `TApplicationEvents` & 8 theme
 - [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`) và benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`)
 
 ---

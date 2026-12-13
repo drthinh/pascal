@@ -4,41 +4,44 @@ Tài liệu tóm tắt danh sách unit & class có sẵn trong bộ thư viện 
 
 ---
 
-## 1. Thư viện GUI Clean-Room Win32 (`lib\libgui.a` v0.6.0 — 18 unit)
+## 1. Thư viện GUI Clean-Room Win32 (`lib\libgui.a` — 19 unit)
 
 Thư viện được viết thuần Object Pascal bởi **Nguyễn Đức Thịnh (`dr.nguyenducthinh@gmail.com`)**, không sao chép mã nguồn bên thứ ba, tự động kích hoạt **Common Controls 6** và **HiDPI Per-Monitor V2**, hoàn toàn độc lập với `libstdlib.a` để giữ kích thước `.exe` nhỏ nhất:
 
 | Unit | Thành phần chính |
 |---|---|
-| `gui.win32` | Win32 `W` APIs (`user32`, `gdi32`, `comctl32`, `comdlg32`, `shell32`, `kernel32`), bộ tối ưu preallocated buffer cho `Utf8ToWide`/`WideToUtf8`/`IntToStrTiny`/`UpperAsciiStr` |
+| `gui.win32` | Win32 `W` APIs (`user32`, `gdi32`, `comctl32`, `DeferWindowPos`), tải lười `comdlg32`/`shell32`/`ole32`/`dwmapi`/`uxtheme`, preallocated buffer cho `Utf8ToWide`/`WideToUtf8` |
 | `gui.classes` | `TComponent` (ownership + `[Weak]` tránh chu trình ARC), `TStringItems`, event types (`TNotifyEvent`, `TMouseEvent`, `TKeyEvent`, `TCloseQueryEvent`) |
 | `gui.graphics` | `TColor`, `TFont`, `TPen`, `TBrush`, `TCanvas` (cached `HPEN`/`HBRUSH`, `Draw`, `StretchDraw`), **`TBitmap`** (DIBSection 32-bit, `SetSize`, `Clear`, `SetPixel`/`GetPixel`, BMP 24/32-bit `LoadFromFile`/`SaveToFile`) |
-| `gui.controls` | `TControl`, `TWinControl`, bảng băm HWND O(1) (`RegisterWinControl`/`FindWinControl`), **`TCursor`** (`WM_SETCURSOR`), **`Refresh`**, `TAlign`, `TAnchors`, `TSizeConstraints`, DPI scaling, double buffering |
-| `gui.forms` | `TForm` (`Position`, `BorderStyle`, `WindowState`, `FormStyle`, `KeyPreview`, `AlphaBlend`, `PixelsPerInch`, `Show`, `ShowModal`), `TScreen`, `TApplication` (`Initialize`, `Run`, `Terminate`, `ProcessMessages`, `ExeName`, `MessageBox`), `InputQuery`, `InputBox` |
-| `gui.stdctrls` | `TLabel`, `TButton` (`Default` đồng bộ live style, `Cancel`), `TCheckBox`, `TRadioButton`, `TGroupBox`, `TEdit` (**`MaxLength`**, **`SelectAll`**), `TMemo`, `TListBox`, `TComboBox` (**`csSimple`**, `csDropDown`, `csDropDownList`), `TScrollBar`, `TStaticText` |
+| `gui.controls` | `TControl`, `TWinControl`, bảng băm HWND O(1), **`Realign` dùng `BeginDeferWindowPos`**, `HandleNotifyResult`, **`DoDpiChanged`**, `TCursor`, `Refresh`, `TAlign`, `TAnchors`, `TSizeConstraints`, double buffering |
+| `gui.forms` | `TForm` (`DarkMode`, `AcceptDropFiles`, `OnDropFiles`, **`OnDpiChanged`**, `Position`, `BorderStyle`, `WindowState`, `FormStyle`, `AlphaBlend`, `PixelsPerInch`), `TScreen`, `TApplication`, `InputQuery`, `InputBox` |
+| `gui.stdctrls` | `TLabel`, `TButton` (`Default`/`Cancel`), `TCheckBox`, `TRadioButton`, `TGroupBox`, `TEdit` (`MaxLength`, `SelectAll`), `TMemo`, `TListBox`, `TComboBox`, `TScrollBar`, `TStaticText` |
 | `gui.buttons` | `TBitBtn` (`bkOK`, `bkCancel`...), `TSpeedButton` |
-| `gui.extctrls` | `TPanel`, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox`, `TImage` |
+| `gui.extctrls` | `TPanel`, **`TStackPanel`**, **`TFlowPanel`**, **`TGridPanel`**, `TPaintBox`, `TTimer`, `TSplitter`, `TRadioGroup`, `TCheckListBox`, `TBevel`, `TShape`, `TLabeledEdit`, `TScrollBox`, `TImage` |
 | `gui.menus` | `TMenuItem`, `TMainMenu`, `TPopupMenu` |
 | `gui.actnlist` | `TAction`, `TActionList` |
 | `gui.grids` | `TStringGrid`, **`TValueListEditor`** (`KeyTitle`, `ValueTitle`, `InsertRow`, `FindRow`, `GetValue`, `SetValue`, `DeleteRow`) |
-| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`SmallImages`**, **`AddRowImage`**), `TTreeView` (**`Images`**, **`AddChildImage`**), `TProgressBar` (**`Marquee`**, **`MarqueeSpeed`**), `TTrackBar`, `TStatusBar` (cache đa panel `SetPanels`/`SetPanelText`), `TToolBar`, `TToolButton`, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel` |
-| `gui.dialogs` | `ShowMessage`, `MessageDlg`, `SelectDirectory`, `TOpenDialog`, `TSaveDialog`, `TColorDialog`, `TFontDialog`, `TFindDialog`, `TReplaceDialog`, `TClipboard` (`Clipboard`) |
-| `gui.inifiles` | `TCustomIniFile`, `TIniFile`, `TMemIniFile` (hỗ trợ UTF-8, `ReadString`/`Integer`/`Bool`/`Float`, `ReadSection`...) |
-| `gui.registry` | `TRegistry` (`HKEY_CURRENT_USER`, `HKEY_LOCAL_MACHINE`..., đọc/ghi chuỗi, DWORD, enum key/value) |
-| `gui.shell` | `ShellOpen`, `TTrayIcon` (system tray icon + `ShowBalloonHint`) |
+| `gui.comctrls` | `TPageControl`, `TTabSheet`, `TTabControl`, `THeaderControl`, `TImageList`, `TListView` (**`OwnerData`/`OnData`**, **`SetSortColumn`**, **`SortByColumn`**, **`OnCustomDraw`**, `SmallImages`), `TTreeView`, `TProgressBar`, `TTrackBar`, `TStatusBar`, `TToolBar`, `TToolButton`, `TUpDown`, `TSpinEdit`, `TDateTimePicker`, `TMonthCalendar`, `TRichEdit`, `THotKey`, `TLinkLabel` |
+| `gui.dialogs` | `ShowMessage`, `MessageDlg`, **`TTaskDialog`**, **`SelectDirectory` (`IFileOpenDialog` + fallback)**, `TOpenDialog`, `TSaveDialog`, `TColorDialog`, `TFontDialog`, `TFindDialog`, `TReplaceDialog`, **`TClipboard`** (`HasText`/`AsText`/`HasFiles`/`GetFiles`/`SetFiles`/`HasBitmap`/`SetBitmap`) |
+| `gui.d2d` | **`TD2DCanvas`**, **`TD2DPaintBox`**, **`TD2DImage`**, **`TD2DOffscreenBitmap`** (Direct2D + DirectWrite + WIC tải lười: linear/radial gradient, `SetTransform`/`SetRotate`/`SetScale`, `MeasureText`, `DrawImageRect`, `PushClip`/`PopClip`) |
+| `gui.inifiles` | `TCustomIniFile`, `TIniFile`, `TMemIniFile` (UTF-8, `ReadString`/`Integer`/`Bool`/`Float`, `ReadSection`...) |
+| `gui.registry` | `TRegistry` (`HKEY_CURRENT_USER`, `HKEY_LOCAL_MACHINE`...) |
+| `gui.shell` | `ShellOpen`, `TTrayIcon` |
 | `gui.mask` | `TMaskEdit` (`EditMask`, `MaskChar`, `ValidateEdit`) |
-| `gui` | Umbrella unit tổng hợp 17 unit trên + `GuiVersion()` |
+| `gui` | Umbrella unit tổng hợp + `GuiVersion()` |
 
 ---
 
-## 2. Thư viện chuẩn (`lib\libstdlib.a` — 64 unit Windows)
+## 2. Thư viện chuẩn (`lib\libstdlib.a` — 67 unit Windows)
 
 - **Nền tảng & Cổ điển**: `SysUtils`, `Classes`, `StrUtils`, `Math`, `DateUtils`, `Contnrs`, `ClassicPascalTypes`, `Streams`, `Process`, `Platform.Info`, `Uuid`.
-- **Generics & Functional**: `Generics.Collections`, `Generics.Defaults`, `Functional`.
+- **Generics & Đồng thời**: `Generics.Collections` (`TList<T>`, `TStack<T>`, `TQueue<T>`, `TDictionary<K,V>`, `TOrderedDictionary<K,V>`, **`THashSet<T>`**, **`TPriorityQueue<T>`**), `Generics.Defaults`, `Functional`, **`Sync.ThreadPool`** (`TThreadPool`, `ParallelFor`).
 - **Hệ thống tệp & Tiến trình**: `IO.Files` (`ListDirectory`...), `IO.Process`, `IO.Watch`.
-- **Định dạng dữ liệu & Nén**: `Json.*` (`Parser`, `Reader`, `Types`, `Writer`), `Xml.*`, `Toml.*`, `Compression.Checksums`, `Compression.Deflate`, `Compression.Gzip`, `Compression.Zip`, `Encoding.Base64`, `Encoding.Utf16`, `Text.Regex`, `Numerics.Decimal`, `Numerics.Money`, `Security.Crypto`.
-- **Mạng & Bất đồng bộ (Async)**: `Net.Uri`, `Net.Sockets`, `Net.Tcp`, `Net.Tls`, `Net.Http.Client`, `Net.Http.Server`, `Net.WebSockets`, `Net.WebSocket.Client`, `Net.WebSocket.Server`, `Net.Smtp`, `Net.Pop3`, `Net.Imap`, `Net.Ftp`, `Net.Ftp.Server`, `Net.Nntp`, `Net.Nntp.Server`, `Net.Mail.Reply`, `async.io`, `async.fibers`, `async.reactor`, `async.reactor.poll`, `async.sync`, `async.deque`.
+- **Định dạng dữ liệu, CSDL, Nén & Bảo mật**: **`Data.Csv`** (RFC 4180), **`Data.Sqlite`** (tải lười `sqlite3.dll`), `Json.*` (`Parser`, `Reader`, `Types`, `Writer`), `Xml.*`, `Toml.*`, `Compression.Checksums` (**`Crc32` slicing-by-8**, **`Adler32UpdateBuf`**), `Compression.Deflate`, `Compression.Gzip`, `Compression.Zip`, `Encoding.Base64`, `Encoding.Utf16`, `Text.Regex`, `Numerics.Decimal`, `Numerics.Money`, `Security.Crypto` (`Sha1`/`Sha256`/`Sha512`/`Md5`, `HmacSha256`, **`HmacSha512`**, **`Pbkdf2HmacSha256`**, **`HkdfSha256`**, **`ChaCha20Poly1305Encrypt`/`Decrypt`**, **`RandomBytes`/`RandomHex`** via lazy `bcrypt.dll`).
+- **Mạng & Bất đồng bộ (Async)**: `Net.Uri`, `Net.Sockets`, `Net.Tcp`, `Net.Tls`, **`Net.Tls.SChannel`** (tải lười `secur32.dll`), `Net.Http.Client`, `Net.Http.Client.Tls`, `Net.Http.Server`, `Net.WebSockets`, `Net.WebSocket.Client`, `Net.WebSocket.Server`, `Net.Smtp`, `Net.Pop3`, `Net.Imap`, `Net.Ftp`, `Net.Ftp.Server`, `Net.Nntp`, `Net.Nntp.Server`, `Net.Mail.Reply`, `async.io`, `async.fibers`, `async.reactor`, `async.reactor.poll`, `async.sync`, `async.deque`.
 - **Kiểm thử (Unit Testing)**: `blaise.testing`, `blaise.testing.runner.text`.
+
+> Xem thêm tài liệu chi tiết: [ARCHITECTURE_AND_DESIGN.md](ARCHITECTURE_AND_DESIGN.md) và [RUNTIME_STDLIB_GUI_USER_GUIDE.md](RUNTIME_STDLIB_GUI_USER_GUIDE.md).
 
 ---
 
@@ -46,6 +49,6 @@ Thư viện được viết thuần Object Pascal bởi **Nguyễn Đức Thịn
 
 | File | Vai trò |
 |---|---|
-| `librtl.a` | 23 unit runtime cốt lõi: `runtime.mem` (allocator 64KB arena + binary search `SizeClassIndex`), `runtime.str` (zero-realloc `_StringAppend` tăng trưởng 2x, `_StringSameText` fast path), `runtime.weak` (lock-free fast path khi chưa có slot yếu), `runtime.arc`, `runtime.exc`, `runtime.math`, `runtime.cstub` (QWORD memory ops), `rtl.platform.windows`... |
+| `librtl.a` | 23 unit runtime cốt lõi: `runtime.mem` (allocator 64KB arena + binary search `SizeClassIndex`, bộ đếm `SRWLock` khi `--debug`), `runtime.str` (zero-realloc `_StringAppend` 2x cho local & global, SSE2 `_SseDiff16`/`_SseFindPair16`/`_SseAsciiSameText16`, UTF-8 case folding, bảng `DIGIT_PAIRS`), `runtime.weak`, `runtime.arc`, `runtime.exc`, `runtime.math`, `runtime.cstub` (SSE2 64B `memcpy`/`memset`/`memmove` + SSE2 16B `memcmp`/`strlen`), `rtl.platform.windows`... |
 | `librtl_start.a` | Khởi động đầy đủ (`runtime.start.windows`): thiết lập VEH handler, UTF-8 console codepage, tham số dòng lệnh UTF-8 |
 | `librtl_start_min.a` | Khởi động tối giản (`runtime.start.minimal.windows`): tự động chọn khi dùng `-Os` / `-Oz` / `--minimal-startup` |

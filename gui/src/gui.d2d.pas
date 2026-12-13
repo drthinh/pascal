@@ -40,6 +40,30 @@ type
     Color: TD2DColor;
   end;
 
+  TD2DMatrix3x2 = packed record
+    M11, M12: Float32;
+    M21, M22: Float32;
+    DX, DY: Float32;
+  end;
+
+  TD2DRadialGradProps = packed record
+    CenterX, CenterY: Float32;
+    OriginX, OriginY: Float32;
+    RadiusX, RadiusY: Float32;
+  end;
+
+  TD2DSizeF = packed record
+    Width, Height: Float32;
+  end;
+
+  TDWriteTextMetrics = packed record
+    Left, Top: Float32;
+    Width, WidthInclTrailing: Float32;
+    Height: Float32;
+    LayoutWidth, LayoutHeight: Float32;
+    MaxBidiDepth, LineCount: UInt32;
+  end;
+
   TD2DTextAlign = (dtaLeft, dtaCenter, dtaRight);
   TD2DVertAlign = (dvaTop, dvaMiddle, dvaBottom);
   TD2DDashStyle = (ddsSolid, ddsDash, ddsDot);
@@ -56,6 +80,24 @@ type
     function Valid(): Boolean;
     property Width: UInt32 read FWidth;
     property Height: UInt32 read FHeight;
+  end;
+
+  TD2DOffscreenBitmap = class
+  private
+    FBmpTarget: Pointer;
+    FWidth: Float32;
+    FHeight: Float32;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ReleaseResources;
+    function Valid(): Boolean;
+    function BeginDraw(): Boolean;
+    procedure EndDraw;
+    procedure Clear(const AColor: TD2DColor);
+    property TargetPtr: Pointer read FBmpTarget;
+    property Width: Float32 read FWidth;
+    property Height: Float32 read FHeight;
   end;
 
   TDWriteCacheEntry = record
@@ -117,6 +159,19 @@ type
     procedure FillPolygon(const APts: array of TD2DPoint; const AColor: TD2DColor);
     procedure FillLinearGradientRect(ALeft, ATop, ARight, ABottom: Float32;
       const AStartColor, AEndColor: TD2DColor; AVertical: Boolean = True);
+    procedure FillRadialGradientEllipse(ACx, ACy, ARx, ARy: Float32;
+      const ACenterColor, AEdgeColor: TD2DColor);
+    procedure FillRadialGradientRect(ALeft, ATop, ARight, ABottom: Float32;
+      const ACenterColor, AEdgeColor: TD2DColor);
+    procedure SetTransform(const AMat: TD2DMatrix3x2);
+    procedure ResetTransform;
+    procedure SetTranslate(ADx, ADy: Float32);
+    procedure SetScale(ASx, ASy: Float32; ACx: Float32 = 0.0; ACy: Float32 = 0.0);
+    procedure SetRotate(AAngleDeg: Float32; ACx: Float32 = 0.0; ACy: Float32 = 0.0);
+    function MeasureText(const AText: string; AMaxW, AMaxH: Float32;
+      out AOutW, AOutH: Float32; const AFontName: string = 'Segoe UI';
+      AFontSizePt: Float32 = 10.0; ABold: Boolean = False; AItalic: Boolean = False;
+      AWordWrap: Boolean = True): Boolean;
     procedure DrawText(const AText: string; ALeft, ATop, ARight, ABottom: Float32;
       const AColor: TD2DColor; const AFontName: string = 'Segoe UI';
       AFontSizePt: Float32 = 10.0; ABold: Boolean = False; AItalic: Boolean = False;
@@ -125,6 +180,12 @@ type
     function LoadImageFromFile(const AFilePath: string): TD2DImage;
     procedure DrawImage(AImg: TD2DImage; ALeft, ATop, ARight, ABottom: Float32;
       AOpacity: Float32 = 1.0);
+    procedure DrawImageRect(AImg: TD2DImage;
+      ASrcL, ASrcT, ASrcR, ASrcB, ADstL, ADstT, ADstR, ADstB: Float32;
+      AOpacity: Float32 = 1.0);
+    function CreateOffscreen(AWidth, AHeight: Float32): TD2DOffscreenBitmap;
+    procedure DrawOffscreenBitmap(AOff: TD2DOffscreenBitmap;
+      ADstL, ADstT, ADstR, ADstB: Float32; AOpacity: Float32 = 1.0);
   end;
 
   TD2DPaintBox = class(TWinControl)
@@ -210,6 +271,15 @@ type
     AGamma, AExtendMode: UInt32; AOutStops: PPointer): Int32; cdecl;
   TID2D1CreateLinGradFn = function(AThis, ALinProps, ABrushProps, AStops: Pointer;
     AOutBrush: PPointer): Int32; cdecl;
+  TID2D1CreateRadGradFn = function(AThis, ARadProps, ABrushProps, AStops: Pointer;
+    AOutBrush: PPointer): Int32; cdecl;
+  TID2D1CreateCompatRtFn = function(AThis, ASizeF, ASizeU, APixFmt: Pointer;
+    AOpts: UInt32; AOutRt: PPointer): Int32; cdecl;
+  TID2D1GetBitmapFn = function(AThis: Pointer; AOutBmp: PPointer): Int32; cdecl;
+  TID2D1SetTransformFn = procedure(AThis, AMatrixPtr: Pointer); cdecl;
+  TIDWriteCreateTextLayoutFn = function(AThis, AStr: Pointer; AStrLen: UInt32;
+    AFmt: Pointer; AMaxW, AMaxH: Float32; AOutLayout: PPointer): Int32; cdecl;
+  TIDWriteGetMetricsFn = function(AThis, AMetricsPtr: Pointer): Int32; cdecl;
   TID2D1SetColorFn = procedure(AThis, AColor: Pointer); cdecl;
   TID2D1DrawLineFn = procedure(AThis: Pointer; AP0, AP1: UInt64;
     ABrush: Pointer; AStrokeWidth: Float32; AStrokeStyle: Pointer); cdecl;
@@ -280,6 +350,9 @@ type
   TD2DSizeU = packed record
     Width, Height: UInt32;
   end;
+
+function Sin(X: Float64): Float64; external name '_BlaiseSin';
+function Cos(X: Float64): Float64; external name '_BlaiseCos';
 
 var
   GModD2D1: Pointer;
@@ -464,6 +537,62 @@ end;
 function TD2DImage.Valid(): Boolean;
 begin
   Result := FBitmap <> nil;
+end;
+
+{ TD2DOffscreenBitmap }
+
+constructor TD2DOffscreenBitmap.Create;
+begin
+  inherited Create();
+  FBmpTarget := nil;
+  FWidth := 0;
+  FHeight := 0;
+end;
+
+destructor TD2DOffscreenBitmap.Destroy;
+begin
+  ReleaseResources();
+  inherited Destroy();
+end;
+
+procedure TD2DOffscreenBitmap.ReleaseResources;
+begin
+  SafeReleaseCom(FBmpTarget);
+end;
+
+function TD2DOffscreenBitmap.Valid(): Boolean;
+begin
+  Result := FBmpTarget <> nil;
+end;
+
+function TD2DOffscreenBitmap.BeginDraw(): Boolean;
+var
+  FnBegin: TID2D1BeginDrawFn;
+begin
+  if FBmpTarget = nil then Exit(False);
+  FnBegin := TID2D1BeginDrawFn(ComSlot(FBmpTarget, 48));
+  FnBegin(FBmpTarget);
+  Result := True;
+end;
+
+procedure TD2DOffscreenBitmap.EndDraw;
+var
+  FnEnd: TID2D1EndDrawFn;
+begin
+  if FBmpTarget = nil then Exit;
+  FnEnd := TID2D1EndDrawFn(ComSlot(FBmpTarget, 49));
+  FnEnd(FBmpTarget, nil, nil);
+end;
+
+procedure TD2DOffscreenBitmap.Clear(const AColor: TD2DColor);
+var
+  C: TD2DColor;
+  FnClear: TID2D1ClearFn;
+begin
+  if FBmpTarget = nil then Exit;
+  C := AColor;
+  FnClear := TID2D1ClearFn(ComSlot(FBmpTarget, 47));
+  FnClear(FBmpTarget, @C);
 end;
 
 { TD2DCanvas }
@@ -1157,6 +1286,248 @@ begin
   R := MakeRectF(ALeft, ATop, ARight, ABottom);
   FnDraw := TID2D1DrawBitmapFn(ComSlot(FRenderTarget, 26));
   FnDraw(FRenderTarget, AImg.FBitmap, @R, AOpacity, 1 {LINEAR}, nil);
+end;
+
+procedure TD2DCanvas.DrawImageRect(AImg: TD2DImage;
+  ASrcL, ASrcT, ASrcR, ASrcB, ADstL, ADstT, ADstR, ADstB: Float32;
+  AOpacity: Float32);
+var
+  RSrc, RDst: TD2DRect;
+  FnDraw: TID2D1DrawBitmapFn;
+begin
+  if (not FDrawing) or (FRenderTarget = nil) or (AImg = nil) or (not AImg.Valid()) then Exit;
+  RSrc := MakeRectF(ASrcL, ASrcT, ASrcR, ASrcB);
+  RDst := MakeRectF(ADstL, ADstT, ADstR, ADstB);
+  FnDraw := TID2D1DrawBitmapFn(ComSlot(FRenderTarget, 26));
+  FnDraw(FRenderTarget, AImg.FBitmap, @RDst, AOpacity, 1 {LINEAR}, @RSrc);
+end;
+
+procedure TD2DCanvas.FillRadialGradientEllipse(ACx, ACy, ARx, ARy: Float32;
+  const ACenterColor, AEdgeColor: TD2DColor);
+var
+  Stops: array[0..1] of TD2DGradientStop;
+  StopColl, GradBrush: Pointer;
+  RadProps: TD2DRadialGradProps;
+  El: TD2DEllipse;
+  FnStops: TID2D1CreateStopsFn;
+  FnRad: TID2D1CreateRadGradFn;
+  FnFill: TID2D1FillGeomFn;
+  Hr: Int32;
+begin
+  if (not FDrawing) or (FRenderTarget = nil) then Exit;
+  Stops[0].Position := 0.0; Stops[0].Color := ACenterColor;
+  Stops[1].Position := 1.0; Stops[1].Color := AEdgeColor;
+  StopColl := nil;
+  FnStops := TID2D1CreateStopsFn(ComSlot(FRenderTarget, 9));
+  Hr := FnStops(FRenderTarget, @Stops[0], 2, 1, 0, @StopColl);
+  if (Hr < 0) or (StopColl = nil) then Exit;
+  RadProps.CenterX := ACx; RadProps.CenterY := ACy;
+  RadProps.OriginX := 0.0; RadProps.OriginY := 0.0;
+  RadProps.RadiusX := ARx; RadProps.RadiusY := ARy;
+  GradBrush := nil;
+  FnRad := TID2D1CreateRadGradFn(ComSlot(FRenderTarget, 11));
+  Hr := FnRad(FRenderTarget, @RadProps, nil, StopColl, @GradBrush);
+  if (Hr >= 0) and (GradBrush <> nil) then
+  begin
+    El.PointX := ACx; El.PointY := ACy; El.RadiusX := ARx; El.RadiusY := ARy;
+    FnFill := TID2D1FillGeomFn(ComSlot(FRenderTarget, 21));
+    FnFill(FRenderTarget, @El, GradBrush);
+    SafeReleaseCom(GradBrush);
+  end;
+  SafeReleaseCom(StopColl);
+end;
+
+procedure TD2DCanvas.FillRadialGradientRect(ALeft, ATop, ARight, ABottom: Float32;
+  const ACenterColor, AEdgeColor: TD2DColor);
+var
+  Stops: array[0..1] of TD2DGradientStop;
+  StopColl, GradBrush: Pointer;
+  RadProps: TD2DRadialGradProps;
+  R: TD2DRect;
+  Cx, Cy, Rx, Ry: Float32;
+  FnStops: TID2D1CreateStopsFn;
+  FnRad: TID2D1CreateRadGradFn;
+  FnFill: TID2D1FillGeomFn;
+  Hr: Int32;
+begin
+  if (not FDrawing) or (FRenderTarget = nil) then Exit;
+  Stops[0].Position := 0.0; Stops[0].Color := ACenterColor;
+  Stops[1].Position := 1.0; Stops[1].Color := AEdgeColor;
+  StopColl := nil;
+  FnStops := TID2D1CreateStopsFn(ComSlot(FRenderTarget, 9));
+  Hr := FnStops(FRenderTarget, @Stops[0], 2, 1, 0, @StopColl);
+  if (Hr < 0) or (StopColl = nil) then Exit;
+  Cx := (ALeft + ARight) * 0.5;
+  Cy := (ATop + ABottom) * 0.5;
+  Rx := (ARight - ALeft) * 0.5;
+  Ry := (ABottom - ATop) * 0.5;
+  RadProps.CenterX := Cx; RadProps.CenterY := Cy;
+  RadProps.OriginX := 0.0; RadProps.OriginY := 0.0;
+  RadProps.RadiusX := Rx; RadProps.RadiusY := Ry;
+  GradBrush := nil;
+  FnRad := TID2D1CreateRadGradFn(ComSlot(FRenderTarget, 11));
+  Hr := FnRad(FRenderTarget, @RadProps, nil, StopColl, @GradBrush);
+  if (Hr >= 0) and (GradBrush <> nil) then
+  begin
+    R := MakeRectF(ALeft, ATop, ARight, ABottom);
+    FnFill := TID2D1FillGeomFn(ComSlot(FRenderTarget, 17));
+    FnFill(FRenderTarget, @R, GradBrush);
+    SafeReleaseCom(GradBrush);
+  end;
+  SafeReleaseCom(StopColl);
+end;
+
+procedure TD2DCanvas.SetTransform(const AMat: TD2DMatrix3x2);
+var
+  M: TD2DMatrix3x2;
+  FnTr: TID2D1SetTransformFn;
+begin
+  if FRenderTarget = nil then Exit;
+  M := AMat;
+  FnTr := TID2D1SetTransformFn(ComSlot(FRenderTarget, 30));
+  FnTr(FRenderTarget, @M);
+end;
+
+procedure TD2DCanvas.ResetTransform;
+var
+  M: TD2DMatrix3x2;
+begin
+  M.M11 := 1.0; M.M12 := 0.0;
+  M.M21 := 0.0; M.M22 := 1.0;
+  M.DX := 0.0;  M.DY := 0.0;
+  SetTransform(M);
+end;
+
+procedure TD2DCanvas.SetTranslate(ADx, ADy: Float32);
+var
+  M: TD2DMatrix3x2;
+begin
+  M.M11 := 1.0; M.M12 := 0.0;
+  M.M21 := 0.0; M.M22 := 1.0;
+  M.DX := ADx;  M.DY := ADy;
+  SetTransform(M);
+end;
+
+procedure TD2DCanvas.SetScale(ASx, ASy: Float32; ACx: Float32; ACy: Float32);
+var
+  M: TD2DMatrix3x2;
+begin
+  M.M11 := ASx; M.M12 := 0.0;
+  M.M21 := 0.0; M.M22 := ASy;
+  M.DX := ACx - ASx * ACx;
+  M.DY := ACy - ASy * ACy;
+  SetTransform(M);
+end;
+
+procedure TD2DCanvas.SetRotate(AAngleDeg: Float32; ACx: Float32; ACy: Float32);
+var
+  Rad, C, S: Float64;
+  M: TD2DMatrix3x2;
+begin
+  Rad := Float64(AAngleDeg) * 0.017453292519943295;
+  C := Cos(Rad);
+  S := Sin(Rad);
+  M.M11 := Float32(C);
+  M.M12 := Float32(S);
+  M.M21 := Float32(-S);
+  M.M22 := Float32(C);
+  M.DX := Float32(Float64(ACx) * (1.0 - C) + Float64(ACy) * S);
+  M.DY := Float32(Float64(ACy) * (1.0 - C) - Float64(ACx) * S);
+  SetTransform(M);
+end;
+
+function TD2DCanvas.MeasureText(const AText: string; AMaxW, AMaxH: Float32;
+  out AOutW, AOutH: Float32; const AFontName: string;
+  AFontSizePt: Float32; ABold, AItalic: Boolean; AWordWrap: Boolean): Boolean;
+var
+  Fmt, Layout: Pointer;
+  WText: TWideBuf;
+  TextLen: UInt32;
+  FnLayout: TIDWriteCreateTextLayoutFn;
+  FnMetrics: TIDWriteGetMetricsFn;
+  Metrics: TDWriteTextMetrics;
+  Hr: Int32;
+begin
+  AOutW := 0.0;
+  AOutH := 0.0;
+  if not EnsureFactories() then Exit(False);
+  Fmt := GetOrCreateTextFormat(AFontName, AFontSizePt, ABold, AItalic, dtaLeft, dvaTop, AWordWrap);
+  if Fmt = nil then Exit(False);
+  if Length(AText) = 0 then Exit(True);
+
+  WText := Utf8ToWide(AText);
+  TextLen := Length(WText);
+  while (TextLen > 0) and (WText[TextLen - 1] = 0) do
+    Dec(TextLen);
+  if TextLen = 0 then Exit(True);
+
+  Layout := nil;
+  FnLayout := TIDWriteCreateTextLayoutFn(ComSlot(GDWriteFactory, 18));
+  Hr := FnLayout(GDWriteFactory, WidePtr(WText), TextLen, Fmt, AMaxW, AMaxH, @Layout);
+  if (Hr < 0) or (Layout = nil) then Exit(False);
+  try
+    FillByte(Metrics, SizeOf(Metrics), 0);
+    FnMetrics := TIDWriteGetMetricsFn(ComSlot(Layout, 60));
+    Hr := FnMetrics(Layout, @Metrics);
+    if Hr >= 0 then
+    begin
+      AOutW := Metrics.WidthInclTrailing;
+      AOutH := Metrics.Height;
+      Result := True;
+    end
+    else
+      Result := False;
+  finally
+    SafeReleaseCom(Layout);
+  end;
+end;
+
+function TD2DCanvas.CreateOffscreen(AWidth, AHeight: Float32): TD2DOffscreenBitmap;
+var
+  SzF: TD2DSizeF;
+  RtOut: Pointer;
+  FnCompat: TID2D1CreateCompatRtFn;
+  Hr: Int32;
+begin
+  Result := nil;
+  if (FRenderTarget = nil) or (AWidth <= 0.0) or (AHeight <= 0.0) then Exit;
+  SzF.Width := AWidth;
+  SzF.Height := AHeight;
+  RtOut := nil;
+  FnCompat := TID2D1CreateCompatRtFn(ComSlot(FRenderTarget, 12));
+  Hr := FnCompat(FRenderTarget, @SzF, nil, nil, 0, @RtOut);
+  if (Hr >= 0) and (RtOut <> nil) then
+  begin
+    Result := TD2DOffscreenBitmap.Create();
+    Result.FBmpTarget := RtOut;
+    Result.FWidth := AWidth;
+    Result.FHeight := AHeight;
+  end;
+end;
+
+procedure TD2DCanvas.DrawOffscreenBitmap(AOff: TD2DOffscreenBitmap;
+  ADstL, ADstT, ADstR, ADstB: Float32; AOpacity: Float32);
+var
+  Bmp: Pointer;
+  FnGetBmp: TID2D1GetBitmapFn;
+  FnDraw: TID2D1DrawBitmapFn;
+  R: TD2DRect;
+  Hr: Int32;
+begin
+  if (not FDrawing) or (FRenderTarget = nil) or (AOff = nil) or (not AOff.Valid()) then Exit;
+  Bmp := nil;
+  FnGetBmp := TID2D1GetBitmapFn(ComSlot(AOff.TargetPtr, 57));
+  Hr := FnGetBmp(AOff.TargetPtr, @Bmp);
+  if (Hr >= 0) and (Bmp <> nil) then
+  begin
+    try
+      R := MakeRectF(ADstL, ADstT, ADstR, ADstB);
+      FnDraw := TID2D1DrawBitmapFn(ComSlot(FRenderTarget, 26));
+      FnDraw(FRenderTarget, Bmp, @R, AOpacity, 1 {LINEAR}, nil);
+    finally
+      SafeReleaseCom(Bmp);
+    end;
+  end;
 end;
 
 { TD2DPaintBox }

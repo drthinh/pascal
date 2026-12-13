@@ -19321,17 +19321,17 @@ begin
       end;
     end
     else if (InPlaceAppendTail(Asgn, FAppendReach) <> nil) and
-            not Self.IsCaptured(Asgn.Name) and Self.IsLocal(Asgn.Name) then
+            not Self.IsCaptured(Asgn.Name) then
     begin
-      { S := S + X on a local only its slot reaches: X first, then
-        _StringAppend(@S, X) grows S in place when it is the only
-        reference.  X's transient is disposed as a concatenation operand's
-        would be.  Slot 0 = X, 8 = pad. }
+      { S := S + X on a local or pure global whose only holder is its slot:
+        X first, then _StringAppend(@S, X) grows S in place when uniquely owned. }
       Tail := InPlaceAppendTail(Asgn, FAppendReach);
       Self.Emit(#9'subq $16, %rsp');
       Self.EmitExprToEax(Tail);
       Self.Emit(#9'movq %rax, (%rsp)');
       Self.Emit(#9'movq %rax, %rsi');
+      if not Self.IsLocal(Asgn.Name) then
+        Self.AddGlobal(Asgn.Name, Asgn.ResolvedLhsType);
       Self.EmitVarAddr(Asgn.Name, '%rdi');
       Self.Emit(#9'callq _StringAppend');
       if ArcBuiltinStrArgOwnsRef(Tail) then

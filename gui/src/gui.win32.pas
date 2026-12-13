@@ -338,6 +338,81 @@ type
     Pad0: UInt32;
   end;
 
+  TNMLVCustomDraw = packed record
+    Hdr: TNMHdr;
+    DwDrawStage: UInt32;
+    Pad1: UInt32;
+    Hdc: Pointer;
+    Rc: TRect;
+    DwItemSpec: UInt64;
+    UItemState: UInt32;
+    Pad2: UInt32;
+    LItemlParam: Int64;
+    ClrText: UInt32;
+    ClrTextBk: UInt32;
+    ISubItem: Int32;
+    DwItemType: UInt32;
+    ClrFace: UInt32;
+    IIconEffect: Int32;
+    IIconPhase: Int32;
+    IPartId: Int32;
+    IStateId: Int32;
+    RcText: TRect;
+    UAlign: UInt32;
+  end;
+  PNMLVCustomDraw = ^TNMLVCustomDraw;
+
+  TDropFilesHeader = packed record
+    PFiles: UInt32;
+    PtX: Int32;
+    PtY: Int32;
+    FNC: Int32;
+    FWide: Int32;
+  end;
+  PDropFilesHeader = ^TDropFilesHeader;
+
+  TBitmapInfoHeaderDIB = packed record
+    BiSize: UInt32;
+    BiWidth: Int32;
+    BiHeight: Int32;
+    BiPlanes: UInt16;
+    BiBitCount: UInt16;
+    BiCompression: UInt32;
+    BiSizeImage: UInt32;
+    BiXPelsPerMeter: Int32;
+    BiYPelsPerMeter: Int32;
+    BiClrUsed: UInt32;
+    BiClrImportant: UInt32;
+  end;
+  PBitmapInfoHeaderDIB = ^TBitmapInfoHeaderDIB;
+
+  TTaskDialogConfig = packed record
+    CbSize: UInt32;
+    HwndParent: Pointer;
+    HInstance: Pointer;
+    DwFlags: UInt32;
+    DwCommonButtons: UInt32;
+    PszWindowTitle: Pointer;
+    HMainIcon: Pointer;
+    PszMainInstruction: Pointer;
+    PszContent: Pointer;
+    CButtons: UInt32;
+    PButtons: Pointer;
+    NDefaultButton: Int32;
+    CRadioButtons: UInt32;
+    PRadioButtons: Pointer;
+    NDefaultRadioButton: Int32;
+    PszVerificationText: Pointer;
+    PszExpandedInformation: Pointer;
+    PszExpandedControlText: Pointer;
+    PszCollapsedControlText: Pointer;
+    HFooterIcon: Pointer;
+    PszFooter: Pointer;
+    PfCallback: Pointer;
+    LpCallbackData: Int64;
+    CxWidth: UInt32;
+  end;
+
   TBitmapRec = record
     BmType: Int32;
     BmWidth: Int32;
@@ -657,9 +732,11 @@ const
   LVM_DELETEALLITEMS = LVM_FIRST + 9;
   LVM_GETNEXTITEM = LVM_FIRST + 12;
   LVM_ENSUREVISIBLE = LVM_FIRST + 19;
+  LVM_GETHEADER = LVM_FIRST + 31;
   LVM_GETTOPINDEX = LVM_FIRST + 39;
   LVM_SETITEMSTATE = LVM_FIRST + 43;
   LVM_SETITEMCOUNT = LVM_FIRST + 47;
+  LVM_SORTITEMS = LVM_FIRST + 48;
   LVM_SETEXTENDEDLISTVIEWSTYLE = LVM_FIRST + 54;
   LVM_INSERTITEMW = LVM_FIRST + 77;
   LVM_SETCOLUMNW = LVM_FIRST + 96;
@@ -669,6 +746,16 @@ const
   LVN_ITEMCHANGED = UInt32($FFFFFF9B);
   LVN_COLUMNCLICK = UInt32($FFFFFF94);
   LVN_GETDISPINFOW = UInt32($FFFFFF4F);
+
+  NM_CUSTOMDRAW = UInt32($FFFFFFF4);
+  CDDS_PREPAINT = $00000001;
+  CDDS_ITEM = $00010000;
+  CDDS_ITEMPREPAINT = $00010001;
+  CDDS_SUBITEM = $00020000;
+  CDRF_DODEFAULT = $00000000;
+  CDRF_NEWFONT = $00000002;
+  CDRF_NOTIFYITEMDRAW = $00000020;
+  CDRF_NOTIFYSUBITEMDRAW = $00000020;
 
   TVS_HASBUTTONS = $0001;
   TVS_HASLINES = $0002;
@@ -702,8 +789,23 @@ const
   TPM_LEFTALIGN = $0000;
   TPM_RIGHTBUTTON = $0002;
 
+  CF_DIB = 8;
   CF_UNICODETEXT = 13;
+  CF_HDROP = 15;
   GMEM_MOVEABLE = 2;
+  GMEM_ZEROINIT = $0040;
+  GHND = GMEM_MOVEABLE or GMEM_ZEROINIT;
+
+  TDCBF_OK_BUTTON = $0001;
+  TDCBF_YES_BUTTON = $0002;
+  TDCBF_NO_BUTTON = $0004;
+  TDCBF_CANCEL_BUTTON = $0008;
+  TDCBF_RETRY_BUTTON = $0010;
+  TDCBF_CLOSE_BUTTON = $0020;
+  TD_WARNING_ICON = 65535;
+  TD_ERROR_ICON = 65534;
+  TD_INFORMATION_ICON = 65533;
+  TD_SHIELD_ICON = 65532;
 
   OFN_OVERWRITEPROMPT = $00000002;
   OFN_PATHMUSTEXIST = $00000800;
@@ -774,6 +876,8 @@ const
   HDI_TEXT = $0002;
   HDI_FORMAT = $0004;
   HDF_LEFT = $0000;
+  HDF_SORTDOWN = $0200;
+  HDF_SORTUP = $0400;
   HDS_BUTTONS = $0002;
   HDM_FIRST = $1200;
   HDM_GETITEMCOUNT = HDM_FIRST + 0;
@@ -849,6 +953,13 @@ function MoveWindow(AHwnd: Pointer; AX, AY, AW, AH: Int32; ARedraw: Int32): Int3
   external 'user32' name 'MoveWindow';
 function SetWindowPos(AHwnd, AAfter: Pointer; AX, AY, ACx, ACy: Int32; AFlags: UInt32): Int32; cdecl;
   external 'user32' name 'SetWindowPos';
+function BeginDeferWindowPos(ANumWindows: Int32): Pointer; cdecl;
+  external 'user32' name 'BeginDeferWindowPos';
+function DeferWindowPos(AWinPosInfo, AHwnd, AHwndInsertAfter: Pointer;
+  AX, AY, ACx, ACy: Int32; AFlags: UInt32): Pointer; cdecl;
+  external 'user32' name 'DeferWindowPos';
+function EndDeferWindowPos(AWinPosInfo: Pointer): Int32; cdecl;
+  external 'user32' name 'EndDeferWindowPos';
 function GetSystemMetrics(AIndex: Int32): Int32; cdecl;
   external 'user32' name 'GetSystemMetrics';
 function GetWindowRect(AHwnd, ARectPtr: Pointer): Int32; cdecl;
@@ -1061,6 +1172,12 @@ procedure DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);
 function DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;
 procedure DragFinish(AHDrop: Pointer);
 procedure CoTaskMemFree(APv: Pointer);
+function CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;
+procedure CoUninitialize;
+function CoCreateInstance(AClsId, AOuter: Pointer; ACtx: UInt32;
+  ARiid, AOutObj: Pointer): Int32;
+function TaskDialogIndirect(AConfigPtr, ABtnPtr, ARadioPtr, AVerifPtr: Pointer): Int32;
+function HasTaskDialogIndirect(): Boolean;
 
 { Lazy-loaded Win10/11 Dark Mode helpers (dwmapi.dll + uxtheme.dll; zero static imports) }
 function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
@@ -1091,6 +1208,11 @@ type
   TDragQueryFileWFn = function(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32; cdecl;
   TDragFinishFn = procedure(AHDrop: Pointer); cdecl;
   TCoTaskMemFreeFn = procedure(APv: Pointer); cdecl;
+  TCoInitializeExFn = function(AReserved: Pointer; ACoInit: UInt32): Int32; cdecl;
+  TCoUninitializeFn = procedure(); cdecl;
+  TCoCreateInstanceFn = function(AClsId, AOuter: Pointer; ACtx: UInt32;
+    ARiid, AOutObj: Pointer): Int32; cdecl;
+  TTaskDialogIndirectFn = function(ACfg, ABtn, ARadio, AVerif: Pointer): Int32; cdecl;
   TDwmSetWindowAttributeFn = function(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
     AValSize: UInt32): Int32; cdecl;
   TSetWindowThemeFn = function(AHwnd, ASubApp, ASubIdList: Pointer): Int32; cdecl;
@@ -1099,6 +1221,7 @@ var
   GModComDlg32: Pointer;
   GModShell32: Pointer;
   GModOle32: Pointer;
+  GModComCtl32: Pointer;
   GModDwmapi: Pointer;
   GModUxtheme: Pointer;
 
@@ -1244,6 +1367,56 @@ begin
   if P = nil then Exit;
   Fn := TCoTaskMemFreeFn(P);
   Fn(APv);
+end;
+
+function CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;
+var
+  P: Pointer;
+  Fn: TCoInitializeExFn;
+begin
+  P := ResolveLazyProc(GModOle32, 'ole32.dll', 'CoInitializeEx');
+  if P = nil then Exit(-1);
+  Fn := TCoInitializeExFn(P);
+  Result := Fn(AReserved, ACoInit);
+end;
+
+procedure CoUninitialize;
+var
+  P: Pointer;
+  Fn: TCoUninitializeFn;
+begin
+  P := ResolveLazyProc(GModOle32, 'ole32.dll', 'CoUninitialize');
+  if P = nil then Exit;
+  Fn := TCoUninitializeFn(P);
+  Fn();
+end;
+
+function CoCreateInstance(AClsId, AOuter: Pointer; ACtx: UInt32;
+  ARiid, AOutObj: Pointer): Int32;
+var
+  P: Pointer;
+  Fn: TCoCreateInstanceFn;
+begin
+  P := ResolveLazyProc(GModOle32, 'ole32.dll', 'CoCreateInstance');
+  if P = nil then Exit(-1);
+  Fn := TCoCreateInstanceFn(P);
+  Result := Fn(AClsId, AOuter, ACtx, ARiid, AOutObj);
+end;
+
+function HasTaskDialogIndirect(): Boolean;
+begin
+  Result := ResolveLazyProc(GModComCtl32, 'comctl32.dll', 'TaskDialogIndirect') <> nil;
+end;
+
+function TaskDialogIndirect(AConfigPtr, ABtnPtr, ARadioPtr, AVerifPtr: Pointer): Int32;
+var
+  P: Pointer;
+  Fn: TTaskDialogIndirectFn;
+begin
+  P := ResolveLazyProc(GModComCtl32, 'comctl32.dll', 'TaskDialogIndirect');
+  if P = nil then Exit(-1);
+  Fn := TTaskDialogIndirectFn(P);
+  Result := Fn(AConfigPtr, ABtnPtr, ARadioPtr, AVerifPtr);
 end;
 
 function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;

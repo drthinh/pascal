@@ -374,6 +374,49 @@ asm
   addq %rcx, %rax
   ret
 end;
+
+function _SseAsciiSameText16(A, B: Pointer; Blocks: Int64): Int64; assembler; nostackframe;
+asm
+  movl $0x25252525, %eax
+  movd %eax, %xmm3
+  pshufd $0, %xmm3, %xmm3
+  movl $0x65656565, %eax
+  movd %eax, %xmm4
+  pshufd $0, %xmm4, %xmm4
+  movl $0x20202020, %eax
+  movd %eax, %xmm5
+  pshufd $0, %xmm5, %xmm5
+  xorq %rax, %rax
+.Lsst16_loop:
+  movdqu (%rdi), %xmm0
+  movdqu (%rsi), %xmm1
+  movdqa %xmm0, %xmm2
+  por %xmm1, %xmm2
+  pmovmskb %xmm2, %ecx
+  testl %ecx, %ecx
+  jnz .Lsst16_done
+  movdqa %xmm0, %xmm2
+  paddb %xmm3, %xmm2
+  pcmpgtb %xmm4, %xmm2
+  pand %xmm5, %xmm2
+  paddb %xmm2, %xmm0
+  movdqa %xmm1, %xmm2
+  paddb %xmm3, %xmm2
+  pcmpgtb %xmm4, %xmm2
+  pand %xmm5, %xmm2
+  paddb %xmm2, %xmm1
+  pcmpeqb %xmm1, %xmm0
+  pmovmskb %xmm0, %ecx
+  cmpl $65535, %ecx
+  jne .Lsst16_done
+  addq $16, %rdi
+  addq $16, %rsi
+  addq $16, %rax
+  decq %rdx
+  jnz .Lsst16_loop
+.Lsst16_done:
+  ret
+end;
 {$ENDIF}
 
 function FindByteFast(P: PChar; Len: Int64; B: Int32): Int64;
@@ -971,7 +1014,7 @@ function _StringSameText(S1, S2: Pointer): Int32;
 type
   PUInt64 = ^UInt64;
 var
-  Len1, Len2, I, I2: Int64;
+  Len1, Len2, I, I2, Blk: Int64;
   D1, D2:            PChar;
   C1, C2:            Int64;
   CP1, CP2:          Int64;
@@ -987,12 +1030,39 @@ begin
   D1 := StrData(S1);
   D2 := StrData(S2);
   I := 0;
+  {$IFNDEF CPUARM64}
+  if Len1 >= 16 then
+  begin
+    Blk := Len1 shr 4;
+    I := _SseAsciiSameText16(Pointer(D1), Pointer(D2), Blk);
+    if I = Len1 then Exit(1);
+  end;
+  {$ENDIF}
   while I + 8 <= Len1 do
   begin
-    if PUInt64(D1 + I)^ <> PUInt64(D2 + I)^ then Break;
+    if (PUInt64(D1 + I)^ or PUInt64(D2 + I)^) and UInt64($8080808080808080) <> 0 then
+      Break;
+    if PUInt64(D1 + I)^ <> PUInt64(D2 + I)^ then
+    begin
+      if ((PUInt64(D1 + I)^ xor PUInt64(D2 + I)^) and UInt64($DFDFDFDFDFDFDFDF)) <> 0 then
+        Exit(0);
+      I2 := 0;
+      while I2 < 8 do
+      begin
+        C1 := D1[I + I2];
+        C2 := D2[I + I2];
+        if C1 <> C2 then
+        begin
+          C1 := C1 or 32;
+          if (C1 < 97) or (C1 > 122) then Exit(0);
+        end;
+        Inc(I2);
+      end;
+    end;
     I := I + 8;
   end;
-  { Back up off any UTF-8 continuation byte if PUInt64 stopped mid-codepoint. }
+  if I = Len1 then Exit(1);
+  { Back up off any UTF-8 continuation byte if fast loop stopped mid-codepoint. }
   while (I > 0) and ((D1[I] and $C0) = $80) do
     Dec(I);
   I2 := I;
@@ -1027,6 +1097,19 @@ end;
 { Buf must have at least 21 bytes.  Returns character count.         }
 { ------------------------------------------------------------------ }
 
+const
+  DIGIT_PAIRS =
+    '00010203040506070809' +
+    '10111213141516171819' +
+    '20212223242526272829' +
+    '30313233343536373839' +
+    '40414243444546474849' +
+    '50515253545556575859' +
+    '60616263646566676869' +
+    '70717273747576777879' +
+    '80818283848586878889' +
+    '90919293949596979899';
+
 function WriteDecimal(N: Int64; Buf: PChar): Int;
 var
   IsNeg: Boolean;
@@ -1034,17 +1117,13 @@ var
   Pos:   Int;
   Tmp:   array[0..21] of Byte;   { stack scratch — this is the hottest
                                    integer-to-text path; no heap traffic }
-  TP:    PChar;
+  TP, Pairs: PChar;
   I, J:  Int;
-  Digit: Int;
+  PairIdx: Int;
 begin
-  TP  := PChar(@Tmp[0]);
+  TP    := PChar(@Tmp[0]);
+  Pairs := PChar(Pointer(DIGIT_PAIRS));
   IsNeg := N < 0;
-  { Extract digits working on the negative magnitude.  The two's-complement
-    negative range reaches Low(Int64) = -9223372036854775808, whereas its
-    positive counterpart does not exist — negating first would overflow and
-    leave the value negative, printing only the sign.  Keeping the value
-    negative and negating each remainder avoids that. }
   if IsNeg then
     NegN := N
   else
@@ -1057,11 +1136,24 @@ begin
   else
   begin
     Pos := 0;
-    while NegN < 0 do
+    while NegN <= -100 do
     begin
-      Digit  := -Int32(NegN mod 10);
-      TP[Pos] := 48 + Digit;
-      NegN   := NegN div 10;
+      PairIdx := -Int32(NegN mod 100) * 2;
+      TP[Pos]     := Pairs[PairIdx + 1];
+      TP[Pos + 1] := Pairs[PairIdx];
+      NegN        := NegN div 100;
+      Pos         := Pos + 2;
+    end;
+    if NegN <= -10 then
+    begin
+      PairIdx := -Int32(NegN) * 2;
+      TP[Pos]     := Pairs[PairIdx + 1];
+      TP[Pos + 1] := Pairs[PairIdx];
+      Pos         := Pos + 2;
+    end
+    else
+    begin
+      TP[Pos] := 48 - Int32(NegN);
       Inc(Pos);
     end;
   end;
@@ -1123,11 +1215,12 @@ function WriteDecimalU(N: UInt64; Buf: PChar): Int;
 var
   Pos:   Int;
   Tmp:   array[0..21] of Byte;
-  TP:    PChar;
+  TP, Pairs: PChar;
   I, J:  Int;
-  Digit: Int;
+  PairIdx: Int;
 begin
-  TP  := PChar(@Tmp[0]);
+  TP    := PChar(@Tmp[0]);
+  Pairs := PChar(Pointer(DIGIT_PAIRS));
   if N = UInt64(0) then
   begin
     TP[0] := 48;  { '0' }
@@ -1136,11 +1229,24 @@ begin
   else
   begin
     Pos := 0;
-    while N > UInt64(0) do
+    while N >= UInt64(100) do
     begin
-      Digit   := Int32(N mod UInt64(10));
-      TP[Pos] := 48 + Digit;
-      N       := N div UInt64(10);
+      PairIdx     := Int32(N mod UInt64(100)) * 2;
+      TP[Pos]     := Pairs[PairIdx + 1];
+      TP[Pos + 1] := Pairs[PairIdx];
+      N           := N div UInt64(100);
+      Pos         := Pos + 2;
+    end;
+    if N >= UInt64(10) then
+    begin
+      PairIdx     := Int32(N) * 2;
+      TP[Pos]     := Pairs[PairIdx + 1];
+      TP[Pos + 1] := Pairs[PairIdx];
+      Pos         := Pos + 2;
+    end
+    else
+    begin
+      TP[Pos] := 48 + Int32(N);
       Inc(Pos);
     end;
   end;

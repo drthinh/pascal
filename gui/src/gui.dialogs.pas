@@ -65,7 +65,40 @@ type
     function GetAsText(): string;
     procedure SetAsText(const AValue: string);
   public
+    function HasText(): Boolean;
+    function HasFiles(): Boolean;
+    function GetFiles(AOutFiles: TStringItems): Boolean;
+    function SetFiles(AFiles: TStringItems): Boolean;
+    function HasBitmap(): Boolean;
+    function SetBitmap(ABmp: TBitmap): Boolean;
     property AsText: string read GetAsText write SetAsText;
+  end;
+
+  TTaskDialogIcon = (tdiNone, tdiInformation, tdiWarning, tdiError, tdiShield);
+  TTaskDialogBtn = (tdbOk, tdbYes, tdbNo, tdbCancel, tdbRetry, tdbClose);
+  TTaskDialogButtons = set of TTaskDialogBtn;
+
+  TTaskDialog = class(TCommonDialog)
+  private
+    FMainInstruction: string;
+    FContent: string;
+    FExpandedInfo: string;
+    FFooter: string;
+    FMainIcon: TTaskDialogIcon;
+    FCommonButtons: TTaskDialogButtons;
+    FDefaultButton: Int32;
+    FModalResult: Int32;
+  public
+    constructor Create(AOwner: TComponent); override;
+    function Execute(): Boolean; override;
+    property MainInstruction: string read FMainInstruction write FMainInstruction;
+    property Content: string read FContent write FContent;
+    property ExpandedInfo: string read FExpandedInfo write FExpandedInfo;
+    property Footer: string read FFooter write FFooter;
+    property MainIcon: TTaskDialogIcon read FMainIcon write FMainIcon;
+    property CommonButtons: TTaskDialogButtons read FCommonButtons write FCommonButtons;
+    property DefaultButton: Int32 read FDefaultButton write FDefaultButton;
+    property ModalResult: Int32 read FModalResult;
   end;
 
   TFindOption = (frMatchCase, frWholeWord, frFindNext, frReplace, frReplaceAll);
@@ -361,14 +394,85 @@ begin
 end;
 
 function SelectDirectory(const ACaption: string; var ADirectory: string): Boolean;
+const
+  CLSID_FileOpenDialogBytes: array[0..15] of UInt8 = (
+    $9C, $5A, $1C, $DC, $8A, $E8, $DE, $4D,
+    $A5, $A1, $60, $F8, $2A, $20, $AE, $F7
+  );
+  IID_IFileOpenDialogBytes: array[0..15] of UInt8 = (
+    $88, $72, $7C, $D5, $AD, $D4, $68, $47,
+    $BE, $02, $9D, $96, $95, $32, $D9, $60
+  );
+type
+  TPtrArr = array[0..63] of Pointer;
+  PPtrArr = ^TPtrArr;
+  PPtr = ^Pointer;
+  TUnkReleaseFn = function(AThis: Pointer): UInt32; cdecl;
+  TDlgShowFn = function(AThis, AHwndOwner: Pointer): Int32; cdecl;
+  TDlgSetOptsFn = function(AThis: Pointer; AOpts: UInt32): Int32; cdecl;
+  TDlgGetOptsFn = function(AThis: Pointer; AOutOpts: PUInt32): Int32; cdecl;
+  TDlgSetTitleFn = function(AThis, ATitleW: Pointer): Int32; cdecl;
+  TDlgGetResultFn = function(AThis: Pointer; AOutItem: PPtr): Int32; cdecl;
+  TShellItemGetNameFn = function(AThis: Pointer; ASigdn: UInt32; AOutStr: PPtr): Int32; cdecl;
 var
   Bi: TBrowseInfoW;
   WT, DispBuf, PathBuf: TWideBuf;
-  Pidl: Pointer;
+  Pidl, DlgObj, ItemObj, PathW: Pointer;
+  InitHr, Hr: Int32;
+  Opts: UInt32;
   I: Int;
 begin
   Result := False;
   WT := Utf8ToWide(ACaption);
+
+  { Try modern Vista+ IFileOpenDialog (FOS_PICKFOLDERS = $20) via lazy ole32.dll }
+  DlgObj := nil;
+  ItemObj := nil;
+  PathW := nil;
+  InitHr := CoInitializeEx(nil, 2 {COINIT_APARTMENTTHREADED});
+  try
+    Hr := CoCreateInstance(@CLSID_FileOpenDialogBytes[0], nil, 1 {CLSCTX_INPROC_SERVER},
+      @IID_IFileOpenDialogBytes[0], @DlgObj);
+    if (Hr >= 0) and (DlgObj <> nil) then
+    begin
+      try
+        Opts := 0;
+        TDlgGetOptsFn(PPtrArr(PPtr(DlgObj)^)^[10])(DlgObj, @Opts);
+        TDlgSetOptsFn(PPtrArr(PPtr(DlgObj)^)^[9])(DlgObj, Opts or $20 or $40 or $800);
+        if Length(ACaption) > 0 then
+          TDlgSetTitleFn(PPtrArr(PPtr(DlgObj)^)^[17])(DlgObj, WidePtr(WT));
+        Hr := TDlgShowFn(PPtrArr(PPtr(DlgObj)^)^[3])(DlgObj, GetMainFormHwnd());
+        if Hr >= 0 then
+        begin
+          Hr := TDlgGetResultFn(PPtrArr(PPtr(DlgObj)^)^[20])(DlgObj, @ItemObj);
+          if (Hr >= 0) and (ItemObj <> nil) then
+          begin
+            try
+              Hr := TShellItemGetNameFn(PPtrArr(PPtr(ItemObj)^)^[5])(ItemObj, $80058000, @PathW);
+              if (Hr >= 0) and (PathW <> nil) then
+              begin
+                ADirectory := WideToUtf8(PathW, -1);
+                CoTaskMemFree(PathW);
+                Result := True;
+              end;
+            finally
+              TUnkReleaseFn(PPtrArr(PPtr(ItemObj)^)^[2])(ItemObj);
+            end;
+          end;
+          Exit;
+        end
+        else if Hr = Int32($800704C7) {ERROR_CANCELLED} then
+          Exit(False);
+      finally
+        TUnkReleaseFn(PPtrArr(PPtr(DlgObj)^)^[2])(DlgObj);
+      end;
+    end;
+  finally
+    if InitHr >= 0 then
+      CoUninitialize();
+  end;
+
+  { Legacy fallback: SHBrowseForFolderW }
   SetLength(DispBuf, 512);
   SetLength(PathBuf, 1024);
   for I := 0 to 511 do DispBuf[I] := 0;
@@ -393,6 +497,252 @@ begin
     end;
     CoTaskMemFree(Pidl);
   end;
+end;
+
+function TClipboard.HasText(): Boolean;
+begin
+  Result := IsClipboardFormatAvailable(CF_UNICODETEXT) <> 0;
+end;
+
+function TClipboard.HasFiles(): Boolean;
+begin
+  Result := IsClipboardFormatAvailable(CF_HDROP) <> 0;
+end;
+
+function TClipboard.GetFiles(AOutFiles: TStringItems): Boolean;
+var
+  H, P: Pointer;
+  Count, I, Len: UInt32;
+  Buf: TWideBuf;
+begin
+  if AOutFiles = nil then Exit(False);
+  AOutFiles.Clear();
+  if IsClipboardFormatAvailable(CF_HDROP) = 0 then Exit(False);
+  if OpenClipboard(nil) = 0 then Exit(False);
+  Result := False;
+  try
+    H := GetClipboardData(CF_HDROP);
+    if H <> nil then
+    begin
+      P := GlobalLock(H);
+      if P <> nil then
+      begin
+        try
+          Count := DragQueryFileW(P, $FFFFFFFF, nil, 0);
+          for I := 0 to Count - 1 do
+          begin
+            Len := DragQueryFileW(P, I, nil, 0);
+            if Len > 0 then
+            begin
+              SetLength(Buf, Len + 1);
+              if DragQueryFileW(P, I, @Buf[0], Len + 1) > 0 then
+                AOutFiles.Add(WideToUtf8(@Buf[0], Int(Len)));
+            end;
+          end;
+          Result := Count > 0;
+        finally
+          GlobalUnlock(H);
+        end;
+      end;
+    end;
+  finally
+    CloseClipboard();
+  end;
+end;
+
+function TClipboard.SetFiles(AFiles: TStringItems): Boolean;
+var
+  WArr: array of TWideBuf;
+  TotalChars, I, J, K, ByteLen: Int;
+  H, P: Pointer;
+  Hdr: PDropFilesHeader;
+  Dst: PUInt16;
+begin
+  if (AFiles = nil) or (AFiles.Count() = 0) then Exit(False);
+  SetLength(WArr, AFiles.Count());
+  TotalChars := 1; { final extra NUL }
+  for I := 0 to AFiles.Count() - 1 do
+  begin
+    WArr[I] := Utf8ToWide(AFiles.GetString(I));
+    TotalChars := TotalChars + Length(WArr[I]);
+  end;
+  ByteLen := SizeOf(TDropFilesHeader) + TotalChars * 2;
+  if OpenClipboard(nil) = 0 then Exit(False);
+  Result := False;
+  try
+    EmptyClipboard();
+    H := GlobalAlloc(GHND, UInt64(ByteLen));
+    if H <> nil then
+    begin
+      P := GlobalLock(H);
+      if P <> nil then
+      begin
+        Hdr := PDropFilesHeader(P);
+        Hdr^.PFiles := SizeOf(TDropFilesHeader);
+        Hdr^.PtX := 0;
+        Hdr^.PtY := 0;
+        Hdr^.FNC := 0;
+        Hdr^.FWide := 1;
+        K := 0;
+        for I := 0 to Length(WArr) - 1 do
+        begin
+          for J := 0 to Length(WArr[I]) - 1 do
+          begin
+            Dst := P + SizeOf(TDropFilesHeader) + K * 2;
+            Dst^ := WArr[I][J];
+            Inc(K);
+          end;
+        end;
+        Dst := P + SizeOf(TDropFilesHeader) + K * 2;
+        Dst^ := 0;
+        GlobalUnlock(H);
+        if SetClipboardData(CF_HDROP, H) <> nil then
+          Result := True;
+      end;
+    end;
+  finally
+    CloseClipboard();
+  end;
+end;
+
+function TClipboard.HasBitmap(): Boolean;
+begin
+  Result := IsClipboardFormatAvailable(CF_DIB) <> 0;
+end;
+
+function TClipboard.SetBitmap(ABmp: TBitmap): Boolean;
+var
+  W, HImg, PixelBytes, TotalBytes: Int;
+  HMem, P: Pointer;
+  Bih: PBitmapInfoHeaderDIB;
+begin
+  if (ABmp = nil) or (ABmp.Handle = nil) or (ABmp.MemDc = nil) then Exit(False);
+  W := ABmp.Width;
+  HImg := ABmp.Height;
+  if (W <= 0) or (HImg <= 0) then Exit(False);
+  PixelBytes := W * HImg * 4;
+  TotalBytes := SizeOf(TBitmapInfoHeaderDIB) + PixelBytes;
+  if OpenClipboard(nil) = 0 then Exit(False);
+  Result := False;
+  try
+    EmptyClipboard();
+    HMem := GlobalAlloc(GHND, UInt64(TotalBytes));
+    if HMem <> nil then
+    begin
+      P := GlobalLock(HMem);
+      if P <> nil then
+      begin
+        Bih := PBitmapInfoHeaderDIB(P);
+        Bih^.BiSize := SizeOf(TBitmapInfoHeaderDIB);
+        Bih^.BiWidth := W;
+        Bih^.BiHeight := HImg;
+        Bih^.BiPlanes := 1;
+        Bih^.BiBitCount := 32;
+        Bih^.BiCompression := 0 {BI_RGB};
+        Bih^.BiSizeImage := UInt32(PixelBytes);
+        Bih^.BiXPelsPerMeter := 0;
+        Bih^.BiYPelsPerMeter := 0;
+        Bih^.BiClrUsed := 0;
+        Bih^.BiClrImportant := 0;
+        GetDIBits(ABmp.MemDc, ABmp.Handle, 0, UInt32(HImg),
+          P + SizeOf(TBitmapInfoHeaderDIB), P, 0 {DIB_RGB_COLORS});
+        GlobalUnlock(HMem);
+        if SetClipboardData(CF_DIB, HMem) <> nil then
+          Result := True;
+      end;
+    end;
+  finally
+    CloseClipboard();
+  end;
+end;
+
+{ TTaskDialog }
+
+constructor TTaskDialog.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Title := 'Information';
+  FMainIcon := tdiInformation;
+  FCommonButtons := [tdbOk];
+  FDefaultButton := IDOK;
+  FModalResult := IDOK;
+end;
+
+function TTaskDialog.Execute(): Boolean;
+var
+  Cfg: TTaskDialogConfig;
+  WTitle, WMain, WContent, WExp, WFooter: TWideBuf;
+  BtnFlags, MbFlags: UInt32;
+  BtnPressed, Hr: Int32;
+  IconPtr: Pointer;
+begin
+  BtnFlags := 0;
+  if tdbOk in FCommonButtons then BtnFlags := BtnFlags or TDCBF_OK_BUTTON;
+  if tdbYes in FCommonButtons then BtnFlags := BtnFlags or TDCBF_YES_BUTTON;
+  if tdbNo in FCommonButtons then BtnFlags := BtnFlags or TDCBF_NO_BUTTON;
+  if tdbCancel in FCommonButtons then BtnFlags := BtnFlags or TDCBF_CANCEL_BUTTON;
+  if tdbRetry in FCommonButtons then BtnFlags := BtnFlags or TDCBF_RETRY_BUTTON;
+  if tdbClose in FCommonButtons then BtnFlags := BtnFlags or TDCBF_CLOSE_BUTTON;
+  if BtnFlags = 0 then BtnFlags := TDCBF_OK_BUTTON;
+
+  case FMainIcon of
+    tdiInformation: IconPtr := Pointer(TD_INFORMATION_ICON);
+    tdiWarning:     IconPtr := Pointer(TD_WARNING_ICON);
+    tdiError:       IconPtr := Pointer(TD_ERROR_ICON);
+    tdiShield:      IconPtr := Pointer(TD_SHIELD_ICON);
+  else
+    IconPtr := nil;
+  end;
+
+  if HasTaskDialogIndirect() then
+  begin
+    WTitle := Utf8ToWide(Title);
+    WMain := Utf8ToWide(FMainInstruction);
+    WContent := Utf8ToWide(FContent);
+    WExp := Utf8ToWide(FExpandedInfo);
+    WFooter := Utf8ToWide(FFooter);
+
+    FillByte(Cfg, SizeOf(Cfg), 0);
+    Cfg.CbSize := SizeOf(TTaskDialogConfig);
+    Cfg.HwndParent := GetMainFormHwnd();
+    Cfg.DwCommonButtons := BtnFlags;
+    if Length(Title) > 0 then Cfg.PszWindowTitle := WidePtr(WTitle);
+    Cfg.HMainIcon := IconPtr;
+    if Length(FMainInstruction) > 0 then Cfg.PszMainInstruction := WidePtr(WMain);
+    if Length(FContent) > 0 then Cfg.PszContent := WidePtr(WContent);
+    Cfg.NDefaultButton := FDefaultButton;
+    if Length(FExpandedInfo) > 0 then Cfg.PszExpandedInformation := WidePtr(WExp);
+    if Length(FFooter) > 0 then Cfg.PszFooter := WidePtr(WFooter);
+
+    BtnPressed := 0;
+    Hr := TaskDialogIndirect(@Cfg, @BtnPressed, nil, nil);
+    if Hr >= 0 then
+    begin
+      FModalResult := BtnPressed;
+      Exit((BtnPressed <> IDCANCEL) and (BtnPressed <> 0));
+    end;
+  end;
+
+  { Fallback to MessageBoxW }
+  MbFlags := MB_OK;
+  if (tdbYes in FCommonButtons) and (tdbNo in FCommonButtons) then
+  begin
+    if tdbCancel in FCommonButtons then MbFlags := MB_YESNOCANCEL
+    else MbFlags := MB_YESNO;
+  end
+  else if (tdbOk in FCommonButtons) and (tdbCancel in FCommonButtons) then
+    MbFlags := MB_OKCANCEL;
+  case FMainIcon of
+    tdiInformation: MbFlags := MbFlags or MB_ICONINFORMATION;
+    tdiWarning:     MbFlags := MbFlags or MB_ICONWARNING;
+    tdiError:       MbFlags := MbFlags or MB_ICONERROR;
+  else
+    MbFlags := MbFlags or MB_ICONINFORMATION;
+  end;
+  WTitle := Utf8ToWide(Title);
+  WContent := Utf8ToWide(FMainInstruction + #10#10 + FContent);
+  FModalResult := MessageBoxW(GetMainFormHwnd(), WidePtr(WContent), WidePtr(WTitle), MbFlags);
+  Result := (FModalResult <> IDCANCEL) and (FModalResult <> 0);
 end;
 
 function TClipboard.GetAsText(): string;

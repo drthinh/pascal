@@ -114,14 +114,14 @@ try {
   & python "$W\pack_ar.py" "$W\out\librtl.a" @RtlObjs
   if ($LASTEXITCODE -ne 0) { throw "pack librtl.a failed" }
 
-  Write-Host "=== 3. libstdlib.a (64 units) ==="
+  Write-Host "=== 3. libstdlib.a (67 units) ==="
   $StdUnits = @(
     'async.deque', 'async.fibers.context', 'async.fibers', 'async.io',
     'async.reactor', 'async.reactor.poll', 'async.sync',
     'blaise.testing', 'blaise.testing.runner.text',
     'Classes', 'ClassicPascalTypes',
     'Compression.Checksums', 'Compression.Deflate', 'Compression.Gzip', 'Compression.Zip',
-    'Contnrs', 'DateUtils', 'Encoding.Base64', 'Encoding.Utf16', 'Functional',
+    'Contnrs', 'Data.Csv', 'Data.Sqlite', 'DateUtils', 'Encoding.Base64', 'Encoding.Utf16', 'Functional',
     'Generics.Collections', 'Generics.Defaults',
     'IO.Files', 'IO.Process', 'IO.Watch',
     'Json.Parser', 'Json.Reader', 'Json.Types', 'Json.Writer',
@@ -133,7 +133,7 @@ try {
     'Net.Uri',
     'Net.WebSocket.Client', 'Net.WebSocket.Server', 'Net.WebSockets',
     'Numerics.Decimal', 'Numerics.Money', 'Platform.Info', 'Process',
-    'Security.Crypto', 'Streams', 'StrUtils', 'SysUtils', 'Text.Regex',
+    'Security.Crypto', 'Streams', 'StrUtils', 'Sync.ThreadPool', 'SysUtils', 'Text.Regex',
     'Toml.Parser', 'Toml.Reader', 'Toml.Types', 'Toml.Writer',
     'Uuid', 'Xml.Parser', 'Xml.Reader', 'Xml.Types', 'Xml.Writer'
   )

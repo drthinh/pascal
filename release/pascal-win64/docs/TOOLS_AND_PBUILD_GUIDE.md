@@ -108,10 +108,22 @@ define = APP_PRO; LOGGING
   - **`pdr.exe`**: trình gỡ lỗi dòng lệnh tương tác (REPL) cho người dùng cuối, hoặc chạy kịch bản tự động qua `pdr --batch --source debug.pdr <app.exe>`.
   - **`pdr-dap.exe`**: máy chủ giao thức **DAP (Debug Adapter Protocol)** nói JSON-RPC `Content-Length` qua `stdin/stdout` để IDE (VS Code / Hexagram) kết nối, không phải công cụ chạy tay.
   - **`opdf_dump.exe`**: công cụ đọc/kiểm tra bảng dòng, hàm, biến trong binary có section `.opdf` (`opdf_dump.exe <app_dbg.exe>`).
+- **Cờ biên dịch bổ sung trên `pascal.exe`**:
+  - `-j N` / `--jobs N`: biên dịch song song các unit theo DAG (tối đa 8 luồng).
+  - `--debug-pdb`: nhúng CodeView `RSDS` (PE DataDirectory #6) và xuất tệp `.pdb` chuẩn MSF 7.00 chứa các symbol `.text` còn sống.
 
 ---
 
-## 4. Tra cứu thư viện không cần mã nguồn (`bin\libinfo.exe`)
+## 4. `pascal_ide.exe` & Trình thiết kế Form trực quan (.frm)
+
+- Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật **Interactive Visual Form Designer** song song với mã nguồn Scintilla:
+  - Dùng bảng công cụ **`+Btn` / `+Lbl` / `+Edit` / `+Chk` / `+Pnl` / `+List`** hoặc nút **`Del`** để thêm/xóa control.
+  - Kéo-thả di chuyển hoặc nắm 8 tay cầm xanh quanh control để đổi kích thước theo lưới **8px snap grid**.
+  - Sửa `Name`, `Caption`, `Left/Top/W/H`, `Align` và bấm **`Apply`** để đồng bộ 2 chiều ngay lập tức về văn bản `.frm`, sau đó bấm **`Sinh mã .pas (frm2pas)`** để tạo mã `TForm`.
+
+---
+
+## 5. Tra cứu thư viện không cần mã nguồn (`bin\libinfo.exe`)
 
 Đọc trực tiếp section `.blaise.iface` nhúng sẵn bên trong `.a` và `.o`:
 
@@ -131,7 +143,7 @@ bin\libinfo.exe --search LoadFromFile lib\libstdlib.a lib\libgui.a
 
 ---
 
-## 5. `bin\rcc.exe` & `bin\frm2pas.exe`
+## 6. `bin\rcc.exe` & `bin\frm2pas.exe`
 
 - `rcc.exe [--icon-base N] input.rc output.res`: biên dịch `.rc` (`ICON`, `VERSIONINFO`, `STRINGTABLE`, `RCDATA`, `MANIFEST`, `#define`).
 - **Lưu ý về `STRINGTABLE` khi tách nhiều `.rc`**: Theo chuẩn Win32 PE, `STRINGTABLE` lưu theo cụm **16 chuỗi một block** (`block = (ID div 16) + 1`). Khi dùng nhiều file `.rc` (hoặc `.rc` trong thư viện `.a` và `.rc` ở app), hãy chọn dải ID nằm ở các block 16-ID khác nhau (ví dụ file 1 dùng `100..115`, file 2 dùng `200..215`, thư viện dùng `700..715`) để không ghi đè cùng block.

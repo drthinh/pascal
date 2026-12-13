@@ -170,6 +170,7 @@ type
     function GetClientHeight(): Int32; virtual;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;
     procedure HandleNotify(ANm: PNMHdr); virtual;
+    function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; virtual;
     procedure HandleHScroll; virtual;
     procedure HandleHScrollCode(ACode, AThumbPos: Int32); virtual;
     procedure HandleVScrollCode(ACode, AThumbPos: Int32); virtual;
@@ -181,6 +182,7 @@ type
     procedure HandleDestroy; virtual;
     procedure DoPaint; virtual;
     procedure ChangeScale(ANewDpi: UInt32); virtual;
+    procedure DoDpiChanged(ANewDpi: UInt32); virtual;
     property CustomPaint: Boolean read FCustomPaint write FCustomPaint;
   public
     constructor Create(AOwner: TComponent); override;
@@ -442,6 +444,8 @@ var
   Hdc, MemDc, MemBmp, OldBmp, Brush: Pointer;
   W, H: Int32;
   NewDpi: UInt32;
+  Handled: Boolean;
+  NotifyRes: Int64;
 begin
   Ctrl := FindWinControl(AHwnd);
   if Ctrl <> nil then
@@ -464,7 +468,12 @@ begin
       begin
         Child := FindWinControl(PNMHdr(ALParam)^.HwndFrom);
         if Child <> nil then
+        begin
+          Handled := False;
+          NotifyRes := Child.HandleNotifyResult(PNMHdr(ALParam), Handled);
+          if Handled then Exit(NotifyRes);
           Child.HandleNotify(PNMHdr(ALParam));
+        end;
       end;
     end
     else if AMsg = WM_HSCROLL then
@@ -560,6 +569,7 @@ begin
       end;
       Ctrl.ChangeScale(NewDpi);
       Ctrl.Realign();
+      Ctrl.DoDpiChanged(NewDpi);
       Exit(0);
     end
     else if AMsg = WM_GETMINMAXINFO then
@@ -1207,11 +1217,50 @@ var
   I: Int;
   C: TControl;
   NL, NT, NW, NH: Int32;
+  HDwp: Pointer;
+
+  procedure PlaceChild(AChild: TControl; AL, AT, AW, AH: Int32);
+  var
+    WC: TWinControl;
+    NewDwp: Pointer;
+  begin
+    if AW < 8 then AW := 8;
+    if AH < 8 then AH := 8;
+    if (AChild.Left = AL) and (AChild.Top = AT) and
+       (AChild.Width = AW) and (AChild.Height = AH) then Exit;
+    AChild.FLeft := AL;
+    AChild.FTop := AT;
+    AChild.FWidth := AW;
+    AChild.FHeight := AH;
+    if (AChild is TWinControl) and (TWinControl(AChild).FHandle <> nil) then
+    begin
+      WC := TWinControl(AChild);
+      if HDwp <> nil then
+      begin
+        NewDwp := DeferWindowPos(HDwp, WC.FHandle, nil,
+          WC.ScaleValue(AL), WC.ScaleValue(AT), WC.ScaleValue(AW), WC.ScaleValue(AH),
+          SWP_NOZORDER or SWP_NOACTIVATE);
+        if NewDwp <> nil then
+          HDwp := NewDwp
+        else
+          WC.UpdatePhysicalBounds();
+      end
+      else
+        WC.UpdatePhysicalBounds();
+    end
+    else
+      AChild.UpdatePhysicalBounds();
+  end;
 begin
   if FHandle = nil then Exit;
   CW := GetClientWidth();
   CH := GetClientHeight();
   RL := 0; RT := 0; RR := CW; RB := CH;
+
+  if Length(FControls) > 1 then
+    HDwp := BeginDeferWindowPos(Int32(Length(FControls)))
+  else
+    HDwp := nil;
 
   for I := 0 to Length(FControls) - 1 do
   begin
@@ -1219,26 +1268,22 @@ begin
     if not C.Visible then Continue;
     if C.Align = alTop then
     begin
-      C.SetBounds(RL, RT, RR - RL, C.Height);
-      if C is TWinControl then TWinControl(C).Realign();
+      PlaceChild(C, RL, RT, RR - RL, C.Height);
       RT := RT + C.Height;
     end
     else if C.Align = alBottom then
     begin
-      C.SetBounds(RL, RB - C.Height, RR - RL, C.Height);
-      if C is TWinControl then TWinControl(C).Realign();
+      PlaceChild(C, RL, RB - C.Height, RR - RL, C.Height);
       RB := RB - C.Height;
     end
     else if C.Align = alLeft then
     begin
-      C.SetBounds(RL, RT, C.Width, RB - RT);
-      if C is TWinControl then TWinControl(C).Realign();
+      PlaceChild(C, RL, RT, C.Width, RB - RT);
       RL := RL + C.Width;
     end
     else if C.Align = alRight then
     begin
-      C.SetBounds(RR - C.Width, RT, C.Width, RB - RT);
-      if C is TWinControl then TWinControl(C).Realign();
+      PlaceChild(C, RR - C.Width, RT, C.Width, RB - RT);
       RR := RR - C.Width;
     end;
   end;
@@ -1248,10 +1293,7 @@ begin
     C := FControls[I];
     if not C.Visible then Continue;
     if C.Align = alClient then
-    begin
-      C.SetBounds(RL, RT, RR - RL, RB - RT);
-      if C is TWinControl then TWinControl(C).Realign();
-    end
+      PlaceChild(C, RL, RT, RR - RL, RB - RT)
     else if C.Align = alNone then
     begin
       if (akLeft in C.Anchors) and (akRight in C.Anchors) then
@@ -1287,16 +1329,18 @@ begin
       end;
 
       if (NL <> C.Left) or (NT <> C.Top) or (NW <> C.Width) or (NH <> C.Height) then
-      begin
-        if NW < 8 then NW := 8;
-        if NH < 8 then NH := 8;
-        C.FLeft := NL;
-        C.FTop := NT;
-        C.FWidth := NW;
-        C.FHeight := NH;
-        C.UpdatePhysicalBounds();
-      end;
+        PlaceChild(C, NL, NT, NW, NH);
     end;
+  end;
+
+  if HDwp <> nil then
+    EndDeferWindowPos(HDwp);
+
+  for I := 0 to Length(FControls) - 1 do
+  begin
+    C := FControls[I];
+    if C.Visible and (C is TWinControl) and (C.Align <> alNone) then
+      TWinControl(C).Realign();
   end;
 end;
 
@@ -1344,6 +1388,12 @@ end;
 
 procedure TWinControl.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); begin end;
 procedure TWinControl.HandleNotify(ANm: PNMHdr); begin end;
+function TWinControl.HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64;
+begin
+  AHandled := False;
+  Result := 0;
+end;
+procedure TWinControl.DoDpiChanged(ANewDpi: UInt32); begin end;
 procedure TWinControl.HandleHScroll; begin end;
 procedure TWinControl.HandleTimer(ATimerId: UInt64); begin end;
 procedure TWinControl.HandleContextMenu(AXScreen, AYScreen: Int32); begin end;

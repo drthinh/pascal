@@ -23,6 +23,8 @@ type
   TLvColumnClickEvent = procedure(Sender: TObject; AColIndex: Int32) of object;
   TLvDataEvent = procedure(Sender: TObject; ARow, ACol: Int32;
     var AText: string; var AImageIdx: Int32) of object;
+  TLvCustomDrawEvent = procedure(Sender: TObject; ARow, ACol: Int32;
+    var ATextColor, ABackColor: TColor; var AChanged: Boolean) of object;
 
   TPageControl = class;
   TImageList = class;
@@ -81,6 +83,7 @@ type
     FOnDblClick: TNotifyEvent;
     FOnColumnClick: TLvColumnClickEvent;
     FOnData: TLvDataEvent;
+    FOnCustomDraw: TLvCustomDrawEvent;
     function GetItemCount(): Int32;
     procedure SetVirtualCountProp(AValue: Int32);
     procedure SetOwnerData(AValue: Boolean);
@@ -92,6 +95,7 @@ type
       var AParentHwnd: Pointer); override;
     procedure AfterCreateHandle; override;
     procedure HandleNotify(ANm: PNMHdr); override;
+    function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure BeginUpdate;
@@ -108,6 +112,8 @@ type
     function GetItemChecked(AIndex: Int32): Boolean;
     procedure SetItemChecked(AIndex: Int32; AValue: Boolean);
     procedure SetVirtualCount(ACount: Int32; ANoInvalidate: Boolean = True);
+    procedure SetSortColumn(ACol: Int32; AAscending: Boolean);
+    procedure SortByColumn(ACol: Int32; AAscending: Boolean; ANumeric: Boolean = False);
     procedure Clear;
     property ItemCount: Int32 read GetItemCount;
     property OwnerData: Boolean read FOwnerData write SetOwnerData;
@@ -121,6 +127,7 @@ type
     property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
     property OnColumnClick: TLvColumnClickEvent read FOnColumnClick write FOnColumnClick;
     property OnData: TLvDataEvent read FOnData write FOnData;
+    property OnCustomDraw: TLvCustomDrawEvent read FOnCustomDraw write FOnCustomDraw;
   end;
 
   TTreeView = class(TWinControl)
@@ -1095,6 +1102,196 @@ begin
   begin
     Ev := FOnDblClick;
     if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+function TListView.HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64;
+var
+  Ev: TLvCustomDrawEvent;
+  Cd: PNMLVCustomDraw;
+  TxtCol, BgCol: TColor;
+  Changed: Boolean;
+begin
+  AHandled := False;
+  Result := 0;
+  if (ANm = nil) or (ANm^.Code <> NM_CUSTOMDRAW) then Exit;
+  Ev := FOnCustomDraw;
+  if not Assigned(Ev) then Exit;
+
+  Cd := PNMLVCustomDraw(ANm);
+  AHandled := True;
+  if Cd^.DwDrawStage = CDDS_PREPAINT then
+    Exit(CDRF_NOTIFYITEMDRAW);
+  if Cd^.DwDrawStage = CDDS_ITEMPREPAINT then
+    Exit(CDRF_NOTIFYSUBITEMDRAW);
+  if (Cd^.DwDrawStage = (CDDS_ITEMPREPAINT or CDDS_SUBITEM)) then
+  begin
+    TxtCol := TColor(Cd^.ClrText);
+    BgCol := TColor(Cd^.ClrTextBk);
+    Changed := False;
+    Ev(Self, Int32(Cd^.DwItemSpec), Cd^.ISubItem, TxtCol, BgCol, Changed);
+    if Changed then
+    begin
+      Cd^.ClrText := UInt32(TxtCol);
+      Cd^.ClrTextBk := UInt32(BgCol);
+      Exit(CDRF_NEWFONT);
+    end;
+    Exit(CDRF_DODEFAULT);
+  end;
+  Result := CDRF_DODEFAULT;
+end;
+
+procedure TListView.SetSortColumn(ACol: Int32; AAscending: Boolean);
+var
+  HHdr: Pointer;
+  ColCount, I: Int32;
+  Hdi: THdItemW;
+begin
+  if HandleNeeded() = nil then Exit;
+  HHdr := Pointer(SendMessageW(HandleNeeded(), LVM_GETHEADER, 0, 0));
+  if HHdr = nil then Exit;
+  ColCount := Int32(SendMessageW(HHdr, HDM_GETITEMCOUNT, 0, 0));
+  for I := 0 to ColCount - 1 do
+  begin
+    FillByte(Hdi, SizeOf(Hdi), 0);
+    Hdi.Mask := HDI_FORMAT;
+    if SendMessageW(HHdr, HDM_GETITEMW, UInt64(I), Int64(@Hdi)) <> 0 then
+    begin
+      Hdi.Fmt := Hdi.Fmt and (not (HDF_SORTUP or HDF_SORTDOWN));
+      if I = ACol then
+      begin
+        if AAscending then
+          Hdi.Fmt := Hdi.Fmt or HDF_SORTUP
+        else
+          Hdi.Fmt := Hdi.Fmt or HDF_SORTDOWN;
+      end;
+      Hdi.Mask := HDI_FORMAT;
+      SendMessageW(HHdr, HDM_SETITEMW, UInt64(I), Int64(@Hdi));
+    end;
+  end;
+end;
+
+procedure TListView.SortByColumn(ACol: Int32; AAscending: Boolean; ANumeric: Boolean);
+var
+  HHdr: Pointer;
+  RowCnt, ColCnt, R, C, I, J, MinPos, TmpIdx: Int32;
+  Rows: array of array of string;
+  Order: array of Int32;
+  SelKey: string;
+  PrevSel: Int32;
+
+  function ParseNumKey(const S: string): Float64;
+  var
+    K, N: Int;
+    Neg: Boolean;
+    IntPart, FracDiv: Float64;
+    SeenDot: Boolean;
+    Ch: UInt8;
+  begin
+    K := 0; N := Length(S);
+    while (K < N) and (Byte(S[K]) <= 32) do Inc(K);
+    Neg := False;
+    if (K < N) and (S[K] = '-') then begin Neg := True; Inc(K); end
+    else if (K < N) and (S[K] = '+') then Inc(K);
+    IntPart := 0.0;
+    FracDiv := 1.0;
+    SeenDot := False;
+    while K < N do
+    begin
+      Ch := Byte(S[K]);
+      if (Ch >= Ord('0')) and (Ch <= Ord('9')) then
+      begin
+        if SeenDot then
+        begin
+          FracDiv := FracDiv * 10.0;
+          IntPart := IntPart + Float64(Ch - Ord('0')) / FracDiv;
+        end
+        else
+          IntPart := IntPart * 10.0 + Float64(Ch - Ord('0'));
+      end
+      else if (Ch = Ord('.')) and (not SeenDot) then
+        SeenDot := True
+      else if Ch <> Ord(',') then
+        Break;
+      Inc(K);
+    end;
+    if Neg then Result := -IntPart else Result := IntPart;
+  end;
+
+  function CmpRows(RA, RB: Int32): Int32;
+  var
+    SA, SB: string;
+    VA, VB: Float64;
+  begin
+    SA := Rows[RA][ACol];
+    SB := Rows[RB][ACol];
+    if ANumeric then
+    begin
+      VA := ParseNumKey(SA);
+      VB := ParseNumKey(SB);
+      if VA < VB then Result := -1
+      else if VA > VB then Result := 1
+      else Result := 0;
+    end
+    else
+    begin
+      if SA < SB then Result := -1
+      else if SA > SB then Result := 1
+      else Result := 0;
+    end;
+    if not AAscending then Result := -Result;
+  end;
+begin
+  SetSortColumn(ACol, AAscending);
+  if FOwnerData then Exit;
+  RowCnt := GetItemCount();
+  if RowCnt <= 1 then Exit;
+  HHdr := Pointer(SendMessageW(HandleNeeded(), LVM_GETHEADER, 0, 0));
+  if HHdr <> nil then ColCnt := Int32(SendMessageW(HHdr, HDM_GETITEMCOUNT, 0, 0))
+  else ColCnt := 1;
+  if ColCnt < 1 then ColCnt := 1;
+  if (ACol < 0) or (ACol >= ColCnt) then Exit;
+
+  PrevSel := GetSelectedIndex();
+  SelKey := '';
+  if (PrevSel >= 0) and (PrevSel < RowCnt) then SelKey := GetSubItem(PrevSel, 0);
+
+  SetLength(Rows, RowCnt);
+  SetLength(Order, RowCnt);
+  for R := 0 to RowCnt - 1 do
+  begin
+    SetLength(Rows[R], ColCnt);
+    for C := 0 to ColCnt - 1 do
+      Rows[R][C] := GetSubItem(R, C);
+    Order[R] := R;
+  end;
+
+  for I := 0 to RowCnt - 2 do
+  begin
+    MinPos := I;
+    for J := I + 1 to RowCnt - 1 do
+      if CmpRows(Order[J], Order[MinPos]) < 0 then
+        MinPos := J;
+    if MinPos <> I then
+    begin
+      TmpIdx := Order[I];
+      Order[I] := Order[MinPos];
+      Order[MinPos] := TmpIdx;
+    end;
+  end;
+
+  BeginUpdate();
+  try
+    for R := 0 to RowCnt - 1 do
+    begin
+      TmpIdx := Order[R];
+      for C := 0 to ColCnt - 1 do
+        SetSubItem(R, C, Rows[TmpIdx][C]);
+      if (PrevSel >= 0) and (Rows[TmpIdx][0] = SelKey) then
+        SetSelectedIndex(R);
+    end;
+  finally
+    EndUpdate();
   end;
 end;
 

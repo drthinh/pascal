@@ -21,6 +21,7 @@ type
   TFormWindowState = (wsNormal, wsMinimized, wsMaximized);
   TFormStyle = (fsNormal, fsStayOnTop);
   TDropFilesEvent = procedure(Sender: TObject; AFiles: TStringItems) of object;
+  TDpiChangedEvent = procedure(Sender: TObject; ANewDpi: UInt32) of object;
 
   TScreen = class
   private
@@ -51,6 +52,7 @@ type
     FOnClose: TNotifyEvent;
     FOnCloseQuery: TCloseQueryEvent;
     FOnDropFiles: TDropFilesEvent;
+    FOnDpiChanged: TDpiChangedEvent;
     procedure SetMenu(AValue: TMainMenu);
     procedure SetWindowState(AValue: TFormWindowState);
     procedure SetFormStyle(AValue: TFormStyle);
@@ -70,6 +72,7 @@ type
     procedure HandleDropFiles(AHDrop: Pointer); override;
     function HandleCloseQuery(): Boolean; override;
     procedure HandleDestroy; override;
+    procedure DoDpiChanged(ANewDpi: UInt32); override;
   public
     constructor Create(AOwner: TComponent); override;
     procedure DoCreate; virtual;
@@ -94,6 +97,7 @@ type
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
     property OnCloseQuery: TCloseQueryEvent read FOnCloseQuery write FOnCloseQuery;
     property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
+    property OnDpiChanged: TDpiChangedEvent read FOnDpiChanged write FOnDpiChanged;
   end;
 
   TApplication = class
@@ -248,6 +252,14 @@ begin
     if AValue then DragAcceptFiles(Handle, 1)
     else DragAcceptFiles(Handle, 0);
   end;
+end;
+
+procedure TForm.DoDpiChanged(ANewDpi: UInt32);
+var
+  Ev: TDpiChangedEvent;
+begin
+  Ev := FOnDpiChanged;
+  if Assigned(Ev) then Ev(Self, ANewDpi);
 end;
 
 procedure TForm.HandleDropFiles(AHDrop: Pointer);

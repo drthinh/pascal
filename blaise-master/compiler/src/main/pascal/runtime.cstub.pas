@@ -95,6 +95,55 @@ asm
 .Lcmp16_diff:
   ret
 end;
+
+procedure _SseCopyBack64(DstEnd, SrcEnd: Pointer; Blocks: Int64); assembler; nostackframe;
+asm
+.Lcb64_loop:
+  subq $64, %rsi
+  subq $64, %rdi
+  movdqu 48(%rsi), %xmm3
+  movdqu 32(%rsi), %xmm2
+  movdqu 16(%rsi), %xmm1
+  movdqu (%rsi), %xmm0
+  movdqu %xmm3, 48(%rdi)
+  movdqu %xmm2, 32(%rdi)
+  movdqu %xmm1, 16(%rdi)
+  movdqu %xmm0, (%rdi)
+  decq %rdx
+  jnz .Lcb64_loop
+  ret
+end;
+
+function _SseStrLen16(S: Pointer): Int64; assembler; nostackframe;
+asm
+  xorq %rax, %rax
+.Lsl16_head:
+  movq %rdi, %rcx
+  andq $15, %rcx
+  jz .Lsl16_aligned
+  movzbl (%rdi), %ecx
+  testl %ecx, %ecx
+  jz .Lsl16_done
+  incq %rdi
+  incq %rax
+  jmp .Lsl16_head
+.Lsl16_aligned:
+  pxor %xmm0, %xmm0
+.Lsl16_loop:
+  movdqa (%rdi), %xmm1
+  pcmpeqb %xmm0, %xmm1
+  pmovmskb %xmm1, %ecx
+  testl %ecx, %ecx
+  jnz .Lsl16_hit
+  addq $16, %rdi
+  addq $16, %rax
+  jmp .Lsl16_loop
+.Lsl16_hit:
+  bsfl %ecx, %ecx
+  addq %rcx, %rax
+.Lsl16_done:
+  ret
+end;
 {$ENDIF}
 
 function memcpy(Dst, Src: Pointer; N: Int64): Pointer;
@@ -140,7 +189,7 @@ end;
 function memmove(Dst, Src: Pointer; N: Int64): Pointer;
 var
   D, S: PChar;
-  I: Int64;
+  I, Blk: Int64;
 begin
   Result := Dst;
   if (N <= 0) or (Dst = Src) then Exit;
@@ -152,6 +201,14 @@ begin
   D := PChar(Dst);
   S := PChar(Src);
   I := N;
+  {$IFNDEF CPUARM64}
+  if N >= 64 then
+  begin
+    Blk := N shr 6;
+    _SseCopyBack64(Pointer(D + N), Pointer(S + N), Blk);
+    I := N - (Blk shl 6);
+  end;
+  {$ENDIF}
   while I >= 8 do
   begin
     I := I - 8;
@@ -253,6 +310,11 @@ var
   I: Int64;
   W, M01, M80: UInt64;
 begin
+  if S = nil then Exit(0);
+  {$IFNDEF CPUARM64}
+  Result := _SseStrLen16(Pointer(S));
+  Exit;
+  {$ENDIF}
   I := 0;
   while ((UInt(S) + UInt(I)) and 7) <> 0 do
   begin

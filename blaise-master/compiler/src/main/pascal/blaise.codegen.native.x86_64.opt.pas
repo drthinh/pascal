@@ -1273,8 +1273,29 @@ begin
     Line := ALines.Strings[I];
     if (Line = '') or IsLabelLine(Line) or IsDirectiveLine(Line) then Continue;
 
-    { 3a. movq $K, %r64 (1 <= K <= 2147483647) -> movl $K, %r32
-          (writes to 32-bit GPR zero-extend bits 32..63 and save 1-2 bytes). }
+    { 3a. movq $0 / movl $0, %r -> xorl %r32, %r32 when flags are dead (else movl $0);
+          and movq $K, %r64 (1 <= K <= 2147483647) -> movl $K, %r32. }
+    if StartsWith(Line, #9'movq $0, ') then
+    begin
+      R2 := RegId64(StrCopyTail(Line, 10));
+      if R2 >= 0 then
+      begin
+        if FlagsDeadAfter(ALines, ARemoved, I, ARefLabels) then
+          ALines.Strings[I] := #9'xorl ' + Reg32Of(R2) + ', ' + Reg32Of(R2)
+        else
+          ALines.Strings[I] := #9'movl $0, ' + Reg32Of(R2);
+        Continue;
+      end;
+    end;
+    if StartsWith(Line, #9'movl $0, ') then
+    begin
+      R2 := RegId32(StrCopyTail(Line, 10));
+      if (R2 >= 0) and FlagsDeadAfter(ALines, ARemoved, I, ARefLabels) then
+      begin
+        ALines.Strings[I] := #9'xorl ' + Reg32Of(R2) + ', ' + Reg32Of(R2);
+        Continue;
+      end;
+    end;
     if StartsWith(Line, #9'movq $') and
        SplitTwoOps(StrCopyTail(Line, 6), Op1, Op2) and
        TryParsePosInt32(Op1, Imm) and (Imm > 0) then

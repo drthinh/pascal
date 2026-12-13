@@ -143,6 +143,13 @@ type
     IGroup: Int32;
     Pad2: UInt32;
   end;
+  PLVItemW = ^TLVItemW;
+
+  TNMLVDispInfoW = record
+    Hdr: TNMHdr;
+    Item: TLVItemW;
+  end;
+  PNMLVDispInfoW = ^TNMLVDispInfoW;
 
   TTVItemW = record
     Mask: UInt32;
@@ -461,6 +468,7 @@ const
   WM_MBUTTONDOWN = $0207;
   WM_MBUTTONUP = $0208;
   WM_MOUSELEAVE = $02A3;
+  WM_DROPFILES = $0233;
   WM_DPICHANGED = $02E0;
   TME_LEAVE = $00000002;
 
@@ -625,9 +633,12 @@ const
   LVS_REPORT = $0001;
   LVS_SINGLESEL = $0004;
   LVS_SHOWSELALWAYS = $0008;
+  LVS_OWNERDATA = $1000;
   LVS_EX_GRIDLINES = $00000001;
   LVS_EX_FULLROWSELECT = $00000020;
   LVS_EX_DOUBLEBUFFER = $00010000;
+  LVSICF_NOINVALIDATEALL = $0001;
+  LVSICF_NOSCROLL = $0002;
   LVCF_FMT = $0001;
   LVCF_WIDTH = $0002;
   LVCF_TEXT = $0004;
@@ -648,6 +659,7 @@ const
   LVM_ENSUREVISIBLE = LVM_FIRST + 19;
   LVM_GETTOPINDEX = LVM_FIRST + 39;
   LVM_SETITEMSTATE = LVM_FIRST + 43;
+  LVM_SETITEMCOUNT = LVM_FIRST + 47;
   LVM_SETEXTENDEDLISTVIEWSTYLE = LVM_FIRST + 54;
   LVM_INSERTITEMW = LVM_FIRST + 77;
   LVM_SETCOLUMNW = LVM_FIRST + 96;
@@ -656,6 +668,7 @@ const
   LVM_SETITEMTEXTW = LVM_FIRST + 116;
   LVN_ITEMCHANGED = UInt32($FFFFFF9B);
   LVN_COLUMNCLICK = UInt32($FFFFFF94);
+  LVN_GETDISPINFOW = UInt32($FFFFFF4F);
 
   TVS_HASBUTTONS = $0001;
   TVS_HASLINES = $0002;
@@ -1044,6 +1057,9 @@ function ChooseFontW(ACfPtr: Pointer): Int32;
 function ShellExecuteW(AHwnd, AOp, AFile, AParams, ADir: Pointer; AShow: Int32): Pointer;
 function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;
 function SHGetPathFromIDListW(APidl, APathPtr: Pointer): Int32;
+procedure DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);
+function DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;
+procedure DragFinish(AHDrop: Pointer);
 procedure CoTaskMemFree(APv: Pointer);
 
 { Lazy-loaded Win10/11 Dark Mode helpers (dwmapi.dll + uxtheme.dll; zero static imports) }
@@ -1071,6 +1087,9 @@ type
   TShellExecuteWFn = function(AHwnd, AOp, AFile, AParams, ADir: Pointer; AShow: Int32): Pointer; cdecl;
   TSHBrowseForFolderWFn = function(ABiPtr: Pointer): Pointer; cdecl;
   TSHGetPathFromIDListWFn = function(APidl, APathPtr: Pointer): Int32; cdecl;
+  TDragAcceptFilesFn = procedure(AHwnd: Pointer; FAccept: Int32); cdecl;
+  TDragQueryFileWFn = function(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32; cdecl;
+  TDragFinishFn = procedure(AHDrop: Pointer); cdecl;
   TCoTaskMemFreeFn = procedure(APv: Pointer); cdecl;
   TDwmSetWindowAttributeFn = function(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer;
     AValSize: UInt32): Int32; cdecl;
@@ -1181,6 +1200,39 @@ begin
   if P = nil then Exit(0);
   Fn := TSHGetPathFromIDListWFn(P);
   Result := Fn(APidl, APathPtr);
+end;
+
+procedure DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);
+var
+  P: Pointer;
+  Fn: TDragAcceptFilesFn;
+begin
+  P := ResolveLazyProc(GModShell32, 'shell32.dll', 'DragAcceptFiles');
+  if P = nil then Exit;
+  Fn := TDragAcceptFilesFn(P);
+  Fn(AHwnd, FAccept);
+end;
+
+function DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;
+var
+  P: Pointer;
+  Fn: TDragQueryFileWFn;
+begin
+  P := ResolveLazyProc(GModShell32, 'shell32.dll', 'DragQueryFileW');
+  if P = nil then Exit(0);
+  Fn := TDragQueryFileWFn(P);
+  Result := Fn(AHDrop, AIFile, ALpszFile, ACch);
+end;
+
+procedure DragFinish(AHDrop: Pointer);
+var
+  P: Pointer;
+  Fn: TDragFinishFn;
+begin
+  P := ResolveLazyProc(GModShell32, 'shell32.dll', 'DragFinish');
+  if P = nil then Exit;
+  Fn := TDragFinishFn(P);
+  Fn(AHDrop);
 end;
 
 procedure CoTaskMemFree(APv: Pointer);

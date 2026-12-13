@@ -20,6 +20,7 @@ type
   TFormBorderStyle = (bsSizeable, bsDialog);
   TFormWindowState = (wsNormal, wsMinimized, wsMaximized);
   TFormStyle = (fsNormal, fsStayOnTop);
+  TDropFilesEvent = procedure(Sender: TObject; AFiles: TStringItems) of object;
 
   TScreen = class
   private
@@ -42,12 +43,14 @@ type
     FAlphaBlend: Boolean;
     FAlphaBlendValue: UInt8;
     FDarkMode: Boolean;
+    FAcceptDropFiles: Boolean;
     FModalRunning: Boolean;
     FMenu: TMainMenu;
     FPopupMenu: TPopupMenu;
     FOnCreate: TNotifyEvent;
     FOnClose: TNotifyEvent;
     FOnCloseQuery: TCloseQueryEvent;
+    FOnDropFiles: TDropFilesEvent;
     procedure SetMenu(AValue: TMainMenu);
     procedure SetWindowState(AValue: TFormWindowState);
     procedure SetFormStyle(AValue: TFormStyle);
@@ -55,6 +58,7 @@ type
     procedure SetAlphaBlendValue(AValue: UInt8);
     procedure SyncAlphaBlend;
     procedure SetDarkMode(AValue: Boolean);
+    procedure SetAcceptDropFiles(AValue: Boolean);
     procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);
     function GetPixelsPerInch(): UInt32;
   protected
@@ -63,6 +67,7 @@ type
     procedure AfterCreateHandle; override;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
     procedure HandleContextMenu(AXScreen, AYScreen: Int32); override;
+    procedure HandleDropFiles(AHDrop: Pointer); override;
     function HandleCloseQuery(): Boolean; override;
     procedure HandleDestroy; override;
   public
@@ -81,12 +86,14 @@ type
     property AlphaBlend: Boolean read FAlphaBlend write SetAlphaBlend;
     property AlphaBlendValue: UInt8 read FAlphaBlendValue write SetAlphaBlendValue;
     property DarkMode: Boolean read FDarkMode write SetDarkMode;
+    property AcceptDropFiles: Boolean read FAcceptDropFiles write SetAcceptDropFiles;
     property Menu: TMainMenu read FMenu write SetMenu;
     property PopupMenu: TPopupMenu read FPopupMenu write FPopupMenu;
     property PixelsPerInch: UInt32 read GetPixelsPerInch;
     property OnCreate: TNotifyEvent read FOnCreate write FOnCreate;
     property OnClose: TNotifyEvent read FOnClose write FOnClose;
     property OnCloseQuery: TCloseQueryEvent read FOnCloseQuery write FOnCloseQuery;
+    property OnDropFiles: TDropFilesEvent read FOnDropFiles write FOnDropFiles;
   end;
 
   TApplication = class
@@ -228,6 +235,53 @@ begin
   begin
     ApplyWindowDarkTitleBar(HandleNeeded(), True);
     ApplyDarkModeRecursive(Self, True);
+  end;
+  if FAcceptDropFiles then
+    DragAcceptFiles(HandleNeeded(), 1);
+end;
+
+procedure TForm.SetAcceptDropFiles(AValue: Boolean);
+begin
+  FAcceptDropFiles := AValue;
+  if Handle <> nil then
+  begin
+    if AValue then DragAcceptFiles(Handle, 1)
+    else DragAcceptFiles(Handle, 0);
+  end;
+end;
+
+procedure TForm.HandleDropFiles(AHDrop: Pointer);
+var
+  Count, I, Len: UInt32;
+  Buf: TWideBuf;
+  Files: TStringItems;
+  Ev: TDropFilesEvent;
+begin
+  if AHDrop = nil then Exit;
+  Files := TStringItems.Create();
+  try
+    try
+      Count := DragQueryFileW(AHDrop, $FFFFFFFF, nil, 0);
+      if Count > 0 then
+      begin
+        for I := 0 to Count - 1 do
+        begin
+          Len := DragQueryFileW(AHDrop, I, nil, 0);
+          if Len > 0 then
+          begin
+            SetLength(Buf, Len + 1);
+            if DragQueryFileW(AHDrop, I, @Buf[0], Len + 1) > 0 then
+              Files.Add(WideToUtf8(@Buf[0], Int(Len)));
+          end;
+        end;
+      end;
+    finally
+      DragFinish(AHDrop);
+    end;
+    Ev := FOnDropFiles;
+    if Assigned(Ev) then Ev(Self, Files);
+  finally
+    Files.Free();
   end;
 end;
 

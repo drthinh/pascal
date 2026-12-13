@@ -15398,6 +15398,10 @@ begin
   begin
     ADecl := TMethodDecl(ABlock.ProcDecls.Items[I]);
     ADecl.IsInlineCandidate := IsInlineEligible(ADecl);
+    if ADecl.IsInlineCandidate and (not ADecl.IsImplOnly) then
+      ADecl.IsCrossUnitInlineSafe := IsCrossUnitInlineSafeDecl(ADecl)
+    else
+      ADecl.IsCrossUnitInlineSafe := False;
   end;
 end;
 

@@ -636,8 +636,8 @@ begin
   end;
 end;
 
-{ Pair interface-section inline routines with their impl-side body
-  and stash the cloned Block as a TInlineBody. }
+{ Pair interface-section inline/inlinable leaf routines with their impl-side body
+  and stash the cloned Block as a TInlineBody when safe for cross-unit inlining. }
 procedure ExportInlineBodies(AUnit: TUnit; AIface: TUnitInterface);
 var
   I:        Int;
@@ -649,13 +649,18 @@ begin
   for I := 0 to AUnit.IntfBlock.ProcDecls.Count - 1 do
   begin
     Decl := TMethodDecl(AUnit.IntfBlock.ProcDecls.Items[I]);
-    if not Decl.IsInline then Continue;
+    if Decl.IsOverload then Continue;
     if Decl.TypeParams <> nil then Continue;  { generic handled below }
 
     ImplDecl := FindImplBody(AUnit, Decl.Name);
     if ImplDecl = nil then Continue;
     if ImplDecl.Body = nil then Continue;
+    if ImplDecl.IsOverload then Continue;
+    if ImplDecl.Params.Count <> Decl.Params.Count then Continue;
+    if not (Decl.IsInline or ImplDecl.IsInlineCandidate) then Continue;
+    if not IsCrossUnitInlineSafeDecl(ImplDecl) then Continue;
 
+    ImplDecl.IsCrossUnitInlineSafe := True;
     Body := TInlineBody.Create();
     Body.RoutineName := Decl.Name;
     Body.Block       := CloneBlock(ImplDecl.Body);

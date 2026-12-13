@@ -21,6 +21,8 @@ type
   TToolButtonStyle = (tbsButton, tbsCheck, tbsSeparator);
   TDateTimeKind = (dtkDate, dtkTime);
   TLvColumnClickEvent = procedure(Sender: TObject; AColIndex: Int32) of object;
+  TLvDataEvent = procedure(Sender: TObject; ARow, ACol: Int32;
+    var AText: string; var AImageIdx: Int32) of object;
 
   TPageControl = class;
   TImageList = class;
@@ -72,11 +74,16 @@ type
     FGridLines: Boolean;
     FRowSelect: Boolean;
     FCheckboxes: Boolean;
+    FOwnerData: Boolean;
+    FVirtualCount: Int32;
     [Weak] FSmallImages: TImageList;
     FOnSelectItem: TNotifyEvent;
     FOnDblClick: TNotifyEvent;
     FOnColumnClick: TLvColumnClickEvent;
+    FOnData: TLvDataEvent;
     function GetItemCount(): Int32;
+    procedure SetVirtualCountProp(AValue: Int32);
+    procedure SetOwnerData(AValue: Boolean);
     function GetSelectedIndex(): Int32;
     procedure SetSelectedIndex(ARow: Int32);
     procedure SetSmallImages(AValue: TImageList);
@@ -100,8 +107,11 @@ type
     function GetTopIndex(): Int32;
     function GetItemChecked(AIndex: Int32): Boolean;
     procedure SetItemChecked(AIndex: Int32; AValue: Boolean);
+    procedure SetVirtualCount(ACount: Int32; ANoInvalidate: Boolean = True);
     procedure Clear;
     property ItemCount: Int32 read GetItemCount;
+    property OwnerData: Boolean read FOwnerData write SetOwnerData;
+    property VirtualCount: Int32 read FVirtualCount write SetVirtualCountProp;
     property SelectedIndex: Int32 read GetSelectedIndex write SetSelectedIndex;
     property GridLines: Boolean read FGridLines write FGridLines;
     property RowSelect: Boolean read FRowSelect write FRowSelect;
@@ -110,6 +120,7 @@ type
     property OnSelectItem: TNotifyEvent read FOnSelectItem write FOnSelectItem;
     property OnDblClick: TNotifyEvent read FOnDblClick write FOnDblClick;
     property OnColumnClick: TLvColumnClickEvent read FOnColumnClick write FOnColumnClick;
+    property OnData: TLvDataEvent read FOnData write FOnData;
   end;
 
   TTreeView = class(TWinControl)
@@ -691,6 +702,8 @@ begin
   FGridLines := True;
   FRowSelect := True;
   FCheckboxes := False;
+  FOwnerData := False;
+  FVirtualCount := 0;
   FSmallImages := nil;
 end;
 
@@ -700,6 +713,7 @@ begin
   AClassName := 'SysListView32';
   AExStyle := WS_EX_CLIENTEDGE;
   AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or LVS_REPORT or LVS_SINGLESEL or LVS_SHOWSELALWAYS;
+  if FOwnerData then AStyle := AStyle or LVS_OWNERDATA;
   if not Visible then AStyle := AStyle and (not WS_VISIBLE);
   if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
   else AParentHwnd := nil;
@@ -721,6 +735,9 @@ begin
     FSmallImages.EnsureHandle();
     SendMessageW(HandleNeeded(), LVM_SETIMAGELIST, LVSIL_SMALL, Int64(FSmallImages.Handle));
   end;
+  if FOwnerData and (FVirtualCount > 0) then
+    SendMessageW(HandleNeeded(), LVM_SETITEMCOUNT, UInt64(FVirtualCount),
+      Int64(LVSICF_NOINVALIDATEALL or LVSICF_NOSCROLL));
 end;
 
 procedure TListView.SetSmallImages(AValue: TImageList);
@@ -950,8 +967,44 @@ end;
 
 function TListView.GetItemCount(): Int32;
 begin
-  if HandleNeeded() = nil then Exit(0);
-  Result := Int32(SendMessageW(HandleNeeded(), LVM_GETITEMCOUNT, 0, 0));
+  if Handle <> nil then
+    Exit(Int32(SendMessageW(Handle, LVM_GETITEMCOUNT, 0, 0)));
+  if FOwnerData then
+    Exit(FVirtualCount);
+  Result := 0;
+end;
+
+procedure TListView.SetVirtualCount(ACount: Int32; ANoInvalidate: Boolean);
+var
+  Flags: Int64;
+begin
+  if ACount < 0 then ACount := 0;
+  FVirtualCount := ACount;
+  if (not FOwnerData) or (HandleNeeded() = nil) then Exit;
+  Flags := 0;
+  if ANoInvalidate then
+    Flags := Int64(LVSICF_NOINVALIDATEALL or LVSICF_NOSCROLL);
+  SendMessageW(HandleNeeded(), LVM_SETITEMCOUNT, UInt64(ACount), Flags);
+end;
+
+procedure TListView.SetVirtualCountProp(AValue: Int32);
+begin
+  SetVirtualCount(AValue, True);
+end;
+
+procedure TListView.SetOwnerData(AValue: Boolean);
+var
+  OldH: Pointer;
+begin
+  if FOwnerData = AValue then Exit;
+  FOwnerData := AValue;
+  OldH := Handle;
+  if OldH <> nil then
+  begin
+    HandleDestroy();
+    DestroyWindow(OldH);
+    HandleNeeded();
+  end;
 end;
 
 function TListView.GetSelectedIndex(): Int32;
@@ -990,9 +1043,44 @@ procedure TListView.HandleNotify(ANm: PNMHdr);
 var
   Ev: TNotifyEvent;
   ColEv: TLvColumnClickEvent;
+  DataEv: TLvDataEvent;
+  Disp: PNMLVDispInfoW;
+  CellText: string;
+  ImgIdx, MaxCh, K: Int32;
+  W: TWideBuf;
+  Dst: PChar;
 begin
   if ANm = nil then Exit;
-  if ANm^.Code = LVN_ITEMCHANGED then
+  if ANm^.Code = LVN_GETDISPINFOW then
+  begin
+    Disp := PNMLVDispInfoW(ANm);
+    DataEv := FOnData;
+    if Assigned(DataEv) then
+    begin
+      CellText := '';
+      ImgIdx := -1;
+      DataEv(Self, Disp^.Item.IItem, Disp^.Item.ISubItem, CellText, ImgIdx);
+      if ((Disp^.Item.Mask and LVIF_TEXT) <> 0) and
+         (Disp^.Item.PszText <> nil) and (Disp^.Item.CchTextMax > 0) then
+      begin
+        W := Utf8ToWide(CellText);
+        Dst := PChar(Disp^.Item.PszText);
+        MaxCh := Disp^.Item.CchTextMax - 1;
+        K := 0;
+        while (K < MaxCh) and (K < Length(W)) and (W[K] <> 0) do
+        begin
+          Dst[K * 2] := W[K] and $FF;
+          Dst[K * 2 + 1] := (W[K] shr 8) and $FF;
+          Inc(K);
+        end;
+        Dst[K * 2] := 0;
+        Dst[K * 2 + 1] := 0;
+      end;
+      if ((Disp^.Item.Mask and LVIF_IMAGE) <> 0) and (ImgIdx >= 0) then
+        Disp^.Item.IImage := ImgIdx;
+    end;
+  end
+  else if ANm^.Code = LVN_ITEMCHANGED then
   begin
     Ev := FOnSelectItem;
     if Assigned(Ev) then Ev(Self);

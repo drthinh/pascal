@@ -16528,7 +16528,12 @@ var
   LBody, LNext, LLast, LEnd:   string;
   VarType:                     TTypeDesc;
   FForBoundMark:               Int;
+  SkipEntryGuard:              Boolean;
 begin
+  SkipEntryGuard := (AFor.StartExpr is TIntLiteral) and (AFor.EndExpr is TIntLiteral) and
+    (not TIntLiteral(AFor.StartExpr).IsUInt64) and (not TIntLiteral(AFor.EndExpr).IsUInt64) and
+    (((not AFor.IsDownTo) and (TIntLiteral(AFor.StartExpr).Value <= TIntLiteral(AFor.EndExpr).Value)) or
+     (AFor.IsDownTo and (TIntLiteral(AFor.StartExpr).Value >= TIntLiteral(AFor.EndExpr).Value)));
   if Self.IsLocal(AFor.VarName) then
     VarType := Self.LocalType(AFor.VarName)
   else
@@ -16592,22 +16597,25 @@ begin
     holds End + 1 as before -- what closures sharing the counter observe
     (the documented 3,3,3 trap); the exit is already decided, so a wrap
     there is harmless.  Break and an empty range leave it unstepped. }
-  Self.EmitCounterLoad(AFor, VarOp, VarType);
-  Self.EmitLoadVarToReg(EndSlot, VarType, '%rcx', '%ecx');
-  Self.Emit(#9'cmpq %rcx, %rax');
-  if AFor.IsDownTo then
+  if not SkipEntryGuard then
   begin
-    if IsUnsignedInt(VarType) then
-      Self.Emit(#9'jb ' + LEnd)
+    Self.EmitCounterLoad(AFor, VarOp, VarType);
+    Self.EmitLoadVarToReg(EndSlot, VarType, '%rcx', '%ecx');
+    Self.Emit(#9'cmpq %rcx, %rax');
+    if AFor.IsDownTo then
+    begin
+      if IsUnsignedInt(VarType) then
+        Self.Emit(#9'jb ' + LEnd)
+      else
+        Self.Emit(#9'jl ' + LEnd);
+    end
     else
-      Self.Emit(#9'jl ' + LEnd);
-  end
-  else
-  begin
-    if IsUnsignedInt(VarType) then
-      Self.Emit(#9'ja ' + LEnd)
-    else
-      Self.Emit(#9'jg ' + LEnd);
+    begin
+      if IsUnsignedInt(VarType) then
+        Self.Emit(#9'ja ' + LEnd)
+      else
+        Self.Emit(#9'jg ' + LEnd);
+    end;
   end;
 
   Self.Emit(LBody + ':');
@@ -24014,7 +24022,9 @@ begin
     Program-level callees have OwningUnit = '' and are only callable
     from the program itself. }
   if (Callee.OwningUnit <> '') and
-     not SameText(Callee.OwningUnit, FCurrentUnitName) then Exit;
+     not SameText(Callee.OwningUnit, FCurrentUnitName) and
+     not Callee.IsCrossUnitInlineSafe then Exit;
+  if (FOptLevel = 0) and Callee.IsCrossUnitInlineSafe then Exit;
   { Nested procs and closures receive HIDDEN capture/env arguments that
     are not in AArgs, and their bodies reference outer frames — never
     inline them (their captured idents would resolve as globals). }

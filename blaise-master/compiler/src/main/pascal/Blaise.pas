@@ -197,6 +197,8 @@ begin
     'Emit a shared library (.dll on Windows; uses internal PE linker)'));
   WriteLn(FormatFlagLine('--unit-cache <dir>',
     'Where per-unit .o files are written (default: alongside output)'));
+  WriteLn(FormatFlagLine('-j, --jobs <N>',
+    'Max parallel unit compile threads (default: auto, capped at 8)'));
   WriteLn(FormatFlagLine('--check',
     'Parse and analyse only: report problems, generate no code (no --output)'));
   WriteLn(FormatFlagLine('--diagnostics=json',
@@ -518,6 +520,25 @@ begin
     begin
       Inc(I);
       AFront.UnitCacheDir := ParamStr(I);
+    end
+    else if ((Arg = '--jobs') or (Arg = '-j')) and (I < ParamCount()) then
+    begin
+      Inc(I);
+      AFront.Jobs := StrToIntDef(ParamStr(I), -1);
+      if AFront.Jobs <= 0 then
+      begin
+        WriteLn(StdErr, 'Error: --jobs expects a positive integer, got ''', ParamStr(I), '''');
+        Exit;
+      end;
+    end
+    else if (Pos('--jobs=', Arg) = 0) and (Length(Arg) > 7) then
+    begin
+      AFront.Jobs := StrToIntDef(Copy(Arg, 7, Length(Arg) - 7), -1);
+      if AFront.Jobs <= 0 then
+      begin
+        WriteLn(StdErr, 'Error: --jobs= expects a positive integer, got ''', Copy(Arg, 7, Length(Arg) - 7), '''');
+        Exit;
+      end;
     end
     else if (Arg = '--rtl-src') and (I < ParamCount()) then
     begin
@@ -928,19 +949,35 @@ type
     Error: string;
     Driver: TBackendDriver;   { set by dispatcher; supplies CreateUnitCodeGen + lowering }
     Opts: TBackendOpts;       { shared read-only opts bag, set by dispatcher }
-    { Every OTHER unit in this incremental build (source-loaded siblings and
-      prebuilt cached ifaces).  Each is compiled into its own object, so this
-      worker's codegen must reference their globals externally instead of
-      re-defining them (a unit that assigns an imported unit's global — e.g.
-      the reactor adapters' GReactorFactory registration — would otherwise
-      emit a second definition and the external link fails with a duplicate
-      symbol).  Read-only shared lists, set by the dispatcher. }
     AllUnits: TObjectList;         { TUnit siblings, includes WorkUnit itself }
     PrebuiltIfaces: TObjectList;   { TUnitInterface, may be nil }
+    { Bounded pool mode: pull tasks from shared queue until exhausted or Error <> ''. }
+    PoolUnits: TObjectList;
+    PoolIfaces: TObjectList;
+    PoolOPaths: TStringList;
+    PoolNextIdx: PInt;
+    PoolLock: TCriticalSection;
     procedure CompileUnit;
   protected
     procedure Execute; override;
   end;
+
+function ResolveMaxCompileJobs(ARequested: Int): Int;
+var
+  EnvCpu: string;
+  N: Int;
+begin
+  if ARequested > 0 then
+  begin
+    if ARequested > 32 then Exit(32);
+    Exit(ARequested);
+  end;
+  EnvCpu := Trim(GetEnvironmentVariable('NUMBER_OF_PROCESSORS'));
+  N := StrToIntDef(EnvCpu, 0);
+  if N <= 0 then N := 4;
+  if N > 8 then N := 8;
+  Result := N;
+end;
 
 { True for RTL-owned units (runtime.* / rtl.*): a lib they bind (e.g.
   runtime.thread's 'pthread') has a freestanding kernel-leaf replacement, so
@@ -1091,6 +1128,7 @@ end;
 procedure TCompileWorker.Execute;
 var
   WView: TSymbolTableView;
+  Idx: Int;
 begin
   { Every worker shares SymTable, and codegen re-points its DefineOwningUnit at
     the unit being emitted -- shared, those writes raced between workers (see
@@ -1099,7 +1137,28 @@ begin
   if Self.SymTable <> nil then
     WView := Self.SymTable.EnterThreadView();
   try
-    Self.CompileUnit();
+    if Self.PoolUnits = nil then
+      Self.CompileUnit()
+    else
+    begin
+      while True do
+      begin
+        Self.PoolLock.Enter();
+        try
+          Idx := Self.PoolNextIdx^;
+          if Idx < Self.PoolUnits.Count then
+            Inc(Self.PoolNextIdx^);
+        finally
+          Self.PoolLock.Leave();
+        end;
+        if Idx >= Self.PoolUnits.Count then Break;
+        Self.WorkUnit := TUnit(Self.PoolUnits.Items[Idx]);
+        Self.Iface := TUnitInterface(Self.PoolIfaces.Items[Idx]);
+        Self.OPath := Self.PoolOPaths.Strings[Idx];
+        Self.CompileUnit();
+        if Self.Error <> '' then Break;
+      end;
+    end;
   finally
     if WView <> nil then
       Self.SymTable.LeaveThreadView();
@@ -1483,8 +1542,11 @@ var
   LinkErr:  string;      { Driver.LinkProgram result ('' on success) }
   UnitOPath:   string;   { per-dep .o output path in incremental mode }
   UnitODir:    string;   { directory the per-dep .o/.bif files are written to }
-  Workers:  TObjectList; { TCompileWorker threads for parallel incremental }
+  Workers:  TObjectList; { TCompileWorker threads for bounded parallel incremental }
   Worker:   TCompileWorker;
+  PoolOPaths: TStringList;
+  PoolLock: TCriticalSection;
+  PoolNextIdx, PoolCount: Int;
 
 begin
   OPDFAsmFile    := '';
@@ -2057,22 +2119,11 @@ begin
         violation otherwise). }
       WorkerDriver := GetDriver(Backend);
       Workers := TObjectList.Create(True);
+      PoolOPaths := TStringList.Create();
+      PoolLock := TCriticalSection.Create();
       try
-        { Resolve the directory the per-unit .o/.bif artefacts go in.
-          Priority: an explicit --unit-cache, else the --output file's own
-          directory.  When neither yields a directory (e.g. --output is a
-          bare filename with no path component, or omitted entirely) the
-          artefacts are written to the current directory — never to the
-          filesystem root.  ExtractFilePath returns '' for a path with no
-          directory part; IncludeTrailingPathDelimiter('') would turn that
-          into '/', anchoring the unit objects at root, so only prepend a
-          delimiter when the directory is non-empty. }
         if UnitCacheDir <> '' then
         begin
-          { Create the cache directory (and its parents) on first use, as
-            the RTL object cache already does: a --unit-cache naming a
-            directory that did not exist failed every worker with
-            "Cannot open file for writing: <dir>/<unit>.o.bif.tmp". }
           ForceDirectories(UnitCacheDir);
           UnitODir := IncludeTrailingPathDelimiter(UnitCacheDir)
         end
@@ -2085,19 +2136,19 @@ begin
         for I := 0 to Units.Count - 1 do
         begin
           UnitOPath := UnitODir + LowerCase(TUnit(Units.Items[I]).Name) + '.o';
-
+          PoolOPaths.Add(UnitOPath);
+          PrebuiltObjPaths.Add(UnitOPath);
+        end;
+        PoolNextIdx := 0;
+        PoolCount := ResolveMaxCompileJobs(Front.Jobs);
+        if Units.Count < PoolCount then PoolCount := Units.Count;
+        for I := 0 to PoolCount - 1 do
+        begin
           Worker := TCompileWorker.Create(True);
-          Worker.WorkUnit := TUnit(Units.Items[I]);
-          Worker.Iface := TUnitInterface(UnitIfaces.Items[I]);
-          { In unit-mode (the top source is a `unit`) Prog is nil — the symbol
-            table comes from the semantic pass, not a program node.  Using
-            Prog.SymbolTable there dereferences nil and crashes the incremental
-            worker setup. }
           if Prog <> nil then
             Worker.SymTable := Prog.SymbolTable
           else
             Worker.SymTable := Semantic.GetSymbolTable();
-          Worker.OPath := UnitOPath;
           Worker.Driver := WorkerDriver;
           Worker.Opts := Opts;
           Worker.AllUnits := Units;
@@ -2105,8 +2156,12 @@ begin
             Worker.PrebuiltIfaces := Loader.PrebuiltIfaces
           else
             Worker.PrebuiltIfaces := nil;
+          Worker.PoolUnits := Units;
+          Worker.PoolIfaces := UnitIfaces;
+          Worker.PoolOPaths := PoolOPaths;
+          Worker.PoolNextIdx := @PoolNextIdx;
+          Worker.PoolLock := PoolLock;
           Workers.Add(Worker);
-          PrebuiltObjPaths.Add(UnitOPath);
         end;
         for I := 0 to Workers.Count - 1 do
           TCompileWorker(Workers.Items[I]).Start();
@@ -2121,6 +2176,8 @@ begin
         end;
       finally
         Workers.Free();
+        PoolOPaths.Free();
+        PoolLock.Free();
       end;
       SkipDepCodegen := True;
     end;

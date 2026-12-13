@@ -176,6 +176,7 @@ type
     procedure HandleTimer(ATimerId: UInt64); virtual;
     procedure HandleContextMenu(AXScreen, AYScreen: Int32); virtual;
     procedure HandleKeyDown(AVKey: UInt16); virtual;
+    procedure HandleDropFiles(AHDrop: Pointer); virtual;
     function HandleCloseQuery(): Boolean; virtual;
     procedure HandleDestroy; virtual;
     procedure DoPaint; virtual;
@@ -613,6 +614,11 @@ begin
     else if AMsg = WM_TIMER then
     begin
       Ctrl.HandleTimer(AWParam);
+      Exit(0);
+    end
+    else if AMsg = WM_DROPFILES then
+    begin
+      Ctrl.HandleDropFiles(Pointer(AWParam));
       Exit(0);
     end
     else if AMsg = WM_CLOSE then
@@ -1348,6 +1354,7 @@ begin
   Ev := FOnKeyDown;
   if Assigned(Ev) then Ev(Self, AVKey, []);
 end;
+procedure TWinControl.HandleDropFiles(AHDrop: Pointer); begin end;
 function TWinControl.HandleCloseQuery(): Boolean; begin Result := True; end;
 procedure TWinControl.HandleDestroy;
 begin

@@ -55,6 +55,7 @@ type
     PrintUnitPaths: Boolean;
     Incremental: Boolean;
     UnitCacheDir: string;
+    Jobs: Int;
     EmitLibFile: string;
     StaticLibs: TStringList;    { owned — .a archives passed via --lib }
     FrmFiles: TStringList;      { owned — .frm files passed via --frm }

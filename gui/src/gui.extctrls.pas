@@ -54,6 +54,47 @@ type
     property StretchCrossAxis: Boolean read FStretchCrossAxis write SetStretchCrossAxis;
   end;
 
+  TFlowPanel = class(TPanel)
+  private
+    FGapX: Int32;
+    FGapY: Int32;
+    FPadding: Int32;
+    FWrap: Boolean;
+    procedure SetGapX(AValue: Int32);
+    procedure SetGapY(AValue: Int32);
+    procedure SetPadding(AValue: Int32);
+    procedure SetWrap(AValue: Boolean);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Realign; override;
+    property GapX: Int32 read FGapX write SetGapX;
+    property GapY: Int32 read FGapY write SetGapY;
+    property Padding: Int32 read FPadding write SetPadding;
+    property Wrap: Boolean read FWrap write SetWrap;
+  end;
+
+  TGridPanel = class(TPanel)
+  private
+    FColumns: Int32;
+    FRows: Int32;
+    FGapX: Int32;
+    FGapY: Int32;
+    FPadding: Int32;
+    procedure SetColumns(AValue: Int32);
+    procedure SetRows(AValue: Int32);
+    procedure SetGapX(AValue: Int32);
+    procedure SetGapY(AValue: Int32);
+    procedure SetPadding(AValue: Int32);
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure Realign; override;
+    property Columns: Int32 read FColumns write SetColumns;
+    property Rows: Int32 read FRows write SetRows;
+    property GapX: Int32 read FGapX write SetGapX;
+    property GapY: Int32 read FGapY write SetGapY;
+    property Padding: Int32 read FPadding write SetPadding;
+  end;
+
   TPaintBox = class(TWinControl)
   public
     constructor Create(AOwner: TComponent); override;
@@ -1444,6 +1485,154 @@ begin
       if C is TWinControl then TWinControl(C).Realign();
       X := X + ChildW + FSpacing;
     end;
+  end;
+end;
+
+{ TFlowPanel }
+
+constructor TFlowPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  Height := 160;
+  FGapX := 8;
+  FGapY := 8;
+  FPadding := 8;
+  FWrap := True;
+end;
+
+procedure TFlowPanel.SetGapX(AValue: Int32);
+begin
+  if FGapX <> AValue then begin FGapX := AValue; Realign(); end;
+end;
+
+procedure TFlowPanel.SetGapY(AValue: Int32);
+begin
+  if FGapY <> AValue then begin FGapY := AValue; Realign(); end;
+end;
+
+procedure TFlowPanel.SetPadding(AValue: Int32);
+begin
+  if FPadding <> AValue then begin FPadding := AValue; Realign(); end;
+end;
+
+procedure TFlowPanel.SetWrap(AValue: Boolean);
+begin
+  if FWrap <> AValue then begin FWrap := AValue; Realign(); end;
+end;
+
+procedure TFlowPanel.Realign;
+var
+  I, N, X, Y, RowH, MaxX, CW, CH: Int32;
+  C: TControl;
+begin
+  if Handle = nil then Exit;
+  N := ControlCount();
+  if N <= 0 then Exit;
+  MaxX := ClientWidth - FPadding;
+  X := FPadding;
+  Y := FPadding;
+  RowH := 0;
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C = nil) or (not C.Visible) then Continue;
+    CW := C.Width;
+    CH := C.Height;
+    if FWrap and (X > FPadding) and (X + CW > MaxX) then
+    begin
+      X := FPadding;
+      Y := Y + RowH + FGapY;
+      RowH := 0;
+    end;
+    C.SetBounds(X, Y, CW, CH);
+    if C is TWinControl then TWinControl(C).Realign();
+    X := X + CW + FGapX;
+    if CH > RowH then RowH := CH;
+  end;
+end;
+
+{ TGridPanel }
+
+constructor TGridPanel.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Width := 280;
+  Height := 160;
+  FColumns := 2;
+  FRows := 0;
+  FGapX := 8;
+  FGapY := 8;
+  FPadding := 8;
+end;
+
+procedure TGridPanel.SetColumns(AValue: Int32);
+begin
+  if AValue < 1 then AValue := 1;
+  if FColumns <> AValue then begin FColumns := AValue; Realign(); end;
+end;
+
+procedure TGridPanel.SetRows(AValue: Int32);
+begin
+  if AValue < 0 then AValue := 0;
+  if FRows <> AValue then begin FRows := AValue; Realign(); end;
+end;
+
+procedure TGridPanel.SetGapX(AValue: Int32);
+begin
+  if FGapX <> AValue then begin FGapX := AValue; Realign(); end;
+end;
+
+procedure TGridPanel.SetGapY(AValue: Int32);
+begin
+  if FGapY <> AValue then begin FGapY := AValue; Realign(); end;
+end;
+
+procedure TGridPanel.SetPadding(AValue: Int32);
+begin
+  if FPadding <> AValue then begin FPadding := AValue; Realign(); end;
+end;
+
+procedure TGridPanel.Realign;
+var
+  I, N, VisCount, EffCols, EffRows, CellW, CellH, AvailW, AvailH: Int32;
+  Idx, RowIdx, ColIdx, X, Y: Int32;
+  C: TControl;
+begin
+  if Handle = nil then Exit;
+  N := ControlCount();
+  if N <= 0 then Exit;
+  VisCount := 0;
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C <> nil) and C.Visible then Inc(VisCount);
+  end;
+  if VisCount <= 0 then Exit;
+  EffCols := FColumns;
+  if EffCols < 1 then EffCols := 1;
+  EffRows := FRows;
+  if EffRows <= 0 then
+    EffRows := (VisCount + EffCols - 1) div EffCols;
+  if EffRows < 1 then EffRows := 1;
+  AvailW := ClientWidth - FPadding * 2 - FGapX * (EffCols - 1);
+  AvailH := ClientHeight - FPadding * 2 - FGapY * (EffRows - 1);
+  if AvailW < EffCols then AvailW := EffCols;
+  if AvailH < EffRows then AvailH := EffRows;
+  CellW := AvailW div EffCols;
+  CellH := AvailH div EffRows;
+  Idx := 0;
+  for I := 0 to N - 1 do
+  begin
+    C := GetControl(I);
+    if (C = nil) or (not C.Visible) then Continue;
+    RowIdx := Idx div EffCols;
+    ColIdx := Idx mod EffCols;
+    X := FPadding + ColIdx * (CellW + FGapX);
+    Y := FPadding + RowIdx * (CellH + FGapY);
+    C.SetBounds(X, Y, CellW, CellH);
+    if C is TWinControl then TWinControl(C).Realign();
+    Inc(Idx);
   end;
 end;
 

@@ -107,6 +107,7 @@ type
     function EffectiveDpi(): UInt32; virtual;
     function ScaleValue(AValue: Int32): Int32;
     function UnscaleValue(AValue: Int32): Int32;
+    procedure SyncLogicalBoundsFromPhysical(APhysL, APhysT, APhysW, APhysH: Int32);
     procedure SetBounds(ALeft, ATop, AWidth, AHeight: Int32); virtual;
     procedure Invalidate; virtual;
     procedure Update; virtual;
@@ -191,6 +192,7 @@ type
     procedure HandleKeyDown(AVKey: UInt16); virtual;
     procedure DoMouseWheel(ADelta, AX, AY: Int32); virtual;
     procedure HandleDropFiles(AHDrop: Pointer); virtual;
+    procedure HandleCaptureChanged; virtual;
     function HandleCloseQuery(): Boolean; virtual;
     procedure HandleDestroy; virtual;
     procedure DoPaint; virtual;
@@ -201,6 +203,7 @@ type
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     function EffectiveDpi(): UInt32; override;
+    function CanHandleMouseWheel(): Boolean; virtual;
     function HandleNeeded(): Pointer;
     function SetBoundsDeferred(var AHDwp: Pointer; ALeft, ATop, AWidth, AHeight: Int32): Boolean;
     procedure Realign; virtual;
@@ -236,6 +239,7 @@ procedure IncOpenTopLevelForms();
 procedure DecOpenTopLevelForms();
 function GetOpenTopLevelForms(): Int32;
 function LoadAppExeIcon(ASmall: Boolean): Pointer;
+function DispatchMouseWheelMessage(var AMsg: TMsg): Boolean;
 
 implementation
 
@@ -498,10 +502,12 @@ var
   SuggRect: PRect;
   MMI: PMinMaxInfo;
   Hdc, MemDc, MemBmp, OldBmp, Brush: Pointer;
-  W, H: Int32;
+  W, H, Delta, SX, SY: Int32;
   NewDpi: UInt32;
   Handled: Boolean;
   NotifyRes: Int64;
+  Target: TWinControl;
+  Pt: TPoint;
 begin
   Ctrl := FindWinControl(AHwnd);
   if Ctrl <> nil then
@@ -708,9 +714,27 @@ begin
     end
     else if AMsg = WM_MOUSEWHEEL then
     begin
-      Ctrl.DoMouseWheel(Int32(Int16((UInt64(AWParam) shr 16) and $FFFF)),
-        Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)));
+      Delta := Int32(Int16((UInt64(AWParam) shr 16) and $FFFF));
+      SX := SignedLo16(ALParam);
+      SY := SignedHi16(ALParam);
+      Target := Ctrl;
+      while (Target <> nil) and (not Target.CanHandleMouseWheel()) do
+        Target := Target.Parent;
+      if Target <> nil then
+      begin
+        Pt.X := SX;
+        Pt.Y := SY;
+        if Target.Handle <> nil then ScreenToClient(Target.Handle, @Pt);
+        Target.DoMouseWheel(Delta, Target.UnscaleValue(Pt.X), Target.UnscaleValue(Pt.Y));
+        Exit(0);
+      end;
+      Pt.X := SX;
+      Pt.Y := SY;
+      ScreenToClient(AHwnd, @Pt);
+      Ctrl.DoMouseWheel(Delta, Ctrl.UnscaleValue(Pt.X), Ctrl.UnscaleValue(Pt.Y));
     end
+    else if AMsg = WM_CAPTURECHANGED then
+      Ctrl.HandleCaptureChanged()
     else if AMsg = WM_LBUTTONUP then
       Ctrl.DoMouseUp(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
     else if AMsg = WM_RBUTTONUP then
@@ -905,6 +929,14 @@ begin
   D := EffectiveDpi();
   if D = 96 then Exit(AValue);
   Result := MulDiv(AValue, 96, Int32(D));
+end;
+
+procedure TControl.SyncLogicalBoundsFromPhysical(APhysL, APhysT, APhysW, APhysH: Int32);
+begin
+  FLeft := UnscaleValue(APhysL);
+  FTop := UnscaleValue(APhysT);
+  FWidth := UnscaleValue(APhysW);
+  FHeight := UnscaleValue(APhysH);
 end;
 
 procedure TControl.UpdateMargins;
@@ -1681,12 +1713,56 @@ end;
 procedure TWinControl.HandleHScrollCode(ACode, AThumbPos: Int32); begin end;
 procedure TWinControl.HandleVScrollCode(ACode, AThumbPos: Int32); begin end;
 
+procedure TWinControl.HandleCaptureChanged; begin end;
+function TWinControl.CanHandleMouseWheel(): Boolean;
+begin
+  Result := Assigned(FOnMouseWheel);
+end;
+
 procedure TWinControl.DoMouseWheel(ADelta, AX, AY: Int32);
 var
   Ev: TMouseWheelEvent;
 begin
   Ev := FOnMouseWheel;
   if Assigned(Ev) then Ev(Self, ADelta, AX, AY);
+end;
+
+function DispatchMouseWheelMessage(var AMsg: TMsg): Boolean;
+var
+  Delta, SX, SY: Int32;
+  HoverH, RootMsg, RootHover, WalkH: Pointer;
+  Target: TWinControl;
+  Pt: TPoint;
+begin
+  if AMsg.Message <> WM_MOUSEWHEEL then Exit(False);
+  Delta := Int32(Int16((UInt64(AMsg.WParam) shr 16) and $FFFF));
+  SX := SignedLo16(AMsg.LParam);
+  SY := SignedHi16(AMsg.LParam);
+  HoverH := WindowFromPointPacked(UInt64(UInt32(SX)) or (UInt64(UInt32(SY)) shl 32));
+  if HoverH = nil then Exit(False);
+  RootMsg := GetAncestor(AMsg.Hwnd, GA_ROOT);
+  RootHover := GetAncestor(HoverH, GA_ROOT);
+  if (RootMsg <> nil) and (RootHover <> RootMsg) then Exit(False);
+
+  WalkH := HoverH;
+  while WalkH <> nil do
+  begin
+    Target := FindWinControl(WalkH);
+    if (Target <> nil) and Target.Visible and Target.Enabled and Target.CanHandleMouseWheel() then
+    begin
+      Pt.X := SX;
+      Pt.Y := SY;
+      ScreenToClient(WalkH, @Pt);
+      Target.DoMouseWheel(Delta, Target.UnscaleValue(Pt.X), Target.UnscaleValue(Pt.Y));
+      Exit(True);
+    end;
+    if WalkH = RootHover then Break;
+    WalkH := GetParent(WalkH);
+  end;
+
+  if HoverH <> AMsg.Hwnd then
+    AMsg.Hwnd := HoverH;
+  Result := False;
 end;
 
 end.

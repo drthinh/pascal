@@ -58,6 +58,10 @@ type
     FHeaderHeight: Int32;
     FRowHeight: Int32;
     FScrollY: Int32;
+    FScrollDragging: Boolean;
+    FScrollHot: Boolean;
+    FScrollDragStartY: Int32;
+    FScrollDragStartPos: Int32;
     FEmptyText: string;
     FAutoFitColumns: Boolean;
     FColX: array of Float32;
@@ -83,13 +87,16 @@ type
     procedure DoPaint; override;
     procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseWheel(ADelta: Int32; AX, AY: Int32); override;
+    procedure HandleCaptureChanged; override;
     procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddColumn(const ATitle: string; AWidth: Int32 = 140;
       AKind: TFlatColKind = fckText; AAlign: TD2DTextAlign = dtaLeft): Int32;
     procedure ClearColumns;
@@ -115,6 +122,7 @@ type
     property ZebraStripes: Boolean read FZebraStripes write SetZebraStripes;
     property HeaderHeight: Int32 read FHeaderHeight write SetHeaderHeight;
     property RowHeight: Int32 read FRowHeight write SetRowHeight;
+    property ScrollY: Int32 read FScrollY;
     property EmptyText: string read FEmptyText write SetEmptyText;
     property AutoFitColumns: Boolean read FAutoFitColumns write SetAutoFitColumns;
     property OnSelectRow: TFlatRowSelectEvent read FOnSelectRow write FOnSelectRow;
@@ -142,6 +150,10 @@ type
     FMultiSelect: Boolean;
     FItemHeight: Int32;
     FScrollY: Int32;
+    FScrollDragging: Boolean;
+    FScrollHot: Boolean;
+    FScrollDragStartY: Int32;
+    FScrollDragStartPos: Int32;
     FEmptyText: string;
     FOnSelect: TFlatNavSelectEvent;
     procedure ClampScroll;
@@ -154,13 +166,16 @@ type
     procedure DoPaint; override;
     procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseWheel(ADelta: Int32; AX, AY: Int32); override;
+    procedure HandleCaptureChanged; override;
     procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddItem(const ATitle: string; const ASubtitle: string = '';
       AIcon: TFlatIcon = fiNone; const ABadge: string = '';
       ABadgeVariant: TFlatVariant = fvPrimary; ATag: Int64 = 0): Int32;
@@ -175,6 +190,7 @@ type
     property SelectedIndex: Int32 read FSelectedIndex write SetSelectedIndex;
     property MultiSelect: Boolean read FMultiSelect write SetMultiSelect;
     property ItemHeight: Int32 read FItemHeight write SetItemHeight;
+    property ScrollY: Int32 read FScrollY;
     property EmptyText: string read FEmptyText write SetEmptyText;
     property OnSelect: TFlatNavSelectEvent read FOnSelect write FOnSelect;
   end;
@@ -204,6 +220,10 @@ type
     FIndentSize: Int32;
     FRowHeight: Int32;
     FScrollY: Int32;
+    FScrollDragging: Boolean;
+    FScrollHot: Boolean;
+    FScrollDragStartY: Int32;
+    FScrollDragStartPos: Int32;
     FOnSelect: TFlatNavSelectEvent;
     procedure RebuildVisible;
     procedure ClampScroll;
@@ -217,13 +237,16 @@ type
     procedure DoPaint; override;
     procedure DoResize; override;
     procedure DoMouseMove(AX, AY: Int32); override;
+    procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseWheel(ADelta: Int32; AX, AY: Int32); override;
+    procedure HandleCaptureChanged; override;
     procedure HandleKeyDown(AVKey: UInt16); override;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddNode(AParentId: Int32; const ACaption: string;
       AIcon: TFlatIcon = fiFolder; const ABadge: string = ''; ATag: Int64 = 0): Int32;
     procedure Clear;
@@ -240,6 +263,7 @@ type
     property SelectedId: Int32 read FSelectedId write SetSelectedId;
     property IndentSize: Int32 read FIndentSize write SetIndentSize;
     property RowHeight: Int32 read FRowHeight write SetRowHeight;
+    property ScrollY: Int32 read FScrollY;
     property OnSelect: TFlatNavSelectEvent read FOnSelect write FOnSelect;
   end;
 
@@ -313,22 +337,133 @@ begin
   Result := True;
 end;
 
-procedure DrawSlimScrollbar(D: TD2DCanvas; AXRight, ATop, ABottom: Float32;
-  AScrollY, AContentH, AViewH: Int32; const AT: TUiTheme);
-var
-  TrackH, ThumbH, ThumbY, MaxScroll: Float32;
+type
+  TFlatScrollHit = (fshNone, fshThumb, fshTrackAbove, fshTrackBelow);
+
+  TFlatScrollGeom = record
+    Visible: Boolean;
+    TrackX1, TrackX2, TrackTop, TrackBottom: Float32;
+    ThumbY1, ThumbY2, ThumbH, TrackH, MaxScroll: Float32;
+  end;
+
+function WheelScrollDelta(ADelta, AStepPerNotch: Int32): Int32;
 begin
-  if (AContentH <= AViewH) or (AViewH <= 0) then Exit;
-  TrackH := ABottom - ATop;
-  if TrackH <= 16.0 then Exit;
-  ThumbH := (Float32(AViewH) / Float32(AContentH)) * TrackH;
-  if ThumbH < 24.0 then ThumbH := 24.0;
-  if ThumbH > TrackH then ThumbH := TrackH;
-  MaxScroll := Float32(AContentH - AViewH);
-  if MaxScroll <= 0.0 then ThumbY := ATop
-  else ThumbY := ATop + (Float32(AScrollY) / MaxScroll) * (TrackH - ThumbH);
-  D.FillRoundRect(AXRight - 7.0, ThumbY + 2.0, AXRight - 2.0, ThumbY + ThumbH - 2.0,
-    2.5, 2.5, UiColorToD2D(UiBlendColor(AT.Border, AT.TextSecondary, 0.35), 210));
+  Result := (ADelta * AStepPerNotch) div 120;
+  if (Result = 0) and (ADelta <> 0) then
+  begin
+    if ADelta > 0 then Result := 12
+    else Result := -12;
+  end;
+end;
+
+function CalcSlimScrollbar(AW, ATop, ABottom: Float32;
+  AScrollY, AContentH, AViewH: Int32): TFlatScrollGeom;
+var
+  EffScroll: Float32;
+begin
+  Result.Visible := False;
+  Result.TrackX1 := AW - 15.0;
+  Result.TrackX2 := AW - 1.0;
+  Result.TrackTop := ATop;
+  Result.TrackBottom := ABottom;
+  Result.TrackH := ABottom - ATop;
+  Result.ThumbY1 := ATop;
+  Result.ThumbY2 := ATop;
+  Result.ThumbH := 0.0;
+  Result.MaxScroll := 0.0;
+  if (AContentH <= AViewH) or (AViewH <= 0) or (Result.TrackH <= 16.0) then Exit;
+  Result.Visible := True;
+  Result.ThumbH := (Float32(AViewH) / Float32(AContentH)) * Result.TrackH;
+  if Result.ThumbH < 28.0 then Result.ThumbH := 28.0;
+  if Result.ThumbH > Result.TrackH then Result.ThumbH := Result.TrackH;
+  Result.MaxScroll := Float32(AContentH - AViewH);
+  EffScroll := Float32(AScrollY);
+  if EffScroll < 0.0 then EffScroll := 0.0;
+  if EffScroll > Result.MaxScroll then EffScroll := Result.MaxScroll;
+  if (Result.MaxScroll <= 0.0) or (Result.TrackH <= Result.ThumbH) then
+    Result.ThumbY1 := ATop
+  else
+    Result.ThumbY1 := ATop + (EffScroll / Result.MaxScroll) * (Result.TrackH - Result.ThumbH);
+  Result.ThumbY2 := Result.ThumbY1 + Result.ThumbH;
+end;
+
+function HitSlimScrollbar(const AG: TFlatScrollGeom; AX, AY: Int32): TFlatScrollHit;
+var
+  Fx, Fy: Float32;
+begin
+  Result := fshNone;
+  if not AG.Visible then Exit;
+  Fx := Float32(AX);
+  Fy := Float32(AY);
+  if (Fx < AG.TrackX1) or (Fx > AG.TrackX2) then Exit;
+  if (Fy < AG.TrackTop) or (Fy > AG.TrackBottom) then Exit;
+  if (Fy >= AG.ThumbY1 - 2.0) and (Fy <= AG.ThumbY2 + 2.0) then
+    Result := fshThumb
+  else if Fy < AG.ThumbY1 then
+    Result := fshTrackAbove
+  else
+    Result := fshTrackBelow;
+end;
+
+function DragSlimScrollbarPos(const AG: TFlatScrollGeom;
+  AStartPos, AStartY, ACurY: Int32): Int32;
+var
+  Travel, NewPos: Float32;
+begin
+  if (not AG.Visible) or (AG.MaxScroll <= 0.0) then Exit(0);
+  Travel := AG.TrackH - AG.ThumbH;
+  if Travel <= 1.0 then Exit(AStartPos);
+  NewPos := Float32(AStartPos) + (Float32(ACurY - AStartY) / Travel) * AG.MaxScroll;
+  if NewPos < 0.0 then NewPos := 0.0;
+  if NewPos > AG.MaxScroll then NewPos := AG.MaxScroll;
+  Result := Round(NewPos);
+end;
+
+function JumpSlimScrollbarPos(const AG: TFlatScrollGeom; AY: Int32): Int32;
+var
+  Travel, Ratio, NewPos: Float32;
+begin
+  if (not AG.Visible) or (AG.MaxScroll <= 0.0) then Exit(0);
+  Travel := AG.TrackH - AG.ThumbH;
+  if Travel <= 1.0 then Exit(0);
+  Ratio := (Float32(AY) - AG.TrackTop - AG.ThumbH * 0.5) / Travel;
+  if Ratio < 0.0 then Ratio := 0.0;
+  if Ratio > 1.0 then Ratio := 1.0;
+  NewPos := Ratio * AG.MaxScroll;
+  Result := Round(NewPos);
+end;
+
+procedure DrawSlimScrollbar(D: TD2DCanvas; const AG: TFlatScrollGeom;
+  AHot, ADragging: Boolean; const AT: TUiTheme);
+var
+  ThumbClr, TrackClr: TColor;
+  ThumbAlpha: UInt8;
+begin
+  if not AG.Visible then Exit;
+  if AHot or ADragging then
+  begin
+    TrackClr := UiBlendColor(AT.Surface, AT.Border, 0.55);
+    D.FillRoundRect(AG.TrackX1 + 2.0, AG.TrackTop, AG.TrackX2 - 1.0, AG.TrackBottom,
+      5.5, 5.5, UiColorToD2D(TrackClr, 140));
+    if ADragging then
+    begin
+      ThumbClr := AT.Primary;
+      ThumbAlpha := 240;
+    end
+    else
+    begin
+      ThumbClr := AT.TextSecondary;
+      ThumbAlpha := 225;
+    end;
+    D.FillRoundRect(AG.TrackX1 + 3.0, AG.ThumbY1 + 1.0, AG.TrackX2 - 2.0, AG.ThumbY2 - 1.0,
+      4.5, 4.5, UiColorToD2D(ThumbClr, ThumbAlpha));
+  end
+  else
+  begin
+    ThumbClr := UiBlendColor(AT.Border, AT.TextSecondary, 0.55);
+    D.FillRoundRect(AG.TrackX2 - 8.0, AG.ThumbY1 + 2.0, AG.TrackX2 - 1.0, AG.ThumbY2 - 2.0,
+      3.5, 3.5, UiColorToD2D(ThumbClr, 220));
+  end;
 end;
 
 { TFlatDataGrid }
@@ -352,6 +487,10 @@ begin
   FHeaderHeight := 34;
   FRowHeight := 32;
   FScrollY := 0;
+  FScrollDragging := False;
+  FScrollHot := False;
+  FScrollDragStartY := 0;
+  FScrollDragStartPos := 0;
   FEmptyText := 'No rows to display';
   FAutoFitColumns := True;
   SetLength(FColX, 0);
@@ -416,7 +555,7 @@ procedure TFlatDataGrid.ClampScroll;
 var
   BodyH, ContentH, MaxS: Int32;
 begin
-  BodyH := Self.Height - FHeaderHeight - 4;
+  BodyH := Self.ClientHeight - FHeaderHeight - 4;
   if BodyH < 10 then BodyH := 10;
   ContentH := Int32(Length(FViewMap)) * FRowHeight;
   MaxS := ContentH - BodyH;
@@ -430,7 +569,7 @@ var
   BodyH, RowTop, RowBot: Int32;
 begin
   if AVisRow < 0 then Exit;
-  BodyH := Self.Height - FHeaderHeight - 4;
+  BodyH := Self.ClientHeight - FHeaderHeight - 4;
   if BodyH <= 0 then Exit;
   RowTop := AVisRow * FRowHeight;
   RowBot := RowTop + FRowHeight;
@@ -839,12 +978,13 @@ var
   PW, PH: UInt32;
   D: TD2DCanvas;
   Th: TUiTheme;
-  W, H, Y1, Y2, Pct, BarW: Float32;
+  W, H, Y1, Y2, Pct, BarW, RowRight: Float32;
   I, VIdx, BRow, C: Int;
   HeaderBg, RowBg, Fg, AccentClr, BorderClr: TColor;
   CellTxt: string;
   FV: Float64;
   BodyH, ContentH: Int32;
+  Geom: TFlatScrollGeom;
 begin
   if Self.Handle = nil then Exit;
   GetClientRect(Self.Handle, @RC);
@@ -896,6 +1036,11 @@ begin
     D.PopClip();
 
     { Clipped Body Rows }
+    BodyH := Self.ClientHeight - FHeaderHeight - 4;
+    ContentH := Int32(Length(FViewMap)) * FRowHeight;
+    Geom := CalcSlimScrollbar(W, Float32(FHeaderHeight) + 2.0, H - 2.0, FScrollY, ContentH, BodyH);
+    if Geom.Visible then RowRight := W - 15.0 else RowRight := W - 10.0;
+
     D.PushClip(2.0, Float32(FHeaderHeight) + 1.0, W - 2.0, H - 2.0);
     if Length(FViewMap) = 0 then
     begin
@@ -921,10 +1066,10 @@ begin
         else
           RowBg := Th.Surface;
 
-        D.FillRect(2.0, Y1, W - 10.0, Y2, UiColorToD2D(RowBg, 255));
+        D.FillRect(2.0, Y1, RowRight, Y2, UiColorToD2D(RowBg, 255));
         if BRow = FSelectedRow then
           D.FillRect(2.0, Y1 + 3.0, 5.5, Y2 - 3.0, UiColorToD2D(Th.Primary, 255));
-        D.DrawLine(6.0, Y2, W - 10.0, Y2, UiColorToD2D(UiBlendColor(Th.Surface, Th.Border, 0.45), 255), 1.0);
+        D.DrawLine(6.0, Y2, RowRight, Y2, UiColorToD2D(UiBlendColor(Th.Surface, Th.Border, 0.45), 255), 1.0);
 
         for C := 0 to Length(FCols) - 1 do
         begin
@@ -988,9 +1133,7 @@ begin
       end;
     end;
 
-    BodyH := Self.ClientHeight - FHeaderHeight - 4;
-    ContentH := Int32(Length(FViewMap)) * FRowHeight;
-    DrawSlimScrollbar(D, W - 2.0, Float32(FHeaderHeight) + 2.0, H - 2.0, FScrollY, ContentH, BodyH, Th);
+    DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
     D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(BorderClr, 255), 1.0);
@@ -999,11 +1142,81 @@ begin
   end;
 end;
 
+procedure TFlatDataGrid.HandleCaptureChanged;
+begin
+  if FScrollDragging then
+  begin
+    FScrollDragging := False;
+    Self.Invalidate();
+  end;
+end;
+
+function TFlatDataGrid.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TFlatDataGrid.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  Geom: TFlatScrollGeom;
+  Hit: TFlatScrollHit;
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  Self.SetFocus();
+  if AButton <> mbLeft then Exit;
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), Float32(FHeaderHeight) + 2.0,
+    Float32(Self.ClientHeight) - 2.0, FScrollY, Int32(Length(FViewMap)) * FRowHeight,
+    Self.ClientHeight - FHeaderHeight - 4);
+  Hit := HitSlimScrollbar(Geom, AX, AY);
+  if Hit = fshThumb then
+  begin
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end
+  else if (Hit = fshTrackAbove) or (Hit = fshTrackBelow) then
+  begin
+    FScrollY := JumpSlimScrollbarPos(Geom, AY);
+    ClampScroll();
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end;
+end;
+
 procedure TFlatDataGrid.DoMouseMove(AX, AY: Int32);
 var
   VIdx: Int32;
+  Geom: TFlatScrollGeom;
+  HotNow: Boolean;
 begin
   inherited DoMouseMove(AX, AY);
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), Float32(FHeaderHeight) + 2.0,
+    Float32(Self.ClientHeight) - 2.0, FScrollY, Int32(Length(FViewMap)) * FRowHeight,
+    Self.ClientHeight - FHeaderHeight - 4);
+  if FScrollDragging then
+  begin
+    FScrollY := DragSlimScrollbarPos(Geom, FScrollDragStartPos, FScrollDragStartY, AY);
+    ClampScroll();
+    Self.Invalidate();
+    Exit;
+  end;
+
+  HotNow := HitSlimScrollbar(Geom, AX, AY) <> fshNone;
+  if HotNow <> FScrollHot then
+  begin
+    FScrollHot := HotNow;
+    if HotNow then FHoverVisRow := -1;
+    Self.Invalidate();
+    if HotNow then Exit;
+  end
+  else if HotNow then
+    Exit;
+
   if AY > FHeaderHeight then
   begin
     VIdx := (AY - FHeaderHeight - 2 + FScrollY) div FRowHeight;
@@ -1026,6 +1239,13 @@ var
   EvCell: TFlatCellClickEvent;
 begin
   inherited DoMouseUp(AButton, AX, AY);
+  if (AButton = mbLeft) and FScrollDragging then
+  begin
+    FScrollDragging := False;
+    ReleaseCapture();
+    Self.Invalidate();
+    Exit;
+  end;
   if AButton <> mbLeft then Exit;
   Self.SetFocus();
 
@@ -1061,9 +1281,10 @@ end;
 procedure TFlatDataGrid.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  if FHoverVisRow <> -1 then
+  if (FHoverVisRow <> -1) or ((not FScrollDragging) and FScrollHot) then
   begin
     FHoverVisRow := -1;
+    if not FScrollDragging then FScrollHot := False;
     Self.Invalidate();
   end;
 end;
@@ -1071,7 +1292,7 @@ end;
 procedure TFlatDataGrid.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
-  FScrollY := FScrollY - (ADelta div 120) * (FRowHeight * 2);
+  FScrollY := FScrollY - WheelScrollDelta(ADelta, FRowHeight * 2);
   ClampScroll();
   Self.Invalidate();
 end;
@@ -1124,6 +1345,10 @@ begin
   FMultiSelect := False;
   FItemHeight := 52;
   FScrollY := 0;
+  FScrollDragging := False;
+  FScrollHot := False;
+  FScrollDragStartY := 0;
+  FScrollDragStartPos := 0;
   FEmptyText := 'List is empty';
   UiThemeManager().SubscribeControl(Self);
 end;
@@ -1294,6 +1519,7 @@ var
   W, H, Y1, Y2, TextL, TextR, BadgeW: Float32;
   I: Int;
   RowBg, BadgeClr: TColor;
+  Geom: TFlatScrollGeom;
 begin
   if Self.Handle = nil then Exit;
   GetClientRect(Self.Handle, @RC);
@@ -1384,7 +1610,8 @@ begin
       end;
     end;
 
-    DrawSlimScrollbar(D, W - 2.0, 4.0, H - 4.0, FScrollY, Int32(Length(FItems)) * FItemHeight, Self.ClientHeight - 8, Th);
+    Geom := CalcSlimScrollbar(W, 4.0, H - 4.0, FScrollY, Int32(Length(FItems)) * FItemHeight, Self.ClientHeight - 8);
+    DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
     D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
@@ -1393,11 +1620,79 @@ begin
   end;
 end;
 
+procedure TFlatListBox.HandleCaptureChanged;
+begin
+  if FScrollDragging then
+  begin
+    FScrollDragging := False;
+    Self.Invalidate();
+  end;
+end;
+
+function TFlatListBox.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TFlatListBox.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  Geom: TFlatScrollGeom;
+  Hit: TFlatScrollHit;
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  Self.SetFocus();
+  if AButton <> mbLeft then Exit;
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), 4.0, Float32(Self.ClientHeight) - 4.0,
+    FScrollY, Int32(Length(FItems)) * FItemHeight, Self.ClientHeight - 8);
+  Hit := HitSlimScrollbar(Geom, AX, AY);
+  if Hit = fshThumb then
+  begin
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end
+  else if (Hit = fshTrackAbove) or (Hit = fshTrackBelow) then
+  begin
+    FScrollY := JumpSlimScrollbarPos(Geom, AY);
+    ClampScroll();
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end;
+end;
+
 procedure TFlatListBox.DoMouseMove(AX, AY: Int32);
 var
   Idx: Int32;
+  Geom: TFlatScrollGeom;
+  HotNow: Boolean;
 begin
   inherited DoMouseMove(AX, AY);
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), 4.0, Float32(Self.ClientHeight) - 4.0,
+    FScrollY, Int32(Length(FItems)) * FItemHeight, Self.ClientHeight - 8);
+  if FScrollDragging then
+  begin
+    FScrollY := DragSlimScrollbarPos(Geom, FScrollDragStartPos, FScrollDragStartY, AY);
+    ClampScroll();
+    Self.Invalidate();
+    Exit;
+  end;
+
+  HotNow := HitSlimScrollbar(Geom, AX, AY) <> fshNone;
+  if HotNow <> FScrollHot then
+  begin
+    FScrollHot := HotNow;
+    if HotNow then FHoverIndex := -1;
+    Self.Invalidate();
+    if HotNow then Exit;
+  end
+  else if HotNow then
+    Exit;
+
   Idx := (AY - 4 + FScrollY) div FItemHeight;
   if (Idx < 0) or (Idx >= Int32(Length(FItems))) then Idx := -1;
   if Idx <> FHoverIndex then
@@ -1413,6 +1708,13 @@ var
   Ev: TFlatNavSelectEvent;
 begin
   inherited DoMouseUp(AButton, AX, AY);
+  if (AButton = mbLeft) and FScrollDragging then
+  begin
+    FScrollDragging := False;
+    ReleaseCapture();
+    Self.Invalidate();
+    Exit;
+  end;
   if AButton <> mbLeft then Exit;
   Self.SetFocus();
   Idx := (AY - 4 + FScrollY) div FItemHeight;
@@ -1433,9 +1735,10 @@ end;
 procedure TFlatListBox.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  if FHoverIndex <> -1 then
+  if (FHoverIndex <> -1) or ((not FScrollDragging) and FScrollHot) then
   begin
     FHoverIndex := -1;
+    if not FScrollDragging then FScrollHot := False;
     Self.Invalidate();
   end;
 end;
@@ -1443,7 +1746,7 @@ end;
 procedure TFlatListBox.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
-  FScrollY := FScrollY - (ADelta div 120) * FItemHeight;
+  FScrollY := FScrollY - WheelScrollDelta(ADelta, FItemHeight);
   ClampScroll();
   Self.Invalidate();
 end;
@@ -1488,6 +1791,10 @@ begin
   FIndentSize := 18;
   FRowHeight := 30;
   FScrollY := 0;
+  FScrollDragging := False;
+  FScrollHot := False;
+  FScrollDragStartY := 0;
+  FScrollDragStartPos := 0;
   UiThemeManager().SubscribeControl(Self);
 end;
 
@@ -1704,6 +2011,7 @@ var
   W, H, Y1, Y2, XStart, TextR, BadgeW: Float32;
   I, NodeI: Int;
   RowBg: TColor;
+  Geom: TFlatScrollGeom;
 begin
   if Self.Handle = nil then Exit;
   GetClientRect(Self.Handle, @RC);
@@ -1787,7 +2095,8 @@ begin
       end;
     end;
 
-    DrawSlimScrollbar(D, W - 2.0, 4.0, H - 4.0, FScrollY, Int32(Length(FVisible)) * FRowHeight, Self.ClientHeight - 8, Th);
+    Geom := CalcSlimScrollbar(W, 4.0, H - 4.0, FScrollY, Int32(Length(FVisible)) * FRowHeight, Self.ClientHeight - 8);
+    DrawSlimScrollbar(D, Geom, FScrollHot, FScrollDragging, Th);
     D.PopClip();
 
     D.DrawRoundRect(1.5, 1.5, W - 1.5, H - 1.5, 8.0, 8.0, UiColorToD2D(Th.Border, 255), 1.0);
@@ -1796,11 +2105,79 @@ begin
   end;
 end;
 
+procedure TFlatTreeView.HandleCaptureChanged;
+begin
+  if FScrollDragging then
+  begin
+    FScrollDragging := False;
+    Self.Invalidate();
+  end;
+end;
+
+function TFlatTreeView.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
+end;
+
+procedure TFlatTreeView.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
+var
+  Geom: TFlatScrollGeom;
+  Hit: TFlatScrollHit;
+begin
+  inherited DoMouseDown(AButton, AX, AY);
+  Self.SetFocus();
+  if AButton <> mbLeft then Exit;
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), 4.0, Float32(Self.ClientHeight) - 4.0,
+    FScrollY, Int32(Length(FVisible)) * FRowHeight, Self.ClientHeight - 8);
+  Hit := HitSlimScrollbar(Geom, AX, AY);
+  if Hit = fshThumb then
+  begin
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end
+  else if (Hit = fshTrackAbove) or (Hit = fshTrackBelow) then
+  begin
+    FScrollY := JumpSlimScrollbarPos(Geom, AY);
+    ClampScroll();
+    FScrollDragging := True;
+    FScrollDragStartY := AY;
+    FScrollDragStartPos := FScrollY;
+    SetCapture(Self.Handle);
+    Self.Invalidate();
+  end;
+end;
+
 procedure TFlatTreeView.DoMouseMove(AX, AY: Int32);
 var
   VIdx: Int32;
+  Geom: TFlatScrollGeom;
+  HotNow: Boolean;
 begin
   inherited DoMouseMove(AX, AY);
+  Geom := CalcSlimScrollbar(Float32(Self.ClientWidth), 4.0, Float32(Self.ClientHeight) - 4.0,
+    FScrollY, Int32(Length(FVisible)) * FRowHeight, Self.ClientHeight - 8);
+  if FScrollDragging then
+  begin
+    FScrollY := DragSlimScrollbarPos(Geom, FScrollDragStartPos, FScrollDragStartY, AY);
+    ClampScroll();
+    Self.Invalidate();
+    Exit;
+  end;
+
+  HotNow := HitSlimScrollbar(Geom, AX, AY) <> fshNone;
+  if HotNow <> FScrollHot then
+  begin
+    FScrollHot := HotNow;
+    if HotNow then FHoverVisIdx := -1;
+    Self.Invalidate();
+    if HotNow then Exit;
+  end
+  else if HotNow then
+    Exit;
+
   VIdx := (AY - 4 + FScrollY) div FRowHeight;
   if (VIdx < 0) or (VIdx >= Int32(Length(FVisible))) then VIdx := -1;
   if VIdx <> FHoverVisIdx then
@@ -1815,6 +2192,13 @@ var
   VIdx, NodeI, ChevX: Int32;
 begin
   inherited DoMouseUp(AButton, AX, AY);
+  if (AButton = mbLeft) and FScrollDragging then
+  begin
+    FScrollDragging := False;
+    ReleaseCapture();
+    Self.Invalidate();
+    Exit;
+  end;
   if AButton <> mbLeft then Exit;
   Self.SetFocus();
   VIdx := (AY - 4 + FScrollY) div FRowHeight;
@@ -1830,9 +2214,10 @@ end;
 procedure TFlatTreeView.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  if FHoverVisIdx <> -1 then
+  if (FHoverVisIdx <> -1) or ((not FScrollDragging) and FScrollHot) then
   begin
     FHoverVisIdx := -1;
+    if not FScrollDragging then FScrollHot := False;
     Self.Invalidate();
   end;
 end;
@@ -1840,7 +2225,7 @@ end;
 procedure TFlatTreeView.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
-  FScrollY := FScrollY - (ADelta div 120) * FRowHeight;
+  FScrollY := FScrollY - WheelScrollDelta(ADelta, FRowHeight);
   ClampScroll();
   Self.Invalidate();
 end;

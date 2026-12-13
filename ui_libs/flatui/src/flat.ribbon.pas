@@ -95,6 +95,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddTab(const ATitle: string): Int32;
     function AddGroup(ATabIdx: Int32; const ATitle: string): Int32;
     function AddLargeButton(ATabIdx, AGroupIdx, ACmdId: Int32;
@@ -692,15 +693,21 @@ begin
     Invalidate();
 end;
 
+function TFlatRibbon.CanHandleMouseWheel(): Boolean;
+begin
+  Result := not FCollapsed;
+end;
+
 procedure TFlatRibbon.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
 var
-  MaxS: Float32;
+  MaxS, StepX: Float32;
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
   if FCollapsed then Exit;
   MaxS := FContentWidth - (Float32(ClientWidth) - 8.0);
   if MaxS <= 0.0 then Exit;
-  FScrollX := FScrollX - Float32(ADelta div 120) * 80.0;
+  StepX := Float32(ADelta) * (80.0 / 120.0);
+  FScrollX := FScrollX - StepX;
   if FScrollX < 0.0 then FScrollX := 0.0;
   if FScrollX > MaxS then FScrollX := MaxS;
   FGeomDirty := True;

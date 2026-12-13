@@ -412,7 +412,10 @@ procedure RunApp;
 var
   F: TDataStudioForm;
   IsTest: Boolean;
-  AllNodes, VisAll, VisCol, VisRows, MultiCnt: Int32;
+  AllNodes, VisAll, VisCol, VisRows, MultiCnt, SX, SY1, SY2: Int32;
+  WinRc, WorkRc: TRect;
+  Pt: TPoint;
+  LParamPt: Int64;
 begin
   IsTest := CmdLineHasArg('--test');
   UiThemeManager().ApplyPreset(utOfficeColorful);
@@ -424,6 +427,15 @@ begin
     begin
       F.Show();
       Application.ProcessMessages();
+
+      { 0. Work-area fit check on Show (HiDPI protection) }
+      GetWindowRect(F.Handle, @WinRc);
+      if SystemParametersInfoW(SPI_GETWORKAREA, 0, @WorkRc, 0) <> 0 then
+      begin
+        if (WinRc.Top < WorkRc.Top) or (WinRc.Bottom > WorkRc.Bottom) or
+           (WinRc.Left < WorkRc.Left) or (WinRc.Right > WorkRc.Right) then
+          Halt(25);
+      end;
 
       { 1. TreeView checks }
       AllNodes := F.NavTree.NodeCount();
@@ -470,6 +482,34 @@ begin
       if F.DetailFrame.Width > F.CenterDock.ClientWidth then Halt(22);
       if (F.TxtFilter.EditControl.Left + F.TxtFilter.EditControl.Width > F.TxtFilter.ClientWidth) or
          (F.TxtFilter.EditControl.Top + F.TxtFilter.EditControl.Height > F.TxtFilter.ClientHeight) then Halt(23);
+
+      { 7. Precision mouse-wheel & draggable scrollbar checks at 900x620 }
+      Pt.X := F.DataGrid.ScaleValue(40);
+      Pt.Y := F.DataGrid.ScaleValue(60);
+      ClientToScreen(F.DataGrid.Handle, @Pt);
+      LParamPt := Int64((UInt32(Pt.X) and $FFFF) or (UInt32(Pt.Y) shl 16));
+      SendMessageW(F.DataGrid.Handle, WM_MOUSEWHEEL, UInt64(UInt16(Int16(-60))) shl 16, LParamPt);
+      Pt.X := F.NavTree.ScaleValue(40);
+      Pt.Y := F.NavTree.ScaleValue(40);
+      ClientToScreen(F.NavTree.Handle, @Pt);
+      LParamPt := Int64((UInt32(Pt.X) and $FFFF) or (UInt32(Pt.Y) shl 16));
+      SendMessageW(F.NavTree.Handle, WM_MOUSEWHEEL, UInt64(UInt16(Int16(-60))) shl 16, LParamPt);
+      if (F.DataGrid.ScrollY <= 0) or (F.NavTree.ScrollY <= 0) then Halt(26);
+
+      SendMessageW(F.DataGrid.Handle, WM_MOUSEWHEEL, UInt64(UInt16(Int16(240))) shl 16, LParamPt);
+      SendMessageW(F.NavTree.Handle, WM_MOUSEWHEEL, UInt64(UInt16(Int16(240))) shl 16, LParamPt);
+      if (F.DataGrid.ScrollY <> 0) or (F.NavTree.ScrollY <> 0) then Halt(27);
+
+      SX := F.DataGrid.ScaleValue(F.DataGrid.ClientWidth - 6);
+      SY1 := F.DataGrid.ScaleValue(F.DataGrid.HeaderHeight + 14);
+      SY2 := F.DataGrid.ScaleValue(F.DataGrid.ClientHeight - 16);
+      SendMessageW(F.DataGrid.Handle, WM_LBUTTONDOWN, 1,
+        Int64((UInt32(SX) and $FFFF) or (UInt32(SY1) shl 16)));
+      SendMessageW(F.DataGrid.Handle, WM_MOUSEMOVE, 1,
+        Int64((UInt32(SX) and $FFFF) or (UInt32(SY2) shl 16)));
+      SendMessageW(F.DataGrid.Handle, WM_LBUTTONUP, 0,
+        Int64((UInt32(SX) and $FFFF) or (UInt32(SY2) shl 16)));
+      if F.DataGrid.ScrollY <= 0 then Halt(28);
 
       F.Width := 1180; F.Height := 740;
       Application.ProcessMessages();

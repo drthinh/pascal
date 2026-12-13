@@ -1685,6 +1685,7 @@ begin
   inherited Create(AOwner);
   Width := 420;
   Height := 360;
+  HorzRange := 0;
   FContent := TUiStackLayout.Create(Self);
   FContent.Parent := Self;
   FContent.Orientation := uoVertical;
@@ -1734,6 +1735,7 @@ begin
     if NeedH < ClientHeight then NeedH := ClientHeight;
     { Update VertRange first so scrollbar appearance updates ClientWidth before sizing FContent }
     if VertRange <> NeedH then VertRange := NeedH;
+    if VertPosition > NeedH - ClientHeight then VertPosition := NeedH - ClientHeight;
     CW := ClientWidth;
     if CW < 40 then CW := 40;
     HDwp := nil;

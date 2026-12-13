@@ -128,6 +128,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddChip(const ALabel: string; AVariant: TFlatVariant = fvPrimary): Int32;
     procedure RemoveChip(AIndex: Int32);
     procedure Clear;
@@ -639,10 +640,22 @@ begin
   inherited DoResize();
 end;
 
+function TFlatChipBar.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
+end;
+
 procedure TFlatChipBar.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
+var
+  Step: Int32;
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
-  FScrollY := FScrollY - (ADelta div 120) * 24;
+  Step := (ADelta * 24) div 120;
+  if (Step = 0) and (ADelta <> 0) then
+  begin
+    if ADelta > 0 then Step := 12 else Step := -12;
+  end;
+  FScrollY := FScrollY - Step;
   ClampScroll();
   Invalidate();
 end;

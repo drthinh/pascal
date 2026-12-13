@@ -321,8 +321,10 @@ type
     procedure HandleHScrollCode(ACode, AThumbPos: Int32); override;
     procedure HandleVScrollCode(ACode, AThumbPos: Int32); override;
     procedure DoMouseWheel(ADelta, AX, AY: Int32); override;
+    procedure DoResize; override;
   public
     constructor Create(AOwner: TComponent); override;
+    function CanHandleMouseWheel(): Boolean; override;
     property HorzPosition: Int32 read FHorzPos write SetHorzPos;
     property VertPosition: Int32 read FVertPos write SetVertPos;
     property HorzRange: Int32 read FHorzRange write SetHorzRange;
@@ -1370,11 +1372,34 @@ begin
   SetVertPos(NP);
 end;
 
+function TScrollBox.CanHandleMouseWheel(): Boolean;
+begin
+  Result := (FVertRange > ClientHeight) or (FHorzRange > ClientWidth) or
+            inherited CanHandleMouseWheel();
+end;
+
+procedure TScrollBox.DoResize;
+begin
+  SetVertPos(FVertPos);
+  SetHorzPos(FHorzPos);
+  SyncScrollBars();
+  inherited DoResize();
+end;
+
 procedure TScrollBox.DoMouseWheel(ADelta, AX, AY: Int32);
+var
+  Step: Int32;
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
   if FVertRange > ClientHeight then
-    SetVertPos(FVertPos - (ADelta div 3));
+  begin
+    Step := (ADelta * 48) div 120;
+    if (Step = 0) and (ADelta <> 0) then
+    begin
+      if ADelta > 0 then Step := 16 else Step := -16;
+    end;
+    SetVertPos(FVertPos - Step);
+  end;
 end;
 
 { TImage }

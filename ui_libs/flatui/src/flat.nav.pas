@@ -47,6 +47,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     function AddItem(const ATitle: string; AIcon: TFlatIcon = fiNone): Int32;
     procedure Clear;
     function ItemCount(): Int32;
@@ -290,10 +291,22 @@ begin
   inherited DoResize();
 end;
 
+function TFlatNavBar.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
+end;
+
 procedure TFlatNavBar.DoMouseWheel(ADelta: Int32; AX, AY: Int32);
+var
+  Step: Int32;
 begin
   inherited DoMouseWheel(ADelta, AX, AY);
-  FScrollY := FScrollY - (ADelta div 120) * FItemHeight;
+  Step := (ADelta * FItemHeight) div 120;
+  if (Step = 0) and (ADelta <> 0) then
+  begin
+    if ADelta > 0 then Step := 12 else Step := -12;
+  end;
+  FScrollY := FScrollY - Step;
   ClampScroll();
   Invalidate();
 end;

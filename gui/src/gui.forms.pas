@@ -49,6 +49,7 @@ type
     FAlphaBlendValue: UInt8;
     FDarkMode: Boolean;
     FModalRunning: Boolean;
+    FShownOnce: Boolean;
     FMenu: TMainMenu;
     FPopupMenu: TPopupMenu;
     FOnCreate: TNotifyEvent;
@@ -63,6 +64,7 @@ type
     procedure SyncAlphaBlend;
     procedure SetDarkMode(AValue: Boolean);
     procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);
+    procedure ApplyPositionAndClamp;
     function GetPixelsPerInch(): UInt32;
   protected
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
@@ -209,6 +211,7 @@ begin
   FAlphaBlendValue := 255;
   FDarkMode := False;
   FModalRunning := False;
+  FShownOnce := False;
   FMenu := nil;
   FPopupMenu := nil;
   HandleNeeded();
@@ -235,63 +238,77 @@ begin
   AParentHwnd := nil;
 end;
 
-procedure TForm.AfterCreateHandle;
+procedure TForm.ApplyPositionAndClamp;
 var
-  SX, SY, PW, PH, OX, OY, OW, OH, MaxW, MaxH: Int32;
-  ORect: TRect;
-  OwnerH: Pointer;
-  Clamped: Boolean;
+  H, OwnerH: Pointer;
+  WorkRc, ORect: TRect;
+  WorkW, WorkH, MaxW, MaxH, PW, PH, OX, OY, OW, OH: Int32;
 begin
-  inherited AfterCreateHandle();
-  IncOpenTopLevelForms();
-  if GetMainFormHwnd() = nil then
-    SetMainFormHwnd(HandleNeeded());
-  SX := GetSystemMetrics(SM_CXSCREEN);
-  SY := GetSystemMetrics(SM_CYSCREEN);
-  MaxW := SX - 24;
-  MaxH := SY - 64;
+  H := HandleNeeded();
+  if H = nil then Exit;
+  if SystemParametersInfoW(SPI_GETWORKAREA, 0, @WorkRc, 0) = 0 then
+  begin
+    WorkRc.Left := 0;
+    WorkRc.Top := 0;
+    WorkRc.Right := GetSystemMetrics(SM_CXSCREEN);
+    WorkRc.Bottom := GetSystemMetrics(SM_CYSCREEN);
+  end;
+  WorkW := WorkRc.Right - WorkRc.Left;
+  WorkH := WorkRc.Bottom - WorkRc.Top;
+  MaxW := WorkW - 16;
+  MaxH := WorkH - 16;
   if MaxW < 320 then MaxW := 320;
   if MaxH < 240 then MaxH := 240;
+
   PW := ScaleValue(Width);
   PH := ScaleValue(Height);
-  Clamped := False;
-  if PW > MaxW then begin PW := MaxW; Clamped := True; end;
-  if PH > MaxH then begin PH := MaxH; Clamped := True; end;
+  if PW > MaxW then PW := MaxW;
+  if PH > MaxH then PH := MaxH;
+
   if (FPosition = poScreenCenter) or (FPosition = poDesktopCenter) then
   begin
-    OX := (SX - PW) div 2;
-    OY := (SY - PH) div 2;
-    if OX < 8 then OX := 8;
-    if OY < 8 then OY := 8;
-    if Clamped then
-      SetWindowPos(HandleNeeded(), nil, OX, OY, PW, PH,
-        SWP_NOZORDER or SWP_NOACTIVATE)
-    else
-      SetWindowPos(HandleNeeded(), nil, OX, OY, 0, 0,
-        SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
+    OX := WorkRc.Left + (WorkW - PW) div 2;
+    OY := WorkRc.Top + (WorkH - PH) div 2;
   end
-  else if Clamped then
-    SetWindowPos(HandleNeeded(), nil, 0, 0, PW, PH,
-      SWP_NOMOVE or SWP_NOZORDER or SWP_NOACTIVATE)
   else if FPosition = poMainFormCenter then
   begin
     OwnerH := GetMainFormHwnd();
-    if (OwnerH <> nil) and (OwnerH <> HandleNeeded()) and (GetWindowRect(OwnerH, @ORect) <> 0) then
+    if (OwnerH <> nil) and (OwnerH <> H) and (GetWindowRect(OwnerH, @ORect) <> 0) then
     begin
       OW := ORect.Right - ORect.Left;
       OH := ORect.Bottom - ORect.Top;
       OX := ORect.Left + (OW - PW) div 2;
       OY := ORect.Top + (OH - PH) div 2;
-      SetWindowPos(HandleNeeded(), nil, OX, OY, 0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
     end
     else
     begin
-      SX := GetSystemMetrics(SM_CXSCREEN);
-      SY := GetSystemMetrics(SM_CYSCREEN);
-      SetWindowPos(HandleNeeded(), nil, (SX - PW) div 2, (SY - PH) div 2,
-        0, 0, SWP_NOSIZE or SWP_NOZORDER or SWP_NOACTIVATE);
+      OX := WorkRc.Left + (WorkW - PW) div 2;
+      OY := WorkRc.Top + (WorkH - PH) div 2;
     end;
+  end
+  else
+  begin
+    OX := ScaleValue(Left);
+    OY := ScaleValue(Top);
   end;
+
+  if OX + PW > WorkRc.Right then OX := WorkRc.Right - PW;
+  if OY + PH > WorkRc.Bottom then OY := WorkRc.Bottom - PH;
+  if OX < WorkRc.Left then OX := WorkRc.Left;
+  if OY < WorkRc.Top then OY := WorkRc.Top;
+
+  SyncLogicalBoundsFromPhysical(OX, OY, PW, PH);
+  SetWindowPos(H, nil, OX, OY, PW, PH, SWP_NOZORDER or SWP_NOACTIVATE);
+  Realign();
+end;
+
+procedure TForm.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  IncOpenTopLevelForms();
+  if GetMainFormHwnd() = nil then
+    SetMainFormHwnd(HandleNeeded());
+  ApplyPositionAndClamp();
   if FFormStyle = fsStayOnTop then
     SetWindowPos(HandleNeeded(), Pointer(HWND_TOPMOST_VAL), 0, 0, 0, 0,
       SWP_NOMOVE or SWP_NOSIZE or SWP_NOACTIVATE);
@@ -469,6 +486,12 @@ end;
 
 procedure TForm.Show;
 begin
+  if not FShownOnce then
+  begin
+    FShownOnce := True;
+    if FWindowState = wsNormal then
+      ApplyPositionAndClamp();
+  end;
   case FWindowState of
     wsMaximized: ShowWindow(HandleNeeded(), SW_MAXIMIZE);
     wsMinimized: ShowWindow(HandleNeeded(), SW_MINIMIZE);
@@ -500,6 +523,7 @@ begin
           PostQuitMessage(Int32(M.WParam));
         Break;
       end;
+      if (M.Message = WM_MOUSEWHEEL) and DispatchMouseWheelMessage(M) then Continue;
       if IsDialogMessageW(SelfH, @M) = 0 then
       begin
         TranslateMessage(@M);
@@ -804,6 +828,7 @@ begin
       FTerminated := True;
       Break;
     end;
+    if (M.Message = WM_MOUSEWHEEL) and DispatchMouseWheelMessage(M) then Continue;
     if (MainH = nil) or (IsDialogMessageW(MainH, @M) = 0) then
     begin
       TranslateMessage(@M);
@@ -823,6 +848,7 @@ var
 
   procedure DispatchOneMsg(var AMsg: TMsg);
   begin
+    if (AMsg.Message = WM_MOUSEWHEEL) and DispatchMouseWheelMessage(AMsg) then Exit;
     MainH := GetMainFormHwnd();
     if (MainH = nil) or (IsDialogMessageW(MainH, @AMsg) = 0) then
     begin

@@ -208,6 +208,7 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    function CanHandleMouseWheel(): Boolean; override;
     property MinValue: Int32 read FMin write SetMin;
     property MaxValue: Int32 read FMax write SetMax;
     property Step: Int32 read FStep write FStep;
@@ -1236,6 +1237,11 @@ begin
     FHoverPart := 0;
     Invalidate();
   end;
+end;
+
+function TFlatSpinBox.CanHandleMouseWheel(): Boolean;
+begin
+  Result := True;
 end;
 
 procedure TFlatSpinBox.DoMouseWheel(ADelta, AX, AY: Int32);

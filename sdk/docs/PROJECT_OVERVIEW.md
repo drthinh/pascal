@@ -15,7 +15,7 @@ pascal-win64/
 │   ├── blaise.cfg           Tự động liên kết 6 thư viện .a + librtl_start*.a
 │   ├── pbuild.exe v2.2.0    Quản lý dự án (project.ini), deps= đa tầng, incremental cache, docs --html, gui
 │   ├── libinfo.exe v1.3.0   Tra cứu API .a/.o không cần mã nguồn + xuất Markdown/Text & Javadoc HTML Site (.html+SVG)
-│   ├── frm2pas.exe v1.4.1   Biên dịch Form .frm -> *_ui.pas (TForm/TFrame, layout khai báo & đa thư viện UI)
+│   ├── frm2pas.exe v1.4.2   Biên dịch Form .frm -> *_ui.pas (TForm/TFrame, layout khai báo & đa thư viện UI)
 │   ├── rcc.exe              Biên dịch kịch bản tài nguyên .rc -> .res (STRINGTABLE, ICON, VERSIONINFO, RCDATA)
 │   ├── pascal_ide.exe       IDE Win64 siêu gọn (Scintilla/Lexilla x64, Anh/Việt, Project Options GUI, Debug DAP)
 │   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI, Debug Adapter Protocol & inspect debug symbol
@@ -27,7 +27,7 @@ pascal-win64/
 │   ├── libstdlib.a          67 unit chuẩn (Collections, I/O, JSON/TOML/XML/CSV, SQLite, ThreadPool, Crypto, Net/TLS)
 │   ├── libgui.a             20 unit Win32 GUI gốc (ComCtl6 mở rộng, PerMonitorV2 HiDPI, WIC PNG/JPG/ICO, TPrinter, Direct2D/DirectWrite)
 │   ├── libcoreui.a          4 unit nền tảng UI & Layout đáp ứng (Theme Office 2019, 8 bộ Layout, Easing Tween, Widgets)
-│   ├── libflatui.a          5 unit Direct2D Office 2019 UI (64 vector icons, Ribbon QAT, Zoom Strip, Inputs & Overlays)
+│   ├── libflatui.a          6 unit Direct2D Office 2019 UI (64 vector icons, Ribbon QAT, Zoom Strip, Inputs, Overlays & Data Lists)
 │   └── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Wheel Zoom)
 ├── docs/
 │   ├── PROJECT_OVERVIEW.md            (Tài liệu này) Bản đồ tổng thể & lộ trình nắm bắt dự án
@@ -39,7 +39,7 @@ pascal-win64/
 │   ├── ARCHITECTURE_AND_DESIGN.md     Kiến trúc nội bộ trình biên dịch, phân tầng UI & tối ưu hiệu năng
 │   ├── api/                           Tài liệu API Markdown + mẫu sử dụng do libinfo xuất tự động (*.md)
 │   └── html/                          Website Javadoc HTML offline (index.html, hierarchy.html, SVG đồ thị)
-├── examples/                28 dự án mẫu (mỗi thư mục đều có build.bat riêng) phủ từ Hello World đến libgui, libcoreui & libflatui Đợt 2
+├── examples/                29 dự án mẫu (mỗi thư mục đều có build.bat riêng) phủ từ Hello World đến libgui, libcoreui & libflatui Đợt 3
 └── tests/                   Bộ kiểm thử ngôn ngữ, ARC 0-leak, GUI stress, benchmark (-O0..-Oz) & upstream Blaise
 ```
 
@@ -51,7 +51,7 @@ pascal-win64/
 |---|---|---|
 | [`libgui.a`](api/libgui.md) | **Nền tảng Win32 ComCtl6 gốc & Direct2D lõi**. Nhẹ, chuẩn HiDPI, O(1) HWND lookup. | `TForm`, `TFrame`, `TApplicationEvents`, `TDrawGrid`, `TColorBox`, `TPrinter` (`gui.printers`), `TPrinterSetupDialog`/`TOpenPictureDialog`, `TButton` (`ElevationRequired`), `TSplitButton`, `TCommandLink`, `TIPAddressEdit`, `TComboBoxEx`, `TReBar`, `TPager`, `TEdit.TextHint`, `TPrintDialog`/`TPageSetupDialog`, `TListView` (`OwnerData`), `TValueListEditor`, `TCardPanel`, `TCollapsiblePanel`, `TToolTip`, `TD2DPaintBox`, `TBitmap`/`TImage` (BMP + PNG/JPG/ICO qua WIC). |
 | [`libcoreui.a`](api/libcoreui.md) | **Hạ tầng giao diện, Layout đáp ứng & Widgets**. Không phụ thuộc tọa độ cứng theo màn hình. | `ui.theme` (`TUiThemeManager` kèm Office 2019 Colorful/DarkGray/Black/White, `UiResolveParentBg`), `ui.layout` (`TUiStackLayout`, `TUiFlexLayout`, `TUiGridLayout` weights+spans, `TUiDockLayout`, `TUiFormLayout`, `TUiSplitLayout`, `TUiScrollLayout`, `TUiWrapLayout`), `ui.animate` (`TUiTween`, `TUiColorTween`), `ui.widgets` (`TUiDivider`, `TUiSectionHeader`, `TUiKpiTile`, `TUiEmptyState`). |
-| [`libflatui.a`](api/libflatui.md) | **Component Direct2D / DirectWrite phong cách Office 2019 (5 units)**, 64 vector icons, điều khiển bàn phím & tween. | `flat.controls` (`TFlatButton`, `TFlatSwitch`, `TFlatCard`, `TFlatSlider`, `TFlatExpander`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress`, `TFlatSearchBox`), `flat.nav` (`TFlatNavBar`, `TFlatTabBar`, `TFlatBreadcrumb`, `TFlatStepper`, `TFlatToast`), `flat.ribbon` (`TFlatRibbon` + QAT/`HoverHint`, `TFlatCommandBar`, `TFlatStatusStrip` + Zoom Slider), `flat.inputs` (`TFlatTextBox`, `TFlatCheckBox` 3-state, `TFlatRadioButton`, `TFlatComboBox`, `TFlatSpinBox`, `TFlatSegmentedControl`, `TFlatColorSwatch`), `flat.overlays` (`TFlatInfoBar`, `TFlatPopupMenu`, `TFlatChipBar`, `TFlatAvatar`). |
+| [`libflatui.a`](api/libflatui.md) | **Component Direct2D / DirectWrite phong cách Office 2019 (6 units)**, 64 vector icons, điều khiển bàn phím & tween. | `flat.controls` (`TFlatButton`, `TFlatSwitch`, `TFlatCard`, `TFlatSlider`, `TFlatExpander`, `TFlatBadge`, `TFlatProgressBar`, `TFlatRingProgress`, `TFlatSearchBox`), `flat.nav` (`TFlatNavBar`, `TFlatTabBar`, `TFlatBreadcrumb`, `TFlatStepper`, `TFlatToast`), `flat.ribbon` (`TFlatRibbon` + QAT/`HoverHint`, `TFlatCommandBar`, `TFlatStatusStrip` + Zoom Slider), `flat.inputs` (`TFlatTextBox`, `TFlatCheckBox` 3-state, `TFlatRadioButton`, `TFlatComboBox`, `TFlatSpinBox`, `TFlatSegmentedControl`, `TFlatColorSwatch`), `flat.overlays` (`TFlatInfoBar`, `TFlatPopupMenu`, `TFlatChipBar`, `TFlatAvatar`), `flat.lists` (`TFlatDataGrid`, `TFlatListBox`, `TFlatTreeView`). |
 | [`lib2dui.a`](api/lib2dui.md) | **Đồ họa 2D & Biểu đồ Direct2D** sạch góc bo & đổ bóng (`PushClip`/`UiResolveParentBg`). | `ui2d.charts` (`TLineChart`, `TBarChart`, `TPieChart` Pie/Donut, `TGaugeControl`, `TSparkline`), `ui2d.scene` (`TCanvas2DScene` pan chuột, zoom lăn chuột quanh con trỏ, `HitTest`). |
 
 ---
@@ -60,14 +60,14 @@ pascal-win64/
 
 - **`pascal.exe`**: Trình biên dịch lõi (không phụ thuộc ngoài Win64). Đọc `blaise.cfg` nên mặc định tự tìm thấy cả `librtl.a`, `libstdlib.a`, `libgui.a`, `libcoreui.a`, `libflatui.a`, `lib2dui.a`. Tự động gọi `frm2pas.exe` khi gặp `{$R *.frm}` hoặc `--frm`, và `rcc.exe` khi gặp `{$R *.rc}` hoặc `--rc`.
 - **`libinfo.exe` (Độc lập + Tích hợp)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`. Cho phép tra cứu nhanh từ CLI (`--search`), xem toàn bộ unit (`libinfo lib\libflatui.a flat.controls`), xuất tài liệu Markdown/Text có cây kế thừa + bảng thuộc tính/hàm + đoạn code mẫu (`--export-md`, `--export-txt`), và xuất **website Javadoc HTML offline** (`--export-html`) có sơ đồ SVG phụ thuộc chéo thư viện & cây kế thừa class, index A–Z, search bar tức thì. `pascal_ide.exe` và `pbuild docs --html` đều gọi trực tiếp `libinfo.exe`.
-- **`frm2pas.exe v1.4.1` (Độc lập + Tích hợp ngầm)**: Chuyển file giao diện `.frm` sang Pascal mạnh kiểu `*_ui.pas` kế thừa **`TForm`** hoặc **`TFrame`** ở thời điểm biên dịch (zero RTTI overhead). Tự quét loại control trong `.frm` để sinh đúng danh sách `uses` (tự thêm `gui.d2d`, `ui.theme`/`ui.layout`, cả 5 unit `flat.*`, `ui2d.*` khi cần), hỗ trợ `Items = (...)` (`TFlatComboBox`, `TFlatSegmentedControl`, `TFlatChipBar`) và thuộc tính layout khai báo (`Dock`, `Flex`, `FixedSize`, `ColumnSpecs`/`GridCol`/`ColSpan`, `FormLabel`, `Slot`, `TUiSpacer`). Được cả `pascal.exe` lẫn `pbuild.exe` và `pascal_ide.exe` tự động gọi.
+- **`frm2pas.exe v1.4.2` (Độc lập + Tích hợp ngầm)**: Chuyển file giao diện `.frm` sang Pascal mạnh kiểu `*_ui.pas` kế thừa **`TForm`** hoặc **`TFrame`** ở thời điểm biên dịch (zero RTTI overhead). Tự quét loại control trong `.frm` để sinh đúng danh sách `uses` (tự thêm `gui.d2d`, `ui.theme`/`ui.layout`, cả 6 unit `flat.*`, `ui2d.*` khi cần), hỗ trợ `Items = (...)` (`TFlatComboBox`, `TFlatSegmentedControl`, `TFlatChipBar`, `TFlatListBox`, `TFlatTreeView`), sự kiện bảng/cây (`OnSelectRow`, `OnCellClick`, `OnSort`) và thuộc tính layout khai báo (`Dock`, `Flex`, `FixedSize`, `ColumnSpecs`/`GridCol`/`ColSpan`, `FormLabel`, `Slot`, `TUiSpacer`). Được cả `pascal.exe` lẫn `pbuild.exe` và `pascal_ide.exe` tự động gọi.
 - **`pbuild.exe` (CLI) + Project Options GUI (trong `pascal_ide.exe`)**:
   - `pbuild.exe` giữ thuần CLI nhanh nhẹ để dùng trong terminal/CI (`build`, `run`, `test`, `debug`, `graph`, `clean`, `inspect`, `docs`).
   - Lệnh `pbuild gui [thư_mục | project.ini]` (hoặc `pascal_ide.exe --project-options` hay menu *Biên dịch -> Cấu hình Dự án Trực quan* trong IDE) mở hộp thoại 4 tab cho phép chọn file `.pas`, `.frm` (sắp xếp thứ tự), `.ico`, `.manifest`, `.rc`/`.res`, `unit-path`, `lib`, **`deps=` theo thứ tự biên dịch**, chế độ tối ưu, defines, tham số test, và xem trước trực tiếp nội dung `project.ini`.
 
 ---
 
-## 4. Danh sách 28 Dự án mẫu (`examples/` — mỗi dự án đều có `build.bat` riêng) & Lộ trình học nhanh
+## 4. Danh sách 29 Dự án mẫu (`examples/` — mỗi dự án đều có `build.bat` riêng) & Lộ trình học nhanh
 
 | STT | Thư mục | Chủ đề & Công nghệ minh họa |
 |---|---|---|
@@ -99,6 +99,7 @@ pascal-win64/
 | 26 | `26_calendar_scheduler_app` | Lịch & Lập lịch công việc (`TMonthCalendar`, `TDateTimePicker`, `TCheckListBox`, `TProgressBar`, `TDrawGrid` lịch tuần, `TUiEmptyState`, `TTrayIcon`, `TTimer`). |
 | 27 | `27_custom_dashboard_frm_frames` | Dashboard đa `.frm` (`dashboard_main.frm` + `kpi_card_frame.frm` qua `frm2pas v1.4.0`), 2 `TFrame` tái sử dụng, `TD2DPaintBox`, `TApplicationEvents`, 8 theme. |
 | 28 | `28_flatui_wave2_studio` | **FlatUI Đợt 2 (`libflatui.a` 5 units, 64 icons)**: QAT + `HoverHint` trên `TFlatRibbon`, Zoom Slider trên `TFlatStatusStrip`, 7 input Direct2D (`flat.inputs`), 4 overlay (`flat.overlays`), `TFlatSwitch` & `TFlatTabBar` tween. |
+| 29 | `29_flatui_data_studio` | **FlatUI Đợt 3 (`flat.lists`, 6 units)**: `TFlatDataGrid` (Sort/Filter/Badge/Progress/`LoadFromSqlite`), `TFlatListBox` (2 dòng + MultiSelect), `TFlatTreeView` (Expand/Collapse) + `TFrame` (`detail_card_frame.frm`, `frm2pas v1.4.2`). |
 
 ---
 

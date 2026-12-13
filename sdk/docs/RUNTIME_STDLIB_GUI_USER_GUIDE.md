@@ -277,10 +277,10 @@ Bmp.LoadFromFile('logo.png'); // Ho tro PNG, JPG, ICO, GIF, TIFF qua WIC (khong 
 
 ## 4. Giao diện hiện đại & Đồ họa 2D (`libcoreui.a`, `libflatui.a`, `lib2dui.a`)
 
-### 4.1 Giao diện Office 2019 Direct2D, Theme & Animation (`libcoreui.a`, `libflatui.a` 5 units)
+### 4.1 Giao diện Office 2019 Direct2D, Theme & Animation (`libcoreui.a`, `libflatui.a` 6 units)
 ```pascal
 uses ui.theme, ui.layout, ui.animate, ui.widgets,
-     flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays;
+     flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays, flat.lists;
 
 UiThemeManager().ApplyPreset(utOfficeColorful); // hoac utOfficeDarkGray, utOfficeBlack, utOfficeWhite, utDark, utLight
 
@@ -298,10 +298,16 @@ StatusStrip.ShowZoom := True;
 StatusStrip.ZoomPercent := 100;
 Dock.DockBottom(StatusStrip, 28);
 
-// Input & Overlay Direct2D moi trong Wave 2 (flat.inputs, flat.overlays)
+// Input, Overlay & Data List Direct2D trong Wave 2 & Wave 3 (flat.inputs, flat.overlays, flat.lists)
 Box := TFlatTextBox.Create(FormPanel); Box.Icon := fiEdit; Box.ShowClearButton := True;
 Cmb := TFlatComboBox.Create(FormPanel); Cmb.AddItem('Colorful'); Cmb.AddItem('Dark Gray');
 Info := TFlatInfoBar.Create(MainPanel); Info.ShowInfo('San sang', 'Direct2D hoat dong on dinh.', fvPrimary);
+
+Grid := TFlatDataGrid.Create(MainPanel);
+Grid.AddColumn('Module', 180, fckText);
+Grid.AddColumn('Status', 110, fckBadge, dtaCenter);
+Grid.AddColumn('Coverage', 150, fckProgress, dtaRight);
+// Grid.LoadFromSqlite(Db, 'SELECT id, module, status, pct FROM metrics');
 
 Tween := TUiTween.Create(Self);
 Tween.StartVal := 0.0;
@@ -311,7 +317,7 @@ Tween.Easing := ekEaseOutExpo;
 Tween.OnStep := @Self.HandleStep;
 Tween.Start();
 ```
-- Chi tiết toàn bộ 64 icon, điều khiển bàn phím (`Tab`/`Space`/`Left`/`Right`/`Home`/`End`), `TFlatCheckBox` (3 trạng thái), `TFlatRadioButton`, `TFlatSpinBox`, `TFlatSegmentedControl`, `TFlatColorSwatch`, `TFlatPopupMenu`, `TFlatChipBar`, `TFlatAvatar` xem tại `examples\28_flatui_wave2_studio`.
+- Chi tiết toàn bộ 64 icon, input & overlay (`examples\28_flatui_wave2_studio`) và `TFlatDataGrid`/`TFlatListBox`/`TFlatTreeView` + SQLite & `TFrame` xem tại `examples\29_flatui_data_studio`.
 - Nhớ gọi `ReleaseUiThemeManager();` khi thoát chương trình sau `MainForm.Free();` nếu kiểm thử không rò rỉ với `--debug`.
 
 ### 4.2 Layout đáp ứng không phụ thuộc tọa độ (`ui.layout` & `.frm` với `frm2pas v1.4.0`)

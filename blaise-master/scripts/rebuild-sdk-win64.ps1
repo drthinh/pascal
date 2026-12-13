@@ -182,7 +182,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "pack libcoreui.a failed" }
 
   $FlatUiSrc = Join-Path $UiLibsRoot 'flatui\src'
-  $FlatUiUnits = @('flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays')
+  $FlatUiUnits = @('flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays', 'flat.lists')
   Write-Host ("=== 6. libflatui.a ({0} units) ===" -f $FlatUiUnits.Count)
   $FlatObjs = @()
   foreach ($u in $FlatUiUnits) {

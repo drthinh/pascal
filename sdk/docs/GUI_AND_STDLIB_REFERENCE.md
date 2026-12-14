@@ -70,5 +70,16 @@ Tự động được `blaise.cfg` liên kết sẵn khi dùng `pascal.exe` ho�
 | `lib\libflatui.a` | `flat.ribbon` | Direct2D Office 2019: **`TFlatRibbon`** (File tab, tabs, collapse, nhóm large/small button, toggle), **`TFlatCommandBar`**, **`TFlatStatusStrip`** |
 | `lib\lib2dui.a` | `ui2d.charts` | `TLineChart`, `TBarChart`, `TPieChart` (Pie & Donut), `TGaugeControl`, `TSparkline` (`OuterBackgroundColor`, `ShowShadow`, `PushClip` bo góc sắc nét) |
 | `lib\lib2dui.a` | `ui2d.scene` | `TCanvas2DScene` (Pan kéo chuột, **Zoom lăn chuột quanh con trỏ**, `HitTest`, node hình học, bo góc chuẩn) |
+| `lib\libdb.a` | `db.core` | `TField` (`AsString`/`AsInteger`/`AsInt64`/`AsFloat`/`AsBoolean`), `TDataLink`, `TDataSet`, `TDataSource` |
+| `lib\libdb.a` | `db.mem` | `TMemDataset` (lọc `Filtered`, sắp xếp `SortByField`, `Locate`, `Required`, CSV `Data.Csv`, SQLite `Data.Sqlite`) |
+| `lib\libdb.a` | `db.controls` | `TDBEdit`, `TDBComboBox`, `TDBGrid` (in-place edit + bấm header sort), `TDBNavigator` (10 nút tự đồng bộ state) |
+| `lib\libdb.a` | `db` | Umbrella unit tổng hợp (`DbVersion()`) |
+
+---
+
+## 5. Tài liệu chuẩn & Công cụ định dạng (`CODING_STYLE.md`, `pasfmt.exe`)
+
+- [Quy chuẩn Coding Style & Hợp đồng ARC [Weak]](CODING_STYLE.md)
+- Công cụ kiểm tra & sửa tự động `bin\pasfmt.exe`: `--check`, `--fix`, `--strict`, `--max-line=N`
 
 > Xem toàn bộ chữ ký hàm, bảng thuộc tính và mẫu code từng lớp tại [Website Javadoc HTML](../html/index.html) hoặc [api/INDEX.md](api/INDEX.md) (sinh trực tiếp bởi `libinfo`).

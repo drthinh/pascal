@@ -19,7 +19,8 @@ uses
   gui.extctrls,
   gui.d2d,
   ui.theme,
-  ui.animate;
+  ui.animate,
+  flat.base;
 
 type
   TFlatIcon = (
@@ -113,6 +114,7 @@ type
     procedure SetAccentColor(AValue: TColor);
     procedure SetShowAccentBar(AValue: Boolean);
     procedure SetShowShadow(AValue: Boolean);
+    procedure SetPadding(AValue: Int32);
   protected
     procedure DoPaint; override;
     procedure DoResize; override;
@@ -128,7 +130,7 @@ type
     property AccentColor: TColor read FAccentColor write SetAccentColor;
     property ShowAccentBar: Boolean read FShowAccentBar write SetShowAccentBar;
     property ShowShadow: Boolean read FShowShadow write SetShowShadow;
-    property Padding: Int32 read FPadding write FPadding;
+    property Padding: Int32 read FPadding write SetPadding;
   end;
 
   TFlatBadge = class(TD2DPaintBox)
@@ -159,6 +161,7 @@ type
     procedure SetMax(AValue: Int32);
     procedure SetPosition(AValue: Int32);
     procedure SetVariant(AValue: TFlatVariant);
+    procedure SetRadius(AValue: Int32);
     procedure SetShowPercent(AValue: Boolean);
   protected
     procedure DoPaint; override;
@@ -169,7 +172,7 @@ type
     property Max: Int32 read FMax write SetMax;
     property Position: Int32 read FPosition write SetPosition;
     property Variant: TFlatVariant read FVariant write SetVariant;
-    property Radius: Int32 read FRadius write FRadius;
+    property Radius: Int32 read FRadius write SetRadius;
     property ShowPercent: Boolean read FShowPercent write SetShowPercent;
   end;
 
@@ -199,14 +202,12 @@ type
 
   TFlatSearchBox = class;
 
-  TFlatInnerEdit = class(TEdit)
+  TFlatInnerEdit = class(TFlatEmbeddedEdit)
   private
     [Weak] FOwnerBox: TFlatSearchBox;
   protected
-    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
-      var AParentHwnd: Pointer); override;
-    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
-    procedure HandleKeyDown(AVKey: UInt16); override;
+    procedure DoTextChanged; override;
+    procedure DoReturnKey; override;
   public
     constructor CreateWithOwner(AOwner: TComponent; ABox: TFlatSearchBox);
   end;
@@ -313,10 +314,6 @@ procedure DrawFlatIcon(D: TD2DCanvas; AIcon: TFlatIcon; X, Y, Size: Float32; con
 function FlatVariantAccent(AVar: TFlatVariant; const AT: TUiTheme): TColor;
 
 implementation
-
-const
-  LOCAL_VK_RETURN = 13;
-  LOCAL_TWO_PI    = 6.283185307179586;
 
 function FlatVariantAccent(AVar: TFlatVariant; const AT: TUiTheme): TColor;
 begin
@@ -1161,7 +1158,7 @@ var
   HDwp: Pointer;
 begin
   if Handle = nil then Exit;
-  Pad := 12;
+  if FPadding >= 0 then Pad := FPadding else Pad := FLAT_PAD_MD;
   TopY := HeaderHeight() + 4;
   CW := ClientWidth - Pad * 2;
   CH := ClientHeight - TopY - Pad;
@@ -1192,6 +1189,17 @@ procedure TFlatCard.SetRadius(AValue: Int32); begin if AValue < 0 then AValue :=
 procedure TFlatCard.SetAccentColor(AValue: TColor); begin if FAccentColor <> AValue then begin FAccentColor := AValue; Invalidate(); end; end;
 procedure TFlatCard.SetShowAccentBar(AValue: Boolean); begin if FShowAccentBar <> AValue then begin FShowAccentBar := AValue; Invalidate(); end; end;
 procedure TFlatCard.SetShowShadow(AValue: Boolean); begin if FShowShadow <> AValue then begin FShowShadow := AValue; Invalidate(); end; end;
+
+procedure TFlatCard.SetPadding(AValue: Int32);
+begin
+  if AValue < 0 then AValue := 0;
+  if FPadding <> AValue then
+  begin
+    FPadding := AValue;
+    Realign();
+    Invalidate();
+  end;
+end;
 
 procedure TFlatCard.DoPaint;
 var
@@ -1359,6 +1367,15 @@ begin
   if FPosition <> AValue then begin FPosition := AValue; Invalidate(); end;
 end;
 procedure TFlatProgressBar.SetVariant(AValue: TFlatVariant); begin FVariant := AValue; Invalidate(); end;
+procedure TFlatProgressBar.SetRadius(AValue: Int32);
+begin
+  if AValue < 0 then AValue := 0;
+  if FRadius <> AValue then
+  begin
+    FRadius := AValue;
+    Invalidate();
+  end;
+end;
 procedure TFlatProgressBar.SetShowPercent(AValue: Boolean); begin FShowPercent := AValue; Invalidate(); end;
 
 procedure TFlatProgressBar.DoPaint;
@@ -1493,8 +1510,8 @@ begin
     Segs := Trunc(72.0 * Frac);
     if Segs >= 1 then
     begin
-      StartA := -LOCAL_TWO_PI * 0.25;
-      SweepA := LOCAL_TWO_PI * Frac;
+      StartA := -FLAT_TWO_PI * 0.25;
+      SweepA := FLAT_TWO_PI * Frac;
       for I := 0 to Segs - 1 do
       begin
         A0 := StartA + SweepA * (Float32(I) / Float32(Segs));
@@ -1535,24 +1552,15 @@ begin
   FOwnerBox := ABox;
 end;
 
-procedure TFlatInnerEdit.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
-  var AParentHwnd: Pointer);
+procedure TFlatInnerEdit.DoTextChanged;
 begin
-  inherited GetWindowParams(AClassName, AExStyle, AStyle, AParentHwnd);
-  AExStyle := 0;
-end;
-
-procedure TFlatInnerEdit.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
-begin
-  inherited HandleCommand(ANotifyCode, ACmdId, ALParam);
-  if (ANotifyCode = EN_CHANGE) and (FOwnerBox <> nil) then
+  if FOwnerBox <> nil then
     FOwnerBox.FireChange();
 end;
 
-procedure TFlatInnerEdit.HandleKeyDown(AVKey: UInt16);
+procedure TFlatInnerEdit.DoReturnKey;
 begin
-  inherited HandleKeyDown(AVKey);
-  if (AVKey = LOCAL_VK_RETURN) and (FOwnerBox <> nil) then
+  if FOwnerBox <> nil then
     FOwnerBox.FireSearch();
 end;
 

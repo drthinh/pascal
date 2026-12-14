@@ -15,8 +15,8 @@ uses
   gui.controls,
   gui.d2d,
   ui.theme,
-  flat.controls,
-  flat.nav;
+  flat.base,
+  flat.controls;
 
 type
   TFlatColKind = (fckText, fckNumber, fckBadge, fckProgress);
@@ -268,18 +268,6 @@ type
   end;
 
 implementation
-
-const
-  LOCAL_VK_RETURN = $0D;
-  LOCAL_VK_PRIOR  = $21;
-  LOCAL_VK_NEXT   = $22;
-  LOCAL_VK_END    = $23;
-  LOCAL_VK_HOME   = $24;
-  LOCAL_VK_LEFT   = $25;
-  LOCAL_VK_UP     = $26;
-  LOCAL_VK_RIGHT  = $27;
-  LOCAL_VK_DOWN   = $28;
-  LOCAL_VK_SPACE  = $20;
 
 function ParseFloatSafe(const AStr: string; out AVal: Float64): Boolean;
 var
@@ -1316,12 +1304,12 @@ begin
 
   NewVIdx := VIdx;
   case AVKey of
-    LOCAL_VK_UP:    if NewVIdx > 0 then Dec(NewVIdx);
-    LOCAL_VK_DOWN:  if NewVIdx < Int32(Length(FViewMap)) - 1 then Inc(NewVIdx);
-    LOCAL_VK_HOME:  NewVIdx := 0;
-    LOCAL_VK_END:   NewVIdx := Int32(Length(FViewMap)) - 1;
-    LOCAL_VK_PRIOR: begin NewVIdx := NewVIdx - PageRows; if NewVIdx < 0 then NewVIdx := 0; end;
-    LOCAL_VK_NEXT:  begin NewVIdx := NewVIdx + PageRows; if NewVIdx >= Int32(Length(FViewMap)) then NewVIdx := Int32(Length(FViewMap)) - 1; end;
+    FLAT_VK_UP:    if NewVIdx > 0 then Dec(NewVIdx);
+    FLAT_VK_DOWN:  if NewVIdx < Int32(Length(FViewMap)) - 1 then Inc(NewVIdx);
+    FLAT_VK_HOME:  NewVIdx := 0;
+    FLAT_VK_END:   NewVIdx := Int32(Length(FViewMap)) - 1;
+    FLAT_VK_PRIOR: begin NewVIdx := NewVIdx - PageRows; if NewVIdx < 0 then NewVIdx := 0; end;
+    FLAT_VK_NEXT:  begin NewVIdx := NewVIdx + PageRows; if NewVIdx >= Int32(Length(FViewMap)) then NewVIdx := Int32(Length(FViewMap)) - 1; end;
   else
     Exit;
   end;
@@ -1771,11 +1759,11 @@ begin
   Idx := FSelectedIndex;
   if Idx < 0 then Idx := 0;
   case AVKey of
-    LOCAL_VK_UP:   if Idx > 0 then SetSelectedIndex(Idx - 1);
-    LOCAL_VK_DOWN: if Idx < Int32(Length(FItems)) - 1 then SetSelectedIndex(Idx + 1);
-    LOCAL_VK_HOME: SetSelectedIndex(0);
-    LOCAL_VK_END:  SetSelectedIndex(Int32(Length(FItems)) - 1);
-    LOCAL_VK_SPACE:
+    FLAT_VK_UP:   if Idx > 0 then SetSelectedIndex(Idx - 1);
+    FLAT_VK_DOWN: if Idx < Int32(Length(FItems)) - 1 then SetSelectedIndex(Idx + 1);
+    FLAT_VK_HOME: SetSelectedIndex(0);
+    FLAT_VK_END:  SetSelectedIndex(Int32(Length(FItems)) - 1);
+    FLAT_VK_SPACE:
       if FMultiSelect then
       begin
         FItems[Idx].Selected := not FItems[Idx].Selected;
@@ -2256,19 +2244,19 @@ begin
   NodeI := FVisible[VIdx].NodeIdx;
 
   case AVKey of
-    LOCAL_VK_UP:    if VIdx > 0 then SetSelectedId(FNodes[FVisible[VIdx - 1].NodeIdx].Id);
-    LOCAL_VK_DOWN:  if VIdx < Int32(Length(FVisible)) - 1 then SetSelectedId(FNodes[FVisible[VIdx + 1].NodeIdx].Id);
-    LOCAL_VK_HOME:  SetSelectedId(FNodes[FVisible[0].NodeIdx].Id);
-    LOCAL_VK_END:   SetSelectedId(FNodes[FVisible[Length(FVisible) - 1].NodeIdx].Id);
-    LOCAL_VK_RIGHT:
+    FLAT_VK_UP:    if VIdx > 0 then SetSelectedId(FNodes[FVisible[VIdx - 1].NodeIdx].Id);
+    FLAT_VK_DOWN:  if VIdx < Int32(Length(FVisible)) - 1 then SetSelectedId(FNodes[FVisible[VIdx + 1].NodeIdx].Id);
+    FLAT_VK_HOME:  SetSelectedId(FNodes[FVisible[0].NodeIdx].Id);
+    FLAT_VK_END:   SetSelectedId(FNodes[FVisible[Length(FVisible) - 1].NodeIdx].Id);
+    FLAT_VK_RIGHT:
       if FVisible[VIdx].HasChildren and (not FNodes[NodeI].Expanded) then
         SetExpanded(FNodes[NodeI].Id, True);
-    LOCAL_VK_LEFT:
+    FLAT_VK_LEFT:
       if FVisible[VIdx].HasChildren and FNodes[NodeI].Expanded then
         SetExpanded(FNodes[NodeI].Id, False)
       else if FNodes[NodeI].ParentId >= 0 then
         SetSelectedId(FNodes[NodeI].ParentId);
-    LOCAL_VK_SPACE, LOCAL_VK_RETURN:
+    FLAT_VK_SPACE, FLAT_VK_RETURN:
       if FVisible[VIdx].HasChildren then
         ToggleExpand(FNodes[NodeI].Id);
   end;

@@ -29,8 +29,25 @@ type
     Bottom: Int32;
   end;
 
+  { Abstract/Base Declarative Layout Container with batch update support }
+  TUiLayoutContainer = class(TPanel)
+  private
+    FUpdateCount: Int32;
+    FPendingRealign: Boolean;
+  protected
+    procedure RequestRealign;
+    function CheckRealignAllowed(): Boolean;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure BeginUpdate;
+    procedure EndUpdate;
+    function IsUpdating(): Boolean;
+  end;
+
+  TLayoutContainer = TUiLayoutContainer;
+
   { 1. Stack Layout }
-  TUiStackLayout = class(TPanel)
+  TUiStackLayout = class(TUiLayoutContainer)
   private
     FOrientation: TUiOrientation;
     FGap: Int32;
@@ -69,7 +86,7 @@ type
     IsSpacer: Boolean;
   end;
 
-  TUiFlexLayout = class(TPanel)
+  TUiFlexLayout = class(TUiLayoutContainer)
   private
     FDirection: TUiOrientation;
     FGap: Int32;
@@ -109,7 +126,7 @@ type
     RowSpan: Int32;
   end;
 
-  TUiGridLayout = class(TPanel)
+  TUiGridLayout = class(TUiLayoutContainer)
   private
     FColumns: Int32;
     FRowHeight: Int32;
@@ -140,7 +157,7 @@ type
   end;
 
   { 4. Wrap / Flow Layout }
-  TUiWrapLayout = class(TPanel)
+  TUiWrapLayout = class(TUiLayoutContainer)
   private
     FGapX: Int32;
     FGapY: Int32;
@@ -165,7 +182,7 @@ type
     LastAssignedSize: Int32;
   end;
 
-  TUiDockLayout = class(TPanel)
+  TUiDockLayout = class(TUiLayoutContainer)
   private
     FGap: Int32;
     FEdges: TUiEdges;
@@ -195,7 +212,7 @@ type
     RowHeight: Int32;
   end;
 
-  TUiFormLayout = class(TPanel)
+  TUiFormLayout = class(TUiLayoutContainer)
   private
     FLabelWidth: Int32;
     FRowGap: Int32;
@@ -237,7 +254,7 @@ type
     constructor CreateWithOwner(AOwner: TComponent; ASplit: TUiSplitLayout);
   end;
 
-  TUiSplitLayout = class(TPanel)
+  TUiSplitLayout = class(TUiLayoutContainer)
   private
     FOrientation: TUiOrientation;
     FRatio: Float32;
@@ -300,6 +317,55 @@ function UiEdgesLTRB(ALeft, ATop, ARight, ABottom: Int32): TUiEdges;
 begin
   Result.Left := ALeft; Result.Top := ATop;
   Result.Right := ARight; Result.Bottom := ABottom;
+end;
+
+{ TUiLayoutContainer }
+
+constructor TUiLayoutContainer.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FUpdateCount := 0;
+  FPendingRealign := False;
+end;
+
+procedure TUiLayoutContainer.BeginUpdate;
+begin
+  Inc(FUpdateCount);
+end;
+
+procedure TUiLayoutContainer.EndUpdate;
+begin
+  if FUpdateCount > 0 then Dec(FUpdateCount);
+  if (FUpdateCount = 0) and FPendingRealign then
+  begin
+    FPendingRealign := False;
+    Realign();
+    Invalidate();
+  end;
+end;
+
+function TUiLayoutContainer.IsUpdating(): Boolean;
+begin
+  Result := FUpdateCount > 0;
+end;
+
+procedure TUiLayoutContainer.RequestRealign;
+begin
+  if FUpdateCount > 0 then
+    FPendingRealign := True
+  else
+    Realign();
+end;
+
+function TUiLayoutContainer.CheckRealignAllowed(): Boolean;
+begin
+  if FUpdateCount > 0 then
+  begin
+    FPendingRealign := True;
+    Exit(False);
+  end;
+  FPendingRealign := False;
+  Result := True;
 end;
 
 function LayoutPlaceChild(var AHDwp: Pointer; ACtrl: TControl; AL, AT, AW, AH: Int32): Boolean;
@@ -442,6 +508,7 @@ var
   HDwp: Pointer;
   Resized: array of Boolean;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   N := ControlCount();
   SetLength(Resized, N);
@@ -683,6 +750,7 @@ var
   C: TControl;
   HDwp: Pointer;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
 
   { Auto-include children added directly via Parent := FlexLayout }
@@ -961,6 +1029,7 @@ var
   C: TControl;
   HDwp: Pointer;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   N := ControlCount();
   VisCount := 0;
@@ -1096,6 +1165,7 @@ var
   HDwp: Pointer;
   Resized: array of Boolean;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   N := ControlCount();
   MaxX := ClientWidth - FPadding;
@@ -1241,6 +1311,7 @@ var
   Resized: array of Boolean;
   BaseSz: array of Int32;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   L := FEdges.Left;
   T := FEdges.Top;
@@ -1462,6 +1533,7 @@ var
   HDwp: Pointer;
   Resized: array of Boolean;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   Y := FEdges.Top;
   InnerW := ClientWidth - FEdges.Left - FEdges.Right - FColGap;
@@ -1636,6 +1708,7 @@ var
   HDwp: Pointer;
   R1, R2: Boolean;
 begin
+  if not CheckRealignAllowed() then Exit;
   if Handle = nil then Exit;
   if FOrientation = uoHorizontal then
     Avail := ClientWidth - FSplitterWidth

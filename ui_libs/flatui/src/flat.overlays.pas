@@ -14,6 +14,7 @@ uses
   gui.controls,
   gui.d2d,
   ui.theme,
+  flat.base,
   flat.controls,
   flat.nav,
   flat.ribbon;
@@ -159,11 +160,6 @@ type
   end;
 
 implementation
-
-const
-  LOCAL_WS_EX_TOOLWINDOW  = $00000080;
-  LOCAL_WS_EX_TOPMOST     = $00000008;
-  LOCAL_SW_SHOWNOACTIVATE = 4;
 
 { TFlatInfoBar }
 
@@ -340,7 +336,7 @@ procedure TFlatMenuPopupWin.GetWindowParams(var AClassName: string; var AExStyle
   var AParentHwnd: Pointer);
 begin
   AClassName := 'GuiWindowPanel';
-  AExStyle := LOCAL_WS_EX_TOOLWINDOW or LOCAL_WS_EX_TOPMOST;
+  AExStyle := FLAT_WS_EX_TOOLWINDOW or FLAT_WS_EX_TOPMOST;
   AStyle := WS_POPUP;
   AParentHwnd := nil;
 end;
@@ -514,7 +510,7 @@ begin
   WinH := FWin.HandleNeeded();
   SetWindowPos(WinH, Pointer(Int64(-1)), AScreenX, AScreenY,
     FWin.ScaleValue(224), FWin.ScaleValue(H), SWP_NOACTIVATE);
-  ShowWindow(WinH, LOCAL_SW_SHOWNOACTIVATE);
+  ShowWindow(WinH, FLAT_SW_SHOWNOACTIVATE);
   FWin.Invalidate();
 end;
 

@@ -2,7 +2,8 @@ param(
   [string]$CompilerExe = '',
   [string]$SdkRoot = 'D:\projects\pascal\blaise\release\pascal-win64',
   [string]$GuiRoot = 'D:\projects\pascal\blaise\gui',
-  [string]$UiLibsRoot = 'D:\projects\pascal\blaise\ui_libs'
+  [string]$UiLibsRoot = 'D:\projects\pascal\blaise\ui_libs',
+  [string]$DbRoot = 'D:\projects\pascal\blaise\db'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,7 +32,7 @@ if (-not (Test-Path $SdkPascal)) {
 
 $W = Join-Path $env:TEMP ('sdk_rebuild_' + [System.Diagnostics.Process]::GetCurrentProcess().Id)
 if (Test-Path $W) { Remove-Item -Recurse -Force $W }
-New-Item -ItemType Directory -Force "$W\out","$W\u_start","$W\u_rtl","$W\u_std","$W\u_gui","$W\u_coreui","$W\u_flatui","$W\u_2dui","$W\o_rtl","$W\o_std","$W\o_gui","$W\o_coreui","$W\o_flatui","$W\o_2dui" | Out-Null
+New-Item -ItemType Directory -Force "$W\out","$W\u_start","$W\u_rtl","$W\u_std","$W\u_gui","$W\u_coreui","$W\u_flatui","$W\u_2dui","$W\u_db","$W\o_rtl","$W\o_std","$W\o_gui","$W\o_coreui","$W\o_flatui","$W\o_2dui","$W\o_db" | Out-Null
 
 $IsoPascal = Join-Path $W 'pascal.exe'
 Copy-Item -Force $SdkPascal $IsoPascal
@@ -182,7 +183,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "pack libcoreui.a failed" }
 
   $FlatUiSrc = Join-Path $UiLibsRoot 'flatui\src'
-  $FlatUiUnits = @('flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays', 'flat.lists')
+  $FlatUiUnits = @('flat.base', 'flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays', 'flat.lists')
   Write-Host ("=== 6. libflatui.a ({0} units) ===" -f $FlatUiUnits.Count)
   $FlatObjs = @()
   foreach ($u in $FlatUiUnits) {
@@ -207,7 +208,20 @@ try {
   & python "$W\pack_ar.py" "$W\out\lib2dui.a" @Ui2DObjs
   if ($LASTEXITCODE -ne 0) { throw "pack lib2dui.a failed" }
 
-  Write-Host "=== Copying 8 archives to $LibDir ==="
+  $DbSrc = Join-Path $DbRoot 'src'
+  $DbUnits = @('db.core', 'db.mem', 'db.controls', 'db')
+  Write-Host ("=== 8. libdb.a ({0} units) ===" -f $DbUnits.Count)
+  $DbObjs = @()
+  foreach ($u in $DbUnits) {
+    $obj = "$W\o_db\$u.o"
+    & $IsoPascal --source "$DbSrc\$u.pas" --rtl-lib "$W\out" --lib "$W\out\librtl.a" --lib "$W\out\libstdlib.a" --lib "$W\out\libgui.a" --unit-path $DbSrc --unit-cache "$W\u_db" --output $obj -Oz | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "DB unit $u failed" }
+    $DbObjs += $obj
+  }
+  & python "$W\pack_ar.py" "$W\out\libdb.a" @DbObjs
+  if ($LASTEXITCODE -ne 0) { throw "pack libdb.a failed" }
+
+  Write-Host "=== Copying 9 archives to $LibDir ==="
   Copy-Item -Force "$W\out\*.a" $LibDir
   $LibInfoExe = Join-Path $BinDir 'libinfo.exe'
   if (Test-Path $LibInfoExe) {

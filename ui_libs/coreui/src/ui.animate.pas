@@ -76,10 +76,36 @@ type
     property OnColorStep: TColorTweenStepEvent read FOnColorStep write FOnColorStep;
   end;
 
+  TUiThemeTransition = class(TComponent)
+  private
+    FTween: TUiTween;
+    FFromTheme: TUiTheme;
+    FTargetTheme: TUiTheme;
+    FOnComplete: TNotifyEvent;
+    procedure HandleStep(AValue: Float32; ADone: Boolean);
+    function GetIsRunning(): Boolean;
+  public
+    constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
+    procedure Start(const ATarget: TUiTheme; ADurationMs: Int32 = 220;
+      AEasing: TEasingKind = ekEaseOutCubic);
+    procedure StartPreset(AKind: TUiThemeKind; ADurationMs: Int32 = 220;
+      AEasing: TEasingKind = ekEaseOutCubic);
+    procedure Stop;
+    property IsRunning: Boolean read GetIsRunning;
+    property OnComplete: TNotifyEvent read FOnComplete write FOnComplete;
+  end;
+
 function UiEase(AKind: TEasingKind; AT: Float32): Float32;
 function UiLerpF(A, B, AT: Float32): Float32;
 function UiLerpI(A, B: Int32; AT: Float32): Int32;
 function UiLerpColor(AC1, AC2: TColor; AT: Float32): TColor;
+function UiLerpTheme(const AFrom, ATo: TUiTheme; AT: Float32): TUiTheme;
+procedure UiAnimateTheme(const ATarget: TUiTheme; ADurationMs: Int32 = 220;
+  AEasing: TEasingKind = ekEaseOutCubic);
+procedure UiAnimateThemePreset(AKind: TUiThemeKind; ADurationMs: Int32 = 220;
+  AEasing: TEasingKind = ekEaseOutCubic);
+procedure ReleaseUiThemeAnimator();
 
 implementation
 
@@ -364,6 +390,150 @@ begin
   begin
     FTween.Stop();
     FTween.OnStep := nil;
+  end;
+end;
+
+function UiLerpTheme(const AFrom, ATo: TUiTheme; AT: Float32): TUiTheme;
+var
+  T: Float32;
+begin
+  if AT <= 0.0 then Exit(AFrom);
+  if AT >= 1.0 then Exit(ATo);
+  T := AT;
+  if T >= 0.5 then
+  begin
+    Result.Kind := ATo.Kind;
+    Result.Name := ATo.Name;
+    Result.FontName := ATo.FontName;
+    Result.FontSize := ATo.FontSize;
+  end
+  else
+  begin
+    Result.Kind := AFrom.Kind;
+    Result.Name := AFrom.Name;
+    Result.FontName := AFrom.FontName;
+    Result.FontSize := AFrom.FontSize;
+  end;
+  Result.Background := UiBlendColor(AFrom.Background, ATo.Background, T);
+  Result.Surface := UiBlendColor(AFrom.Surface, ATo.Surface, T);
+  Result.SurfaceAlt := UiBlendColor(AFrom.SurfaceAlt, ATo.SurfaceAlt, T);
+  Result.SurfaceHover := UiBlendColor(AFrom.SurfaceHover, ATo.SurfaceHover, T);
+  Result.Border := UiBlendColor(AFrom.Border, ATo.Border, T);
+  Result.TextPrimary := UiBlendColor(AFrom.TextPrimary, ATo.TextPrimary, T);
+  Result.TextSecondary := UiBlendColor(AFrom.TextSecondary, ATo.TextSecondary, T);
+  Result.TextOnAccent := UiBlendColor(AFrom.TextOnAccent, ATo.TextOnAccent, T);
+  Result.Primary := UiBlendColor(AFrom.Primary, ATo.Primary, T);
+  Result.PrimaryHover := UiBlendColor(AFrom.PrimaryHover, ATo.PrimaryHover, T);
+  Result.PrimaryActive := UiBlendColor(AFrom.PrimaryActive, ATo.PrimaryActive, T);
+  Result.Success := UiBlendColor(AFrom.Success, ATo.Success, T);
+  Result.Warning := UiBlendColor(AFrom.Warning, ATo.Warning, T);
+  Result.Danger := UiBlendColor(AFrom.Danger, ATo.Danger, T);
+  Result.FocusRing := UiBlendColor(AFrom.FocusRing, ATo.FocusRing, T);
+  Result.RibbonHeaderBg := UiBlendColor(AFrom.RibbonHeaderBg, ATo.RibbonHeaderBg, T);
+  Result.RibbonBg := UiBlendColor(AFrom.RibbonBg, ATo.RibbonBg, T);
+  Result.RibbonGroupBorder := UiBlendColor(AFrom.RibbonGroupBorder, ATo.RibbonGroupBorder, T);
+  Result.StatusBarBg := UiBlendColor(AFrom.StatusBarBg, ATo.StatusBarBg, T);
+  Result.StatusBarText := UiBlendColor(AFrom.StatusBarText, ATo.StatusBarText, T);
+  Result.AccentSubtle := UiBlendColor(AFrom.AccentSubtle, ATo.AccentSubtle, T);
+  Result.ShadowAlpha := UInt8(UiLerpI(Int32(AFrom.ShadowAlpha), Int32(ATo.ShadowAlpha), T));
+  Result.Radius := UiLerpI(AFrom.Radius, ATo.Radius, T);
+end;
+
+{ TUiThemeTransition }
+
+var
+  GThemeTransition: TUiThemeTransition;
+
+constructor TUiThemeTransition.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FTween := TUiTween.Create(Self);
+  FTween.StartVal := 0.0;
+  FTween.EndVal := 1.0;
+end;
+
+destructor TUiThemeTransition.Destroy;
+begin
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
+  end;
+  FOnComplete := nil;
+  inherited Destroy();
+end;
+
+function TUiThemeTransition.GetIsRunning(): Boolean;
+begin
+  Result := (FTween <> nil) and FTween.IsRunning;
+end;
+
+procedure TUiThemeTransition.HandleStep(AValue: Float32; ADone: Boolean);
+var
+  Cur: TUiTheme;
+  Ev: TNotifyEvent;
+begin
+  if ADone then
+    Cur := FTargetTheme
+  else
+    Cur := UiLerpTheme(FFromTheme, FTargetTheme, AValue);
+  UiThemeManager().SetTheme(Cur);
+  if ADone then
+  begin
+    Ev := FOnComplete;
+    if Assigned(Ev) then Ev(Self);
+  end;
+end;
+
+procedure TUiThemeTransition.Start(const ATarget: TUiTheme; ADurationMs: Int32;
+  AEasing: TEasingKind);
+begin
+  Stop();
+  FFromTheme := UiCurrentTheme();
+  FTargetTheme := ATarget;
+  FTween.DurationMs := ADurationMs;
+  FTween.Easing := AEasing;
+  FTween.StartVal := 0.0;
+  FTween.EndVal := 1.0;
+  FTween.OnStep := @Self.HandleStep;
+  FTween.Start();
+end;
+
+procedure TUiThemeTransition.StartPreset(AKind: TUiThemeKind; ADurationMs: Int32;
+  AEasing: TEasingKind);
+begin
+  Start(GetThemePreset(AKind), ADurationMs, AEasing);
+end;
+
+procedure TUiThemeTransition.Stop;
+begin
+  if FTween <> nil then
+  begin
+    FTween.Stop();
+    FTween.OnStep := nil;
+  end;
+end;
+
+procedure UiAnimateTheme(const ATarget: TUiTheme; ADurationMs: Int32;
+  AEasing: TEasingKind);
+begin
+  if GThemeTransition = nil then
+    GThemeTransition := TUiThemeTransition.Create(nil);
+  GThemeTransition.Start(ATarget, ADurationMs, AEasing);
+end;
+
+procedure UiAnimateThemePreset(AKind: TUiThemeKind; ADurationMs: Int32;
+  AEasing: TEasingKind);
+begin
+  UiAnimateTheme(GetThemePreset(AKind), ADurationMs, AEasing);
+end;
+
+procedure ReleaseUiThemeAnimator();
+begin
+  if GThemeTransition <> nil then
+  begin
+    GThemeTransition.Free();
+    GThemeTransition := nil;
   end;
 end;
 

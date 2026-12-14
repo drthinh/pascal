@@ -232,6 +232,7 @@ type
     procedure ActReplace(Sender: TObject);
     procedure ActFindInFiles(Sender: TObject);
     procedure ActGotoLine(Sender: TObject);
+    procedure ActFormatSource(Sender: TObject);
 
     procedure ActGotoDefinition(Sender: TObject);
     procedure ActFindUsages(Sender: TObject);
@@ -462,6 +463,8 @@ begin
   MEdit.AddItem(Tr(L, 'mi_replace'), @Self.ActReplace);
   MEdit.AddItem(Tr(L, 'mi_find_files'), @Self.ActFindInFiles);
   MEdit.AddItem(Tr(L, 'mi_goto_line'), @Self.ActGotoLine);
+  MEdit.AddSeparator();
+  MEdit.AddItem(Tr(L, 'mi_format'), @Self.ActFormatSource);
 
   MNav := NewMenu.AddMenu(Tr(L, 'menu_nav'));
   MNav.AddItem(Tr(L, 'mi_goto_def'), @Self.ActGotoDefinition);
@@ -2461,6 +2464,36 @@ begin
   if (Idx >= 0) and (FTabs[Idx].Editor <> nil) then FTabs[Idx].Editor.SelectAll();
 end;
 
+procedure TMainIdeForm.ActFormatSource(Sender: TObject);
+var
+  Idx, CurLine, CurCol: Int32;
+  OutLog, NewTxt: string;
+begin
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Editor = nil) or (FTabs[Idx].FilePath = '') then Exit;
+  if FTabs[Idx].IsDirty then SaveTab(Idx);
+  CurLine := FTabs[Idx].Editor.CurrentLine();
+  CurCol := FTabs[Idx].Editor.CurrentCol();
+  if RunPasFmt(FSdk, FTabs[Idx].FilePath, True, OutLog) then
+  begin
+    if ReadFileUtf8(FTabs[Idx].FilePath, NewTxt) then
+    begin
+      FTabs[Idx].Editor.LoadText(NewTxt);
+      FTabs[Idx].Editor.GotoLineCol(CurLine, CurCol);
+      FTabs[Idx].IsDirty := False;
+      UpdateTabTitle(Idx);
+    end;
+    LogLine('[pasfmt] ' + Trim(OutLog));
+    RunDiagnosticsForTab(Idx);
+    SetStatusReady('Formatted: ' + FTabs[Idx].Title);
+  end
+  else
+  begin
+    LogLine('[pasfmt] Failed: ' + Trim(OutLog));
+    SetStatusReady('pasfmt failed');
+  end;
+end;
+
 procedure TMainIdeForm.ActFind(Sender: TObject);
 var
   Idx: Int32;
@@ -3536,6 +3569,31 @@ begin
     Exit(False);
   end;
   WriteLn('[PASS] Phase 5: FullProjectCfg round-trip + UI Libs libinfo + --export-md + --export-html (', Length(DocTxt), ' B)');
+
+  { Layer 1 & Layer 3 verification inside IDE: pasfmt + --check --lint diagnostics }
+  DocMdPath := PathJoin(TmpRoot, 'style_lint_probe.pas');
+  WriteFileUtf8(DocMdPath,
+    'PROGRAM StyleLintProbe;' + #13#10 +
+    'uses ClassicPascalTypes;' + #10 +
+    'var' + #10 +
+    '  LegacyX: Integer;' + #10 +
+    'BEGIN' + #10 +
+    '  LegacyX := 1;' + #10 +
+    'END.');
+  if (not RunPasFmt(FSdk, DocMdPath, True, OutLog)) or
+     (not ReadFileUtf8(DocMdPath, DocTxt)) or (Pos('program StyleLintProbe;', DocTxt) < 0) then
+  begin
+    WriteLn('[FAIL] Phase 5b: RunPasFmt formatting failed: ', OutLog);
+    Exit(False);
+  end;
+  CheckFileDiagnostics(FSdk, DocMdPath, BuildActiveUnitPaths(), Diags, OutLog);
+  if (Length(Diags) = 0) or (Pos('LINT-001', Diags[0].Message) < 0) then
+  begin
+    WriteLn('[FAIL] Phase 5b: IDE --lint diagnostic missing LINT-001: ', OutLog);
+    Exit(False);
+  end;
+  DeleteFilePath(DocMdPath);
+  WriteLn('[PASS] Phase 5b: IDE pasfmt + --check --lint diagnostics (', Diags[0].Kind, ')');
 end;
 
 end.

@@ -30,7 +30,7 @@ uses
   blaise.codegen.driver,
   blaise.codegen.native.driver,
   uUnitLoader, uDebugOPDF, uDebugFacts, uUnwindFacts, uUnitInterface, uSemanticExport, uSemanticImport,
-  uUnitInterfaceIO, uIfaceObject, uASTDump,
+  uUnitInterfaceIO, uIfaceObject, uASTDump, uLint,
   blaise.archive, blaise.frontend.opts, uConfig, uToolchain;
 
 type
@@ -201,6 +201,12 @@ begin
     'Max parallel unit compile threads (default: auto, capped at 8)'));
   WriteLn(FormatFlagLine('--check',
     'Parse and analyse only: report problems, generate no code (no --output)'));
+  WriteLn(FormatFlagLine('--lint',
+    'Run AST/semantic coding-style linter after analysis (console or JSON)'));
+  WriteLn(FormatFlagLine('--lint-strict',
+    'Like --lint, but exit non-zero when lint warnings are found'));
+  WriteLn(FormatFlagLine('--lint-out <file>',
+    'Write lint report to <file> (.json emits JSON lines; else text report)'));
   WriteLn(FormatFlagLine('--diagnostics=json',
     'Errors and warnings as JSON objects on stdout, one per line'));
   WriteLn(FormatFlagLine('--emit-xref <file>',
@@ -351,6 +357,68 @@ begin
   WriteLn(J + '}');
 end;
 
+procedure WriteLintJson(W: TLintWarning; const AFile: string);
+var
+  J: string;
+begin
+  J := '{"severity":"warning","kind":"lint","rule":' + JsonText(W.RuleId) +
+       ',"message":' + JsonText('[' + W.RuleId + '] ' + W.Message) +
+       ',"line":' + IntToStr(W.Line) + ',"col":' + IntToStr(W.Col);
+  if AFile <> '' then
+    J := J + ',"file":' + JsonText(AFile);
+  if W.UnitName <> '' then
+    J := J + ',"unit":' + JsonText(W.UnitName);
+  WriteLn(J + '}');
+end;
+
+function EmitLintResults(AFront: TFrontEndOpts; ATopUnit: TUnit;
+  AProg: TProgram; AIsUnitMode: Boolean): Int;
+var
+  Warns: TObjectList;
+  I: Int;
+  W: TLintWarning;
+  UName, AbsSrc: string;
+begin
+  Result := 0;
+  if (AFront = nil) or (not AFront.Lint) then Exit;
+  Warns := TObjectList.Create(True);
+  try
+    if AIsUnitMode and (ATopUnit <> nil) then
+    begin
+      LintUnit(ATopUnit, Warns);
+      UName := ATopUnit.Name;
+    end
+    else if AProg <> nil then
+    begin
+      LintProgram(AProg, Warns);
+      UName := AProg.Name;
+    end
+    else
+      UName := '';
+    AbsSrc := ExpandFileName(AFront.SourceFile);
+    if AFront.LintOutFile <> '' then
+      WriteLintReportFile(AFront.LintOutFile, AbsSrc, UName, Warns);
+    for I := 0 to Warns.Count - 1 do
+    begin
+      W := TLintWarning(Warns.Items[I]);
+      if GDiagnosticsJson then
+        WriteLintJson(W, AbsSrc)
+      else
+        WriteLn(StdErr, 'Warning: [', W.RuleId, '] ', W.Message,
+          ' at line ', W.Line, ' col ', W.Col, ' in ', W.UnitName);
+    end;
+    if (not GDiagnosticsJson) and ((Warns.Count > 0) or (AFront.LintOutFile <> '')) then
+    begin
+      WriteLn(StdErr, '[lint] ', Warns.Count, ' warning(s) in ', UName);
+      if AFront.LintOutFile <> '' then
+        WriteLn(StdErr, '[lint] report written: ', AFront.LintOutFile);
+    end;
+    Result := Warns.Count;
+  finally
+    Warns.Free();
+  end;
+end;
+
 { The warnings so far, as JSON (text mode printed them as they came). }
 procedure ReportWarnings(ASemantic: TSemanticAnalyser);
 var
@@ -446,6 +514,9 @@ begin
   AFront.EmitAsm        := False;
   AFront.DumpAST        := False;
   AFront.Check          := False;
+  AFront.Lint           := False;
+  AFront.LintStrict     := False;
+  AFront.LintOutFile    := '';
   AFront.DiagnosticsJson := False;
   AFront.Backend        := bkNative;
   AFront.BackendExplicit := False;
@@ -668,6 +739,24 @@ begin
       AFront.DumpAST := True
     else if Arg = '--check' then
       AFront.Check := True
+    else if Arg = '--lint' then
+      AFront.Lint := True
+    else if Arg = '--lint-strict' then
+    begin
+      AFront.Lint := True;
+      AFront.LintStrict := True;
+    end
+    else if (Arg = '--lint-out') and (I < ParamCount()) then
+    begin
+      Inc(I);
+      AFront.Lint := True;
+      AFront.LintOutFile := ParamStr(I);
+    end
+    else if Copy(Arg, 0, 11) = '--lint-out=' then
+    begin
+      AFront.Lint := True;
+      AFront.LintOutFile := Copy(Arg, 11, Length(Arg) - 11);
+    end
     else if Arg = '--print-unit-paths' then
       AFront.PrintUnitPaths := True
     else if Arg = '--diagnostics=json' then
@@ -2065,6 +2154,17 @@ begin
       end;
       if EmitXrefFile <> '' then
         Semantic.WriteXref(EmitXrefFile);
+
+      if Front.Lint then
+      begin
+        if EmitLintResults(Front, TopUnit, Prog, IsUnitMode) > 0 then
+          if Front.LintStrict then
+          begin
+            if not GDiagnosticsJson then
+              WriteLn(StdErr, '[lint] strict mode failed');
+            Halt(1);
+          end;
+      end;
 
       if DumpAST then
       begin

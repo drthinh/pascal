@@ -15,10 +15,11 @@ uses
   gui.d2d,
   ui.theme,
   ui.animate,
+  flat.base,
   flat.controls;
 
 type
-  TFlatNavSelectEvent = procedure(Sender: TObject; AIndex: Int32; const ATitle: string) of object;
+  TFlatNavSelectEvent = flat.base.TFlatNavSelectEvent;
 
   TFlatNavBar = class(TD2DPaintBox)
   private

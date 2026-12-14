@@ -62,7 +62,8 @@ begin
     if AKey = 'mi_export_api' then Exit('Xuất tài liệu API SDK (.md / .txt)...');
     if AKey = 'mi_export_api_html' then Exit('Xuất tài liệu Javadoc HTML Site (libinfo)...');
 
-    if AKey = 'mi_check' then Exit('Kiểm tra cú pháp (--check)'#9'F7');
+    if AKey = 'mi_check' then Exit('Kiểm tra cú pháp & Style (--check --lint)'#9'F7');
+    if AKey = 'mi_format' then Exit('Chuẩn hóa định dạng mã nguồn (pasfmt)');
     if AKey = 'mi_build' then Exit('Biên dịch dự án'#9'Ctrl+F9');
     if AKey = 'mi_run' then Exit('Chạy chương trình'#9'F9');
     if AKey = 'mi_test' then Exit('Chạy kiểm thử (pbuild test)');
@@ -205,7 +206,8 @@ begin
   if AKey = 'mi_export_api' then Exit('Export SDK API Docs (.md / .txt)...');
   if AKey = 'mi_export_api_html' then Exit('Export Javadoc HTML Docs Site (libinfo)...');
 
-  if AKey = 'mi_check' then Exit('Check Syntax (--check)'#9'F7');
+  if AKey = 'mi_check' then Exit('Check Syntax & Style (--check --lint)'#9'F7');
+  if AKey = 'mi_format' then Exit('Format Source Code (pasfmt)');
   if AKey = 'mi_build' then Exit('Build Project'#9'Ctrl+F9');
   if AKey = 'mi_run' then Exit('Run Program'#9'F9');
   if AKey = 'mi_test' then Exit('Run Tests (pbuild test)');

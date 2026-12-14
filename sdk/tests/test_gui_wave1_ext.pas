@@ -13,6 +13,8 @@ uses
   gui.forms,
   gui.validation,
   ui.theme,
+  ui.layout,
+  ui.animate,
   flat.controls,
   flat.inputs,
   flat.lists;
@@ -106,6 +108,9 @@ var
   EdHwnd: Pointer;
   LR, TB: Int32;
   L, T, R, B: Int32;
+  PB: TFlatProgressBar;
+  St: TUiStackLayout;
+  ThBlend: TUiTheme;
 begin
   UiThemeManager().ApplyPreset(utOfficeColorful);
   H := TWave1Harness.Create();
@@ -295,6 +300,30 @@ begin
     if H.ErrLbl.Visible then Halt(48);
 
     H.Validator.ClearErrors();
+
+    { Refactor verification checks: ProgressBar Radius clamp, LayoutContainer, ThemeTransition }
+    PB := TFlatProgressBar.Create(H.Form);
+    PB.Parent := H.Form;
+    PB.Radius := -5;
+    if PB.Radius <> 0 then Halt(49);
+    PB.Radius := 8;
+    if PB.Radius <> 8 then Halt(50);
+
+    St := TUiStackLayout.Create(H.Form);
+    St.Parent := H.Form;
+    if not (St is TLayoutContainer) then Halt(51);
+    St.BeginUpdate();
+    if not St.IsUpdating() then Halt(52);
+    St.Gap := 12;
+    St.EndUpdate();
+    if St.IsUpdating() then Halt(53);
+
+    ThBlend := UiLerpTheme(CreateLightTheme(), CreateDarkTheme(), 0.5);
+    if ThBlend.Kind <> utDark then Halt(54);
+    UiAnimateThemePreset(utDark, 60);
+    UiAnimateThemePreset(utOfficeColorful, 60);
+    ReleaseUiThemeAnimator();
+
     H.Form.Hide();
     H.ClearEvents();
     WriteLn('GUI_WAVE1_EXT_OK rules=', H.Validator.RuleCount());
@@ -302,6 +331,7 @@ begin
     H.ClearEvents();
     H.Form.Free();
     H.Free();
+    ReleaseUiThemeAnimator();
     ReleaseUiThemeManager();
   end;
 end;

@@ -90,4 +90,7 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp029_flatui_data_studio\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 29 examples built and tested successfully.
+"%PB%" test "%~dp030_libdb_contacts_manager\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 30 examples built and tested successfully.

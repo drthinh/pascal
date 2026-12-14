@@ -28,6 +28,7 @@ type
     LibInfoExe: string;
     Frm2PasExe: string;
     RccExe: string;
+    PasFmtExe: string;
     PdrDapExe: string;
     LibDir: string;
     RtlLib: string;
@@ -36,6 +37,7 @@ type
     CoreUiLib: string;
     FlatUiLib: string;
     Ui2DLib: string;
+    DbLib: string;
   end;
 
   TProjectInfo = record
@@ -98,6 +100,8 @@ function CreateDefaultProjectIni(const ADir, AName, AMainFile: string;
 
 function CheckFileDiagnostics(const ASdk: TSdkPaths; const ASourceFile: string;
   const AUnitPaths: TStringArray; out ADiags: TDiagList; out ARawLog: string): Boolean;
+function RunPasFmt(const ASdk: TSdkPaths; const ATargetPath: string;
+  AFix: Boolean; out AOutput: string): Boolean;
 
 function RunPbuild(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
   out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
@@ -128,6 +132,7 @@ function FindUsages(const ASdk: TSdkPaths; const ASourceFile: string;
 
 function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
   out AResults: TApiList): Boolean;
+
 function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;
   AAsMarkdown: Boolean; out AOutput: string): Boolean;
 function ExportLibInfoHtmlSite(const ASdk: TSdkPaths; const AOutDir: string;
@@ -185,6 +190,7 @@ begin
   ASdk.LibInfoExe := PathJoin(Root, 'bin\libinfo.exe');
   ASdk.Frm2PasExe := PathJoin(Root, 'bin\frm2pas.exe');
   ASdk.RccExe := PathJoin(Root, 'bin\rcc.exe');
+  ASdk.PasFmtExe := PathJoin(Root, 'bin\pasfmt.exe');
   ASdk.PdrDapExe := PathJoin(Root, 'bin\pdr-dap.exe');
   ASdk.LibDir := PathJoin(Root, 'lib');
   ASdk.RtlLib := PathJoin(Root, 'lib\librtl.a');
@@ -193,6 +199,7 @@ begin
   ASdk.CoreUiLib := PathJoin(Root, 'lib\libcoreui.a');
   ASdk.FlatUiLib := PathJoin(Root, 'lib\libflatui.a');
   ASdk.Ui2DLib := PathJoin(Root, 'lib\lib2dui.a');
+  ASdk.DbLib := PathJoin(Root, 'lib\libdb.a');
   Result := True;
 end;
 
@@ -413,12 +420,16 @@ begin
   if (StrPosCI(ALine, 'error:') < 0) and (StrPosCI(ALine, 'Compiler error') < 0) and
      (StrPosCI(ALine, 'Syntax error') < 0) and (StrPosCI(ALine, 'Semantic error') < 0) and
      (StrPosCI(ALine, 'pe linker error') < 0) and (StrPosCI(ALine, 'warning:') < 0) and
+     (StrPosCI(ALine, '[LINT-') < 0) and
      (not StrStartsWithCI(Trim(ALine), 'Error:')) then
     Exit;
 
-  if StrPosCI(ALine, 'warning:') >= 0 then Item.Severity := 'warning'
-  else Item.Severity := 'error';
-  Item.Kind := 'compiler';
+  if (StrPosCI(ALine, 'warning:') >= 0) or (StrPosCI(ALine, '[LINT-') >= 0) then
+    Item.Severity := 'warning'
+  else
+    Item.Severity := 'error';
+  if StrPosCI(ALine, '[LINT-') >= 0 then Item.Kind := 'lint'
+  else Item.Kind := 'compiler';
   Item.Message := Trim(ALine);
   Item.FilePath := ADefaultFile;
   Item.UnitName := '';
@@ -459,7 +470,7 @@ begin
   ARawLog := '';
   if (not ASdk.Valid) or (not FileExistsW(ASourceFile)) then Exit(False);
 
-  Args := '--check --diagnostics=json --source "' + NormalizeBackslashes(ASourceFile) + '"' +
+  Args := '--check --lint --diagnostics=json --source "' + NormalizeBackslashes(ASourceFile) + '"' +
           BuildUnitPathArgs(ASourceFile, AUnitPaths);
   if not RunCommandCapture(ASdk.PascalExe, Args, ExtractFileDir(ASourceFile), OutTxt, ExCode) then
     Exit(False);
@@ -968,10 +979,26 @@ begin
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.FlatUiLib, 'libflatui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.Ui2DLib, 'lib2dui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.CoreUiLib, 'libcoreui.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.DbLib, 'libdb.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.GuiLib, 'libgui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.StdlibLib, 'libstdlib.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.RtlLib, 'librtl.a', Q, AResults);
   Result := Length(AResults) > 0;
+end;
+
+function RunPasFmt(const ASdk: TSdkPaths; const ATargetPath: string;
+  AFix: Boolean; out AOutput: string): Boolean;
+var
+  Args: string;
+  ExCode: Int32;
+begin
+  AOutput := '';
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.PasFmtExe)) or (Trim(ATargetPath) = '') then
+    Exit(False);
+  if AFix then Args := '--fix "' + NormalizeBackslashes(ATargetPath) + '"'
+  else Args := '--check "' + NormalizeBackslashes(ATargetPath) + '"';
+  Result := RunCommandCapture(ASdk.PasFmtExe, Args, ExtractFileDir(ATargetPath), AOutput, ExCode) and
+            (ExCode = 0);
 end;
 
 function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;

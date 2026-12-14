@@ -17,20 +17,18 @@ uses
   gui.d2d,
   ui.theme,
   ui.animate,
-  flat.controls,
-  flat.nav;
+  flat.base,
+  flat.controls;
 
 type
   TFlatTextBox = class;
 
-  TFlatTextInnerEdit = class(TEdit)
+  TFlatTextInnerEdit = class(TFlatEmbeddedEdit)
   private
     [Weak] FOwnerBox: TFlatTextBox;
   protected
-    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
-      var AParentHwnd: Pointer); override;
-    procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
-    procedure HandleKeyDown(AVKey: UInt16); override;
+    procedure DoTextChanged; override;
+    procedure DoReturnKey; override;
   public
     constructor CreateWithOwner(AOwner: TComponent; ABox: TFlatTextBox);
   end;
@@ -276,12 +274,6 @@ type
 
 implementation
 
-const
-  LOCAL_VK_RETURN = 13;
-  LOCAL_WS_EX_TOOLWINDOW = $00000080;
-  LOCAL_WS_EX_TOPMOST    = $00000008;
-  LOCAL_SW_SHOWNOACTIVATE = 4;
-
 { TFlatTextInnerEdit & TFlatTextBox }
 
 constructor TFlatTextInnerEdit.CreateWithOwner(AOwner: TComponent; ABox: TFlatTextBox);
@@ -290,24 +282,15 @@ begin
   FOwnerBox := ABox;
 end;
 
-procedure TFlatTextInnerEdit.GetWindowParams(var AClassName: string;
-  var AExStyle, AStyle: UInt32; var AParentHwnd: Pointer);
+procedure TFlatTextInnerEdit.DoTextChanged;
 begin
-  inherited GetWindowParams(AClassName, AExStyle, AStyle, AParentHwnd);
-  AExStyle := 0;
-end;
-
-procedure TFlatTextInnerEdit.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64);
-begin
-  inherited HandleCommand(ANotifyCode, ACmdId, ALParam);
-  if (ANotifyCode = EN_CHANGE) and (FOwnerBox <> nil) then
+  if FOwnerBox <> nil then
     FOwnerBox.FireChange();
 end;
 
-procedure TFlatTextInnerEdit.HandleKeyDown(AVKey: UInt16);
+procedure TFlatTextInnerEdit.DoReturnKey;
 begin
-  inherited HandleKeyDown(AVKey);
-  if (AVKey = LOCAL_VK_RETURN) and (FOwnerBox <> nil) then
+  if FOwnerBox <> nil then
     FOwnerBox.FireSubmit();
 end;
 
@@ -895,7 +878,7 @@ procedure TFlatComboPopup.GetWindowParams(var AClassName: string; var AExStyle, 
   var AParentHwnd: Pointer);
 begin
   AClassName := 'GuiWindowPanel';
-  AExStyle := LOCAL_WS_EX_TOOLWINDOW or LOCAL_WS_EX_TOPMOST;
+  AExStyle := FLAT_WS_EX_TOOLWINDOW or FLAT_WS_EX_TOPMOST;
   AStyle := WS_POPUP;
   AParentHwnd := nil;
 end;
@@ -1079,7 +1062,7 @@ begin
   PhysH := ScaleValue(LogicalH);
   PopH := FPopup.HandleNeeded();
   SetWindowPos(PopH, Pointer(Int64(-1)), Pt.X, Pt.Y, PhysW, PhysH, SWP_NOACTIVATE);
-  ShowWindow(PopH, LOCAL_SW_SHOWNOACTIVATE);
+  ShowWindow(PopH, FLAT_SW_SHOWNOACTIVATE);
   FPopup.Invalidate();
   Invalidate();
 end;

@@ -1,0 +1,74 @@
+#!/usr/bin/env sh
+# Git pre-commit style & AST lint gate (Layers 1 + 3) for Blaise Win64 SDK.
+# Installed via: powershell -ExecutionPolicy Bypass -File scripts/install-git-hooks.ps1
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$ROOT" ]; then
+  exit 0
+fi
+
+PASFMT="$ROOT/release/pascal-win64/bin/pasfmt.exe"
+PASCAL="$ROOT/release/pascal-win64/bin/pascal.exe"
+
+if [ ! -x "$PASFMT" ]; then
+  exit 0
+fi
+
+STAGED=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+FAIL=0
+PAS_FILES=""
+for F in $STAGED; do
+  LOW=$(printf '%s' "$F" | tr '[:upper:]' '[:lower:]')
+  case "$LOW" in
+    *.pas|*.pp|*.inc) ;;
+    *) continue ;;
+  esac
+  case "$LOW" in
+    blaise-master/*|opdebugger-master/*|release/*|new_ide/synedit-master/*|new_ide/scintilla/*|new_ide/lexilla/*|new_ide/hexagram-master/*|new_ide/blaiseui-master/*)
+      continue
+      ;;
+  esac
+  if [ -f "$ROOT/$F" ]; then
+    PAS_FILES="$PAS_FILES $ROOT/$F"
+  fi
+done
+
+if [ -z "$PAS_FILES" ]; then
+  exit 0
+fi
+
+echo "[pre-commit] Checking formatting via pasfmt.exe..."
+if ! "$PASFMT" --check $PAS_FILES; then
+  echo "[pre-commit] Style errors detected. Run: release/pascal-win64/bin/pasfmt.exe --fix <paths>"
+  FAIL=1
+fi
+
+if [ -x "$PASCAL" ] && [ "$FAIL" -eq 0 ]; then
+  echo "[pre-commit] Checking syntax & AST lint via pascal.exe --check --lint..."
+  for P in $PAS_FILES; do
+    LOW=$(printf '%s' "$P" | tr '[:upper:]' '[:lower:]')
+    UP_ARGS=""
+    case "$LOW" in
+      */gui/src/*) UP_ARGS="--unit-path $ROOT/gui/src" ;;
+      */ui_libs/coreui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/coreui/src" ;;
+      */ui_libs/flatui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/flatui/src" ;;
+      */ui_libs/2dui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/2dui/src" ;;
+      */db/src/*) UP_ARGS="--unit-path $ROOT/db/src" ;;
+      */new_ide/pascal_ide/src/*) UP_ARGS="--unit-path $ROOT/new_ide/pascal_ide/src" ;;
+    esac
+    LINT_FLAG="--lint"
+    if [ "${PAS_LINT_STRICT:-0}" = "1" ]; then
+      LINT_FLAG="--lint-strict"
+    fi
+    "$PASCAL" --check "$LINT_FLAG" $UP_ARGS --source "$P"
+    if [ $? -ne 0 ]; then
+      FAIL=1
+    fi
+  done
+fi
+
+exit $FAIL

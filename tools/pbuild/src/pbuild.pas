@@ -76,6 +76,9 @@ type
     ProjType: string;     { 'console' | 'gui' | 'obj' | 'lib' | 'dll' }
     Optimize: string;     { 'size' | 'none' | 'o0'..'o3' | 'os' | 'oz' }
     Mode: string;         { '' | 'debug' | 'release' | 'fast' | 'minimal' | 'tiny' }
+    FmtMode: string;      { 'off' | 'check' | 'fix' }
+    LintMode: string;     { 'off' | 'on' | 'strict' }
+    LintOut: string;      { optional report file path }
     IconFile: string;
     ManifestFile: string;
     ResFiles: TStringList;
@@ -96,6 +99,9 @@ begin
   ProjType := 'console';
   Optimize := 'size';
   Mode := '';
+  FmtMode := 'off';
+  LintMode := 'off';
+  LintOut := '';
   ResFiles := TStringList.Create();
   RcFiles := TStringList.Create();
   FrmFiles := TStringList.Create();
@@ -483,6 +489,9 @@ begin
       end
       else if Key = 'optimize' then Result.Optimize := LowerCase(Val)
       else if Key = 'mode' then Result.Mode := LowerCase(Val)
+      else if Key = 'fmt' then Result.FmtMode := LowerCase(Val)
+      else if Key = 'lint' then Result.LintMode := LowerCase(Val)
+      else if Key = 'lint-out' then Result.LintOut := ResolveProjPath(Result.BaseDir, Val)
       else if Key = 'icon' then Result.IconFile := ResolveProjPath(Result.BaseDir, Val)
       else if Key = 'manifest' then Result.ManifestFile := ResolveProjPath(Result.BaseDir, Val)
       else if Key = 'res' then AddSplitList(Result.ResFiles, Val, Result.BaseDir, True)
@@ -619,13 +628,86 @@ begin
       Bump(GetFileMTimeU64(ADepOuts.Strings[I]));
 end;
 
-function BuildSingleProject(ACfg: TProjectCfg; ADebugCmd: Boolean;
-  const AModeOverride: string; AForce: Boolean; ADepOuts: TStringList;
-  out AOutBin: string): Int;
+function RunPasFmtForProject(ACfg: TProjectCfg; const AEffFmt: string): Int;
 var
-  PascalExe, OutDir, EffMode, CacheDir, StampPath, StampExpect: string;
+  FmtExe: string;
+  FmtArgs: TStringList;
+begin
+  Result := 0;
+  if (AEffFmt = '') or (AEffFmt = 'off') then Exit(0);
+  FmtExe := FindSiblingExe('pasfmt.exe');
+  if not FileExists(FmtExe) then
+  begin
+    WriteLn(StdErr, 'pbuild warning: pasfmt.exe not found beside pbuild.exe; skipping fmt');
+    Exit(0);
+  end;
+  FmtArgs := TStringList.Create();
+  try
+    if AEffFmt = 'fix' then FmtArgs.Add('--fix')
+    else FmtArgs.Add('--check');
+    FmtArgs.Add(ACfg.BaseDir);
+    Result := RunTool(FmtExe, FmtArgs);
+  finally
+    FmtArgs.Free();
+  end;
+end;
+
+function RunProjectLint(ACfg: TProjectCfg; const AEffLint, AEffLintOut: string): Int;
+var
+  PascalExe: string;
   Args: TStringList;
   I: Int;
+begin
+  PascalExe := FindSiblingExe('pascal.exe');
+  Args := TStringList.Create();
+  try
+    Args.Add('--check');
+    if AEffLint = 'strict' then Args.Add('--lint-strict')
+    else Args.Add('--lint');
+    if AEffLintOut <> '' then
+    begin
+      Args.Add('--lint-out');
+      Args.Add(AEffLintOut);
+    end;
+    for I := 0 to ACfg.UnitPaths.Count - 1 do
+    begin
+      Args.Add('--unit-path');
+      Args.Add(ACfg.UnitPaths.Strings[I]);
+    end;
+    for I := 0 to ACfg.Libs.Count - 1 do
+    begin
+      if LowerCase(ExtractFileExt(ACfg.Libs.Strings[I])) = '.o' then
+      begin
+        Args.Add('--unit-path');
+        Args.Add(ExcludeTrailingPathDelimiter(ExtractFilePath(ACfg.Libs.Strings[I])));
+      end
+      else
+      begin
+        Args.Add('--lib');
+        Args.Add(ACfg.Libs.Strings[I]);
+      end;
+    end;
+    for I := 0 to ACfg.Defines.Count - 1 do
+    begin
+      Args.Add('-d');
+      Args.Add(ACfg.Defines.Strings[I]);
+    end;
+    Args.Add('--source');
+    Args.Add(ACfg.MainFile);
+    WriteLn('[pbuild] Linting ', ACfg.Name, ' -> ', ACfg.MainFile);
+    Result := RunTool(PascalExe, Args);
+  finally
+    Args.Free();
+  end;
+end;
+
+function BuildSingleProject(ACfg: TProjectCfg; ADebugCmd: Boolean;
+  const AModeOverride, AFmtOverride, ALintOverride, ALintOutOverride: string;
+  AForce: Boolean; ADepOuts: TStringList; out AOutBin: string): Int;
+var
+  PascalExe, OutDir, EffMode, EffFmt, EffLint, EffLintOut, CacheDir, StampPath, StampExpect: string;
+  Args: TStringList;
+  I, FmtRc: Int;
   OutMT, InMT: UInt64;
 begin
   PascalExe := FindSiblingExe('pascal.exe');
@@ -636,6 +718,15 @@ begin
 
   OutDir := ExtractFilePath(AOutBin);
   if OutDir <> '' then ForceDirectories(OutDir);
+
+  if AFmtOverride <> '' then EffFmt := AFmtOverride else EffFmt := ACfg.FmtMode;
+  if ALintOverride <> '' then EffLint := ALintOverride else EffLint := ACfg.LintMode;
+  if ALintOutOverride <> '' then EffLintOut := ALintOutOverride else EffLintOut := ACfg.LintOut;
+  if (EffLintOut <> '') and ((EffLint = '') or (EffLint = 'off')) then
+    EffLint := 'on';
+
+  FmtRc := RunPasFmtForProject(ACfg, EffFmt);
+  if FmtRc <> 0 then Exit(FmtRc);
 
   EffMode := EffectiveModeName(ACfg, ADebugCmd, AModeOverride);
   CacheDir := IncludeTrailingPathDelimiter(ACfg.BaseDir) + '.pbuild-cache\' + EffMode;
@@ -649,6 +740,11 @@ begin
     InMT := ComputeInputsMaxMTime(ACfg, ADepOuts);
     if (InMT > 0) and (OutMT >= InMT) then
     begin
+      if (EffLint = 'on') or (EffLint = 'strict') then
+      begin
+        FmtRc := RunProjectLint(ACfg, EffLint, EffLintOut);
+        if FmtRc <> 0 then Exit(FmtRc);
+      end;
       WriteLn('[pbuild] Up-to-date: ', AOutBin);
       Exit(0);
     end;
@@ -771,6 +867,16 @@ begin
       Args.Add('-d');
       Args.Add(ACfg.Defines.Strings[I]);
     end;
+    if (EffLint = 'on') or (EffLint = 'strict') then
+    begin
+      if EffLint = 'strict' then Args.Add('--lint-strict')
+      else Args.Add('--lint');
+      if EffLintOut <> '' then
+      begin
+        Args.Add('--lint-out');
+        Args.Add(EffLintOut);
+      end;
+    end;
     Args.Add('--source');
     Args.Add(ACfg.MainFile);
     if ACfg.ProjType = 'lib' then
@@ -801,7 +907,7 @@ begin
 end;
 
 function BuildWithDeps(const ATarget: string; ADebugCmd: Boolean;
-  const AModeOverride: string; AForce: Boolean;
+  const AModeOverride, AFmtOverride, ALintOverride, ALintOutOverride: string; AForce: Boolean;
   AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls: TStringList;
   out AOutBin: string; out AOutType: string): Int;
 var
@@ -834,7 +940,7 @@ begin
       begin
         DepTarget := ResolveIniFile(Cfg.Deps.Strings[I]);
         { Propagate debug or explicit mode override; keep obj/lib/dll types }
-        Rc := BuildWithDeps(DepTarget, False, AModeOverride, AForce,
+        Rc := BuildWithDeps(DepTarget, False, AModeOverride, '', '', '', AForce,
           AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls, DepOut, DepType);
         if Rc <> 0 then Exit(Rc);
 
@@ -847,7 +953,8 @@ begin
           AddUniqueItem(LocalDlls, DepOut);
       end;
 
-      Rc := BuildSingleProject(Cfg, ADebugCmd, AModeOverride, AForce, DepOuts, AOutBin);
+      Rc := BuildSingleProject(Cfg, ADebugCmd, AModeOverride,
+        AFmtOverride, ALintOverride, ALintOutOverride, AForce, DepOuts, AOutBin);
       if Rc <> 0 then Exit(Rc);
       AOutType := Cfg.ProjType;
 
@@ -1129,6 +1236,8 @@ begin
   WriteLn('  pbuild test    [mode] [dir|ini]            Build and run with test-args=');
   WriteLn('  pbuild debug   [dir|ini]                   Build -O0 --debug --debug-opdf & run pdr');
   WriteLn('  pbuild graph   [dir|ini]                   Print project dependency DAG');
+  WriteLn('  pbuild fmt     [--check] [dir|ini]         Format/check project Pascal files via pasfmt');
+  WriteLn('  pbuild lint    [--strict] [--lint-out=f] [dir|ini]  Run AST style linter (pascal --check --lint)');
   WriteLn('  pbuild clean   [--all] [dir|ini]           Remove outputs, cache, *_ui.pas');
   WriteLn('  pbuild inspect [libinfo args...]           Inspect .a / .o declarations via libinfo.exe');
   WriteLn('  pbuild docs    [--html [dir] | libinfo]  Export SDK Markdown/Text/Javadoc HTML docs');
@@ -1137,7 +1246,8 @@ begin
   WriteLn('  pbuild init-console <dir>                  Scaffold Console project');
   WriteLn('  pbuild --version | --help');
   WriteLn('');
-  WriteLn('Mode overrides (CLI): --debug | --release | --fast | --minimal | --tiny | --mode <name>');
+  WriteLn('Overrides (CLI): --debug | --release | --fast | --minimal | --tiny | --mode <name>');
+  WriteLn('Style flags:     --fmt-check | --fmt-fix | --lint | --lint-strict | --lint-out <file>');
   WriteLn('');
   WriteLn('project.ini keys (deps/form/rc/res/lib/unit-path/define accept '';'' lists OR repeat lines):');
   WriteLn('  name=<app>                 Project display name');
@@ -1156,14 +1266,18 @@ begin
   WriteLn('  unit-path=dir1; dir2       Extra unit search directory(s)');
   WriteLn('  lib=a.a; b.o               Extra static .a archive(s) or .o object(s)');
   WriteLn('  define=SYM1; SYM2          Conditional define(s) (-d)');
+  WriteLn('  fmt=off|check|fix          Pre-build pasfmt check/fix (default: off)');
+  WriteLn('  lint=off|on|strict         Compile-time AST coding-style linter (default: off)');
+  WriteLn('  lint-out=<file>            Write lint report to <file> (.json or text)');
 end;
 
 var
   Cmd, Target, OutBin, OutType, DbgScript, PdrExe, InfoExe, ModeOverride, Arg: string;
+  FmtOverride, LintOverride, LintOutOverride: string;
   Cfg: TProjectCfg;
   Rc, K: Int;
   PdrArgs, InfoArgs, RunArgs, ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, Visited: TStringList;
-  HasCmd, HasTarget, ForceBuild, CleanAll: Boolean;
+  HasCmd, HasTarget, ForceBuild, CleanAll, FmtCheckFlag: Boolean;
 begin
   SetConsoleOutputCP(65001);
   if ParamCount() >= 1 then
@@ -1184,10 +1298,14 @@ begin
   Cmd := 'build';
   Target := '.';
   ModeOverride := '';
+  FmtOverride := '';
+  LintOverride := '';
+  LintOutOverride := '';
   HasCmd := False;
   HasTarget := False;
   ForceBuild := False;
   CleanAll := False;
+  FmtCheckFlag := False;
 
   if (ParamCount() >= 1) and (ParamStr(1) = 'inspect') then
   begin
@@ -1267,12 +1385,28 @@ begin
     else if (Arg = '--fast') or (Arg = '--speed') then ModeOverride := 'fast'
     else if Arg = '--minimal' then ModeOverride := 'minimal'
     else if Arg = '--tiny' then ModeOverride := 'tiny'
+    else if Arg = '--fmt-check' then FmtOverride := 'check'
+    else if Arg = '--fmt-fix' then FmtOverride := 'fix'
+    else if Arg = '--lint' then
+    begin
+      if LintOverride = '' then LintOverride := 'on';
+    end
+    else if (Arg = '--lint-strict') or (Arg = '--strict') then LintOverride := 'strict'
+    else if (Arg = '--lint-out') and (K < ParamCount()) then
+    begin
+      Inc(K);
+      LintOutOverride := ExpandFileName(ParamStr(K));
+    end
+    else if Copy(Arg, 0, 11) = '--lint-out=' then
+      LintOutOverride := ExpandFileName(Copy(Arg, 11, Length(Arg) - 11))
+    else if Arg = '--check' then FmtCheckFlag := True
     else if (Arg = '--force') or (Arg = '-f') then ForceBuild := True
     else if Arg = '--all' then CleanAll := True
     else if (not HasCmd) and (
        (Arg = 'build') or (Arg = 'rebuild') or (Arg = 'run') or
        (Arg = 'test') or (Arg = 'debug') or (Arg = 'graph') or
-       (Arg = 'clean') or (Arg = 'init-gui') or (Arg = 'init-console')) then
+       (Arg = 'clean') or (Arg = 'fmt') or (Arg = 'lint') or
+       (Arg = 'init-gui') or (Arg = 'init-console')) then
     begin
       Cmd := Arg;
       HasCmd := True;
@@ -1326,13 +1460,43 @@ begin
     Halt(0);
   end;
 
+  if Cmd = 'fmt' then
+  begin
+    Cfg := LoadProjectCfg(Target);
+    try
+      if FmtCheckFlag or (FmtOverride = 'check') then Rc := RunPasFmtForProject(Cfg, 'check')
+      else Rc := RunPasFmtForProject(Cfg, 'fix');
+      Halt(Rc);
+    finally
+      Cfg.Free();
+    end;
+  end;
+
+  if Cmd = 'lint' then
+  begin
+    Cfg := LoadProjectCfg(Target);
+    try
+      if LintOverride = '' then
+      begin
+        if Cfg.LintMode = 'strict' then LintOverride := 'strict'
+        else LintOverride := 'on';
+      end;
+      if LintOutOverride = '' then LintOutOverride := Cfg.LintOut;
+      Rc := RunProjectLint(Cfg, LintOverride, LintOutOverride);
+      Halt(Rc);
+    finally
+      Cfg.Free();
+    end;
+  end;
+
   ActiveStack := TStringList.Create();
   BuiltKeys := TStringList.Create();
   BuiltBins := TStringList.Create();
   BuiltTypes := TStringList.Create();
   BuiltDlls := TStringList.Create();
   try
-    Rc := BuildWithDeps(Target, Cmd = 'debug', ModeOverride, ForceBuild,
+    Rc := BuildWithDeps(Target, Cmd = 'debug', ModeOverride,
+      FmtOverride, LintOverride, LintOutOverride, ForceBuild,
       ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType);
     if Rc <> 0 then
     begin

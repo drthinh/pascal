@@ -536,298 +536,348 @@ begin
   Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);
 end;
 
+function HandleWndCommand(ACtrl: TWinControl; AWParam: UInt64; ALParam: Int64): Int64;
+var
+  Child: TWinControl;
+begin
+  if ALParam = 0 then
+    ACtrl.HandleCommand(0, LoWord32(AWParam), 0)
+  else
+  begin
+    Child := FindWinControl(Pointer(ALParam));
+    if Child <> nil then
+      Child.HandleCommand(HiWord32(AWParam), LoWord32(AWParam), ALParam);
+  end;
+  Result := 0;
+end;
+
+function HandleWndNotify(ALParam: Int64; out AHandled: Boolean): Int64;
+var
+  Child: TWinControl;
+begin
+  AHandled := False;
+  Result := 0;
+  if ALParam = 0 then Exit;
+  Child := FindWinControl(PNMHdr(ALParam)^.HwndFrom);
+  if Child = nil then Exit;
+  Result := Child.HandleNotifyResult(PNMHdr(ALParam), AHandled);
+  if not AHandled then
+    Child.HandleNotify(PNMHdr(ALParam));
+end;
+
+procedure HandleWndScroll(ACtrl: TWinControl; AMsg: UInt32; AWParam: UInt64; ALParam: Int64);
+var
+  Child: TWinControl;
+  Code, Pos: Int32;
+begin
+  Code := Int32(LoWord32(AWParam));
+  Pos := Int32(HiWord32(AWParam));
+  if AMsg = WM_HSCROLL then
+  begin
+    if ALParam <> 0 then
+    begin
+      Child := FindWinControl(Pointer(ALParam));
+      if Child <> nil then
+      begin
+        Child.HandleHScroll();
+        Child.HandleHScrollCode(Code, Pos);
+      end;
+    end
+    else
+      ACtrl.HandleHScrollCode(Code, Pos);
+  end
+  else if AMsg = WM_VSCROLL then
+  begin
+    if ALParam <> 0 then
+    begin
+      Child := FindWinControl(Pointer(ALParam));
+      if Child <> nil then
+        Child.HandleVScrollCode(Code, Pos);
+    end
+    else
+      ACtrl.HandleVScrollCode(Code, Pos);
+  end;
+end;
+
+function HandleWndPaint(ACtrl: TWinControl; AHwnd: Pointer): Boolean;
+var
+  PS: TPaintStruct;
+  RC: TRect;
+  Hdc, MemDc, MemBmp, OldBmp, Brush: Pointer;
+  W, H: Int32;
+begin
+  if (not ACtrl.FCustomPaint) and (not Assigned(ACtrl.FOnPaint)) then
+    Exit(False);
+  Hdc := BeginPaint(AHwnd, @PS);
+  GetClientRect(AHwnd, @RC);
+  W := RC.Right - RC.Left;
+  H := RC.Bottom - RC.Top;
+  if W < 1 then W := 1;
+  if H < 1 then H := 1;
+  if ACtrl.FSkipGdiErase and ACtrl.FCustomPaint and (not ACtrl.FDoubleBuffered) then
+  begin
+    ACtrl.FCanvas.Bind(Hdc, ACtrl.EffectiveDpi());
+    ACtrl.DoPaint();
+    ACtrl.FCanvas.Bind(nil, 96);
+  end
+  else if ACtrl.FDoubleBuffered then
+  begin
+    Brush := CreateSolidBrush(ACtrl.Color);
+    MemDc := CreateCompatibleDC(Hdc);
+    MemBmp := CreateCompatibleBitmap(Hdc, W, H);
+    OldBmp := SelectObject(MemDc, MemBmp);
+    gui.win32.FillRect(MemDc, @RC, Brush);
+    DeleteObject(Brush);
+    ACtrl.FCanvas.Bind(MemDc, ACtrl.EffectiveDpi());
+    ACtrl.DoPaint();
+    ACtrl.FCanvas.Bind(nil, 96);
+    BitBlt(Hdc, 0, 0, W, H, MemDc, 0, 0, SRCCOPY);
+    SelectObject(MemDc, OldBmp);
+    DeleteObject(MemBmp);
+    DeleteDC(MemDc);
+  end
+  else
+  begin
+    Brush := CreateSolidBrush(ACtrl.Color);
+    gui.win32.FillRect(Hdc, @RC, Brush);
+    DeleteObject(Brush);
+    ACtrl.FCanvas.Bind(Hdc, ACtrl.EffectiveDpi());
+    ACtrl.DoPaint();
+    ACtrl.FCanvas.Bind(nil, 96);
+  end;
+  EndPaint(AHwnd, @PS);
+  Result := True;
+end;
+
+procedure HandleWndSize(ACtrl: TWinControl; AHwnd: Pointer; AWParam: UInt64);
+begin
+  if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
+  begin
+    if AWParam = SIZE_MINIMIZED then
+    begin
+      GMainWasMinimized := True;
+      GAppNotifyHook(2);
+    end
+    else if GMainWasMinimized and ((AWParam = SIZE_RESTORED) or (AWParam = SIZE_MAXIMIZED)) then
+    begin
+      GMainWasMinimized := False;
+      GAppNotifyHook(3);
+    end;
+  end;
+  ACtrl.Realign();
+  ACtrl.DoResize();
+end;
+
+procedure HandleWndDpiChanged(ACtrl: TWinControl; AHwnd: Pointer;
+  AWParam: UInt64; ALParam: Int64);
+var
+  NewDpi: UInt32;
+  SuggRect: PRect;
+begin
+  NewDpi := LoWord32(AWParam);
+  if ALParam <> 0 then
+  begin
+    SuggRect := PRect(ALParam);
+    SetWindowPos(AHwnd, nil, SuggRect^.Left, SuggRect^.Top,
+      SuggRect^.Right - SuggRect^.Left, SuggRect^.Bottom - SuggRect^.Top,
+      SWP_NOZORDER or SWP_NOACTIVATE);
+  end;
+  ACtrl.ChangeScale(NewDpi);
+  ACtrl.Realign();
+  ACtrl.DoDpiChanged(NewDpi);
+end;
+
+procedure HandleWndMinMaxInfo(ACtrl: TWinControl; ALParam: Int64);
+var
+  MMI: PMinMaxInfo;
+begin
+  if ALParam = 0 then Exit;
+  MMI := PMinMaxInfo(ALParam);
+  if ACtrl.Constraints.MinWidth > 0 then
+    MMI^.MinTrackSize.X := ACtrl.ScaleValue(ACtrl.Constraints.MinWidth);
+  if ACtrl.Constraints.MinHeight > 0 then
+    MMI^.MinTrackSize.Y := ACtrl.ScaleValue(ACtrl.Constraints.MinHeight);
+  if ACtrl.Constraints.MaxWidth > 0 then
+    MMI^.MaxTrackSize.X := ACtrl.ScaleValue(ACtrl.Constraints.MaxWidth);
+  if ACtrl.Constraints.MaxHeight > 0 then
+    MMI^.MaxTrackSize.Y := ACtrl.ScaleValue(ACtrl.Constraints.MaxHeight);
+end;
+
+function HandleWndMouseWheel(ACtrl: TWinControl; AHwnd: Pointer;
+  AWParam: UInt64; ALParam: Int64): Boolean;
+var
+  Delta, SX, SY: Int32;
+  Target: TWinControl;
+  Pt: TPoint;
+begin
+  Delta := Int32(Int16((UInt64(AWParam) shr 16) and $FFFF));
+  SX := SignedLo16(ALParam);
+  SY := SignedHi16(ALParam);
+  Target := ACtrl;
+  while (Target <> nil) and (not Target.CanHandleMouseWheel()) do
+    Target := Target.Parent;
+  if Target <> nil then
+  begin
+    Pt.X := SX;
+    Pt.Y := SY;
+    if Target.Handle <> nil then ScreenToClient(Target.Handle, @Pt);
+    Target.DoMouseWheel(Delta, Target.UnscaleValue(Pt.X), Target.UnscaleValue(Pt.Y));
+    Exit(True);
+  end;
+  Pt.X := SX;
+  Pt.Y := SY;
+  ScreenToClient(AHwnd, @Pt);
+  ACtrl.DoMouseWheel(Delta, ACtrl.UnscaleValue(Pt.X), ACtrl.UnscaleValue(Pt.Y));
+  Result := False;
+end;
+
+function HandleWndMouse(ACtrl: TWinControl; AHwnd: Pointer; AMsg: UInt32;
+  AWParam: UInt64; ALParam: Int64; out AHandled: Boolean): Int64;
+begin
+  AHandled := False;
+  Result := 0;
+  case AMsg of
+    WM_LBUTTONDOWN:
+      ACtrl.DoMouseDown(mbLeft, ACtrl.UnscaleValue(SignedLo16(ALParam)),
+        ACtrl.UnscaleValue(SignedHi16(ALParam)));
+    WM_LBUTTONDBLCLK:
+      ACtrl.DoDblClick(ACtrl.UnscaleValue(SignedLo16(ALParam)),
+        ACtrl.UnscaleValue(SignedHi16(ALParam)));
+    WM_RBUTTONDOWN:
+      ACtrl.DoMouseDown(mbRight, ACtrl.UnscaleValue(SignedLo16(ALParam)),
+        ACtrl.UnscaleValue(SignedHi16(ALParam)));
+    WM_MOUSEMOVE:
+      begin
+        if (not ACtrl.FTrackingLeave) and
+           (ACtrl.FCustomPaint or Assigned(ACtrl.FOnMouseLeave)) then
+        begin
+          ACtrl.FTrackingLeave := True;
+          TrackLeaveFor(AHwnd);
+        end;
+        ACtrl.DoMouseMove(ACtrl.UnscaleValue(SignedLo16(ALParam)),
+          ACtrl.UnscaleValue(SignedHi16(ALParam)));
+      end;
+    WM_MOUSELEAVE:
+      begin
+        ACtrl.FTrackingLeave := False;
+        ACtrl.DoMouseLeave();
+      end;
+    WM_MOUSEWHEEL:
+      if HandleWndMouseWheel(ACtrl, AHwnd, AWParam, ALParam) then
+        AHandled := True;
+    WM_CAPTURECHANGED:
+      ACtrl.HandleCaptureChanged();
+    WM_LBUTTONUP:
+      ACtrl.DoMouseUp(mbLeft, ACtrl.UnscaleValue(SignedLo16(ALParam)),
+        ACtrl.UnscaleValue(SignedHi16(ALParam)));
+    WM_RBUTTONUP:
+      ACtrl.DoMouseUp(mbRight, ACtrl.UnscaleValue(SignedLo16(ALParam)),
+        ACtrl.UnscaleValue(SignedHi16(ALParam)));
+    WM_CONTEXTMENU:
+      ACtrl.HandleContextMenu(SignedLo16(ALParam), SignedHi16(ALParam));
+    WM_SETCURSOR:
+      if ((UInt64(ALParam) and $FFFF) = HTCLIENT) and (ACtrl.FCursorId <> 0) then
+      begin
+        Win32SetCursor(LoadCursorW(nil, ACtrl.FCursorId));
+        AHandled := True;
+        Result := 1;
+      end;
+  end;
+end;
+
 function WinControlWndProc(AHwnd: Pointer; AMsg: UInt32;
   AWParam: UInt64; ALParam: Int64): Int64; cdecl;
 var
   Ctrl, Child: TWinControl;
-  PS: TPaintStruct;
-  RC: TRect;
-  SuggRect: PRect;
-  MMI: PMinMaxInfo;
-  Hdc, MemDc, MemBmp, OldBmp, Brush: Pointer;
-  W, H, Delta, SX, SY: Int32;
-  NewDpi: UInt32;
   Handled: Boolean;
-  NotifyRes: Int64;
-  Target: TWinControl;
-  Pt: TPoint;
+  Res: Int64;
 begin
   Ctrl := FindWinControl(AHwnd);
   if Ctrl <> nil then
   begin
-    if AMsg = WM_COMMAND then
-    begin
-      if ALParam = 0 then
-        Ctrl.HandleCommand(0, LoWord32(AWParam), 0)
-      else
-      begin
-        Child := FindWinControl(Pointer(ALParam));
-        if Child <> nil then
-          Child.HandleCommand(HiWord32(AWParam), LoWord32(AWParam), ALParam);
-      end;
-      Exit(0);
-    end
-    else if AMsg = WM_NOTIFY then
-    begin
-      if ALParam <> 0 then
-      begin
-        Child := FindWinControl(PNMHdr(ALParam)^.HwndFrom);
-        if Child <> nil then
+    case AMsg of
+      WM_COMMAND:
+        Exit(HandleWndCommand(Ctrl, AWParam, ALParam));
+      WM_NOTIFY:
         begin
-          Handled := False;
-          NotifyRes := Child.HandleNotifyResult(PNMHdr(ALParam), Handled);
-          if Handled then Exit(NotifyRes);
-          Child.HandleNotify(PNMHdr(ALParam));
+          Res := HandleWndNotify(ALParam, Handled);
+          if Handled then Exit(Res);
         end;
-      end;
-    end
-    else if AMsg = WM_HSCROLL then
-    begin
-      if ALParam <> 0 then
-      begin
-        Child := FindWinControl(Pointer(ALParam));
-        if Child <> nil then
-        begin
-          Child.HandleHScroll();
-          Child.HandleHScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
-        end;
-      end
-      else
-        Ctrl.HandleHScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
-    end
-    else if AMsg = WM_VSCROLL then
-    begin
-      if ALParam <> 0 then
-      begin
-        Child := FindWinControl(Pointer(ALParam));
-        if Child <> nil then
-          Child.HandleVScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
-      end
-      else
-        Ctrl.HandleVScrollCode(Int32(LoWord32(AWParam)), Int32(HiWord32(AWParam)));
-    end
-    else if AMsg = WM_SETCURSOR then
-    begin
-      if Ctrl.FCursorId <> 0 then
-      begin
-        Win32SetCursor(LoadCursorW(nil, Ctrl.FCursorId));
-        Exit(1);
-      end;
-    end
-    else if AMsg = WM_ERASEBKGND then
-    begin
-      if Ctrl.FSkipGdiErase or (Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint))) then
-        Exit(1);
-    end
-    else if AMsg = WM_PAINT then
-    begin
-      if Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint) then
-      begin
-        Hdc := BeginPaint(AHwnd, @PS);
-        GetClientRect(AHwnd, @RC);
-        W := RC.Right - RC.Left;
-        H := RC.Bottom - RC.Top;
-        if W < 1 then W := 1;
-        if H < 1 then H := 1;
-        if Ctrl.FSkipGdiErase and Ctrl.FCustomPaint and (not Ctrl.FDoubleBuffered) then
-        begin
-          Ctrl.FCanvas.Bind(Hdc, Ctrl.EffectiveDpi());
-          Ctrl.DoPaint();
-          Ctrl.FCanvas.Bind(nil, 96);
-        end
-        else if Ctrl.FDoubleBuffered then
-        begin
-          Brush := CreateSolidBrush(Ctrl.Color);
-          MemDc := CreateCompatibleDC(Hdc);
-          MemBmp := CreateCompatibleBitmap(Hdc, W, H);
-          OldBmp := SelectObject(MemDc, MemBmp);
-          gui.win32.FillRect(MemDc, @RC, Brush);
-          DeleteObject(Brush);
-          Ctrl.FCanvas.Bind(MemDc, Ctrl.EffectiveDpi());
-          Ctrl.DoPaint();
-          Ctrl.FCanvas.Bind(nil, 96);
-          BitBlt(Hdc, 0, 0, W, H, MemDc, 0, 0, SRCCOPY);
-          SelectObject(MemDc, OldBmp);
-          DeleteObject(MemBmp);
-          DeleteDC(MemDc);
-        end
-        else
-        begin
-          Brush := CreateSolidBrush(Ctrl.Color);
-          gui.win32.FillRect(Hdc, @RC, Brush);
-          DeleteObject(Brush);
-          Ctrl.FCanvas.Bind(Hdc, Ctrl.EffectiveDpi());
-          Ctrl.DoPaint();
-          Ctrl.FCanvas.Bind(nil, 96);
-        end;
-        EndPaint(AHwnd, @PS);
-        Exit(0);
-      end;
-    end
-    else if AMsg = WM_SIZE then
-    begin
-      if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
-      begin
-        if AWParam = SIZE_MINIMIZED then
-        begin
-          GMainWasMinimized := True;
-          GAppNotifyHook(2);
-        end
-        else if GMainWasMinimized and ((AWParam = SIZE_RESTORED) or (AWParam = SIZE_MAXIMIZED)) then
-        begin
-          GMainWasMinimized := False;
-          GAppNotifyHook(3);
-        end;
-      end;
-      Ctrl.Realign();
-      Ctrl.DoResize();
-    end
-    else if AMsg = WM_ACTIVATEAPP then
-    begin
-      if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
-      begin
-        if AWParam <> 0 then GAppNotifyHook(0)
-        else GAppNotifyHook(1);
-      end;
-    end
-    else if AMsg = WM_DRAWITEM then
-    begin
-      if ALParam <> 0 then
-      begin
-        Child := FindWinControl(PDrawItemStruct(ALParam)^.HwndItem);
-        if (Child <> nil) and Child.HandleDrawItem(PDrawItemStruct(ALParam)) then
+      WM_HSCROLL, WM_VSCROLL:
+        HandleWndScroll(Ctrl, AMsg, AWParam, ALParam);
+      WM_ERASEBKGND:
+        if Ctrl.FSkipGdiErase or
+           (Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint))) then
           Exit(1);
-      end;
-    end
-    else if AMsg = WM_MEASUREITEM then
-    begin
-      if ALParam <> 0 then
-      begin
-        if Ctrl.HandleMeasureItem(PMeasureItemStruct(ALParam)) then
+      WM_PAINT:
+        if HandleWndPaint(Ctrl, AHwnd) then Exit(0);
+      WM_SIZE:
+        HandleWndSize(Ctrl, AHwnd, AWParam);
+      WM_ACTIVATEAPP:
+        if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
+        begin
+          if AWParam <> 0 then GAppNotifyHook(0)
+          else GAppNotifyHook(1);
+        end;
+      WM_DRAWITEM:
+        if ALParam <> 0 then
+        begin
+          Child := FindWinControl(PDrawItemStruct(ALParam)^.HwndItem);
+          if (Child <> nil) and Child.HandleDrawItem(PDrawItemStruct(ALParam)) then
+            Exit(1);
+        end;
+      WM_MEASUREITEM:
+        if (ALParam <> 0) and Ctrl.HandleMeasureItem(PMeasureItemStruct(ALParam)) then
           Exit(1);
-      end;
-    end
-    else if AMsg = WM_DPICHANGED then
-    begin
-      NewDpi := LoWord32(AWParam);
-      if ALParam <> 0 then
-      begin
-        SuggRect := PRect(ALParam);
-        SetWindowPos(AHwnd, nil, SuggRect^.Left, SuggRect^.Top,
-          SuggRect^.Right - SuggRect^.Left, SuggRect^.Bottom - SuggRect^.Top,
-          SWP_NOZORDER or SWP_NOACTIVATE);
-      end;
-      Ctrl.ChangeScale(NewDpi);
-      Ctrl.Realign();
-      Ctrl.DoDpiChanged(NewDpi);
-      Exit(0);
-    end
-    else if AMsg = WM_GETMINMAXINFO then
-    begin
-      if ALParam <> 0 then
-      begin
-        MMI := PMinMaxInfo(ALParam);
-        if Ctrl.Constraints.MinWidth > 0 then
-          MMI^.MinTrackSize.X := Ctrl.ScaleValue(Ctrl.Constraints.MinWidth);
-        if Ctrl.Constraints.MinHeight > 0 then
-          MMI^.MinTrackSize.Y := Ctrl.ScaleValue(Ctrl.Constraints.MinHeight);
-        if Ctrl.Constraints.MaxWidth > 0 then
-          MMI^.MaxTrackSize.X := Ctrl.ScaleValue(Ctrl.Constraints.MaxWidth);
-        if Ctrl.Constraints.MaxHeight > 0 then
-          MMI^.MaxTrackSize.Y := Ctrl.ScaleValue(Ctrl.Constraints.MaxHeight);
-      end;
-    end
-    else if AMsg = WM_LBUTTONDOWN then
-      Ctrl.DoMouseDown(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
-    else if AMsg = WM_LBUTTONDBLCLK then
-      Ctrl.DoDblClick(Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
-    else if AMsg = WM_RBUTTONDOWN then
-      Ctrl.DoMouseDown(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
-    else if AMsg = WM_MOUSEMOVE then
-    begin
-      if (not Ctrl.FTrackingLeave) and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnMouseLeave)) then
-      begin
-        Ctrl.FTrackingLeave := True;
-        TrackLeaveFor(AHwnd);
-      end;
-      Ctrl.DoMouseMove(Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)));
-    end
-    else if AMsg = WM_MOUSELEAVE then
-    begin
-      Ctrl.FTrackingLeave := False;
-      Ctrl.DoMouseLeave();
-    end
-    else if AMsg = WM_MOUSEWHEEL then
-    begin
-      Delta := Int32(Int16((UInt64(AWParam) shr 16) and $FFFF));
-      SX := SignedLo16(ALParam);
-      SY := SignedHi16(ALParam);
-      Target := Ctrl;
-      while (Target <> nil) and (not Target.CanHandleMouseWheel()) do
-        Target := Target.Parent;
-      if Target <> nil then
-      begin
-        Pt.X := SX;
-        Pt.Y := SY;
-        if Target.Handle <> nil then ScreenToClient(Target.Handle, @Pt);
-        Target.DoMouseWheel(Delta, Target.UnscaleValue(Pt.X), Target.UnscaleValue(Pt.Y));
-        Exit(0);
-      end;
-      Pt.X := SX;
-      Pt.Y := SY;
-      ScreenToClient(AHwnd, @Pt);
-      Ctrl.DoMouseWheel(Delta, Ctrl.UnscaleValue(Pt.X), Ctrl.UnscaleValue(Pt.Y));
-    end
-    else if AMsg = WM_CAPTURECHANGED then
-      Ctrl.HandleCaptureChanged()
-    else if AMsg = WM_LBUTTONUP then
-      Ctrl.DoMouseUp(mbLeft, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
-    else if AMsg = WM_RBUTTONUP then
-      Ctrl.DoMouseUp(mbRight, Ctrl.UnscaleValue(SignedLo16(ALParam)), Ctrl.UnscaleValue(SignedHi16(ALParam)))
-    else if AMsg = WM_CONTEXTMENU then
-      Ctrl.HandleContextMenu(SignedLo16(ALParam), SignedHi16(ALParam))
-    else if AMsg = WM_SETFOCUS then
-    begin
-      Ctrl.FFocused := True;
-      Ctrl.DoEnter();
-    end
-    else if AMsg = WM_KILLFOCUS then
-    begin
-      Ctrl.FFocused := False;
-      Ctrl.DoExit();
-    end
-    else if AMsg = WM_KEYDOWN then
-      Ctrl.HandleKeyDown(UInt16(AWParam))
-    else if AMsg = WM_CHAR then
-      Ctrl.HandleChar(UInt16(AWParam))
-    else if AMsg = WM_SETCURSOR then
-    begin
-      if ((UInt64(ALParam) and $FFFF) = HTCLIENT) and (Ctrl.FCursorId <> 0) then
-      begin
-        Win32SetCursor(LoadCursorW(nil, Ctrl.FCursorId));
-        Exit(1);
-      end;
-    end
-    else if AMsg = WM_TIMER then
-    begin
-      Ctrl.HandleTimer(AWParam);
-      Exit(0);
-    end
-    else if AMsg = WM_DROPFILES then
-    begin
-      Ctrl.HandleDropFiles(Pointer(AWParam));
-      Exit(0);
-    end
-    else if AMsg = WM_CLOSE then
-    begin
-      if Ctrl.HandleCloseQuery() then
-        DestroyWindow(AHwnd);
-      Exit(0);
-    end
-    else if AMsg = WM_DESTROY then
-    begin
-      Ctrl.HandleDestroy();
-      Exit(0);
+      WM_DPICHANGED:
+        begin
+          HandleWndDpiChanged(Ctrl, AHwnd, AWParam, ALParam);
+          Exit(0);
+        end;
+      WM_GETMINMAXINFO:
+        HandleWndMinMaxInfo(Ctrl, ALParam);
+      WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN, WM_MOUSEMOVE,
+      WM_MOUSELEAVE, WM_MOUSEWHEEL, WM_CAPTURECHANGED, WM_LBUTTONUP,
+      WM_RBUTTONUP, WM_CONTEXTMENU, WM_SETCURSOR:
+        begin
+          Res := HandleWndMouse(Ctrl, AHwnd, AMsg, AWParam, ALParam, Handled);
+          if Handled then Exit(Res);
+        end;
+      WM_SETFOCUS:
+        begin
+          Ctrl.FFocused := True;
+          Ctrl.DoEnter();
+        end;
+      WM_KILLFOCUS:
+        begin
+          Ctrl.FFocused := False;
+          Ctrl.DoExit();
+        end;
+      WM_KEYDOWN:
+        Ctrl.HandleKeyDown(UInt16(AWParam));
+      WM_CHAR:
+        Ctrl.HandleChar(UInt16(AWParam));
+      WM_TIMER:
+        begin
+          Ctrl.HandleTimer(AWParam);
+          Exit(0);
+        end;
+      WM_DROPFILES:
+        begin
+          Ctrl.HandleDropFiles(Pointer(AWParam));
+          Exit(0);
+        end;
+      WM_CLOSE:
+        begin
+          if Ctrl.HandleCloseQuery() then
+            DestroyWindow(AHwnd);
+          Exit(0);
+        end;
+      WM_DESTROY:
+        begin
+          Ctrl.HandleDestroy();
+          Exit(0);
+        end;
     end;
   end;
   Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);

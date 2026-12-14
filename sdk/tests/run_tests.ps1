@@ -88,6 +88,113 @@ foreach ($opt in @('-O0', '-O1', '-O2', '-O3', '-Os', '-Oz')) {
     Write-Host ("{0,-4} Size={1,6} B | {2} | {3}" -f $opt, $sz, $tm, $ck)
 }
 
+Write-Host "`n=== 5. frm2pas Regression Test (Win32 + CoreUI Layout + FlatUI + Apostrophe Escape) ==="
+$frm2pas = Join-Path $binDir 'frm2pas.exe'
+$regFrm = "$work\reg_form.frm"
+$regPas = "$work\reg_form_ui.pas"
+$regContent = @"
+object RegForm: TRegForm
+  Caption = 'Regression Form'
+  Width = 640
+  Height = 420
+  object RootStack: TUiStackLayout
+    Orientation = uoVertical
+    Gap = 8
+    object BtnTest: TButton
+      Caption = 'Don''t break'
+      Width = 140
+      Height = 30
+    end
+    object PbMain: TFlatProgressBar
+      Position = 65
+      Radius = 6
+      Height = 22
+    end
+  end
+end
+"@
+[System.IO.File]::WriteAllText($regFrm, $regContent, [System.Text.UTF8Encoding]::new($false))
+& $frm2pas $regFrm $regPas | Out-Null
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $regPas)) { throw "frm2pas failed generating reg_form_ui.pas" }
+$genTxt = Get-Content -Raw $regPas
+foreach ($needle in @('TRegFormBase = class(TForm)', 'TUiStackLayout', 'TFlatProgressBar', "Don''t break")) {
+    if (-not $genTxt.Contains($needle)) { throw "frm2pas regression output missing '$needle'" }
+}
+& $pascal --check --source $regPas --unit-cache $uDbg | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "frm2pas generated unit failed pascal --check ($LASTEXITCODE)" }
+Write-Host "[PASS] frm2pas regression: Win32 + CoreUI + FlatUI + quote escaping verified"
+
+Write-Host "`n=== 6. Layer 1 & Layer 3 Style Enforcement (pasfmt + pascal --lint console/JSON/file/strict) ==="
+$pasfmt = Join-Path $binDir 'pasfmt.exe'
+if (Test-Path $pasfmt) {
+    & $pasfmt --check (Join-Path $PSScriptRoot '..\examples') $PSScriptRoot
+    if ($LASTEXITCODE -ne 0) { throw "pasfmt --check failed on sdk examples/tests ($LASTEXITCODE)" }
+}
+$badLint = "$work\bad_lint.pas"
+$badLintSrc = @'
+unit bad_lint;
+interface
+uses Classes, SysUtils, ClassicPascalTypes;
+type
+  TNotifyEv = procedure(Sender: TObject) of object;
+  badWidget = class
+  private
+    FOwner: TStringList;
+    FRadius: Int32;
+    FOnChange: TNotifyEv;
+    LegacyInt: Integer;
+  public
+    ExposedVal: Int32;
+    destructor Destroy; override;
+    procedure DoPaint;
+    property Radius: Int32 read FRadius write FRadius;
+    property ChangeEvent: TNotifyEv read FOnChange write FOnChange;
+  end;
+implementation
+procedure badWidget.DoPaint; begin end;
+destructor badWidget.Destroy;
+begin
+  ExposedVal := 0;
+end;
+end.
+'@
+[System.IO.File]::WriteAllText($badLint, $badLintSrc, [System.Text.UTF8Encoding]::new($false))
+$lintTxt = "$work\lint_report.txt"
+$lintJson = "$work\lint_report.json"
+
+$ErrorActionPreference = 'Continue'
+$consoleLintOut = (& $pascal --check --lint --lint-out $lintTxt --source $badLint --unit-cache $uDbg 2>&1 | Out-String)
+$rcConsole = $LASTEXITCODE
+$jsonLintOut = (& $pascal --check --lint --diagnostics=json --lint-out $lintJson --source $badLint --unit-cache $uDbg 2>&1 | Out-String)
+$rcJson = $LASTEXITCODE
+& $pascal --check --lint-strict --source $badLint --unit-cache $uDbg 2>$null | Out-Null
+$rcStrict = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+
+if ($rcConsole -ne 0 -or $rcJson -ne 0) { throw "pascal --lint non-strict exited non-zero" }
+if ($rcStrict -eq 0) { throw "pascal --lint-strict should fail on violations" }
+if (-not (Test-Path $lintTxt) -or -not (Test-Path $lintJson)) { throw "--lint-out report files missing" }
+$repTxt = Get-Content -Raw $lintTxt
+$repJson = Get-Content -Raw $lintJson
+foreach ($code in @('LINT-001', 'LINT-003', 'LINT-004', 'LINT-005', 'LINT-006', 'LINT-007')) {
+    if (-not $consoleLintOut.Contains($code)) { throw "Console lint output missing $code" }
+    if (-not $repTxt.Contains($code)) { throw "Text lint report missing $code" }
+    if (-not $jsonLintOut.Contains($code) -or -not $repJson.Contains($code)) { throw "JSON lint output missing $code" }
+}
+Write-Host "[PASS] AST lint (--lint console + --lint-out txt/json + --lint-strict) verified"
+
+Write-Host "`n=== 7. Wave 1 & libdb --debug 0-leak Verification ==="
+foreach ($tsrc in @('test_gui_wave1_ext.pas', 'test_db.pas')) {
+    $tpath = Join-Path $PSScriptRoot $tsrc
+    $texe = "$work\$([System.IO.Path]::GetFileNameWithoutExtension($tsrc))_dbg.exe"
+    & $pascal -O0 --debug --source $tpath --output $texe --unit-cache $uDbg
+    if ($LASTEXITCODE -ne 0) { throw "$tsrc --debug compile failed" }
+    $tout = & $texe 2>&1 | Out-String
+    Write-Host $tout.Trim()
+    if ($LASTEXITCODE -ne 0 -or $tout.Contains('leak')) { throw "$tsrc --debug failed or leaked!" }
+}
+Write-Host "[PASS] Wave 1 GUI + libdb --debug: 0 leaks"
+
 Remove-Item -Recurse -Force $work
 Write-Host "`n[tests] ALL LANGUAGE, STRESS, GUI & BENCHMARK SUITES PASSED!"
 

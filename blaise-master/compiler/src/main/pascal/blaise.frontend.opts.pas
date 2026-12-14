@@ -62,6 +62,10 @@ type
     DumpAST: Boolean;
     { --check: parse and analyse only; no code, no output file. }
     Check: Boolean;
+    { --lint / --lint-strict / --lint-out=<file>: AST/semantic style linter. }
+    Lint: Boolean;
+    LintStrict: Boolean;
+    LintOutFile: string;
     { --diagnostics=json: errors and warnings as JSON objects, one per line
       on stdout, for IDEs. }
     DiagnosticsJson: Boolean;

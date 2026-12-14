@@ -98,18 +98,6 @@ type
 
 implementation
 
-function TrimWs(const S: string): string;
-var
-  L, R: Int;
-begin
-  L := 0;
-  R := Length(S) - 1;
-  while (L <= R) and (Ord(S[L]) <= 32) do Inc(L);
-  while (R >= L) and (Ord(S[R]) <= 32) do Dec(R);
-  if R < L then Exit('');
-  Result := Copy(S, L, R - L + 1);
-end;
-
 { TValidationRule }
 
 constructor TValidationRule.Create;
@@ -151,7 +139,7 @@ begin
   case FKind of
     vrRequired:
       begin
-        if TrimWs(AValue) = '' then
+        if Trim(AValue) = '' then
         begin
           Result := False;
           if FErrorMessage <> '' then AErr := FErrorMessage
@@ -178,7 +166,7 @@ begin
       end;
     vrIntRange:
       begin
-        Trimmed := TrimWs(AValue);
+        Trimmed := Trim(AValue);
         if (Trimmed = '') or (not TryStrToInt64(Trimmed, IV)) or
            (IV < FMinInt) or (IV > FMaxInt) then
         begin
@@ -189,7 +177,7 @@ begin
       end;
     vrFloatRange:
       begin
-        Trimmed := TrimWs(AValue);
+        Trimmed := Trim(AValue);
         if (Trimmed = '') or (not TryStrToFloat(Trimmed, FV)) or
            (FV < FMinFloat) or (FV > FMaxFloat) then
         begin

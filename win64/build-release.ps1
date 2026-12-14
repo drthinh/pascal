@@ -38,7 +38,7 @@ try {
   $RccSeed = Join-Path $Workspace 'build\rcc.exe'
   if (-not (Test-Path $RccSeed)) { $RccSeed = Join-Path $BinDir 'rcc.exe' }
   if (-not (Test-Path $RccSeed)) { throw "Seed rcc.exe not found" }
-  foreach ($r in @('pascal','rcc','frm2pas','libinfo','pbuild','pdr','pdr_dap','opdf_dump')) {
+  foreach ($r in @('pascal','rcc','frm2pas','libinfo','pbuild','pasfmt','pdr','pdr_dap','opdf_dump')) {
     & $RccSeed "$RcDir\$r.rc" "$W\res\$r.res"
     if ($LASTEXITCODE -ne 0) { throw "rcc failed on $r.rc" }
   }
@@ -78,16 +78,20 @@ try {
   & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
-  $CfgText = "rtl-lib=../lib`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`n"
+  $CfgText = "rtl-lib=../lib`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`n"
   [System.IO.File]::WriteAllText("$BinDir\blaise.cfg", $CfgText, [System.Text.UTF8Encoding]::new($false))
   foreach ($ico in @('app_console.ico','app_gui.ico','app_default.ico','gui_app.ico')) {
     Copy-Item "$AssetsDir\$ico" "$BinDir\assets\$ico" -Force
   }
 
   Write-Host "=== 4. Building CLI tools (-Oz) ==="
-  foreach ($n in @('rcc','frm2pas','libinfo','pbuild')) {
+  foreach ($n in @('rcc','frm2pas','libinfo','pbuild','pasfmt')) {
     $src = "$ToolsRoot\$n\src\$n.pas"
-    $ico = "$AssetsDir\$n.ico"
+    if ($n -eq 'pasfmt') {
+      $ico = "$AssetsDir\app_console.ico"
+    } else {
+      $ico = "$AssetsDir\$n.ico"
+    }
     $res = "$W\res\$n.res"
     if ($n -eq 'libinfo') {
       & $ReleasePascal --source $src --output "$BinDir\$n.exe" -Oz --icon $ico --res $res --unit-path $RtlSrc --unit-path "$ToolsRoot\libinfo\src" --unit-cache "$W\u_libinfo" | Out-Null

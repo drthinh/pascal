@@ -22,8 +22,8 @@ unit dap_session;
 interface
 
 uses
-  Classes, SysUtils, Generics.Collections, Json.Types, Json.Reader, pdr_ports,
-  dap_backend;
+  Classes, SysUtils, StrUtils, Generics.Collections, Json.Types, Json.Reader,
+  opdf_types, pdr_ports, pdr_disasm_x64, dap_backend;
 
 type
   TDapSend = procedure(const AJson: String) of object;
@@ -35,17 +35,23 @@ type
     FSeq: Int;
     FStopOnEntry: Boolean;
     FLaunched: Boolean;
+    FAttachedOnly: Boolean;
     FFinished: Boolean;
     { Breakpoint handles per source path, replaced by each setBreakpoints. }
     FBreakpoints: TDictionary<string, TList<Int>>;
+    FExpandExprs: TStringList;
+    FExpandFrames: array of Int;
     FLock: TCriticalSection;
     procedure Send(AMessage: TJSONObject);
     procedure Respond(ARequest: TJSONObject; ABody: TJSONObject);
     procedure Fail(ARequest: TJSONObject; const AMessage: String);
     procedure Event(const AName: String; ABody: TJSONObject);
     procedure ReportStop(const AStop: TStopInfo);
+    procedure ClearExpandRefs;
+    function AllocExpandRef(AFrame: Int; const AExpr: String; const ATypeName, AVal: String): Int;
     procedure DoInitialize(R: TJSONObject);
     procedure DoLaunch(R: TJSONObject);
+    procedure DoAttach(R: TJSONObject);
     procedure DoSetBreakpoints(R: TJSONObject);
     procedure DoConfigurationDone(R: TJSONObject);
     procedure DoThreads(R: TJSONObject);
@@ -53,6 +59,9 @@ type
     procedure DoScopes(R: TJSONObject);
     procedure DoVariables(R: TJSONObject);
     procedure DoEvaluate(R: TJSONObject);
+    procedure DoSetVariable(R: TJSONObject);
+    procedure DoReadMemory(R: TJSONObject);
+    procedure DoDisassemble(R: TJSONObject);
     procedure DoExecution(R: TJSONObject; const ACommand: String);
     procedure DoDisconnect(R: TJSONObject);
     procedure DoSetExceptionBreakpoints(R: TJSONObject);
@@ -75,6 +84,7 @@ implementation
 const
   GlobalsReference = 1000000;
   ArgumentsReference = 2000000;
+  ExpandReferenceBase = 3000000;
 
 function Args(R: TJSONObject): TJSONObject;
 var
@@ -129,14 +139,74 @@ begin
   FBackend := ABackend;
   FSend := ASend;
   FBreakpoints := TDictionary<string, TList<Int>>.Create();
+  FExpandExprs := TStringList.Create();
   FLock := TCriticalSection.Create();
 end;
 
 destructor TDapSession.Destroy;
 begin
+  FExpandExprs.Free();
+  SetLength(FExpandFrames, 0);
   FBreakpoints.Free();
   FLock.Free();
   inherited Destroy();
+end;
+
+procedure TDapSession.ClearExpandRefs;
+begin
+  FExpandExprs.Clear();
+  SetLength(FExpandFrames, 0);
+end;
+
+function TDapSession.AllocExpandRef(AFrame: Int; const AExpr: String;
+  const ATypeName, AVal: String): Int;
+var
+  N: Int;
+  IsStruct: Boolean;
+begin
+  Result := 0;
+  if (AExpr = '') or (AVal = 'nil') or (Copy(AVal, 0, 1) = '<') then Exit;
+  IsStruct := (Pos('{ ', AVal) >= 0) or (Pos('@$', AVal) >= 0) or
+              (Pos('array', LowerCase(ATypeName)) >= 0) or
+              (Pos('record', LowerCase(ATypeName)) >= 0);
+  if not IsStruct then Exit;
+  N := FExpandExprs.Count;
+  FExpandExprs.Add(AExpr);
+  SetLength(FExpandFrames, N + 1);
+  FExpandFrames[N] := AFrame;
+  Result := ExpandReferenceBase + N;
+end;
+
+function EncodeBytesBase64(const ABytes: array of UInt8; ALen: Int): String;
+const
+  B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+var
+  I: Int;
+  B0, B1, B2, T: UInt32;
+  SB: TStringBuilder;
+begin
+  if ALen <= 0 then Exit('');
+  SB := TStringBuilder.Create();
+  try
+    I := 0;
+    while I < ALen do
+    begin
+      B0 := ABytes[I];
+      if I + 1 < ALen then B1 := ABytes[I + 1] else B1 := 0;
+      if I + 2 < ALen then B2 := ABytes[I + 2] else B2 := 0;
+      T := (B0 shl 16) or (B1 shl 8) or B2;
+      SB.Append(Copy(B64, Int((T shr 18) and 63), 1));
+      SB.Append(Copy(B64, Int((T shr 12) and 63), 1));
+      if I + 1 < ALen then SB.Append(Copy(B64, Int((T shr 6) and 63), 1))
+      else SB.Append('=');
+      if I + 2 < ALen then SB.Append(Copy(B64, Int(T and 63), 1))
+      else SB.Append('=');
+      Inc(I, 3);
+    end;
+    Result := SB.ToString();
+  finally
+    SB.Free();
+  end;
 end;
 
 procedure TDapSession.Send(AMessage: TJSONObject);
@@ -227,7 +297,11 @@ begin
   B := TJSONObject.Create();
   B.Add('supportsConfigurationDoneRequest', True);
   B.Add('supportsConditionalBreakpoints', True);
+  B.Add('supportsHitConditionalBreakpoints', True);
   B.Add('supportsEvaluateForHovers', True);
+  B.Add('supportsSetVariable', True);
+  B.Add('supportsReadMemoryRequest', True);
+  B.Add('supportsDisassembleRequest', True);
   B.Add('supportsTerminateRequest', True);
   F := TJSONObject.Create();
   F.Add('filter', 'raised');
@@ -271,6 +345,33 @@ begin
     Exit;
   end;
   FLaunched := True;
+  FAttachedOnly := False;
+  Respond(R, nil);
+  Event('initialized', nil);
+end;
+
+procedure TDapSession.DoAttach(R: TJSONObject);
+var
+  A: TJSONObject;
+  Pid: Int;
+  Err: String;
+begin
+  A := Args(R);
+  Pid := JInt(A, 'processId', 0);
+  if Pid <= 0 then Pid := JInt(A, 'pid', 0);
+  if Pid <= 0 then
+  begin
+    Fail(R, 'attach needs "processId" or "pid"');
+    Exit;
+  end;
+  if not FBackend.AttachPid(Pid, JStr(A, 'program'), Err) then
+  begin
+    Fail(R, Err);
+    Exit;
+  end;
+  FLaunched := True;
+  FAttachedOnly := True;
+  FStopOnEntry := True;
   Respond(R, nil);
   Event('initialized', nil);
 end;
@@ -323,7 +424,8 @@ begin
       if TJSONArray(D).Items[I].JSONType <> jtObject then
         Continue;
       Bp := TJSONObject(TJSONArray(D).Items[I]);
-      Res := FBackend.SetBreakpoint(Path, JInt(Bp, 'line', 0), JStr(Bp, 'condition'));
+      Res := FBackend.SetBreakpointEx(Path, JInt(Bp, 'line', 0),
+        JStr(Bp, 'condition'), JStr(Bp, 'hitCondition'));
       Out_ := TJSONObject.Create();
       Out_.Add('verified', Res.Verified);
       Out_.Add('line', Res.Line);
@@ -432,25 +534,64 @@ end;
 
 procedure TDapSession.DoVariables(R: TJSONObject);
 var
-  Ref, I: Int;
+  Ref, I, ExpIdx, FrameForExp, ChildRef: Int;
   Arguments: Boolean;
   Vars: TVariableValueArray;
   L: TJSONArray;
   V, B: TJSONObject;
+  BaseExpr, ChildExpr: String;
 begin
   Ref := JInt(Args(R), 'variablesReference', 0);
   L := TJSONArray.Create();
-  if Ref > 0 then
+  if Ref >= ExpandReferenceBase then
+  begin
+    ExpIdx := Ref - ExpandReferenceBase;
+    if (ExpIdx >= 0) and (ExpIdx < FExpandExprs.Count) then
+    begin
+      FrameForExp := FExpandFrames[ExpIdx];
+      BaseExpr := FExpandExprs.Strings[ExpIdx];
+      Vars := FBackend.VariableChildren(FrameForExp, BaseExpr);
+      for I := 0 to High(Vars) do
+      begin
+        V := TJSONObject.Create();
+        V.Add('name', Vars[I].Name);
+        if Vars[I].IsValid then
+          V.Add('value', Vars[I].Value)
+        else
+          V.Add('value', '<unavailable>');
+        V.Add('type', Vars[I].TypeName);
+        if Vars[I].Address <> 0 then
+          V.Add('memoryReference', '0x' + LowerCase(IntToHex(Int64(Vars[I].Address), 1)));
+        if (Copy(Vars[I].Name, 0, 1) = '[') then
+          ChildExpr := BaseExpr + Vars[I].Name
+        else
+          ChildExpr := BaseExpr + '.' + Vars[I].Name;
+        ChildRef := AllocExpandRef(FrameForExp, ChildExpr, Vars[I].TypeName, Vars[I].Value);
+        V.Add('variablesReference', ChildRef);
+        L.Add(V);
+      end;
+    end;
+  end
+  else if Ref > 0 then
   begin
     { A frame's parameters (Arguments) and its other locals (Locals) are
       one list from the engine, split by IsParameter. }
     Arguments := Ref >= ArgumentsReference;
     if Ref = GlobalsReference then
-      Vars := FBackend.Globals()
+    begin
+      Vars := FBackend.Globals();
+      FrameForExp := 0;
+    end
     else if Arguments then
-      Vars := FBackend.Locals(Ref - ArgumentsReference)
+    begin
+      FrameForExp := Ref - ArgumentsReference;
+      Vars := FBackend.Locals(FrameForExp);
+    end
     else
-      Vars := FBackend.Locals(Ref - 1);
+    begin
+      FrameForExp := Ref - 1;
+      Vars := FBackend.Locals(FrameForExp);
+    end;
     for I := 0 to High(Vars) do
     begin
       if (Ref = GlobalsReference) or (Vars[I].IsParameter = Arguments) then
@@ -462,7 +603,10 @@ begin
         else
           V.Add('value', '<unavailable>');
         V.Add('type', Vars[I].TypeName);
-        V.Add('variablesReference', 0);
+        if Vars[I].Address <> 0 then
+          V.Add('memoryReference', '0x' + LowerCase(IntToHex(Int64(Vars[I].Address), 1)));
+        ChildRef := AllocExpandRef(FrameForExp, Vars[I].Name, Vars[I].TypeName, Vars[I].Value);
+        V.Add('variablesReference', ChildRef);
         L.Add(V);
       end;
     end;
@@ -476,17 +620,123 @@ procedure TDapSession.DoEvaluate(R: TJSONObject);
 var
   V: TVariableValue;
   B: TJSONObject;
+  Fr, ChildRef: Int;
+  ExprStr: String;
 begin
-  V := FBackend.Evaluate(JInt(Args(R), 'frameId', 0), JStr(Args(R), 'expression'));
+  Fr := JInt(Args(R), 'frameId', 0);
+  ExprStr := JStr(Args(R), 'expression');
+  V := FBackend.Evaluate(Fr, ExprStr);
   if not V.IsValid then
   begin
-    Fail(R, 'cannot evaluate ' + JStr(Args(R), 'expression'));
+    Fail(R, 'cannot evaluate ' + ExprStr);
     Exit;
   end;
   B := TJSONObject.Create();
   B.Add('result', V.Value);
   B.Add('type', V.TypeName);
+  if V.Address <> 0 then
+    B.Add('memoryReference', '0x' + LowerCase(IntToHex(Int64(V.Address), 1)));
+  ChildRef := AllocExpandRef(Fr, ExprStr, V.TypeName, V.Value);
+  B.Add('variablesReference', ChildRef);
+  Respond(R, B);
+end;
+
+procedure TDapSession.DoSetVariable(R: TJSONObject);
+var
+  A, B: TJSONObject;
+  Ref, Fr: Int;
+  NameStr, ValStr, ErrStr: String;
+  ResVar: TVariableValue;
+begin
+  A := Args(R);
+  Ref := JInt(A, 'variablesReference', 0);
+  NameStr := JStr(A, 'name');
+  ValStr := JStr(A, 'value');
+  if (NameStr = '') or (ValStr = '') then
+  begin
+    Fail(R, 'setVariable requires name and value');
+    Exit;
+  end;
+  if Ref >= ArgumentsReference then Fr := Ref - ArgumentsReference
+  else if (Ref >= 1) and (Ref < GlobalsReference) then Fr := Ref - 1
+  else Fr := 0;
+  if not FBackend.SetVariable(Fr, NameStr, ValStr, ResVar, ErrStr) then
+  begin
+    Fail(R, ErrStr);
+    Exit;
+  end;
+  B := TJSONObject.Create();
+  B.Add('value', ResVar.Value);
+  B.Add('type', ResVar.TypeName);
   B.Add('variablesReference', 0);
+  Respond(R, B);
+end;
+
+function ParseAddrStr(const S: String): UInt64;
+var
+  T: String;
+begin
+  T := Trim(S);
+  if (Length(T) > 2) and SameText(Copy(T, 0, 2), '0x') then
+    T := '$' + Copy(T, 2, Length(T) - 2);
+  Result := UInt64(StrToInt64Def(T, 0));
+end;
+
+procedure TDapSession.DoReadMemory(R: TJSONObject);
+var
+  A, B: TJSONObject;
+  AddrStr: String;
+  Addr64: UInt64;
+  Count, Off: Int64;
+  Buf: TBytes;
+begin
+  A := Args(R);
+  AddrStr := JStr(A, 'memoryReference');
+  Off := JInt(A, 'offset', 0);
+  Count := JInt(A, 'count', 64);
+  if Count < 1 then Count := 1;
+  if Count > 4096 then Count := 4096;
+  Addr64 := ParseAddrStr(AddrStr) + UInt64(Off);
+  if (Addr64 = 0) or (not FBackend.ReadMemory(Addr64, UInt32(Count), Buf)) then
+  begin
+    Fail(R, 'cannot read memory at ' + AddrStr);
+    Exit;
+  end;
+  B := TJSONObject.Create();
+  B.Add('address', '0x' + LowerCase(IntToHex(Int64(Addr64), 1)));
+  B.Add('unreadableBytes', 0);
+  B.Add('data', EncodeBytesBase64(Buf, Length(Buf)));
+  Respond(R, B);
+end;
+
+procedure TDapSession.DoDisassemble(R: TJSONObject);
+var
+  A, B, Obj: TJSONObject;
+  Arr: TJSONArray;
+  AddrStr: String;
+  Addr64: UInt64;
+  Off, Cnt: Int64;
+  Insts: TDisasmArray;
+  I: Int;
+begin
+  A := Args(R);
+  AddrStr := JStr(A, 'memoryReference');
+  Off := JInt(A, 'instructionOffset', 0);
+  Cnt := JInt(A, 'instructionCount', 16);
+  if Cnt < 1 then Cnt := 16;
+  Addr64 := ParseAddrStr(AddrStr);
+  Insts := FBackend.Disassemble(Addr64 + UInt64(Off), Int(Cnt));
+  Arr := TJSONArray.Create();
+  for I := 0 to High(Insts) do
+  begin
+    Obj := TJSONObject.Create();
+    Obj.Add('address', '0x' + LowerCase(IntToHex(Int64(Insts[I].Address), 1)));
+    Obj.Add('instructionBytes', Insts[I].RawHex);
+    Obj.Add('instruction', Insts[I].Mnemonic);
+    Arr.Add(Obj);
+  end;
+  B := TJSONObject.Create();
+  B.Add('instructions', Arr);
   Respond(R, B);
 end;
 
@@ -494,6 +744,7 @@ procedure TDapSession.DoExecution(R: TJSONObject; const ACommand: String);
 var
   B: TJSONObject;
 begin
+  ClearExpandRefs();
   if ACommand = 'continue' then
   begin
     B := TJSONObject.Create();
@@ -562,10 +813,20 @@ begin
 end;
 
 procedure TDapSession.DoDisconnect(R: TJSONObject);
+var
+  ForceTerm: Boolean;
 begin
+  ForceTerm := JBool(Args(R), 'terminateDebuggee');
   if FLaunched then
-    FBackend.Terminate();
+  begin
+    if FAttachedOnly and (not ForceTerm) then
+      FBackend.Detach()
+    else
+      FBackend.Terminate();
+  end;
   FLaunched := False;
+  FAttachedOnly := False;
+  ClearExpandRefs();
   Respond(R, nil);
   FFinished := True;
 end;
@@ -592,6 +853,7 @@ begin
     try
       if Cmd = 'initialize' then DoInitialize(R)
       else if Cmd = 'launch' then DoLaunch(R)
+      else if Cmd = 'attach' then DoAttach(R)
       else if Cmd = 'setBreakpoints' then DoSetBreakpoints(R)
       else if Cmd = 'setExceptionBreakpoints' then DoSetExceptionBreakpoints(R)
       else if Cmd = 'pause' then DoPause(R)
@@ -601,6 +863,9 @@ begin
       else if Cmd = 'scopes' then DoScopes(R)
       else if Cmd = 'variables' then DoVariables(R)
       else if Cmd = 'evaluate' then DoEvaluate(R)
+      else if Cmd = 'setVariable' then DoSetVariable(R)
+      else if Cmd = 'readMemory' then DoReadMemory(R)
+      else if Cmd = 'disassemble' then DoDisassemble(R)
       else if (Cmd = 'continue') or (Cmd = 'next') or (Cmd = 'stepIn') or (Cmd = 'stepOut') then
         DoExecution(R, Cmd)
       else if (Cmd = 'disconnect') or (Cmd = 'terminate') then DoDisconnect(R)

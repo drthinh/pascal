@@ -99,9 +99,9 @@ end;
 function IsTypeRecord(RecType: Byte): Boolean;
 begin
   Result := RecType in [Ord(recPrimitive), Ord(recShortStr), Ord(recAnsiStr),
-                        Ord(recUnicodeStr), Ord(recPointer), Ord(recArray),
-                        Ord(recRecord), Ord(recClass), Ord(recInterface),
-                        Ord(recEnum), Ord(recSet)];
+                        Ord(recUnicodeStr), Ord(recUtf8Str), Ord(recPointer),
+                        Ord(recArray), Ord(recRecord), Ord(recClass),
+                        Ord(recInterface), Ord(recEnum), Ord(recSet)];
 end;
 
 { ---- Record dumpers (verbose mode) ---- }
@@ -175,6 +175,17 @@ begin
   WriteLn(Format('    TypeID=%d Name="%s" Hdr(len=%d ref=%d cp=%d es=%d)',
     [Def.TypeID, Name, Def.LengthOffset, Def.RefCountOffset,
      Def.CodePageOffset, Def.ElementSizeOffset]));
+end;
+
+procedure DumpUtf8String(Stream: TMemoryInputStream);
+var
+  Def: TDefUtf8String;
+  Name: String;
+begin
+  Stream.Read(@Def, SizeOf(Def));
+  Name := ReadString(Stream, Def.NameLen);
+  WriteLn(Format('    TypeID=%d Name="%s" Hdr(rc=%d len=%d cap=%d)',
+    [Def.TypeID, Name, Def.RefCountOffset, Def.LengthOffset, Def.CapacityOffset]));
 end;
 
 procedure DumpPointer(Stream: TMemoryInputStream);
@@ -674,6 +685,7 @@ begin
           recShortStr:      DumpShortString(Stream);
           recAnsiStr:       DumpAnsiString(Stream);
           recUnicodeStr:    DumpUnicodeString(Stream);
+          recUtf8Str:       DumpUtf8String(Stream);
           recPointer:       DumpPointer(Stream);
           recArray:         DumpArray(Stream);
           recRecord:        DumpRecord(Stream);
@@ -824,7 +836,7 @@ begin
       PrintUsage();
       Halt(0);
     end
-    else if ParamStr(I)[1] = '-' then
+    else if Copy(ParamStr(I), 0, 1) = '-' then
     begin
       WriteLn('[ERROR] Unknown option: ', ParamStr(I));
       PrintUsage();
@@ -836,11 +848,138 @@ begin
   end;
 end;
 
+function ReadFileAllBytes(const APath: String; out ABuf: array of Byte): Int64;
+var
+  FS: TFileInputStream;
+begin
+  FS := TFileInputStream.Create(APath);
+  try
+    Result := FS.Size();
+  finally
+    FS.Free();
+  end;
+end;
+
+function LoadFileBytesDyn(const APath: String; out AData: TBytes): Boolean;
+var
+  FS: TFileInputStream;
+  Sz: Int64;
+begin
+  SetLength(AData, 0);
+  FS := TFileInputStream.Create(APath);
+  try
+    Sz := FS.Size();
+    if Sz <= 0 then Exit(False);
+    SetLength(AData, Int(Sz));
+    FS.Read(@AData[0], Int(Sz));
+    Result := True;
+  finally
+    FS.Free();
+  end;
+end;
+
+function StartsWithTag(const AData: array of Byte; const ATag: String): Boolean;
+var
+  I: Int;
+begin
+  if Length(AData) < Length(ATag) then Exit(False);
+  for I := 0 to Length(ATag) - 1 do
+    if AData[I] <> Ord(ATag[I]) then Exit(False);
+  Result := True;
+end;
+
+procedure DumpArArchive(const APath: String);
+var
+  Data, MemberBytes: TBytes;
+  LongNames, MName, SizeStr: String;
+  Pos_, MemSz, TotalBytes: Int64;
+  Off, I, MemberHits: Int;
+  Sec: TMemoryInputStream;
+
+  function SliceAscii(AStart, ALen: Int): String;
+  var
+    K: Int;
+  begin
+    Result := '';
+    for K := 0 to ALen - 1 do
+      Result := Result + Chr(Data[Int(Pos_) + AStart + K]);
+  end;
+
+begin
+  if not LoadFileBytesDyn(APath, Data) then
+  begin
+    WriteLn('[ERROR] Empty archive: ', APath);
+    Halt(1);
+  end;
+  Pos_ := 8;
+  LongNames := '';
+  TotalBytes := 0;
+  MemberHits := 0;
+  WriteLn(Format('OPDF Archive Analysis: %s', [ExtractFileName(APath)]));
+  while Pos_ + 60 <= Length(Data) do
+  begin
+    MName := Trim(SliceAscii(0, 16));
+    SizeStr := Trim(SliceAscii(48, 10));
+    Pos_ := Pos_ + 60;
+    MemSz := StrToInt64Def(SizeStr, -1);
+    if (MemSz < 0) or (Pos_ + MemSz > Length(Data)) then Break;
+
+    if MName = '//' then
+    begin
+      SetLength(LongNames, Int(MemSz));
+      for I := 0 to Int(MemSz) - 1 do LongNames[I] := Data[Int(Pos_) + I];
+    end
+    else if (MName <> '/') and (MName <> '/SYM64/') then
+    begin
+      if (Copy(MName, 0, 1) = '/') and (Length(MName) > 1) and (LongNames <> '') then
+      begin
+        Off := Int(StrToInt64Def(Copy(MName, 1, Length(MName) - 1), -1));
+        if (Off >= 0) and (Off < Length(LongNames)) then
+        begin
+          MName := '';
+          while (Off < Length(LongNames)) and (LongNames[Off] <> Ord('/')) and (LongNames[Off] <> 10) do
+          begin
+            MName := MName + Chr(LongNames[Off]);
+            Inc(Off);
+          end;
+        end;
+      end;
+      if (Length(MName) > 0) and (MName[Length(MName) - 1] = Ord('/')) then
+        MName := Copy(MName, 0, Length(MName) - 1);
+
+      SetLength(MemberBytes, Int(MemSz));
+      if MemSz > 0 then Move(Data[Int(Pos_)], MemberBytes[0], Int(MemSz));
+      Sec := ExtractElf64SectionFromBytes(MemberBytes, Int(MemSz), '.opdf');
+      if Sec <> nil then
+      begin
+        try
+          Inc(MemberHits);
+          TotalBytes := TotalBytes + Sec.Size();
+          WriteLn(Format('=== Member: %s (.opdf = %s) ===', [MName, FormatSize(Sec.Size())]));
+          Sec.Seek(0, soBeginning);
+          ProcessSection(Sec);
+        finally
+          Sec.Free();
+        end;
+      end;
+    end;
+    Pos_ := Pos_ + MemSz + (MemSz and 1);
+  end;
+  if MemberHits = 0 then
+    WriteLn('[INFO] No .opdf sections found in archive (use lib-debug\*.a for debug symbols).')
+  else
+    PrintSummary(TotalBytes);
+end;
+
 { ---- Main ---- }
 
+type
+  TDumpBytePtr = ^Byte;
 var
   Section: TMemoryInputStream;
   Reader: IBinaryReader;
+  HeadBytes: TBytes;
+  HeadStr: String;
 
 begin
   ParseArgs();
@@ -855,6 +994,33 @@ begin
   begin
     WriteLn('[ERROR] File not found: ', BinaryPath);
     Halt(1);
+  end;
+
+  if LoadFileBytesDyn(BinaryPath, HeadBytes) then
+  begin
+    if StartsWithTag(HeadBytes, '!<arch>'#10) then
+    begin
+      DumpArArchive(BinaryPath);
+      Halt(0);
+    end;
+    if StartsWithTag(HeadBytes, 'OPDF') then
+    begin
+      SetLength(HeadStr, Length(HeadBytes));
+      if Length(HeadBytes) > 0 then
+        Move(HeadBytes[0], TDumpBytePtr(Pointer(HeadStr))^, Length(HeadBytes));
+      Section := TMemoryInputStream.Create(HeadStr);
+      try
+        WriteLn(Format('OPDF Raw Section Analysis: %s', [ExtractFileName(BinaryPath)]));
+        WriteLn(Format('Section size: %s', [FormatSize(Section.Size())]));
+        WriteLn();
+        Section.Seek(0, soBeginning);
+        ProcessSection(Section);
+        PrintSummary(Section.Size());
+      finally
+        Section.Free();
+      end;
+      Halt(0);
+    end;
   end;
 
   { ELF, PE/COFF or Mach-O — whichever the binary is }

@@ -112,10 +112,15 @@ type
     The debugger injects the release helpers and breaks on the hooks; none
     is a user function, so all stay out of the recFunctionScope namespace. }
   TRuntimeHelperKind = (
-    rhkStringRelease   = 0,  // void _StringRelease(ptr)   — release a +1 string transient
-    rhkDynArrayRelease = 1,  // void _DynArrayRelease(ptr)  — release a +1 dynarray transient
-    rhkRaise           = 2,  // hook: void _Raise(obj)      — every raise enters here
-    rhkRuntimeError    = 3   // hook: void _RuntimeError(code: Int32; msg: string) — fatal error, never returns
+    rhkStringRelease      = 0,  // void _StringRelease(ptr)   — release a +1 string transient
+    rhkDynArrayRelease    = 1,  // void _DynArrayRelease(ptr)  — release a +1 dynarray transient
+    rhkRaise              = 2,  // hook: void _Raise(obj)      — every raise enters here
+    rhkRuntimeError       = 3,  // hook: void _RuntimeError(code: Int32; msg: string) — fatal error, never returns
+    rhkLeakTrackerEnabled = 4,  // Boolean GLTEnabled (runtime.arc)
+    rhkLeakTrackerCount   = 5,  // Int GLTCount (runtime.arc)
+    rhkLeakTrackerTable   = 6,  // PChar GLTTable (runtime.arc)
+    rhkArenaRegistry      = 7,  // PArena GArenaRegistry (runtime.mem)
+    rhkLargeMapped        = 8   // Int64 GLargeMapped (runtime.mem)
   );
 
   { Constant value kind }

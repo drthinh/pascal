@@ -33,494 +33,496 @@
 
 ## Unit `gui.win32`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 58 | **Consts**: 482 | **Vars**: 0 | **Routines**: 169
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 58 | **Consts**: 482 | **Vars**: 0 | **Routines**: 169 | **Source**: `gui.win32.pas`
 - **External Libs**: `kernel32,user32,gdi32,comctl32`
 
+> GUI Win32 FFI - Pointer-Safe Win64 API Bindings, ComCtl6 Version Check & HiDPI Every C struct parameter is typed as Pointer and passed via @Rec.
+
 ### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `CS_HREDRAW` | `2` |
-| `CS_VREDRAW` | `1` |
-| `CS_DBLCLKS` | `8` |
-| `CW_USEDEFAULT` | `-2147483648` |
-| `WS_OVERLAPPED` | `0` |
-| `WS_POPUP` | `2147483648` |
-| `WS_CHILD` | `1073741824` |
-| `WS_VISIBLE` | `268435456` |
-| `WS_DISABLED` | `134217728` |
-| `WS_CLIPSIBLINGS` | `67108864` |
-| `WS_CLIPCHILDREN` | `33554432` |
-| `WS_MAXIMIZEBOX` | `65536` |
-| `WS_MINIMIZEBOX` | `131072` |
-| `WS_TABSTOP` | `65536` |
-| `WS_GROUP` | `131072` |
-| `WS_THICKFRAME` | `262144` |
-| `WS_SYSMENU` | `524288` |
-| `WS_BORDER` | `8388608` |
-| `WS_DLGFRAME` | `4194304` |
-| `WS_CAPTION` | `12582912` |
-| `WS_VSCROLL` | `2097152` |
-| `WS_HSCROLL` | `1048576` |
-| `WS_OVERLAPPEDWINDOW` | `13565952` |
-| `WS_DIALOGWINDOW` | `13107200` |
-| `WS_EX_CLIENTEDGE` | `512` |
-| `WS_EX_STATICEDGE` | `131072` |
-| `WS_EX_CONTROLPARENT` | `65536` |
-| `WS_EX_LAYERED` | `524288` |
-| `LWA_ALPHA` | `2` |
-| `GWL_EXSTYLE` | `-20` |
-| `GWLP_WNDPROC` | `-4` |
-| `SS_LEFT` | `0` |
-| `SS_SUNKEN` | `4096` |
-| `SS_ETCHEDHORZ` | `16` |
-| `SS_ETCHEDVERT` | `17` |
-| `SS_ETCHEDFRAME` | `18` |
-| `SS_NOPREFIX` | `128` |
-| `SBS_HORZ` | `0` |
-| `SBS_VERT` | `1` |
-| `SIF_RANGE` | `1` |
-| `SIF_PAGE` | `2` |
-| `SIF_POS` | `4` |
-| `SIF_TRACKPOS` | `16` |
-| `SIF_ALL` | `23` |
-| `SB_HORZ` | `0` |
-| `SB_VERT` | `1` |
-| `SB_CTL` | `2` |
-| `SB_LINEUP` | `0` |
-| `SB_LINEDOWN` | `1` |
-| `SB_PAGEUP` | `2` |
-| `SB_PAGEDOWN` | `3` |
-| `SB_THUMBPOSITION` | `4` |
-| `SB_THUMBTRACK` | `5` |
-| `LBS_MULTIPLESEL` | `8` |
-| `LBS_EXTENDEDSEL` | `2048` |
-| `LB_SETSEL` | `389` |
-| `LB_GETSEL` | `391` |
-| `CBS_DROPDOWN` | `2` |
-| `CBS_DROPDOWNLIST` | `3` |
-| `CBS_OWNERDRAWFIXED` | `16` |
-| `CBS_HASSTRINGS` | `512` |
-| `ODS_SELECTED` | `1` |
-| `ODS_FOCUS` | `16` |
-| `SIZE_RESTORED` | `0` |
-| `SIZE_MINIMIZED` | `1` |
-| `SIZE_MAXIMIZED` | `2` |
-| `SW_HIDE` | `0` |
-| `SW_SHOWNORMAL` | `1` |
-| `SW_MAXIMIZE` | `3` |
-| `SW_SHOW` | `5` |
-| `SW_MINIMIZE` | `6` |
-| `SW_RESTORE` | `9` |
-| `HWND_TOP` | `0` |
-| `HWND_BOTTOM` | `1` |
-| `WM_DESTROY` | `2` |
-| `WM_SIZE` | `5` |
-| `WM_SETFOCUS` | `7` |
-| `WM_KILLFOCUS` | `8` |
-| `WM_SETREDRAW` | `11` |
-| `WM_PAINT` | `15` |
-| `WM_CLOSE` | `16` |
-| `WM_QUIT` | `18` |
-| `WM_ERASEBKGND` | `20` |
-| `WM_ACTIVATEAPP` | `28` |
-| `WM_GETMINMAXINFO` | `36` |
-| `WM_DRAWITEM` | `43` |
-| `WM_MEASUREITEM` | `44` |
-| `WM_SETFONT` | `48` |
-| `WM_NOTIFY` | `78` |
-| `WM_CONTEXTMENU` | `123` |
-| `WM_SETICON` | `128` |
-| `WM_KEYDOWN` | `256` |
-| `WM_CHAR` | `258` |
-| `WM_COMMAND` | `273` |
-| `WM_TIMER` | `275` |
-| `WM_HSCROLL` | `276` |
-| `WM_VSCROLL` | `277` |
-| `WM_SETCURSOR` | `32` |
-| `WM_MOUSEMOVE` | `512` |
-| `WM_LBUTTONDOWN` | `513` |
-| `WM_LBUTTONUP` | `514` |
-| `WM_LBUTTONDBLCLK` | `515` |
-| `WM_RBUTTONDOWN` | `516` |
-| `WM_RBUTTONUP` | `517` |
-| `WM_MBUTTONDOWN` | `519` |
-| `WM_MBUTTONUP` | `520` |
-| `WM_MOUSELEAVE` | `675` |
-| `WM_DROPFILES` | `563` |
-| `WM_DPICHANGED` | `736` |
-| `TME_LEAVE` | `2` |
-| `TTS_ALWAYSTIP` | `1` |
-| `TTS_NOPREFIX` | `2` |
-| `TTF_IDISHWND` | `1` |
-| `TTF_SUBCLASS` | `16` |
-| `TTM_ACTIVATE` | `1025` |
-| `TTM_ADDTOOLW` | `1074` |
-| `TTM_UPDATETIPTEXTW` | `1081` |
-| `UDS_SETBUDDYINT` | `2` |
-| `UDS_ALIGNRIGHT` | `4` |
-| `UDS_ARROWKEYS` | `32` |
-| `UDS_NOTHOUSANDS` | `128` |
-| `UDM_SETRANGE32` | `1135` |
-| `UDM_GETPOS32` | `1138` |
-| `UDM_SETPOS32` | `1137` |
-| `UDM_SETBUDDY` | `1129` |
-| `DTS_SHORTDATEFORMAT` | `0` |
-| `DTS_TIMEFORMAT` | `9` |
-| `DTM_GETSYSTEMTIME` | `4097` |
-| `DTM_SETSYSTEMTIME` | `4098` |
-| `GDT_VALID` | `0` |
-| `DTN_DATETIMECHANGE` | `4294966537` |
-| `MCM_GETCURSEL` | `4097` |
-| `MCM_SETCURSEL` | `4098` |
-| `MCN_SELCHANGE` | `4294966542` |
-| `HKM_SETHOTKEY` | `1025` |
-| `HKM_GETHOTKEY` | `1026` |
-| `EM_SETCHARFORMAT` | `1092` |
-| `SCF_SELECTION` | `1` |
-| `CFM_BOLD` | `1` |
-| `CFM_ITALIC` | `2` |
-| `CFM_COLOR` | `1073741824` |
-| `CFM_SIZE` | `2147483648` |
-| `CFM_FACE` | `536870912` |
-| `CFE_BOLD` | `1` |
-| `CFE_ITALIC` | `2` |
-| `LVS_LIST` | `3` |
-| `LVS_EX_CHECKBOXES` | `4` |
-| `LVM_GETITEMSTATE` | `4140` |
-| `LVIS_STATEIMAGEMASK` | `61440` |
-| `CF_SCREENFONTS` | `1` |
-| `CF_INITTOLOGFONTSTRUCT` | `64` |
-| `CF_EFFECTS` | `256` |
-| `BIF_RETURNONLYFSDIRS` | `1` |
-| `BIF_NEWDIALOGSTYLE` | `64` |
-| `IMAGE_BITMAP` | `0` |
-| `LR_LOADFROMFILE` | `16` |
-| `HALFTONE` | `4` |
-| `BI_RGB` | `0` |
-| `DIB_RGB_COLORS` | `0` |
-| `HTCLIENT` | `1` |
-| `GWL_STYLE` | `-16` |
-| `CBS_SIMPLE` | `1` |
-| `PBS_MARQUEE` | `8` |
-| `LVSIL_SMALL` | `1` |
-| `TVSIL_NORMAL` | `0` |
-| `SWP_NOSIZE` | `1` |
-| `SWP_NOMOVE` | `2` |
-| `SWP_NOZORDER` | `4` |
-| `SWP_NOACTIVATE` | `16` |
-| `SM_CXSCREEN` | `0` |
-| `SM_CYSCREEN` | `1` |
-| `BS_PUSHBUTTON` | `0` |
-| `BS_DEFPUSHBUTTON` | `1` |
-| `BS_NOTIFY` | `16384` |
-| `BS_AUTOCHECKBOX` | `3` |
-| `BS_AUTORADIOBUTTON` | `9` |
-| `BS_GROUPBOX` | `7` |
-| `ES_LEFT` | `0` |
-| `ES_MULTILINE` | `4` |
-| `ES_PASSWORD` | `32` |
-| `ES_AUTOHSCROLL` | `128` |
-| `ES_AUTOVSCROLL` | `64` |
-| `ES_READONLY` | `2048` |
-| `ES_WANTRETURN` | `4096` |
-| `LBS_NOTIFY` | `1` |
-| `LBS_NOINTEGRALHEIGHT` | `256` |
-| `TBS_AUTOTICKS` | `1` |
-| `TBS_HORZ` | `0` |
-| `SBARS_SIZEGRIP` | `256` |
-| `BN_CLICKED` | `0` |
-| `BN_SETFOCUS` | `6` |
-| `BN_KILLFOCUS` | `7` |
-| `EN_SETFOCUS` | `256` |
-| `EN_KILLFOCUS` | `512` |
-| `EN_CHANGE` | `768` |
-| `LBN_SELCHANGE` | `1` |
-| `LBN_SETFOCUS` | `4` |
-| `LBN_KILLFOCUS` | `5` |
-| `CBN_SELCHANGE` | `1` |
-| `CBN_SETFOCUS` | `3` |
-| `CBN_KILLFOCUS` | `4` |
-| `GW_HWNDNEXT` | `2` |
-| `OBJID_CLIENT` | `4294967292` |
-| `CHILDID_SELF` | `0` |
-| `BM_GETCHECK` | `240` |
-| `BM_SETCHECK` | `241` |
-| `BM_CLICK` | `245` |
-| `BST_UNCHECKED` | `0` |
-| `BST_CHECKED` | `1` |
-| `EM_SETSEL` | `177` |
-| `EM_REPLACESEL` | `194` |
-| `EM_SETLIMITTEXT` | `197` |
-| `EM_SETREADONLY` | `207` |
-| `LB_ADDSTRING` | `384` |
-| `LB_RESETCONTENT` | `388` |
-| `LB_SETCURSEL` | `390` |
-| `LB_GETCURSEL` | `392` |
-| `LB_GETTEXT` | `393` |
-| `LB_GETTEXTLEN` | `394` |
-| `LB_GETCOUNT` | `395` |
-| `CB_ADDSTRING` | `323` |
-| `CB_RESETCONTENT` | `331` |
-| `CB_GETCOUNT` | `326` |
-| `CB_GETCURSEL` | `327` |
-| `CB_GETLBTEXT` | `328` |
-| `CB_GETLBTEXTLEN` | `329` |
-| `CB_SETCURSEL` | `334` |
-| `WM_USER` | `1024` |
-| `PBM_SETRANGE32` | `1030` |
-| `PBM_SETPOS` | `1026` |
-| `PBM_SETMARQUEE` | `1034` |
-| `TBM_GETPOS` | `1024` |
-| `TBM_SETPOS` | `1029` |
-| `TBM_SETRANGEMIN` | `1031` |
-| `TBM_SETRANGEMAX` | `1032` |
-| `SB_SETPARTS` | `1028` |
-| `SB_SETTEXTW` | `1035` |
-| `TCS_TABS` | `0` |
-| `TCIF_TEXT` | `1` |
-| `TCM_GETITEMCOUNT` | `4868` |
-| `TCM_DELETEITEM` | `4872` |
-| `TCM_GETCURSEL` | `4875` |
-| `TCM_SETCURSEL` | `4876` |
-| `TCM_ADJUSTRECT` | `4904` |
-| `TCM_SETITEMW` | `4925` |
-| `TCM_INSERTITEMW` | `4926` |
-| `TCN_SELCHANGE` | `4294966745` |
-| `NM_DBLCLK` | `4294967293` |
-| `LVS_REPORT` | `1` |
-| `LVS_SINGLESEL` | `4` |
-| `LVS_SHOWSELALWAYS` | `8` |
-| `LVS_OWNERDATA` | `4096` |
-| `LVS_EX_GRIDLINES` | `1` |
-| `LVS_EX_FULLROWSELECT` | `32` |
-| `LVS_EX_DOUBLEBUFFER` | `65536` |
-| `LVSICF_NOINVALIDATEALL` | `1` |
-| `LVSICF_NOSCROLL` | `2` |
-| `LVCF_FMT` | `1` |
-| `LVCF_WIDTH` | `2` |
-| `LVCF_TEXT` | `4` |
-| `LVCF_SUBITEM` | `8` |
-| `LVCFMT_LEFT` | `0` |
-| `LVIF_TEXT` | `1` |
-| `LVIF_IMAGE` | `2` |
-| `LVIF_STATE` | `8` |
-| `LVIS_SELECTED` | `2` |
-| `LVIS_FOCUSED` | `1` |
-| `LVNI_SELECTED` | `2` |
-| `LVM_FIRST` | `4096` |
-| `LVM_SETIMAGELIST` | `4099` |
-| `LVM_GETITEMCOUNT` | `4100` |
-| `LVM_DELETEITEM` | `4104` |
-| `LVM_DELETEALLITEMS` | `4105` |
-| `LVM_GETNEXTITEM` | `4108` |
-| `LVM_ENSUREVISIBLE` | `4115` |
-| `LVM_GETHEADER` | `4127` |
-| `LVM_GETTOPINDEX` | `4135` |
-| `LVM_SETITEMSTATE` | `4139` |
-| `LVM_SETITEMCOUNT` | `4143` |
-| `LVM_SORTITEMS` | `4144` |
-| `LVM_SETEXTENDEDLISTVIEWSTYLE` | `4150` |
-| `LVM_INSERTITEMW` | `4173` |
-| `LVM_SETCOLUMNW` | `4192` |
-| `LVM_INSERTCOLUMNW` | `4193` |
-| `LVM_GETITEMTEXTW` | `4211` |
-| `LVM_SETITEMTEXTW` | `4212` |
-| `LVN_ITEMCHANGED` | `4294967195` |
-| `LVN_COLUMNCLICK` | `4294967188` |
-| `LVN_GETDISPINFOW` | `4294967119` |
-| `NM_CUSTOMDRAW` | `4294967284` |
-| `CDDS_PREPAINT` | `1` |
-| `CDDS_ITEM` | `65536` |
-| `CDDS_ITEMPREPAINT` | `65537` |
-| `CDDS_SUBITEM` | `131072` |
-| `CDRF_DODEFAULT` | `0` |
-| `CDRF_NEWFONT` | `2` |
-| `CDRF_NOTIFYITEMDRAW` | `32` |
-| `CDRF_NOTIFYSUBITEMDRAW` | `32` |
-| `TVS_HASBUTTONS` | `1` |
-| `TVS_HASLINES` | `2` |
-| `TVS_LINESATROOT` | `4` |
-| `TVS_SHOWSELALWAYS` | `32` |
-| `TVIF_TEXT` | `1` |
-| `TVIF_IMAGE` | `2` |
-| `TVIF_HANDLE` | `16` |
-| `TVIF_SELECTEDIMAGE` | `32` |
-| `TVE_EXPAND` | `2` |
-| `TVGN_CARET` | `9` |
-| `TVI_ROOT_VAL` | `-65536` |
-| `TVI_LAST_VAL` | `-65534` |
-| `TV_FIRST` | `4352` |
-| `TVM_DELETEITEM` | `4353` |
-| `TVM_EXPAND` | `4354` |
-| `TVM_SETIMAGELIST` | `4361` |
-| `TVM_GETNEXTITEM` | `4362` |
-| `TVM_SELECTITEM` | `4363` |
-| `TVM_INSERTITEMW` | `4402` |
-| `TVM_GETITEMW` | `4414` |
-| `TVN_SELCHANGEDW` | `4294966845` |
-| `MF_STRING` | `0` |
-| `MF_GRAYED` | `1` |
-| `MF_DISABLED` | `2` |
-| `MF_CHECKED` | `8` |
-| `MF_POPUP` | `16` |
-| `MF_SEPARATOR` | `2048` |
-| `MF_BYCOMMAND` | `0` |
-| `TPM_LEFTALIGN` | `0` |
-| `TPM_RIGHTBUTTON` | `2` |
-| `CF_DIB` | `8` |
-| `CF_UNICODETEXT` | `13` |
-| `CF_HDROP` | `15` |
-| `GMEM_MOVEABLE` | `2` |
-| `GMEM_ZEROINIT` | `64` |
-| `GHND` | `66` |
-| `TDCBF_OK_BUTTON` | `1` |
-| `TDCBF_YES_BUTTON` | `2` |
-| `TDCBF_NO_BUTTON` | `4` |
-| `TDCBF_CANCEL_BUTTON` | `8` |
-| `TDCBF_RETRY_BUTTON` | `16` |
-| `TDCBF_CLOSE_BUTTON` | `32` |
-| `TD_WARNING_ICON` | `65535` |
-| `TD_ERROR_ICON` | `65534` |
-| `TD_INFORMATION_ICON` | `65533` |
-| `TD_SHIELD_ICON` | `65532` |
-| `OFN_OVERWRITEPROMPT` | `2` |
-| `OFN_PATHMUSTEXIST` | `2048` |
-| `OFN_FILEMUSTEXIST` | `4096` |
-| `OFN_NOCHANGEDIR` | `8` |
-| `CC_RGBINIT` | `1` |
-| `CC_FULLOPEN` | `2` |
-| `COLOR_BTNFACE` | `15` |
-| `COLOR_WINDOW` | `5` |
-| `IDC_ARROW` | `32512` |
-| `IDC_IBEAM` | `32513` |
-| `IDC_WAIT` | `32514` |
-| `IDC_CROSS` | `32515` |
-| `IDC_SIZEWE` | `32644` |
-| `IDC_SIZENS` | `32645` |
-| `IDC_SIZEALL` | `32646` |
-| `IDC_NO` | `32648` |
-| `IDC_HAND` | `32649` |
-| `IDI_APPLICATION` | `32512` |
-| `ICON_SMALL` | `0` |
-| `ICON_BIG` | `1` |
-| `IMAGE_ICON` | `1` |
-| `LR_DEFAULTSIZE` | `64` |
-| `LR_SHARED` | `32768` |
-| `DI_NORMAL` | `3` |
-| `SM_CXICON` | `11` |
-| `SM_CYICON` | `12` |
-| `SM_CXSMICON` | `49` |
-| `SM_CYSMICON` | `50` |
-| `DEFAULT_GUI_FONT` | `17` |
-| `TRANSPARENT` | `1` |
-| `PS_SOLID` | `0` |
-| `PS_DASH` | `1` |
-| `PS_DOT` | `2` |
-| `SRCCOPY` | `13369376` |
-| `DT_LEFT` | `0` |
-| `DT_CENTER` | `1` |
-| `DT_VCENTER` | `4` |
-| `DT_SINGLELINE` | `32` |
-| `DT_NOPREFIX` | `2048` |
-| `MB_OK` | `0` |
-| `MB_OKCANCEL` | `1` |
-| `MB_YESNO` | `4` |
-| `MB_YESNOCANCEL` | `3` |
-| `MB_ICONERROR` | `16` |
-| `MB_ICONQUESTION` | `32` |
-| `MB_ICONWARNING` | `48` |
-| `MB_ICONINFORMATION` | `64` |
-| `IDOK` | `1` |
-| `IDCANCEL` | `2` |
-| `IDYES` | `6` |
-| `IDNO` | `7` |
-| `ICC_WIN95_CLASSES` | `255` |
-| `ICC_ANIMATE_CLASS` | `128` |
-| `ICC_DATE_CLASSES` | `256` |
-| `ICC_USEREX_CLASSES` | `512` |
-| `ICC_COOL_CLASSES` | `1024` |
-| `ICC_INTERNET_CLASSES` | `2048` |
-| `ICC_PAGESCROLLER_CLASS` | `4096` |
-| `ICC_STANDARD_CLASSES` | `16384` |
-| `ICC_LINK_CLASS` | `32768` |
-| `WM_CAPTURECHANGED` | `533` |
-| `SPI_GETWORKAREA` | `48` |
-| `GA_ROOT` | `2` |
-| `WM_MOUSEWHEEL` | `522` |
-| `EM_SETCUEBANNER` | `5377` |
-| `BS_SPLITBUTTON` | `12` |
-| `BS_COMMANDLINK` | `14` |
-| `BCM_SETNOTE` | `5641` |
-| `BCM_SETSHIELD` | `5644` |
-| `BCN_DROPDOWN` | `4294966048` |
-| `IPM_CLEARADDRESS` | `1124` |
-| `IPM_SETADDRESS` | `1125` |
-| `IPM_GETADDRESS` | `1126` |
-| `IPM_ISBLANK` | `1129` |
-| `IPN_FIELDCHANGED` | `4294966436` |
-| `CBEM_SETIMAGELIST` | `1026` |
-| `CBEM_INSERTITEMW` | `1035` |
-| `CBEIF_TEXT` | `1` |
-| `CBEIF_IMAGE` | `2` |
-| `CBEIF_SELECTEDIMAGE` | `4` |
-| `CBEIF_INDENT` | `16` |
-| `RBS_VARHEIGHT` | `512` |
-| `RBS_BANDBORDERS` | `1024` |
-| `RB_INSERTBANDW` | `1034` |
-| `RBBIM_STYLE` | `1` |
-| `RBBIM_TEXT` | `4` |
-| `RBBIM_CHILD` | `16` |
-| `RBBIM_CHILDSIZE` | `32` |
-| `RBBIM_SIZE` | `64` |
-| `RBBS_GRIPPERALWAYS` | `128` |
-| `PGS_VERT` | `0` |
-| `PGS_HORZ` | `1` |
-| `PGM_SETCHILD` | `5121` |
-| `PGM_RECALCSIZE` | `5122` |
-| `PD_RETURNDC` | `256` |
-| `PD_NOSELECTION` | `4` |
-| `PD_NOPAGENUMS` | `8` |
-| `PD_PRINTSETUP` | `64` |
-| `PD_RETURNDEFAULT` | `1024` |
-| `HORZRES` | `8` |
-| `VERTRES` | `10` |
-| `LOGPIXELSX` | `88` |
-| `LOGPIXELSY` | `90` |
-| `PHYSICALWIDTH` | `110` |
-| `PHYSICALHEIGHT` | `111` |
-| `PHYSICALOFFSETX` | `112` |
-| `PHYSICALOFFSETY` | `113` |
-| `PRINTER_ENUM_LOCAL` | `2` |
-| `PRINTER_ENUM_CONNECTIONS` | `4` |
-| `PSD_RETURNDEFAULT` | `1024` |
-| `PSD_INTHOUSANDTHSOFINCHES` | `4` |
-| `PSD_INHUNDREDTHSOFMILLIMETERS` | `8` |
-| `NM_CLICK` | `4294967294` |
-| `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` | `-4` |
-| `HDI_WIDTH` | `1` |
-| `HDI_TEXT` | `2` |
-| `HDI_FORMAT` | `4` |
-| `HDF_LEFT` | `0` |
-| `HDF_SORTDOWN` | `512` |
-| `HDF_SORTUP` | `1024` |
-| `HDS_BUTTONS` | `2` |
-| `HDM_FIRST` | `4608` |
-| `HDM_GETITEMCOUNT` | `4608` |
-| `HDM_INSERTITEMW` | `4618` |
-| `HDM_GETITEMW` | `4619` |
-| `HDM_SETITEMW` | `4620` |
-| `HDN_ITEMCLICKW` | `4294966976` |
-| `ILC_MASK` | `1` |
-| `ILC_COLOR32` | `32` |
-| `ILD_NORMAL` | `0` |
-| `GENERIC_READ` | `2147483648` |
-| `GENERIC_WRITE` | `1073741824` |
-| `FILE_SHARE_READ` | `1` |
-| `CREATE_ALWAYS` | `2` |
-| `OPEN_EXISTING` | `3` |
-| `FILE_ATTRIBUTE_NORMAL` | `128` |
-| `HWND_TOPMOST_VAL` | `-1` |
-| `HWND_NOTOPMOST_VAL` | `-2` |
+| Tên | Giá trị | Mô tả |
+|---|---|---|
+| `CS_HREDRAW` | `2` |  |
+| `CS_VREDRAW` | `1` |  |
+| `CS_DBLCLKS` | `8` |  |
+| `CW_USEDEFAULT` | `-2147483648` |  |
+| `WS_OVERLAPPED` | `0` |  |
+| `WS_POPUP` | `2147483648` |  |
+| `WS_CHILD` | `1073741824` |  |
+| `WS_VISIBLE` | `268435456` |  |
+| `WS_DISABLED` | `134217728` |  |
+| `WS_CLIPSIBLINGS` | `67108864` |  |
+| `WS_CLIPCHILDREN` | `33554432` |  |
+| `WS_MAXIMIZEBOX` | `65536` |  |
+| `WS_MINIMIZEBOX` | `131072` |  |
+| `WS_TABSTOP` | `65536` |  |
+| `WS_GROUP` | `131072` |  |
+| `WS_THICKFRAME` | `262144` |  |
+| `WS_SYSMENU` | `524288` |  |
+| `WS_BORDER` | `8388608` |  |
+| `WS_DLGFRAME` | `4194304` |  |
+| `WS_CAPTION` | `12582912` |  |
+| `WS_VSCROLL` | `2097152` |  |
+| `WS_HSCROLL` | `1048576` |  |
+| `WS_OVERLAPPEDWINDOW` | `13565952` |  |
+| `WS_DIALOGWINDOW` | `13107200` |  |
+| `WS_EX_CLIENTEDGE` | `512` |  |
+| `WS_EX_STATICEDGE` | `131072` |  |
+| `WS_EX_CONTROLPARENT` | `65536` |  |
+| `WS_EX_LAYERED` | `524288` |  |
+| `LWA_ALPHA` | `2` |  |
+| `GWL_EXSTYLE` | `-20` |  |
+| `GWLP_WNDPROC` | `-4` |  |
+| `SS_LEFT` | `0` |  |
+| `SS_SUNKEN` | `4096` |  |
+| `SS_ETCHEDHORZ` | `16` |  |
+| `SS_ETCHEDVERT` | `17` |  |
+| `SS_ETCHEDFRAME` | `18` |  |
+| `SS_NOPREFIX` | `128` |  |
+| `SBS_HORZ` | `0` |  |
+| `SBS_VERT` | `1` |  |
+| `SIF_RANGE` | `1` |  |
+| `SIF_PAGE` | `2` |  |
+| `SIF_POS` | `4` |  |
+| `SIF_TRACKPOS` | `16` |  |
+| `SIF_ALL` | `23` |  |
+| `SB_HORZ` | `0` |  |
+| `SB_VERT` | `1` |  |
+| `SB_CTL` | `2` |  |
+| `SB_LINEUP` | `0` |  |
+| `SB_LINEDOWN` | `1` |  |
+| `SB_PAGEUP` | `2` |  |
+| `SB_PAGEDOWN` | `3` |  |
+| `SB_THUMBPOSITION` | `4` |  |
+| `SB_THUMBTRACK` | `5` |  |
+| `LBS_MULTIPLESEL` | `8` |  |
+| `LBS_EXTENDEDSEL` | `2048` |  |
+| `LB_SETSEL` | `389` |  |
+| `LB_GETSEL` | `391` |  |
+| `CBS_DROPDOWN` | `2` |  |
+| `CBS_DROPDOWNLIST` | `3` |  |
+| `CBS_OWNERDRAWFIXED` | `16` |  |
+| `CBS_HASSTRINGS` | `512` |  |
+| `ODS_SELECTED` | `1` |  |
+| `ODS_FOCUS` | `16` |  |
+| `SIZE_RESTORED` | `0` |  |
+| `SIZE_MINIMIZED` | `1` |  |
+| `SIZE_MAXIMIZED` | `2` |  |
+| `SW_HIDE` | `0` |  |
+| `SW_SHOWNORMAL` | `1` |  |
+| `SW_MAXIMIZE` | `3` |  |
+| `SW_SHOW` | `5` |  |
+| `SW_MINIMIZE` | `6` |  |
+| `SW_RESTORE` | `9` |  |
+| `HWND_TOP` | `0` |  |
+| `HWND_BOTTOM` | `1` |  |
+| `WM_DESTROY` | `2` |  |
+| `WM_SIZE` | `5` |  |
+| `WM_SETFOCUS` | `7` |  |
+| `WM_KILLFOCUS` | `8` |  |
+| `WM_SETREDRAW` | `11` |  |
+| `WM_PAINT` | `15` |  |
+| `WM_CLOSE` | `16` |  |
+| `WM_QUIT` | `18` |  |
+| `WM_ERASEBKGND` | `20` |  |
+| `WM_ACTIVATEAPP` | `28` |  |
+| `WM_GETMINMAXINFO` | `36` |  |
+| `WM_DRAWITEM` | `43` |  |
+| `WM_MEASUREITEM` | `44` |  |
+| `WM_SETFONT` | `48` |  |
+| `WM_NOTIFY` | `78` |  |
+| `WM_CONTEXTMENU` | `123` |  |
+| `WM_SETICON` | `128` |  |
+| `WM_KEYDOWN` | `256` |  |
+| `WM_CHAR` | `258` |  |
+| `WM_COMMAND` | `273` |  |
+| `WM_TIMER` | `275` |  |
+| `WM_HSCROLL` | `276` |  |
+| `WM_VSCROLL` | `277` |  |
+| `WM_SETCURSOR` | `32` |  |
+| `WM_MOUSEMOVE` | `512` |  |
+| `WM_LBUTTONDOWN` | `513` |  |
+| `WM_LBUTTONUP` | `514` |  |
+| `WM_LBUTTONDBLCLK` | `515` |  |
+| `WM_RBUTTONDOWN` | `516` |  |
+| `WM_RBUTTONUP` | `517` |  |
+| `WM_MBUTTONDOWN` | `519` |  |
+| `WM_MBUTTONUP` | `520` |  |
+| `WM_MOUSELEAVE` | `675` |  |
+| `WM_DROPFILES` | `563` |  |
+| `WM_DPICHANGED` | `736` |  |
+| `TME_LEAVE` | `2` |  |
+| `TTS_ALWAYSTIP` | `1` | Tooltips *(L693)* |
+| `TTS_NOPREFIX` | `2` |  |
+| `TTF_IDISHWND` | `1` |  |
+| `TTF_SUBCLASS` | `16` |  |
+| `TTM_ACTIVATE` | `1025` |  |
+| `TTM_ADDTOOLW` | `1074` |  |
+| `TTM_UPDATETIPTEXTW` | `1081` |  |
+| `UDS_SETBUDDYINT` | `2` | UpDown *(L702)* |
+| `UDS_ALIGNRIGHT` | `4` |  |
+| `UDS_ARROWKEYS` | `32` |  |
+| `UDS_NOTHOUSANDS` | `128` |  |
+| `UDM_SETRANGE32` | `1135` |  |
+| `UDM_GETPOS32` | `1138` |  |
+| `UDM_SETPOS32` | `1137` |  |
+| `UDM_SETBUDDY` | `1129` |  |
+| `DTS_SHORTDATEFORMAT` | `0` | DateTimePicker & MonthCal *(L712)* |
+| `DTS_TIMEFORMAT` | `9` |  |
+| `DTM_GETSYSTEMTIME` | `4097` |  |
+| `DTM_SETSYSTEMTIME` | `4098` |  |
+| `GDT_VALID` | `0` |  |
+| `DTN_DATETIMECHANGE` | `4294966537` |  |
+| `MCM_GETCURSEL` | `4097` |  |
+| `MCM_SETCURSEL` | `4098` |  |
+| `MCN_SELCHANGE` | `4294966542` |  |
+| `HKM_SETHOTKEY` | `1025` | HotKey *(L723)* |
+| `HKM_GETHOTKEY` | `1026` |  |
+| `EM_SETCHARFORMAT` | `1092` | RichEdit & CharFormat *(L727)* |
+| `SCF_SELECTION` | `1` |  |
+| `CFM_BOLD` | `1` |  |
+| `CFM_ITALIC` | `2` |  |
+| `CFM_COLOR` | `1073741824` |  |
+| `CFM_SIZE` | `2147483648` |  |
+| `CFM_FACE` | `536870912` |  |
+| `CFE_BOLD` | `1` |  |
+| `CFE_ITALIC` | `2` |  |
+| `LVS_LIST` | `3` | ListView Checkboxes *(L738)* |
+| `LVS_EX_CHECKBOXES` | `4` |  |
+| `LVM_GETITEMSTATE` | `4140` |  |
+| `LVIS_STATEIMAGEMASK` | `61440` |  |
+| `CF_SCREENFONTS` | `1` | ChooseFont & SHBrowseForFolder *(L744)* |
+| `CF_INITTOLOGFONTSTRUCT` | `64` |  |
+| `CF_EFFECTS` | `256` |  |
+| `BIF_RETURNONLYFSDIRS` | `1` |  |
+| `BIF_NEWDIALOGSTYLE` | `64` |  |
+| `IMAGE_BITMAP` | `0` | LoadImage / StretchBlt / DIB / Cursor / Controls *(L751)* |
+| `LR_LOADFROMFILE` | `16` |  |
+| `HALFTONE` | `4` |  |
+| `BI_RGB` | `0` |  |
+| `DIB_RGB_COLORS` | `0` |  |
+| `HTCLIENT` | `1` |  |
+| `GWL_STYLE` | `-16` |  |
+| `CBS_SIMPLE` | `1` |  |
+| `PBS_MARQUEE` | `8` |  |
+| `LVSIL_SMALL` | `1` |  |
+| `TVSIL_NORMAL` | `0` |  |
+| `SWP_NOSIZE` | `1` |  |
+| `SWP_NOMOVE` | `2` |  |
+| `SWP_NOZORDER` | `4` |  |
+| `SWP_NOACTIVATE` | `16` |  |
+| `SM_CXSCREEN` | `0` |  |
+| `SM_CYSCREEN` | `1` |  |
+| `BS_PUSHBUTTON` | `0` |  |
+| `BS_DEFPUSHBUTTON` | `1` |  |
+| `BS_NOTIFY` | `16384` |  |
+| `BS_AUTOCHECKBOX` | `3` |  |
+| `BS_AUTORADIOBUTTON` | `9` |  |
+| `BS_GROUPBOX` | `7` |  |
+| `ES_LEFT` | `0` |  |
+| `ES_MULTILINE` | `4` |  |
+| `ES_PASSWORD` | `32` |  |
+| `ES_AUTOHSCROLL` | `128` |  |
+| `ES_AUTOVSCROLL` | `64` |  |
+| `ES_READONLY` | `2048` |  |
+| `ES_WANTRETURN` | `4096` |  |
+| `LBS_NOTIFY` | `1` |  |
+| `LBS_NOINTEGRALHEIGHT` | `256` |  |
+| `TBS_AUTOTICKS` | `1` |  |
+| `TBS_HORZ` | `0` |  |
+| `SBARS_SIZEGRIP` | `256` |  |
+| `BN_CLICKED` | `0` |  |
+| `BN_SETFOCUS` | `6` |  |
+| `BN_KILLFOCUS` | `7` |  |
+| `EN_SETFOCUS` | `256` |  |
+| `EN_KILLFOCUS` | `512` |  |
+| `EN_CHANGE` | `768` |  |
+| `LBN_SELCHANGE` | `1` |  |
+| `LBN_SETFOCUS` | `4` |  |
+| `LBN_KILLFOCUS` | `5` |  |
+| `CBN_SELCHANGE` | `1` |  |
+| `CBN_SETFOCUS` | `3` |  |
+| `CBN_KILLFOCUS` | `4` |  |
+| `GW_HWNDNEXT` | `2` |  |
+| `OBJID_CLIENT` | `4294967292` |  |
+| `CHILDID_SELF` | `0` |  |
+| `BM_GETCHECK` | `240` |  |
+| `BM_SETCHECK` | `241` |  |
+| `BM_CLICK` | `245` |  |
+| `BST_UNCHECKED` | `0` |  |
+| `BST_CHECKED` | `1` |  |
+| `EM_SETSEL` | `177` |  |
+| `EM_REPLACESEL` | `194` |  |
+| `EM_SETLIMITTEXT` | `197` |  |
+| `EM_SETREADONLY` | `207` |  |
+| `LB_ADDSTRING` | `384` |  |
+| `LB_RESETCONTENT` | `388` |  |
+| `LB_SETCURSEL` | `390` |  |
+| `LB_GETCURSEL` | `392` |  |
+| `LB_GETTEXT` | `393` |  |
+| `LB_GETTEXTLEN` | `394` |  |
+| `LB_GETCOUNT` | `395` |  |
+| `CB_ADDSTRING` | `323` |  |
+| `CB_RESETCONTENT` | `331` |  |
+| `CB_GETCOUNT` | `326` |  |
+| `CB_GETCURSEL` | `327` |  |
+| `CB_GETLBTEXT` | `328` |  |
+| `CB_GETLBTEXTLEN` | `329` |  |
+| `CB_SETCURSEL` | `334` |  |
+| `WM_USER` | `1024` |  |
+| `PBM_SETRANGE32` | `1030` |  |
+| `PBM_SETPOS` | `1026` |  |
+| `PBM_SETMARQUEE` | `1034` |  |
+| `TBM_GETPOS` | `1024` |  |
+| `TBM_SETPOS` | `1029` |  |
+| `TBM_SETRANGEMIN` | `1031` |  |
+| `TBM_SETRANGEMAX` | `1032` |  |
+| `SB_SETPARTS` | `1028` |  |
+| `SB_SETTEXTW` | `1035` |  |
+| `TCS_TABS` | `0` |  |
+| `TCIF_TEXT` | `1` |  |
+| `TCM_GETITEMCOUNT` | `4868` |  |
+| `TCM_DELETEITEM` | `4872` |  |
+| `TCM_GETCURSEL` | `4875` |  |
+| `TCM_SETCURSEL` | `4876` |  |
+| `TCM_ADJUSTRECT` | `4904` |  |
+| `TCM_SETITEMW` | `4925` |  |
+| `TCM_INSERTITEMW` | `4926` |  |
+| `TCN_SELCHANGE` | `4294966745` |  |
+| `NM_DBLCLK` | `4294967293` |  |
+| `LVS_REPORT` | `1` |  |
+| `LVS_SINGLESEL` | `4` |  |
+| `LVS_SHOWSELALWAYS` | `8` |  |
+| `LVS_OWNERDATA` | `4096` |  |
+| `LVS_EX_GRIDLINES` | `1` |  |
+| `LVS_EX_FULLROWSELECT` | `32` |  |
+| `LVS_EX_DOUBLEBUFFER` | `65536` |  |
+| `LVSICF_NOINVALIDATEALL` | `1` |  |
+| `LVSICF_NOSCROLL` | `2` |  |
+| `LVCF_FMT` | `1` |  |
+| `LVCF_WIDTH` | `2` |  |
+| `LVCF_TEXT` | `4` |  |
+| `LVCF_SUBITEM` | `8` |  |
+| `LVCFMT_LEFT` | `0` |  |
+| `LVIF_TEXT` | `1` |  |
+| `LVIF_IMAGE` | `2` |  |
+| `LVIF_STATE` | `8` |  |
+| `LVIS_SELECTED` | `2` |  |
+| `LVIS_FOCUSED` | `1` |  |
+| `LVNI_SELECTED` | `2` |  |
+| `LVM_FIRST` | `4096` |  |
+| `LVM_SETIMAGELIST` | `4099` |  |
+| `LVM_GETITEMCOUNT` | `4100` |  |
+| `LVM_DELETEITEM` | `4104` |  |
+| `LVM_DELETEALLITEMS` | `4105` |  |
+| `LVM_GETNEXTITEM` | `4108` |  |
+| `LVM_ENSUREVISIBLE` | `4115` |  |
+| `LVM_GETHEADER` | `4127` |  |
+| `LVM_GETTOPINDEX` | `4135` |  |
+| `LVM_SETITEMSTATE` | `4139` |  |
+| `LVM_SETITEMCOUNT` | `4143` |  |
+| `LVM_SORTITEMS` | `4144` |  |
+| `LVM_SETEXTENDEDLISTVIEWSTYLE` | `4150` |  |
+| `LVM_INSERTITEMW` | `4173` |  |
+| `LVM_SETCOLUMNW` | `4192` |  |
+| `LVM_INSERTCOLUMNW` | `4193` |  |
+| `LVM_GETITEMTEXTW` | `4211` |  |
+| `LVM_SETITEMTEXTW` | `4212` |  |
+| `LVN_ITEMCHANGED` | `4294967195` |  |
+| `LVN_COLUMNCLICK` | `4294967188` |  |
+| `LVN_GETDISPINFOW` | `4294967119` |  |
+| `NM_CUSTOMDRAW` | `4294967284` |  |
+| `CDDS_PREPAINT` | `1` |  |
+| `CDDS_ITEM` | `65536` |  |
+| `CDDS_ITEMPREPAINT` | `65537` |  |
+| `CDDS_SUBITEM` | `131072` |  |
+| `CDRF_DODEFAULT` | `0` |  |
+| `CDRF_NEWFONT` | `2` |  |
+| `CDRF_NOTIFYITEMDRAW` | `32` |  |
+| `CDRF_NOTIFYSUBITEMDRAW` | `32` |  |
+| `TVS_HASBUTTONS` | `1` |  |
+| `TVS_HASLINES` | `2` |  |
+| `TVS_LINESATROOT` | `4` |  |
+| `TVS_SHOWSELALWAYS` | `32` |  |
+| `TVIF_TEXT` | `1` |  |
+| `TVIF_IMAGE` | `2` |  |
+| `TVIF_HANDLE` | `16` |  |
+| `TVIF_SELECTEDIMAGE` | `32` |  |
+| `TVE_EXPAND` | `2` |  |
+| `TVGN_CARET` | `9` |  |
+| `TVI_ROOT_VAL` | `-65536` |  |
+| `TVI_LAST_VAL` | `-65534` |  |
+| `TV_FIRST` | `4352` |  |
+| `TVM_DELETEITEM` | `4353` |  |
+| `TVM_EXPAND` | `4354` |  |
+| `TVM_SETIMAGELIST` | `4361` |  |
+| `TVM_GETNEXTITEM` | `4362` |  |
+| `TVM_SELECTITEM` | `4363` |  |
+| `TVM_INSERTITEMW` | `4402` |  |
+| `TVM_GETITEMW` | `4414` |  |
+| `TVN_SELCHANGEDW` | `4294966845` |  |
+| `MF_STRING` | `0` |  |
+| `MF_GRAYED` | `1` |  |
+| `MF_DISABLED` | `2` |  |
+| `MF_CHECKED` | `8` |  |
+| `MF_POPUP` | `16` |  |
+| `MF_SEPARATOR` | `2048` |  |
+| `MF_BYCOMMAND` | `0` |  |
+| `TPM_LEFTALIGN` | `0` |  |
+| `TPM_RIGHTBUTTON` | `2` |  |
+| `CF_DIB` | `8` |  |
+| `CF_UNICODETEXT` | `13` |  |
+| `CF_HDROP` | `15` |  |
+| `GMEM_MOVEABLE` | `2` |  |
+| `GMEM_ZEROINIT` | `64` |  |
+| `GHND` | `66` |  |
+| `TDCBF_OK_BUTTON` | `1` |  |
+| `TDCBF_YES_BUTTON` | `2` |  |
+| `TDCBF_NO_BUTTON` | `4` |  |
+| `TDCBF_CANCEL_BUTTON` | `8` |  |
+| `TDCBF_RETRY_BUTTON` | `16` |  |
+| `TDCBF_CLOSE_BUTTON` | `32` |  |
+| `TD_WARNING_ICON` | `65535` |  |
+| `TD_ERROR_ICON` | `65534` |  |
+| `TD_INFORMATION_ICON` | `65533` |  |
+| `TD_SHIELD_ICON` | `65532` |  |
+| `OFN_OVERWRITEPROMPT` | `2` |  |
+| `OFN_PATHMUSTEXIST` | `2048` |  |
+| `OFN_FILEMUSTEXIST` | `4096` |  |
+| `OFN_NOCHANGEDIR` | `8` |  |
+| `CC_RGBINIT` | `1` |  |
+| `CC_FULLOPEN` | `2` |  |
+| `COLOR_BTNFACE` | `15` |  |
+| `COLOR_WINDOW` | `5` |  |
+| `IDC_ARROW` | `32512` |  |
+| `IDC_IBEAM` | `32513` |  |
+| `IDC_WAIT` | `32514` |  |
+| `IDC_CROSS` | `32515` |  |
+| `IDC_SIZEWE` | `32644` |  |
+| `IDC_SIZENS` | `32645` |  |
+| `IDC_SIZEALL` | `32646` |  |
+| `IDC_NO` | `32648` |  |
+| `IDC_HAND` | `32649` |  |
+| `IDI_APPLICATION` | `32512` |  |
+| `ICON_SMALL` | `0` |  |
+| `ICON_BIG` | `1` |  |
+| `IMAGE_ICON` | `1` |  |
+| `LR_DEFAULTSIZE` | `64` |  |
+| `LR_SHARED` | `32768` |  |
+| `DI_NORMAL` | `3` |  |
+| `SM_CXICON` | `11` |  |
+| `SM_CYICON` | `12` |  |
+| `SM_CXSMICON` | `49` |  |
+| `SM_CYSMICON` | `50` |  |
+| `DEFAULT_GUI_FONT` | `17` |  |
+| `TRANSPARENT` | `1` |  |
+| `PS_SOLID` | `0` |  |
+| `PS_DASH` | `1` |  |
+| `PS_DOT` | `2` |  |
+| `SRCCOPY` | `13369376` |  |
+| `DT_LEFT` | `0` |  |
+| `DT_CENTER` | `1` |  |
+| `DT_VCENTER` | `4` |  |
+| `DT_SINGLELINE` | `32` |  |
+| `DT_NOPREFIX` | `2048` |  |
+| `MB_OK` | `0` |  |
+| `MB_OKCANCEL` | `1` |  |
+| `MB_YESNO` | `4` |  |
+| `MB_YESNOCANCEL` | `3` |  |
+| `MB_ICONERROR` | `16` |  |
+| `MB_ICONQUESTION` | `32` |  |
+| `MB_ICONWARNING` | `48` |  |
+| `MB_ICONINFORMATION` | `64` |  |
+| `IDOK` | `1` |  |
+| `IDCANCEL` | `2` |  |
+| `IDYES` | `6` |  |
+| `IDNO` | `7` |  |
+| `ICC_WIN95_CLASSES` | `255` |  |
+| `ICC_ANIMATE_CLASS` | `128` |  |
+| `ICC_DATE_CLASSES` | `256` |  |
+| `ICC_USEREX_CLASSES` | `512` |  |
+| `ICC_COOL_CLASSES` | `1024` |  |
+| `ICC_INTERNET_CLASSES` | `2048` |  |
+| `ICC_PAGESCROLLER_CLASS` | `4096` |  |
+| `ICC_STANDARD_CLASSES` | `16384` |  |
+| `ICC_LINK_CLASS` | `32768` |  |
+| `WM_CAPTURECHANGED` | `533` |  |
+| `SPI_GETWORKAREA` | `48` |  |
+| `GA_ROOT` | `2` |  |
+| `WM_MOUSEWHEEL` | `522` |  |
+| `EM_SETCUEBANNER` | `5377` |  |
+| `BS_SPLITBUTTON` | `12` |  |
+| `BS_COMMANDLINK` | `14` |  |
+| `BCM_SETNOTE` | `5641` |  |
+| `BCM_SETSHIELD` | `5644` |  |
+| `BCN_DROPDOWN` | `4294966048` |  |
+| `IPM_CLEARADDRESS` | `1124` |  |
+| `IPM_SETADDRESS` | `1125` |  |
+| `IPM_GETADDRESS` | `1126` |  |
+| `IPM_ISBLANK` | `1129` |  |
+| `IPN_FIELDCHANGED` | `4294966436` |  |
+| `CBEM_SETIMAGELIST` | `1026` |  |
+| `CBEM_INSERTITEMW` | `1035` |  |
+| `CBEIF_TEXT` | `1` |  |
+| `CBEIF_IMAGE` | `2` |  |
+| `CBEIF_SELECTEDIMAGE` | `4` |  |
+| `CBEIF_INDENT` | `16` |  |
+| `RBS_VARHEIGHT` | `512` |  |
+| `RBS_BANDBORDERS` | `1024` |  |
+| `RB_INSERTBANDW` | `1034` |  |
+| `RBBIM_STYLE` | `1` |  |
+| `RBBIM_TEXT` | `4` |  |
+| `RBBIM_CHILD` | `16` |  |
+| `RBBIM_CHILDSIZE` | `32` |  |
+| `RBBIM_SIZE` | `64` |  |
+| `RBBS_GRIPPERALWAYS` | `128` |  |
+| `PGS_VERT` | `0` |  |
+| `PGS_HORZ` | `1` |  |
+| `PGM_SETCHILD` | `5121` |  |
+| `PGM_RECALCSIZE` | `5122` |  |
+| `PD_RETURNDC` | `256` |  |
+| `PD_NOSELECTION` | `4` |  |
+| `PD_NOPAGENUMS` | `8` |  |
+| `PD_PRINTSETUP` | `64` |  |
+| `PD_RETURNDEFAULT` | `1024` |  |
+| `HORZRES` | `8` |  |
+| `VERTRES` | `10` |  |
+| `LOGPIXELSX` | `88` |  |
+| `LOGPIXELSY` | `90` |  |
+| `PHYSICALWIDTH` | `110` |  |
+| `PHYSICALHEIGHT` | `111` |  |
+| `PHYSICALOFFSETX` | `112` |  |
+| `PHYSICALOFFSETY` | `113` |  |
+| `PRINTER_ENUM_LOCAL` | `2` |  |
+| `PRINTER_ENUM_CONNECTIONS` | `4` |  |
+| `PSD_RETURNDEFAULT` | `1024` |  |
+| `PSD_INTHOUSANDTHSOFINCHES` | `4` |  |
+| `PSD_INHUNDREDTHSOFMILLIMETERS` | `8` |  |
+| `NM_CLICK` | `4294967294` |  |
+| `DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2` | `-4` |  |
+| `HDI_WIDTH` | `1` |  |
+| `HDI_TEXT` | `2` |  |
+| `HDI_FORMAT` | `4` |  |
+| `HDF_LEFT` | `0` |  |
+| `HDF_SORTDOWN` | `512` |  |
+| `HDF_SORTUP` | `1024` |  |
+| `HDS_BUTTONS` | `2` |  |
+| `HDM_FIRST` | `4608` |  |
+| `HDM_GETITEMCOUNT` | `4608` |  |
+| `HDM_INSERTITEMW` | `4618` |  |
+| `HDM_GETITEMW` | `4619` |  |
+| `HDM_SETITEMW` | `4620` |  |
+| `HDN_ITEMCLICKW` | `4294966976` |  |
+| `ILC_MASK` | `1` |  |
+| `ILC_COLOR32` | `32` |  |
+| `ILD_NORMAL` | `0` |  |
+| `GENERIC_READ` | `2147483648` |  |
+| `GENERIC_WRITE` | `1073741824` |  |
+| `FILE_SHARE_READ` | `1` |  |
+| `CREATE_ALWAYS` | `2` |  |
+| `OPEN_EXISTING` | `3` |  |
+| `FILE_ATTRIBUTE_NORMAL` | `128` |  |
+| `HWND_TOPMOST_VAL` | `-1` |  |
+| `HWND_NOTOPMOST_VAL` | `-2` |  |
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
 ```pascal
@@ -544,7 +546,7 @@ type
   PBitmapInfoHeaderDIB = ^TBitmapInfoHeaderDIB;
 ```
 
-#### record `TWndClassExW`
+#### record `TWndClassExW` *(line 16)*
 
 ```pascal
   TWndClassExW = record
@@ -563,7 +565,7 @@ type
   end;
 ```
 
-#### record `TMsg`
+#### record `TMsg` *(line 31)*
 
 ```pascal
   TMsg = record
@@ -579,7 +581,7 @@ type
   end;
 ```
 
-#### record `TRect`
+#### record `TRect` *(line 42)*
 
 ```pascal
   TRect = record
@@ -590,7 +592,7 @@ type
   end;
 ```
 
-#### record `TPoint`
+#### record `TPoint` *(line 47)*
 
 ```pascal
   TPoint = record
@@ -599,7 +601,7 @@ type
   end;
 ```
 
-#### record `TMinMaxInfo`
+#### record `TMinMaxInfo` *(line 51)*
 
 ```pascal
   TMinMaxInfo = record
@@ -611,7 +613,7 @@ type
   end;
 ```
 
-#### record `TPaintStruct`
+#### record `TPaintStruct` *(line 60)*
 
 ```pascal
   TPaintStruct = record
@@ -620,7 +622,7 @@ type
   end;
 ```
 
-#### record `TInitCommonControlsEx`
+#### record `TInitCommonControlsEx` *(line 65)*
 
 ```pascal
   TInitCommonControlsEx = record
@@ -629,7 +631,7 @@ type
   end;
 ```
 
-#### record `TDllVersionInfo`
+#### record `TDllVersionInfo` *(line 70)*
 
 ```pascal
   TDllVersionInfo = record
@@ -641,7 +643,7 @@ type
   end;
 ```
 
-#### record `TNMHdr`
+#### record `TNMHdr` *(line 78)*
 
 ```pascal
   TNMHdr = record
@@ -652,7 +654,7 @@ type
   end;
 ```
 
-#### record `TNMListView`
+#### record `TNMListView` *(line 86)*
 
 ```pascal
   TNMListView = record
@@ -668,7 +670,7 @@ type
   end;
 ```
 
-#### record `TTCItemW`
+#### record `TTCItemW` *(line 99)*
 
 ```pascal
   TTCItemW = record
@@ -683,7 +685,7 @@ type
   end;
 ```
 
-#### record `TLVColumnW`
+#### record `TLVColumnW` *(line 110)*
 
 ```pascal
   TLVColumnW = record
@@ -703,7 +705,7 @@ type
   end;
 ```
 
-#### record `TLVItemW`
+#### record `TLVItemW` *(line 126)*
 
 ```pascal
   TLVItemW = record
@@ -728,7 +730,7 @@ type
   end;
 ```
 
-#### record `TNMLVDispInfoW`
+#### record `TNMLVDispInfoW` *(line 148)*
 
 ```pascal
   TNMLVDispInfoW = record
@@ -737,7 +739,7 @@ type
   end;
 ```
 
-#### record `TTVItemW`
+#### record `TTVItemW` *(line 154)*
 
 ```pascal
   TTVItemW = record
@@ -755,7 +757,7 @@ type
   end;
 ```
 
-#### record `TTVInsertStructW`
+#### record `TTVInsertStructW` *(line 168)*
 
 ```pascal
   TTVInsertStructW = record
@@ -765,7 +767,7 @@ type
   end;
 ```
 
-#### record `THdItemW`
+#### record `THdItemW` *(line 174)*
 
 ```pascal
   THdItemW = record
@@ -786,7 +788,7 @@ type
   end;
 ```
 
-#### record `TDrawItemStruct`
+#### record `TDrawItemStruct` *(line 192)*
 
 ```pascal
   TDrawItemStruct = record
@@ -803,7 +805,7 @@ type
   end;
 ```
 
-#### record `TMeasureItemStruct`
+#### record `TMeasureItemStruct` *(line 206)*
 
 ```pascal
   TMeasureItemStruct = record
@@ -817,7 +819,7 @@ type
   end;
 ```
 
-#### record `TDocInfoW`
+#### record `TDocInfoW` *(line 216)*
 
 ```pascal
   TDocInfoW = record
@@ -831,7 +833,7 @@ type
   end;
 ```
 
-#### record `TPrinterInfo4W`
+#### record `TPrinterInfo4W` *(line 227)*
 
 ```pascal
   TPrinterInfo4W = record
@@ -842,7 +844,7 @@ type
   end;
 ```
 
-#### record `TOpenFileNameW`
+#### record `TOpenFileNameW` *(line 234)*
 
 ```pascal
   TOpenFileNameW = record
@@ -875,7 +877,7 @@ type
   end;
 ```
 
-#### record `TChooseColorW`
+#### record `TChooseColorW` *(line 263)*
 
 ```pascal
   TChooseColorW = record
@@ -894,7 +896,7 @@ type
   end;
 ```
 
-#### record `TToolInfoW`
+#### record `TToolInfoW` *(line 278)*
 
 ```pascal
   TToolInfoW = record
@@ -910,7 +912,7 @@ type
   end;
 ```
 
-#### record `TComboBoxExItemW`
+#### record `TComboBoxExItemW` *(line 290)*
 
 ```pascal
   TComboBoxExItemW = record
@@ -928,7 +930,7 @@ type
   end;
 ```
 
-#### record `TReBarBandInfoW`
+#### record `TReBarBandInfoW` *(line 304)*
 
 ```pascal
   TReBarBandInfoW = record
@@ -959,7 +961,7 @@ type
   end;
 ```
 
-#### record `TPrintDlgW`
+#### record `TPrintDlgW` *(line 331)*
 
 ```pascal
   TPrintDlgW = record
@@ -987,7 +989,7 @@ type
   end;
 ```
 
-#### record `TPageSetupDlgW`
+#### record `TPageSetupDlgW` *(line 355)*
 
 ```pascal
   TPageSetupDlgW = record
@@ -1010,7 +1012,7 @@ type
   end;
 ```
 
-#### record `TScrollInfo`
+#### record `TScrollInfo` *(line 374)*
 
 ```pascal
   TScrollInfo = record
@@ -1024,7 +1026,7 @@ type
   end;
 ```
 
-#### record `TSystemTime`
+#### record `TSystemTime` *(line 384)*
 
 ```pascal
   TSystemTime = record
@@ -1039,7 +1041,7 @@ type
   end;
 ```
 
-#### record `TCharFormatW`
+#### record `TCharFormatW` *(line 395)*
 
 ```pascal
   TCharFormatW = record
@@ -1056,7 +1058,7 @@ type
   end;
 ```
 
-#### record `TLogFontW`
+#### record `TLogFontW` *(line 408)*
 
 ```pascal
   TLogFontW = record
@@ -1077,7 +1079,7 @@ type
   end;
 ```
 
-#### record `TChooseFontW`
+#### record `TChooseFontW` *(line 425)*
 
 ```pascal
   TChooseFontW = record
@@ -1103,7 +1105,7 @@ type
   end;
 ```
 
-#### record `TBrowseInfoW`
+#### record `TBrowseInfoW` *(line 447)*
 
 ```pascal
   TBrowseInfoW = record
@@ -1120,7 +1122,7 @@ type
   end;
 ```
 
-#### record `TTrackMouseEvent`
+#### record `TTrackMouseEvent` *(line 460)*
 
 ```pascal
   TTrackMouseEvent = record
@@ -1132,7 +1134,7 @@ type
   end;
 ```
 
-#### record `TNMLVCustomDraw`
+#### record `TNMLVCustomDraw` *(line 468)*
 
 ```pascal
   TNMLVCustomDraw = record
@@ -1159,7 +1161,7 @@ type
   end;
 ```
 
-#### record `TDropFilesHeader`
+#### record `TDropFilesHeader` *(line 492)*
 
 ```pascal
   TDropFilesHeader = record
@@ -1171,7 +1173,7 @@ type
   end;
 ```
 
-#### record `TBitmapInfoHeaderDIB`
+#### record `TBitmapInfoHeaderDIB` *(line 501)*
 
 ```pascal
   TBitmapInfoHeaderDIB = record
@@ -1189,7 +1191,7 @@ type
   end;
 ```
 
-#### record `TTaskDialogConfig`
+#### record `TTaskDialogConfig` *(line 516)*
 
 ```pascal
   TTaskDialogConfig = record
@@ -1220,7 +1222,7 @@ type
   end;
 ```
 
-#### record `TBitmapRec`
+#### record `TBitmapRec` *(line 543)*
 
 ```pascal
   TBitmapRec = record
@@ -1235,7 +1237,7 @@ type
   end;
 ```
 
-#### record `TBitmapInfoHeader`
+#### record `TBitmapInfoHeader` *(line 554)*
 
 ```pascal
   TBitmapInfoHeader = record
@@ -1254,183 +1256,185 @@ type
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function GetModuleHandleW(AName: Pointer): Pointer; cdecl; external 'kernel32' name 'GetModuleHandleW';` | `Res := GetModuleHandleW(AAName);` |
-| `function GetModuleFileNameW(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32; cdecl; external 'kernel32' name 'GetModuleFileNameW';` | `Res := GetModuleFileNameW(AAModule, AABuf, 0);` |
-| `function CreateFileW(AFileName: Pointer; AAccess: UInt32; AShare: UInt32; ASec: Pointer; ADisp: UInt32; AFlags: UInt32; ATmpl: Pointer): Pointer; cdecl; external 'kernel32' name 'CreateFileW';` | `Res := CreateFileW(AAFileName, 0, 0, AASec, 0, 0, AATmpl);` |
-| `function ReadFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AReadPtr: Pointer; AOverlapped: Pointer): Int32; cdecl; external 'kernel32' name 'ReadFile';` | `Res := ReadFile(AAHFile, AABuf, 0, AAReadPtr, AAOverlapped);` |
-| `function WriteFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AWrittenPtr: Pointer; AOverlapped: Pointer): Int32; cdecl; external 'kernel32' name 'WriteFile';` | `Res := WriteFile(AAHFile, AABuf, 0, AAWrittenPtr, AAOverlapped);` |
-| `function GetFileSize(AHFile: Pointer; AHighPtr: Pointer): UInt32; cdecl; external 'kernel32' name 'GetFileSize';` | `Res := GetFileSize(AAHFile, AAHighPtr);` |
-| `function CloseHandle(AHObj: Pointer): Int32; cdecl; external 'kernel32' name 'CloseHandle';` | `Res := CloseHandle(AAHObj);` |
-| `function LoadLibraryW(AName: Pointer): Pointer; cdecl; external 'kernel32' name 'LoadLibraryW';` | `Res := LoadLibraryW(AAName);` |
-| `function GetProcAddress(AModule: Pointer; AName: Pointer): Pointer; cdecl; external 'kernel32' name 'GetProcAddress';` | `Res := GetProcAddress(AAModule, AAName);` |
-| `function GetCommandLineW(): Pointer; cdecl; external 'kernel32' name 'GetCommandLineW';` | `Res := GetCommandLineW();` |
-| `function MulDiv(ANumber: Int32; ANumerator: Int32; ADenominator: Int32): Int32; cdecl; external 'kernel32' name 'MulDiv';` | `Res := MulDiv(0, 0, 0);` |
-| `procedure Win32ExitProcess(ACode: UInt32); external 'kernel32' name 'ExitProcess';` | `Win32ExitProcess(0);` |
-| `function GlobalAlloc(AFlags: UInt32; ABytes: UInt64): Pointer; cdecl; external 'kernel32' name 'GlobalAlloc';` | `Res := GlobalAlloc(0, 0);` |
-| `function GlobalLock(AMem: Pointer): Pointer; cdecl; external 'kernel32' name 'GlobalLock';` | `Res := GlobalLock(AAMem);` |
-| `function GlobalUnlock(AMem: Pointer): Int32; cdecl; external 'kernel32' name 'GlobalUnlock';` | `Res := GlobalUnlock(AAMem);` |
-| `function RegisterClassExW(AClassPtr: Pointer): UInt16; cdecl; external 'user32' name 'RegisterClassExW';` | `Res := RegisterClassExW(AAClassPtr);` |
-| `function CreateWindowExW(AExStyle: UInt32; AClassName: Pointer; AWindowName: Pointer; AStyle: UInt32; AX: Int32; AY: Int32; AWidth: Int32; AHeight: Int32; AParent: Pointer; AMenu: Pointer; AInstance: Pointer; AParam: Pointer): Pointer; cdecl; external 'user32' name 'CreateWindowExW';` | `Res := CreateWindowExW(0, AAClassName, AAWindowName, 0, 0, 0, 0, 0, AAParent, AAMenu, AAInstance, AAParam);` |
-| `function DefWindowProcW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'DefWindowProcW';` | `Res := DefWindowProcW(AAHwnd, 0, 0, 0);` |
-| `function DestroyWindow(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'DestroyWindow';` | `Res := DestroyWindow(AAHwnd);` |
-| `function ShowWindow(AHwnd: Pointer; ACmd: Int32): Int32; cdecl; external 'user32' name 'ShowWindow';` | `Res := ShowWindow(AAHwnd, 0);` |
-| `function UpdateWindow(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'UpdateWindow';` | `Res := UpdateWindow(AAHwnd);` |
-| `function MoveWindow(AHwnd: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ARedraw: Int32): Int32; cdecl; external 'user32' name 'MoveWindow';` | `Res := MoveWindow(AAHwnd, 0, 0, 0, 0, 0);` |
-| `function SetWindowPos(AHwnd: Pointer; AAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Int32; cdecl; external 'user32' name 'SetWindowPos';` | `Res := SetWindowPos(AAHwnd, AAAfter, 0, 0, 0, 0, 0);` |
-| `function BeginDeferWindowPos(ANumWindows: Int32): Pointer; cdecl; external 'user32' name 'BeginDeferWindowPos';` | `Res := BeginDeferWindowPos(0);` |
-| `function DeferWindowPos(AWinPosInfo: Pointer; AHwnd: Pointer; AHwndInsertAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Pointer; cdecl; external 'user32' name 'DeferWindowPos';` | `Res := DeferWindowPos(AAWinPosInfo, AAHwnd, AAHwndInsertAfter, 0, 0, 0, 0, 0);` |
-| `function EndDeferWindowPos(AWinPosInfo: Pointer): Int32; cdecl; external 'user32' name 'EndDeferWindowPos';` | `Res := EndDeferWindowPos(AAWinPosInfo);` |
-| `function GetSystemMetrics(AIndex: Int32): Int32; cdecl; external 'user32' name 'GetSystemMetrics';` | `Res := GetSystemMetrics(0);` |
-| `function GetWindowRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'GetWindowRect';` | `Res := GetWindowRect(AAHwnd, AARectPtr);` |
-| `function SetWindowTextW(AHwnd: Pointer; AText: Pointer): Int32; cdecl; external 'user32' name 'SetWindowTextW';` | `Res := SetWindowTextW(AAHwnd, AAText);` |
-| `function GetWindowTextLengthW(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'GetWindowTextLengthW';` | `Res := GetWindowTextLengthW(AAHwnd);` |
-| `function GetWindowTextW(AHwnd: Pointer; ABuf: Pointer; AMaxCount: Int32): Int32; cdecl; external 'user32' name 'GetWindowTextW';` | `Res := GetWindowTextW(AAHwnd, AABuf, 0);` |
-| `function GetClientRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'GetClientRect';` | `Res := GetClientRect(AAHwnd, AARectPtr);` |
-| `function InvalidateRect(AHwnd: Pointer; ARect: Pointer; AErase: Int32): Int32; cdecl; external 'user32' name 'InvalidateRect';` | `Res := InvalidateRect(AAHwnd, AARect, 0);` |
-| `function BeginPaint(AHwnd: Pointer; APaintPtr: Pointer): Pointer; cdecl; external 'user32' name 'BeginPaint';` | `Res := BeginPaint(AAHwnd, AAPaintPtr);` |
-| `function EndPaint(AHwnd: Pointer; APaintPtr: Pointer): Int32; cdecl; external 'user32' name 'EndPaint';` | `Res := EndPaint(AAHwnd, AAPaintPtr);` |
-| `procedure PostQuitMessage(AExitCode: Int32); cdecl; external 'user32' name 'PostQuitMessage';` | `PostQuitMessage(0);` |
-| `function PostMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int32; cdecl; external 'user32' name 'PostMessageW';` | `Res := PostMessageW(AAHwnd, 0, 0, 0);` |
-| `function GetMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32): Int32; cdecl; external 'user32' name 'GetMessageW';` | `Res := GetMessageW(AAMsgPtr, AAHwnd, 0, 0);` |
-| `function PeekMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32; ARemove: UInt32): Int32; cdecl; external 'user32' name 'PeekMessageW';` | `Res := PeekMessageW(AAMsgPtr, AAHwnd, 0, 0, 0);` |
-| `function TranslateMessage(AMsgPtr: Pointer): Int32; cdecl; external 'user32' name 'TranslateMessage';` | `Res := TranslateMessage(AAMsgPtr);` |
-| `function DispatchMessageW(AMsgPtr: Pointer): Int64; cdecl; external 'user32' name 'DispatchMessageW';` | `Res := DispatchMessageW(AAMsgPtr);` |
-| `function CallWindowProcW(APrevProc: Pointer; AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'CallWindowProcW';` | `Res := CallWindowProcW(AAPrevProc, AAHwnd, 0, 0, 0);` |
-| `function WaitMessage(): Int32; cdecl; external 'user32' name 'WaitMessage';` | `Res := WaitMessage();` |
-| `function IsDialogMessageW(ADlg: Pointer; AMsgPtr: Pointer): Int32; cdecl; external 'user32' name 'IsDialogMessageW';` | `Res := IsDialogMessageW(AADlg, AAMsgPtr);` |
-| `function SendMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'SendMessageW';` | `Res := SendMessageW(AAHwnd, 0, 0, 0);` |
-| `function EnableWindow(AHwnd: Pointer; AEnable: Int32): Int32; cdecl; external 'user32' name 'EnableWindow';` | `Res := EnableWindow(AAHwnd, 0);` |
-| `function MessageBoxW(AHwnd: Pointer; AText: Pointer; ACaption: Pointer; AType: UInt32): Int32; cdecl; external 'user32' name 'MessageBoxW';` | `Res := MessageBoxW(AAHwnd, AAText, AACaption, 0);` |
-| `function SetTimer(AHwnd: Pointer; AId: UInt64; AElapseMs: UInt32; AFunc: Pointer): UInt64; cdecl; external 'user32' name 'SetTimer';` | `Res := SetTimer(AAHwnd, 0, 0, AAFunc);` |
-| `function KillTimer(AHwnd: Pointer; AId: UInt64): Int32; cdecl; external 'user32' name 'KillTimer';` | `Res := KillTimer(AAHwnd, 0);` |
-| `function LoadCursorW(AInst: Pointer; AName: UInt64): Pointer; cdecl; external 'user32' name 'LoadCursorW';` | `Res := LoadCursorW(AAInst, 0);` |
-| `function Win32SetCursor(ACursor: Pointer): Pointer; cdecl; external 'user32' name 'SetCursor';` | `Res := Win32SetCursor(AACursor);` |
-| `function LoadIconW(AInst: Pointer; AName: UInt64): Pointer; cdecl; external 'user32' name 'LoadIconW';` | `Res := LoadIconW(AAInst, 0);` |
-| `function SetFocus(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'SetFocus';` | `Res := SetFocus(AAHwnd);` |
-| `function GetFocus(): Pointer; cdecl; external 'user32' name 'GetFocus';` | `Res := GetFocus();` |
-| `function GetWindow(AHwnd: Pointer; AUCmd: UInt32): Pointer; cdecl; external 'user32' name 'GetWindow';` | `Res := GetWindow(AAHwnd, 0);` |
-| `function SetCapture(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'SetCapture';` | `Res := SetCapture(AAHwnd);` |
-| `function ReleaseCapture(): Int32; cdecl; external 'user32' name 'ReleaseCapture';` | `Res := ReleaseCapture();` |
-| `function WindowFromPointPacked(APointPacked: UInt64): Pointer; cdecl; external 'user32' name 'WindowFromPoint';` | `Res := WindowFromPointPacked(0);` |
-| `function ScreenToClient(AHwnd: Pointer; APointPtr: Pointer): Int32; cdecl; external 'user32' name 'ScreenToClient';` | `Res := ScreenToClient(AAHwnd, AAPointPtr);` |
-| `function GetParent(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'GetParent';` | `Res := GetParent(AAHwnd);` |
-| `function GetAncestor(AHwnd: Pointer; AGaFlags: UInt32): Pointer; cdecl; external 'user32' name 'GetAncestor';` | `Res := GetAncestor(AAHwnd, 0);` |
-| `function IsChild(AHwndParent: Pointer; AHwnd: Pointer): Int32; cdecl; external 'user32' name 'IsChild';` | `Res := IsChild(AAHwndParent, AAHwnd);` |
-| `function SystemParametersInfoW(AUiAction: UInt32; AUiParam: UInt32; APvParam: Pointer; AFWinIni: UInt32): Int32; cdecl; external 'user32' name 'SystemParametersInfoW';` | `Res := SystemParametersInfoW(0, 0, AAPvParam, 0);` |
-| `function GetCursorPos(APointPtr: Pointer): Int32; cdecl; external 'user32' name 'GetCursorPos';` | `Res := GetCursorPos(AAPointPtr);` |
-| `function ClientToScreen(AHwnd: Pointer; APointPtr: Pointer): Int32; cdecl; external 'user32' name 'ClientToScreen';` | `Res := ClientToScreen(AAHwnd, AAPointPtr);` |
-| `function GetSysColorBrush(AIndex: Int32): Pointer; cdecl; external 'user32' name 'GetSysColorBrush';` | `Res := GetSysColorBrush(0);` |
-| `function FillRect(AHdc: Pointer; ARectPtr: Pointer; ABrush: Pointer): Int32; cdecl; external 'user32' name 'FillRect';` | `Res := FillRect(AAHdc, AARectPtr, AABrush);` |
-| `function DrawTextW(AHdc: Pointer; AText: Pointer; ACount: Int32; ARectPtr: Pointer; AFormat: UInt32): Int32; cdecl; external 'user32' name 'DrawTextW';` | `Res := DrawTextW(AAHdc, AAText, 0, AARectPtr, 0);` |
-| `function SetProcessDpiAwarenessContext(AContext: Int64): Int32; cdecl; external 'user32' name 'SetProcessDpiAwarenessContext';` | `Res := SetProcessDpiAwarenessContext(0);` |
-| `function GetDpiForWindow(AHwnd: Pointer): UInt32; cdecl; external 'user32' name 'GetDpiForWindow';` | `Res := GetDpiForWindow(AAHwnd);` |
-| `function GetDpiForSystem(): UInt32; cdecl; external 'user32' name 'GetDpiForSystem';` | `Res := GetDpiForSystem();` |
-| `function AdjustWindowRectExForDpi(ARectPtr: Pointer; AStyle: UInt32; AMenu: Int32; AExStyle: UInt32; ADpi: UInt32): Int32; cdecl; external 'user32' name 'AdjustWindowRectExForDpi';` | `Res := AdjustWindowRectExForDpi(AARectPtr, 0, 0, 0, 0);` |
-| `function GetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32): Int64; cdecl; external 'user32' name 'GetWindowLongPtrW';` | `Res := GetWindowLongPtrW(AAHwnd, 0);` |
-| `function SetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32; AVal: Int64): Int64; cdecl; external 'user32' name 'SetWindowLongPtrW';` | `Res := SetWindowLongPtrW(AAHwnd, 0, 0);` |
-| `function SetLayeredWindowAttributes(AHwnd: Pointer; AKey: UInt32; AAlpha: UInt8; AFlags: UInt32): Int32; cdecl; external 'user32' name 'SetLayeredWindowAttributes';` | `Res := SetLayeredWindowAttributes(AAHwnd, 0, 0, 0);` |
-| `function SetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer; ARedraw: Int32): Int32; cdecl; external 'user32' name 'SetScrollInfo';` | `Res := SetScrollInfo(AAHwnd, 0, AASiPtr, 0);` |
-| `function GetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer): Int32; cdecl; external 'user32' name 'GetScrollInfo';` | `Res := GetScrollInfo(AAHwnd, 0, AASiPtr);` |
-| `function TrackMouseEvent(ATmePtr: Pointer): Int32; cdecl; external 'user32' name 'TrackMouseEvent';` | `Res := TrackMouseEvent(AATmePtr);` |
-| `function LoadImageW(AInst: Pointer; AName: Pointer; AType: UInt32; ACx: Int32; ACy: Int32; AFuLoad: UInt32): Pointer; cdecl; external 'user32' name 'LoadImageW';` | `Res := LoadImageW(AAInst, AAName, 0, 0, 0, 0);` |
-| `function DrawIconEx(AHdc: Pointer; AX: Int32; AY: Int32; AHIcon: Pointer; ACx: Int32; ACy: Int32; AStep: UInt32; AHbr: Pointer; AFlags: UInt32): Int32; cdecl; external 'user32' name 'DrawIconEx';` | `Res := DrawIconEx(AAHdc, 0, 0, AAHIcon, 0, 0, 0, AAHbr, 0);` |
-| `function GetDC(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'GetDC';` | `Res := GetDC(AAHwnd);` |
-| `function ReleaseDC(AHwnd: Pointer; AHdc: Pointer): Int32; cdecl; external 'user32' name 'ReleaseDC';` | `Res := ReleaseDC(AAHwnd, AAHdc);` |
-| `function CreateMenu(): Pointer; cdecl; external 'user32' name 'CreateMenu';` | `Res := CreateMenu();` |
-| `function CreatePopupMenu(): Pointer; cdecl; external 'user32' name 'CreatePopupMenu';` | `Res := CreatePopupMenu();` |
-| `function AppendMenuW(AMenu: Pointer; AFlags: UInt32; AId: UInt64; AText: Pointer): Int32; cdecl; external 'user32' name 'AppendMenuW';` | `Res := AppendMenuW(AAMenu, 0, 0, AAText);` |
-| `function SetMenu(AHwnd: Pointer; AMenu: Pointer): Int32; cdecl; external 'user32' name 'SetMenu';` | `Res := SetMenu(AAHwnd, AAMenu);` |
-| `function DestroyMenu(AMenu: Pointer): Int32; cdecl; external 'user32' name 'DestroyMenu';` | `Res := DestroyMenu(AAMenu);` |
-| `function EnableMenuItem(AMenu: Pointer; AItem: UInt32; AEnable: UInt32): Int32; cdecl; external 'user32' name 'EnableMenuItem';` | `Res := EnableMenuItem(AAMenu, 0, 0);` |
-| `function CheckMenuItem(AMenu: Pointer; AItem: UInt32; ACheck: UInt32): UInt32; cdecl; external 'user32' name 'CheckMenuItem';` | `Res := CheckMenuItem(AAMenu, 0, 0);` |
-| `function TrackPopupMenu(AMenu: Pointer; AFlags: UInt32; AX: Int32; AY: Int32; AReserved: Int32; AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'TrackPopupMenu';` | `Res := TrackPopupMenu(AAMenu, 0, 0, 0, 0, AAHwnd, AARectPtr);` |
-| `function OpenClipboard(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'OpenClipboard';` | `Res := OpenClipboard(AAHwnd);` |
-| `function CloseClipboard(): Int32; cdecl; external 'user32' name 'CloseClipboard';` | `Res := CloseClipboard();` |
-| `function EmptyClipboard(): Int32; cdecl; external 'user32' name 'EmptyClipboard';` | `Res := EmptyClipboard();` |
-| `function GetClipboardData(AFormat: UInt32): Pointer; cdecl; external 'user32' name 'GetClipboardData';` | `Res := GetClipboardData(0);` |
-| `function SetClipboardData(AFormat: UInt32; AMem: Pointer): Pointer; cdecl; external 'user32' name 'SetClipboardData';` | `Res := SetClipboardData(0, AAMem);` |
-| `function IsClipboardFormatAvailable(AFormat: UInt32): Int32; cdecl; external 'user32' name 'IsClipboardFormatAvailable';` | `Res := IsClipboardFormatAvailable(0);` |
-| `function CreateFontW(AH: Int32; AW: Int32; AEscape: Int32; AOrient: Int32; AWeight: Int32; AItalic: UInt32; AUnderline: UInt32; AStrikeOut: UInt32; ACharSet: UInt32; AOutPrec: UInt32; AClipPrec: UInt32; AQuality: UInt32; APitchAndFamily: UInt32; AFaceName: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateFontW';` | `Res := CreateFontW(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, AAFaceName);` |
-| `function CreateSolidBrush(AColor: UInt32): Pointer; cdecl; external 'gdi32' name 'CreateSolidBrush';` | `Res := CreateSolidBrush(0);` |
-| `function CreatePen(AStyle: Int32; AWidth: Int32; AColor: UInt32): Pointer; cdecl; external 'gdi32' name 'CreatePen';` | `Res := CreatePen(0, 0, 0);` |
-| `function SelectObject(AHdc: Pointer; AObj: Pointer): Pointer; cdecl; external 'gdi32' name 'SelectObject';` | `Res := SelectObject(AAHdc, AAObj);` |
-| `function DeleteObject(AObj: Pointer): Int32; cdecl; external 'gdi32' name 'DeleteObject';` | `Res := DeleteObject(AAObj);` |
-| `function CreateCompatibleDC(AHdc: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateCompatibleDC';` | `Res := CreateCompatibleDC(AAHdc);` |
-| `function CreateCompatibleBitmap(AHdc: Pointer; AW: Int32; AH: Int32): Pointer; cdecl; external 'gdi32' name 'CreateCompatibleBitmap';` | `Res := CreateCompatibleBitmap(AAHdc, 0, 0);` |
-| `function DeleteDC(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'DeleteDC';` | `Res := DeleteDC(AAHdc);` |
-| `function BitBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ARop: UInt32): Int32; cdecl; external 'gdi32' name 'BitBlt';` | `Res := BitBlt(AADst, 0, 0, 0, 0, AASrc, 0, 0, 0);` |
-| `function StretchBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ASW: Int32; ASH: Int32; ARop: UInt32): Int32; cdecl; external 'gdi32' name 'StretchBlt';` | `Res := StretchBlt(AADst, 0, 0, 0, 0, AASrc, 0, 0, 0, 0, 0);` |
-| `function SetStretchBltMode(AHdc: Pointer; AMode: Int32): Int32; cdecl; external 'gdi32' name 'SetStretchBltMode';` | `Res := SetStretchBltMode(AAHdc, 0);` |
-| `function GetObjectW(AH: Pointer; ACb: Int32; APv: Pointer): Int32; cdecl; external 'gdi32' name 'GetObjectW';` | `Res := GetObjectW(AAH, 0, AAPv);` |
-| `function SetBkMode(AHdc: Pointer; AMode: Int32): Int32; cdecl; external 'gdi32' name 'SetBkMode';` | `Res := SetBkMode(AAHdc, 0);` |
-| `function SetTextColor(AHdc: Pointer; AColor: UInt32): UInt32; cdecl; external 'gdi32' name 'SetTextColor';` | `Res := SetTextColor(AAHdc, 0);` |
-| `function Rectangle(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; cdecl; external 'gdi32' name 'Rectangle';` | `Res := Rectangle(AAHdc, 0, 0, 0, 0);` |
-| `function RoundRect(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32; AW: Int32; AH: Int32): Int32; cdecl; external 'gdi32' name 'RoundRect';` | `Res := RoundRect(AAHdc, 0, 0, 0, 0, 0, 0);` |
-| `function Ellipse(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; cdecl; external 'gdi32' name 'Ellipse';` | `Res := Ellipse(AAHdc, 0, 0, 0, 0);` |
-| `function MoveToEx(AHdc: Pointer; AX: Int32; AY: Int32; APrev: Pointer): Int32; cdecl; external 'gdi32' name 'MoveToEx';` | `Res := MoveToEx(AAHdc, 0, 0, AAPrev);` |
-| `function LineTo(AHdc: Pointer; AX: Int32; AY: Int32): Int32; cdecl; external 'gdi32' name 'LineTo';` | `Res := LineTo(AAHdc, 0, 0);` |
-| `function GetStockObject(AIndex: Int32): Pointer; cdecl; external 'gdi32' name 'GetStockObject';` | `Res := GetStockObject(0);` |
-| `function CreateDIBSection(AHdc: Pointer; ABmiPtr: Pointer; AUsage: UInt32; ABitsPtrOut: Pointer; ASec: Pointer; AOff: UInt32): Pointer; cdecl; external 'gdi32' name 'CreateDIBSection';` | `Res := CreateDIBSection(AAHdc, AABmiPtr, 0, AABitsPtrOut, AASec, 0);` |
-| `function GetDIBits(AHdc: Pointer; AHbmp: Pointer; AStart: UInt32; ALines: UInt32; ABits: Pointer; ABmiPtr: Pointer; AUsage: UInt32): Int32; cdecl; external 'gdi32' name 'GetDIBits';` | `Res := GetDIBits(AAHdc, AAHbmp, 0, 0, AABits, AABmiPtr, 0);` |
-| `function SetPixel(AHdc: Pointer; AX: Int32; AY: Int32; AColor: UInt32): UInt32; cdecl; external 'gdi32' name 'SetPixel';` | `Res := SetPixel(AAHdc, 0, 0, 0);` |
-| `function GetPixel(AHdc: Pointer; AX: Int32; AY: Int32): UInt32; cdecl; external 'gdi32' name 'GetPixel';` | `Res := GetPixel(AAHdc, 0, 0);` |
-| `function CreateDCW(ADriver: Pointer; ADevice: Pointer; APort: Pointer; ADevMode: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateDCW';` | `Res := CreateDCW(AADriver, AADevice, AAPort, AADevMode);` |
-| `function GetDeviceCaps(AHdc: Pointer; AIndex: Int32): Int32; cdecl; external 'gdi32' name 'GetDeviceCaps';` | `Res := GetDeviceCaps(AAHdc, 0);` |
-| `function StartDocW(AHdc: Pointer; ADocInfo: Pointer): Int32; cdecl; external 'gdi32' name 'StartDocW';` | `Res := StartDocW(AAHdc, AADocInfo);` |
-| `function EndDoc(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'EndDoc';` | `Res := EndDoc(AAHdc);` |
-| `function AbortDoc(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'AbortDoc';` | `Res := AbortDoc(AAHdc);` |
-| `function StartPage(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'StartPage';` | `Res := StartPage(AAHdc);` |
-| `function EndPage(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'EndPage';` | `Res := EndPage(AAHdc);` |
-| `function InitCommonControlsEx(AIccPtr: Pointer): Int32; cdecl; external 'comctl32' name 'InitCommonControlsEx';` | `Res := InitCommonControlsEx(AAIccPtr);` |
-| `function ImageList_Create(ACx: Int32; ACy: Int32; AFlags: UInt32; ACInitial: Int32; ACGrow: Int32): Pointer; cdecl; external 'comctl32' name 'ImageList_Create';` | `Res := ImageList_Create(0, 0, 0, 0, 0);` |
-| `function ImageList_Destroy(AHiml: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_Destroy';` | `Res := ImageList_Destroy(AAHiml);` |
-| `function ImageList_GetImageCount(AHiml: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_GetImageCount';` | `Res := ImageList_GetImageCount(AAHiml);` |
-| `function ImageList_ReplaceIcon(AHiml: Pointer; AIndex: Int32; AHIcon: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_ReplaceIcon';` | `Res := ImageList_ReplaceIcon(AAHiml, 0, AAHIcon);` |
-| `function ImageList_Remove(AHiml: Pointer; AIndex: Int32): Int32; cdecl; external 'comctl32' name 'ImageList_Remove';` | `Res := ImageList_Remove(AAHiml, 0);` |
-| `function ImageList_Draw(AHiml: Pointer; AIndex: Int32; AHdc: Pointer; AX: Int32; AY: Int32; AStyle: UInt32): Int32; cdecl; external 'comctl32' name 'ImageList_Draw';` | `Res := ImageList_Draw(AAHiml, 0, AAHdc, 0, 0, 0);` |
-| `function GetOpenFileNameW(AOfnPtr: Pointer): Int32;` | `Res := GetOpenFileNameW(AAOfnPtr);` |
-| `function GetSaveFileNameW(AOfnPtr: Pointer): Int32;` | `Res := GetSaveFileNameW(AAOfnPtr);` |
-| `function ChooseColorW(ACcPtr: Pointer): Int32;` | `Res := ChooseColorW(AACcPtr);` |
-| `function ChooseFontW(ACfPtr: Pointer): Int32;` | `Res := ChooseFontW(AACfPtr);` |
-| `function PrintDlgW(APdPtr: Pointer): Int32;` | `Res := PrintDlgW(AAPdPtr);` |
-| `function PageSetupDlgW(APsdPtr: Pointer): Int32;` | `Res := PageSetupDlgW(AAPsdPtr);` |
-| `function ShellExecuteW(AHwnd: Pointer; AOp: Pointer; AFile: Pointer; AParams: Pointer; ADir: Pointer; AShow: Int32): Pointer;` | `Res := ShellExecuteW(AAHwnd, AAOp, AAFile, AAParams, AADir, 0);` |
-| `function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;` | `Res := SHBrowseForFolderW(AABiPtr);` |
-| `function SHGetPathFromIDListW(APidl: Pointer; APathPtr: Pointer): Int32;` | `Res := SHGetPathFromIDListW(AAPidl, AAPathPtr);` |
-| `procedure DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);` | `DragAcceptFiles(AAHwnd, 0);` |
-| `function DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;` | `Res := DragQueryFileW(AAHDrop, 0, AALpszFile, 0);` |
-| `procedure DragFinish(AHDrop: Pointer);` | `DragFinish(AAHDrop);` |
-| `procedure CoTaskMemFree(APv: Pointer);` | `CoTaskMemFree(AAPv);` |
-| `function CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;` | `Res := CoInitializeEx(AAReserved, 0);` |
-| `procedure CoUninitialize();` | `CoUninitialize();` |
-| `function CoCreateInstance(AClsId: Pointer; AOuter: Pointer; ACtx: UInt32; ARiid: Pointer; AOutObj: Pointer): Int32;` | `Res := CoCreateInstance(AAClsId, AAOuter, 0, AARiid, AAOutObj);` |
-| `function EnumPrintersW(AFlags: UInt32; AName: Pointer; ALevel: UInt32; APrinterEnum: Pointer; ACbBuf: UInt32; APcbNeeded: PUInt32; APcReturned: PUInt32): Int32;` | `Res := EnumPrintersW(0, AAName, 0, AAPrinterEnum, 0, 0, 0);` |
-| `function GetDefaultPrinterW(ABuf: Pointer; APcchBuf: PUInt32): Int32;` | `Res := GetDefaultPrinterW(AABuf, 0);` |
-| `function TaskDialogIndirect(AConfigPtr: Pointer; ABtnPtr: Pointer; ARadioPtr: Pointer; AVerifPtr: Pointer): Int32;` | `Res := TaskDialogIndirect(AAConfigPtr, AABtnPtr, AARadioPtr, AAVerifPtr);` |
-| `function HasTaskDialogIndirect(): Boolean;` | `Res := HasTaskDialogIndirect();` |
-| `function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer; AValSize: UInt32): Int32;` | `Res := DwmSetWindowAttribute(AAHwnd, 0, AAValPtr, 0);` |
-| `function SetWindowTheme(AHwnd: Pointer; ASubApp: Pointer; ASubIdList: Pointer): Int32;` | `Res := SetWindowTheme(AAHwnd, AASubApp, AASubIdList);` |
-| `procedure ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);` | `ApplyWindowDarkTitleBar(AAHwnd, True);` |
-| `procedure ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);` | `ApplyControlDarkTheme(AAHwnd, True);` |
-| `procedure SetHwndAccessibleName(AHwnd: Pointer; const AName: string);` | `SetHwndAccessibleName(AAHwnd, '...');` |
-| `procedure SetHwndAccessibleRole(AHwnd: Pointer; ARoleId: Int32);` | `SetHwndAccessibleRole(AAHwnd, 0);` |
-| `procedure ClearHwndAccessibleProps(AHwnd: Pointer);` | `ClearHwndAccessibleProps(AAHwnd);` |
-| `function Utf8ToWide(const S: string): TWideBuf;` | `Res := Utf8ToWide('...');` |
-| `function WideToUtf8(P: Pointer; ACount: Int): string;` | `Res := WideToUtf8(AP, 0);` |
-| `function WidePtr(const W: TWideBuf): Pointer;` | `Res := WidePtr(AW);` |
-| `function IntToStrTiny(V: Int64): string;` | `Res := IntToStrTiny(0);` |
-| `function StrToIntTiny(const S: string; ADefault: Int64 = <default>): Int64;` | `Res := StrToIntTiny('...', 0);` |
-| `function UpperAsciiStr(const S: string): string;` | `Res := UpperAsciiStr('...');` |
-| `function CmdLineHasArg(const AFlag: string): Boolean;` | `Res := CmdLineHasArg('...');` |
-| `function QueryComCtlMajorVersion(): UInt32;` | `Res := QueryComCtlMajorVersion();` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function GetModuleHandleW(AName: Pointer): Pointer; cdecl; external 'kernel32' name 'GetModuleHandleW';` | `Res := GetModuleHandleW(AAName);` | *(L1116)* |
+| `function GetModuleFileNameW(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32; cdecl; external 'kernel32' name 'GetModuleFileNameW';` | `Res := GetModuleFileNameW(AAModule, AABuf, 0);` | *(L1118)* |
+| `function CreateFileW(AFileName: Pointer; AAccess: UInt32; AShare: UInt32; ASec: Pointer; ADisp: UInt32; AFlags: UInt32; ATmpl: Pointer): Pointer; cdecl; external 'kernel32' name 'CreateFileW';` | `Res := CreateFileW(AAFileName, 0, 0, AASec, 0, 0, AATmpl);` | *(L1120)* |
+| `function ReadFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AReadPtr: Pointer; AOverlapped: Pointer): Int32; cdecl; external 'kernel32' name 'ReadFile';` | `Res := ReadFile(AAHFile, AABuf, 0, AAReadPtr, AAOverlapped);` | *(L1123)* |
+| `function WriteFile(AHFile: Pointer; ABuf: Pointer; ANBytes: UInt32; AWrittenPtr: Pointer; AOverlapped: Pointer): Int32; cdecl; external 'kernel32' name 'WriteFile';` | `Res := WriteFile(AAHFile, AABuf, 0, AAWrittenPtr, AAOverlapped);` | *(L1126)* |
+| `function GetFileSize(AHFile: Pointer; AHighPtr: Pointer): UInt32; cdecl; external 'kernel32' name 'GetFileSize';` | `Res := GetFileSize(AAHFile, AAHighPtr);` | *(L1129)* |
+| `function CloseHandle(AHObj: Pointer): Int32; cdecl; external 'kernel32' name 'CloseHandle';` | `Res := CloseHandle(AAHObj);` | *(L1131)* |
+| `function LoadLibraryW(AName: Pointer): Pointer; cdecl; external 'kernel32' name 'LoadLibraryW';` | `Res := LoadLibraryW(AAName);` | *(L1133)* |
+| `function GetProcAddress(AModule: Pointer; AName: Pointer): Pointer; cdecl; external 'kernel32' name 'GetProcAddress';` | `Res := GetProcAddress(AAModule, AAName);` | *(L1135)* |
+| `function GetCommandLineW(): Pointer; cdecl; external 'kernel32' name 'GetCommandLineW';` | `Res := GetCommandLineW();` | *(L1137)* |
+| `function MulDiv(ANumber: Int32; ANumerator: Int32; ADenominator: Int32): Int32; cdecl; external 'kernel32' name 'MulDiv';` | `Res := MulDiv(0, 0, 0);` | *(L1139)* |
+| `procedure Win32ExitProcess(ACode: UInt32); external 'kernel32' name 'ExitProcess';` | `Win32ExitProcess(0);` | *(L1141)* |
+| `function GlobalAlloc(AFlags: UInt32; ABytes: UInt64): Pointer; cdecl; external 'kernel32' name 'GlobalAlloc';` | `Res := GlobalAlloc(0, 0);` | *(L1143)* |
+| `function GlobalLock(AMem: Pointer): Pointer; cdecl; external 'kernel32' name 'GlobalLock';` | `Res := GlobalLock(AAMem);` | *(L1145)* |
+| `function GlobalUnlock(AMem: Pointer): Int32; cdecl; external 'kernel32' name 'GlobalUnlock';` | `Res := GlobalUnlock(AAMem);` | *(L1147)* |
+| `function RegisterClassExW(AClassPtr: Pointer): UInt16; cdecl; external 'user32' name 'RegisterClassExW';` | `Res := RegisterClassExW(AAClassPtr);` | *(L1150)* |
+| `function CreateWindowExW(AExStyle: UInt32; AClassName: Pointer; AWindowName: Pointer; AStyle: UInt32; AX: Int32; AY: Int32; AWidth: Int32; AHeight: Int32; AParent: Pointer; AMenu: Pointer; AInstance: Pointer; AParam: Pointer): Pointer; cdecl; external 'user32' name 'CreateWindowExW';` | `Res := CreateWindowExW(0, AAClassName, AAWindowName, 0, 0, 0, 0, 0, AAParent, AAMenu, AAInstance, AAParam);` | *(L1152)* |
+| `function DefWindowProcW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'DefWindowProcW';` | `Res := DefWindowProcW(AAHwnd, 0, 0, 0);` | *(L1156)* |
+| `function DestroyWindow(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'DestroyWindow';` | `Res := DestroyWindow(AAHwnd);` | *(L1159)* |
+| `function ShowWindow(AHwnd: Pointer; ACmd: Int32): Int32; cdecl; external 'user32' name 'ShowWindow';` | `Res := ShowWindow(AAHwnd, 0);` | *(L1161)* |
+| `function UpdateWindow(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'UpdateWindow';` | `Res := UpdateWindow(AAHwnd);` | *(L1163)* |
+| `function MoveWindow(AHwnd: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ARedraw: Int32): Int32; cdecl; external 'user32' name 'MoveWindow';` | `Res := MoveWindow(AAHwnd, 0, 0, 0, 0, 0);` | *(L1165)* |
+| `function SetWindowPos(AHwnd: Pointer; AAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Int32; cdecl; external 'user32' name 'SetWindowPos';` | `Res := SetWindowPos(AAHwnd, AAAfter, 0, 0, 0, 0, 0);` | *(L1167)* |
+| `function BeginDeferWindowPos(ANumWindows: Int32): Pointer; cdecl; external 'user32' name 'BeginDeferWindowPos';` | `Res := BeginDeferWindowPos(0);` | *(L1169)* |
+| `function DeferWindowPos(AWinPosInfo: Pointer; AHwnd: Pointer; AHwndInsertAfter: Pointer; AX: Int32; AY: Int32; ACx: Int32; ACy: Int32; AFlags: UInt32): Pointer; cdecl; external 'user32' name 'DeferWindowPos';` | `Res := DeferWindowPos(AAWinPosInfo, AAHwnd, AAHwndInsertAfter, 0, 0, 0, 0, 0);` | *(L1171)* |
+| `function EndDeferWindowPos(AWinPosInfo: Pointer): Int32; cdecl; external 'user32' name 'EndDeferWindowPos';` | `Res := EndDeferWindowPos(AAWinPosInfo);` | *(L1174)* |
+| `function GetSystemMetrics(AIndex: Int32): Int32; cdecl; external 'user32' name 'GetSystemMetrics';` | `Res := GetSystemMetrics(0);` | *(L1176)* |
+| `function GetWindowRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'GetWindowRect';` | `Res := GetWindowRect(AAHwnd, AARectPtr);` | *(L1178)* |
+| `function SetWindowTextW(AHwnd: Pointer; AText: Pointer): Int32; cdecl; external 'user32' name 'SetWindowTextW';` | `Res := SetWindowTextW(AAHwnd, AAText);` | *(L1180)* |
+| `function GetWindowTextLengthW(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'GetWindowTextLengthW';` | `Res := GetWindowTextLengthW(AAHwnd);` | *(L1182)* |
+| `function GetWindowTextW(AHwnd: Pointer; ABuf: Pointer; AMaxCount: Int32): Int32; cdecl; external 'user32' name 'GetWindowTextW';` | `Res := GetWindowTextW(AAHwnd, AABuf, 0);` | *(L1184)* |
+| `function GetClientRect(AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'GetClientRect';` | `Res := GetClientRect(AAHwnd, AARectPtr);` | *(L1186)* |
+| `function InvalidateRect(AHwnd: Pointer; ARect: Pointer; AErase: Int32): Int32; cdecl; external 'user32' name 'InvalidateRect';` | `Res := InvalidateRect(AAHwnd, AARect, 0);` | *(L1188)* |
+| `function BeginPaint(AHwnd: Pointer; APaintPtr: Pointer): Pointer; cdecl; external 'user32' name 'BeginPaint';` | `Res := BeginPaint(AAHwnd, AAPaintPtr);` | *(L1190)* |
+| `function EndPaint(AHwnd: Pointer; APaintPtr: Pointer): Int32; cdecl; external 'user32' name 'EndPaint';` | `Res := EndPaint(AAHwnd, AAPaintPtr);` | *(L1192)* |
+| `procedure PostQuitMessage(AExitCode: Int32); cdecl; external 'user32' name 'PostQuitMessage';` | `PostQuitMessage(0);` | *(L1194)* |
+| `function PostMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int32; cdecl; external 'user32' name 'PostMessageW';` | `Res := PostMessageW(AAHwnd, 0, 0, 0);` | *(L1196)* |
+| `function GetMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32): Int32; cdecl; external 'user32' name 'GetMessageW';` | `Res := GetMessageW(AAMsgPtr, AAHwnd, 0, 0);` | *(L1199)* |
+| `function PeekMessageW(AMsgPtr: Pointer; AHwnd: Pointer; AMin: UInt32; AMax: UInt32; ARemove: UInt32): Int32; cdecl; external 'user32' name 'PeekMessageW';` | `Res := PeekMessageW(AAMsgPtr, AAHwnd, 0, 0, 0);` | *(L1202)* |
+| `function TranslateMessage(AMsgPtr: Pointer): Int32; cdecl; external 'user32' name 'TranslateMessage';` | `Res := TranslateMessage(AAMsgPtr);` | *(L1205)* |
+| `function DispatchMessageW(AMsgPtr: Pointer): Int64; cdecl; external 'user32' name 'DispatchMessageW';` | `Res := DispatchMessageW(AAMsgPtr);` | *(L1207)* |
+| `function CallWindowProcW(APrevProc: Pointer; AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'CallWindowProcW';` | `Res := CallWindowProcW(AAPrevProc, AAHwnd, 0, 0, 0);` | *(L1209)* |
+| `function WaitMessage(): Int32; cdecl; external 'user32' name 'WaitMessage';` | `Res := WaitMessage();` | *(L1212)* |
+| `function IsDialogMessageW(ADlg: Pointer; AMsgPtr: Pointer): Int32; cdecl; external 'user32' name 'IsDialogMessageW';` | `Res := IsDialogMessageW(AADlg, AAMsgPtr);` | *(L1214)* |
+| `function SendMessageW(AHwnd: Pointer; AMsg: UInt32; AWParam: UInt64; ALParam: Int64): Int64; cdecl; external 'user32' name 'SendMessageW';` | `Res := SendMessageW(AAHwnd, 0, 0, 0);` | *(L1216)* |
+| `function EnableWindow(AHwnd: Pointer; AEnable: Int32): Int32; cdecl; external 'user32' name 'EnableWindow';` | `Res := EnableWindow(AAHwnd, 0);` | *(L1219)* |
+| `function MessageBoxW(AHwnd: Pointer; AText: Pointer; ACaption: Pointer; AType: UInt32): Int32; cdecl; external 'user32' name 'MessageBoxW';` | `Res := MessageBoxW(AAHwnd, AAText, AACaption, 0);` | *(L1221)* |
+| `function SetTimer(AHwnd: Pointer; AId: UInt64; AElapseMs: UInt32; AFunc: Pointer): UInt64; cdecl; external 'user32' name 'SetTimer';` | `Res := SetTimer(AAHwnd, 0, 0, AAFunc);` | *(L1223)* |
+| `function KillTimer(AHwnd: Pointer; AId: UInt64): Int32; cdecl; external 'user32' name 'KillTimer';` | `Res := KillTimer(AAHwnd, 0);` | *(L1226)* |
+| `function LoadCursorW(AInst: Pointer; AName: UInt64): Pointer; cdecl; external 'user32' name 'LoadCursorW';` | `Res := LoadCursorW(AAInst, 0);` | *(L1228)* |
+| `function Win32SetCursor(ACursor: Pointer): Pointer; cdecl; external 'user32' name 'SetCursor';` | `Res := Win32SetCursor(AACursor);` | *(L1230)* |
+| `function LoadIconW(AInst: Pointer; AName: UInt64): Pointer; cdecl; external 'user32' name 'LoadIconW';` | `Res := LoadIconW(AAInst, 0);` | *(L1232)* |
+| `function SetFocus(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'SetFocus';` | `Res := SetFocus(AAHwnd);` | *(L1234)* |
+| `function GetFocus(): Pointer; cdecl; external 'user32' name 'GetFocus';` | `Res := GetFocus();` | *(L1236)* |
+| `function GetWindow(AHwnd: Pointer; AUCmd: UInt32): Pointer; cdecl; external 'user32' name 'GetWindow';` | `Res := GetWindow(AAHwnd, 0);` | *(L1238)* |
+| `function SetCapture(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'SetCapture';` | `Res := SetCapture(AAHwnd);` | *(L1240)* |
+| `function ReleaseCapture(): Int32; cdecl; external 'user32' name 'ReleaseCapture';` | `Res := ReleaseCapture();` | *(L1242)* |
+| `function WindowFromPointPacked(APointPacked: UInt64): Pointer; cdecl; external 'user32' name 'WindowFromPoint';` | `Res := WindowFromPointPacked(0);` | *(L1244)* |
+| `function ScreenToClient(AHwnd: Pointer; APointPtr: Pointer): Int32; cdecl; external 'user32' name 'ScreenToClient';` | `Res := ScreenToClient(AAHwnd, AAPointPtr);` | *(L1246)* |
+| `function GetParent(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'GetParent';` | `Res := GetParent(AAHwnd);` | *(L1248)* |
+| `function GetAncestor(AHwnd: Pointer; AGaFlags: UInt32): Pointer; cdecl; external 'user32' name 'GetAncestor';` | `Res := GetAncestor(AAHwnd, 0);` | *(L1250)* |
+| `function IsChild(AHwndParent: Pointer; AHwnd: Pointer): Int32; cdecl; external 'user32' name 'IsChild';` | `Res := IsChild(AAHwndParent, AAHwnd);` | *(L1252)* |
+| `function SystemParametersInfoW(AUiAction: UInt32; AUiParam: UInt32; APvParam: Pointer; AFWinIni: UInt32): Int32; cdecl; external 'user32' name 'SystemParametersInfoW';` | `Res := SystemParametersInfoW(0, 0, AAPvParam, 0);` | *(L1254)* |
+| `function GetCursorPos(APointPtr: Pointer): Int32; cdecl; external 'user32' name 'GetCursorPos';` | `Res := GetCursorPos(AAPointPtr);` | *(L1257)* |
+| `function ClientToScreen(AHwnd: Pointer; APointPtr: Pointer): Int32; cdecl; external 'user32' name 'ClientToScreen';` | `Res := ClientToScreen(AAHwnd, AAPointPtr);` | *(L1259)* |
+| `function GetSysColorBrush(AIndex: Int32): Pointer; cdecl; external 'user32' name 'GetSysColorBrush';` | `Res := GetSysColorBrush(0);` | *(L1261)* |
+| `function FillRect(AHdc: Pointer; ARectPtr: Pointer; ABrush: Pointer): Int32; cdecl; external 'user32' name 'FillRect';` | `Res := FillRect(AAHdc, AARectPtr, AABrush);` | *(L1263)* |
+| `function DrawTextW(AHdc: Pointer; AText: Pointer; ACount: Int32; ARectPtr: Pointer; AFormat: UInt32): Int32; cdecl; external 'user32' name 'DrawTextW';` | `Res := DrawTextW(AAHdc, AAText, 0, AARectPtr, 0);` | *(L1265)* |
+| `function SetProcessDpiAwarenessContext(AContext: Int64): Int32; cdecl; external 'user32' name 'SetProcessDpiAwarenessContext';` | `Res := SetProcessDpiAwarenessContext(0);` | *(L1268)* |
+| `function GetDpiForWindow(AHwnd: Pointer): UInt32; cdecl; external 'user32' name 'GetDpiForWindow';` | `Res := GetDpiForWindow(AAHwnd);` | *(L1270)* |
+| `function GetDpiForSystem(): UInt32; cdecl; external 'user32' name 'GetDpiForSystem';` | `Res := GetDpiForSystem();` | *(L1272)* |
+| `function AdjustWindowRectExForDpi(ARectPtr: Pointer; AStyle: UInt32; AMenu: Int32; AExStyle: UInt32; ADpi: UInt32): Int32; cdecl; external 'user32' name 'AdjustWindowRectExForDpi';` | `Res := AdjustWindowRectExForDpi(AARectPtr, 0, 0, 0, 0);` | *(L1274)* |
+| `function GetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32): Int64; cdecl; external 'user32' name 'GetWindowLongPtrW';` | `Res := GetWindowLongPtrW(AAHwnd, 0);` | *(L1277)* |
+| `function SetWindowLongPtrW(AHwnd: Pointer; AIdx: Int32; AVal: Int64): Int64; cdecl; external 'user32' name 'SetWindowLongPtrW';` | `Res := SetWindowLongPtrW(AAHwnd, 0, 0);` | *(L1279)* |
+| `function SetLayeredWindowAttributes(AHwnd: Pointer; AKey: UInt32; AAlpha: UInt8; AFlags: UInt32): Int32; cdecl; external 'user32' name 'SetLayeredWindowAttributes';` | `Res := SetLayeredWindowAttributes(AAHwnd, 0, 0, 0);` | *(L1281)* |
+| `function SetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer; ARedraw: Int32): Int32; cdecl; external 'user32' name 'SetScrollInfo';` | `Res := SetScrollInfo(AAHwnd, 0, AASiPtr, 0);` | *(L1284)* |
+| `function GetScrollInfo(AHwnd: Pointer; ABar: Int32; ASiPtr: Pointer): Int32; cdecl; external 'user32' name 'GetScrollInfo';` | `Res := GetScrollInfo(AAHwnd, 0, AASiPtr);` | *(L1287)* |
+| `function TrackMouseEvent(ATmePtr: Pointer): Int32; cdecl; external 'user32' name 'TrackMouseEvent';` | `Res := TrackMouseEvent(AATmePtr);` | *(L1289)* |
+| `function LoadImageW(AInst: Pointer; AName: Pointer; AType: UInt32; ACx: Int32; ACy: Int32; AFuLoad: UInt32): Pointer; cdecl; external 'user32' name 'LoadImageW';` | `Res := LoadImageW(AAInst, AAName, 0, 0, 0, 0);` | *(L1291)* |
+| `function DrawIconEx(AHdc: Pointer; AX: Int32; AY: Int32; AHIcon: Pointer; ACx: Int32; ACy: Int32; AStep: UInt32; AHbr: Pointer; AFlags: UInt32): Int32; cdecl; external 'user32' name 'DrawIconEx';` | `Res := DrawIconEx(AAHdc, 0, 0, AAHIcon, 0, 0, 0, AAHbr, 0);` | *(L1294)* |
+| `function GetDC(AHwnd: Pointer): Pointer; cdecl; external 'user32' name 'GetDC';` | `Res := GetDC(AAHwnd);` | *(L1297)* |
+| `function ReleaseDC(AHwnd: Pointer; AHdc: Pointer): Int32; cdecl; external 'user32' name 'ReleaseDC';` | `Res := ReleaseDC(AAHwnd, AAHdc);` | *(L1298)* |
+| `function CreateMenu(): Pointer; cdecl; external 'user32' name 'CreateMenu';` | `Res := CreateMenu();` | *(L1300)* |
+| `function CreatePopupMenu(): Pointer; cdecl; external 'user32' name 'CreatePopupMenu';` | `Res := CreatePopupMenu();` | *(L1301)* |
+| `function AppendMenuW(AMenu: Pointer; AFlags: UInt32; AId: UInt64; AText: Pointer): Int32; cdecl; external 'user32' name 'AppendMenuW';` | `Res := AppendMenuW(AAMenu, 0, 0, AAText);` | *(L1302)* |
+| `function SetMenu(AHwnd: Pointer; AMenu: Pointer): Int32; cdecl; external 'user32' name 'SetMenu';` | `Res := SetMenu(AAHwnd, AAMenu);` | *(L1304)* |
+| `function DestroyMenu(AMenu: Pointer): Int32; cdecl; external 'user32' name 'DestroyMenu';` | `Res := DestroyMenu(AAMenu);` | *(L1305)* |
+| `function EnableMenuItem(AMenu: Pointer; AItem: UInt32; AEnable: UInt32): Int32; cdecl; external 'user32' name 'EnableMenuItem';` | `Res := EnableMenuItem(AAMenu, 0, 0);` | *(L1306)* |
+| `function CheckMenuItem(AMenu: Pointer; AItem: UInt32; ACheck: UInt32): UInt32; cdecl; external 'user32' name 'CheckMenuItem';` | `Res := CheckMenuItem(AAMenu, 0, 0);` | *(L1308)* |
+| `function TrackPopupMenu(AMenu: Pointer; AFlags: UInt32; AX: Int32; AY: Int32; AReserved: Int32; AHwnd: Pointer; ARectPtr: Pointer): Int32; cdecl; external 'user32' name 'TrackPopupMenu';` | `Res := TrackPopupMenu(AAMenu, 0, 0, 0, 0, AAHwnd, AARectPtr);` | *(L1310)* |
+| `function OpenClipboard(AHwnd: Pointer): Int32; cdecl; external 'user32' name 'OpenClipboard';` | `Res := OpenClipboard(AAHwnd);` | *(L1314)* |
+| `function CloseClipboard(): Int32; cdecl; external 'user32' name 'CloseClipboard';` | `Res := CloseClipboard();` | *(L1315)* |
+| `function EmptyClipboard(): Int32; cdecl; external 'user32' name 'EmptyClipboard';` | `Res := EmptyClipboard();` | *(L1316)* |
+| `function GetClipboardData(AFormat: UInt32): Pointer; cdecl; external 'user32' name 'GetClipboardData';` | `Res := GetClipboardData(0);` | *(L1317)* |
+| `function SetClipboardData(AFormat: UInt32; AMem: Pointer): Pointer; cdecl; external 'user32' name 'SetClipboardData';` | `Res := SetClipboardData(0, AAMem);` | *(L1318)* |
+| `function IsClipboardFormatAvailable(AFormat: UInt32): Int32; cdecl; external 'user32' name 'IsClipboardFormatAvailable';` | `Res := IsClipboardFormatAvailable(0);` | *(L1320)* |
+| `function CreateFontW(AH: Int32; AW: Int32; AEscape: Int32; AOrient: Int32; AWeight: Int32; AItalic: UInt32; AUnderline: UInt32; AStrikeOut: UInt32; ACharSet: UInt32; AOutPrec: UInt32; AClipPrec: UInt32; AQuality: UInt32; APitchAndFamily: UInt32; AFaceName: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateFontW';` | `Res := CreateFontW(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, AAFaceName);` | *(L1323)* |
+| `function CreateSolidBrush(AColor: UInt32): Pointer; cdecl; external 'gdi32' name 'CreateSolidBrush';` | `Res := CreateSolidBrush(0);` | *(L1327)* |
+| `function CreatePen(AStyle: Int32; AWidth: Int32; AColor: UInt32): Pointer; cdecl; external 'gdi32' name 'CreatePen';` | `Res := CreatePen(0, 0, 0);` | *(L1329)* |
+| `function SelectObject(AHdc: Pointer; AObj: Pointer): Pointer; cdecl; external 'gdi32' name 'SelectObject';` | `Res := SelectObject(AAHdc, AAObj);` | *(L1331)* |
+| `function DeleteObject(AObj: Pointer): Int32; cdecl; external 'gdi32' name 'DeleteObject';` | `Res := DeleteObject(AAObj);` | *(L1333)* |
+| `function CreateCompatibleDC(AHdc: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateCompatibleDC';` | `Res := CreateCompatibleDC(AAHdc);` | *(L1335)* |
+| `function CreateCompatibleBitmap(AHdc: Pointer; AW: Int32; AH: Int32): Pointer; cdecl; external 'gdi32' name 'CreateCompatibleBitmap';` | `Res := CreateCompatibleBitmap(AAHdc, 0, 0);` | *(L1337)* |
+| `function DeleteDC(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'DeleteDC';` | `Res := DeleteDC(AAHdc);` | *(L1339)* |
+| `function BitBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ARop: UInt32): Int32; cdecl; external 'gdi32' name 'BitBlt';` | `Res := BitBlt(AADst, 0, 0, 0, 0, AASrc, 0, 0, 0);` | *(L1341)* |
+| `function StretchBlt(ADst: Pointer; AX: Int32; AY: Int32; AW: Int32; AH: Int32; ASrc: Pointer; ASX: Int32; ASY: Int32; ASW: Int32; ASH: Int32; ARop: UInt32): Int32; cdecl; external 'gdi32' name 'StretchBlt';` | `Res := StretchBlt(AADst, 0, 0, 0, 0, AASrc, 0, 0, 0, 0, 0);` | *(L1344)* |
+| `function SetStretchBltMode(AHdc: Pointer; AMode: Int32): Int32; cdecl; external 'gdi32' name 'SetStretchBltMode';` | `Res := SetStretchBltMode(AAHdc, 0);` | *(L1347)* |
+| `function GetObjectW(AH: Pointer; ACb: Int32; APv: Pointer): Int32; cdecl; external 'gdi32' name 'GetObjectW';` | `Res := GetObjectW(AAH, 0, AAPv);` | *(L1349)* |
+| `function SetBkMode(AHdc: Pointer; AMode: Int32): Int32; cdecl; external 'gdi32' name 'SetBkMode';` | `Res := SetBkMode(AAHdc, 0);` | *(L1351)* |
+| `function SetTextColor(AHdc: Pointer; AColor: UInt32): UInt32; cdecl; external 'gdi32' name 'SetTextColor';` | `Res := SetTextColor(AAHdc, 0);` | *(L1353)* |
+| `function Rectangle(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; cdecl; external 'gdi32' name 'Rectangle';` | `Res := Rectangle(AAHdc, 0, 0, 0, 0);` | *(L1355)* |
+| `function RoundRect(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32; AW: Int32; AH: Int32): Int32; cdecl; external 'gdi32' name 'RoundRect';` | `Res := RoundRect(AAHdc, 0, 0, 0, 0, 0, 0);` | *(L1357)* |
+| `function Ellipse(AHdc: Pointer; AL: Int32; AT: Int32; AR: Int32; AB: Int32): Int32; cdecl; external 'gdi32' name 'Ellipse';` | `Res := Ellipse(AAHdc, 0, 0, 0, 0);` | *(L1359)* |
+| `function MoveToEx(AHdc: Pointer; AX: Int32; AY: Int32; APrev: Pointer): Int32; cdecl; external 'gdi32' name 'MoveToEx';` | `Res := MoveToEx(AAHdc, 0, 0, AAPrev);` | *(L1361)* |
+| `function LineTo(AHdc: Pointer; AX: Int32; AY: Int32): Int32; cdecl; external 'gdi32' name 'LineTo';` | `Res := LineTo(AAHdc, 0, 0);` | *(L1363)* |
+| `function GetStockObject(AIndex: Int32): Pointer; cdecl; external 'gdi32' name 'GetStockObject';` | `Res := GetStockObject(0);` | *(L1365)* |
+| `function CreateDIBSection(AHdc: Pointer; ABmiPtr: Pointer; AUsage: UInt32; ABitsPtrOut: Pointer; ASec: Pointer; AOff: UInt32): Pointer; cdecl; external 'gdi32' name 'CreateDIBSection';` | `Res := CreateDIBSection(AAHdc, AABmiPtr, 0, AABitsPtrOut, AASec, 0);` | *(L1367)* |
+| `function GetDIBits(AHdc: Pointer; AHbmp: Pointer; AStart: UInt32; ALines: UInt32; ABits: Pointer; ABmiPtr: Pointer; AUsage: UInt32): Int32; cdecl; external 'gdi32' name 'GetDIBits';` | `Res := GetDIBits(AAHdc, AAHbmp, 0, 0, AABits, AABmiPtr, 0);` | *(L1370)* |
+| `function SetPixel(AHdc: Pointer; AX: Int32; AY: Int32; AColor: UInt32): UInt32; cdecl; external 'gdi32' name 'SetPixel';` | `Res := SetPixel(AAHdc, 0, 0, 0);` | *(L1373)* |
+| `function GetPixel(AHdc: Pointer; AX: Int32; AY: Int32): UInt32; cdecl; external 'gdi32' name 'GetPixel';` | `Res := GetPixel(AAHdc, 0, 0);` | *(L1375)* |
+| `function CreateDCW(ADriver: Pointer; ADevice: Pointer; APort: Pointer; ADevMode: Pointer): Pointer; cdecl; external 'gdi32' name 'CreateDCW';` | `Res := CreateDCW(AADriver, AADevice, AAPort, AADevMode);` | *(L1377)* |
+| `function GetDeviceCaps(AHdc: Pointer; AIndex: Int32): Int32; cdecl; external 'gdi32' name 'GetDeviceCaps';` | `Res := GetDeviceCaps(AAHdc, 0);` | *(L1379)* |
+| `function StartDocW(AHdc: Pointer; ADocInfo: Pointer): Int32; cdecl; external 'gdi32' name 'StartDocW';` | `Res := StartDocW(AAHdc, AADocInfo);` | *(L1381)* |
+| `function EndDoc(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'EndDoc';` | `Res := EndDoc(AAHdc);` | *(L1383)* |
+| `function AbortDoc(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'AbortDoc';` | `Res := AbortDoc(AAHdc);` | *(L1385)* |
+| `function StartPage(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'StartPage';` | `Res := StartPage(AAHdc);` | *(L1387)* |
+| `function EndPage(AHdc: Pointer): Int32; cdecl; external 'gdi32' name 'EndPage';` | `Res := EndPage(AAHdc);` | *(L1389)* |
+| `function InitCommonControlsEx(AIccPtr: Pointer): Int32; cdecl; external 'comctl32' name 'InitCommonControlsEx';` | `Res := InitCommonControlsEx(AAIccPtr);` | *(L1392)* |
+| `function ImageList_Create(ACx: Int32; ACy: Int32; AFlags: UInt32; ACInitial: Int32; ACGrow: Int32): Pointer; cdecl; external 'comctl32' name 'ImageList_Create';` | `Res := ImageList_Create(0, 0, 0, 0, 0);` | *(L1394)* |
+| `function ImageList_Destroy(AHiml: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_Destroy';` | `Res := ImageList_Destroy(AAHiml);` | *(L1397)* |
+| `function ImageList_GetImageCount(AHiml: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_GetImageCount';` | `Res := ImageList_GetImageCount(AAHiml);` | *(L1399)* |
+| `function ImageList_ReplaceIcon(AHiml: Pointer; AIndex: Int32; AHIcon: Pointer): Int32; cdecl; external 'comctl32' name 'ImageList_ReplaceIcon';` | `Res := ImageList_ReplaceIcon(AAHiml, 0, AAHIcon);` | *(L1401)* |
+| `function ImageList_Remove(AHiml: Pointer; AIndex: Int32): Int32; cdecl; external 'comctl32' name 'ImageList_Remove';` | `Res := ImageList_Remove(AAHiml, 0);` | *(L1404)* |
+| `function ImageList_Draw(AHiml: Pointer; AIndex: Int32; AHdc: Pointer; AX: Int32; AY: Int32; AStyle: UInt32): Int32; cdecl; external 'comctl32' name 'ImageList_Draw';` | `Res := ImageList_Draw(AAHiml, 0, AAHdc, 0, 0, 0);` | *(L1406)* |
+| `function GetOpenFileNameW(AOfnPtr: Pointer): Int32;` | `Res := GetOpenFileNameW(AAOfnPtr);` | Lazy-loaded Win32 wrappers for comdlg32, shell32, and ole32 so GUI apps do not pull 10+ MB of shell/common-dialog DLLs into Working Set until actually used. *(L1412)* |
+| `function GetSaveFileNameW(AOfnPtr: Pointer): Int32;` | `Res := GetSaveFileNameW(AAOfnPtr);` | *(L1413)* |
+| `function ChooseColorW(ACcPtr: Pointer): Int32;` | `Res := ChooseColorW(AACcPtr);` | *(L1414)* |
+| `function ChooseFontW(ACfPtr: Pointer): Int32;` | `Res := ChooseFontW(AACfPtr);` | *(L1415)* |
+| `function PrintDlgW(APdPtr: Pointer): Int32;` | `Res := PrintDlgW(AAPdPtr);` | *(L1416)* |
+| `function PageSetupDlgW(APsdPtr: Pointer): Int32;` | `Res := PageSetupDlgW(AAPsdPtr);` | *(L1417)* |
+| `function ShellExecuteW(AHwnd: Pointer; AOp: Pointer; AFile: Pointer; AParams: Pointer; ADir: Pointer; AShow: Int32): Pointer;` | `Res := ShellExecuteW(AAHwnd, AAOp, AAFile, AAParams, AADir, 0);` | *(L1419)* |
+| `function SHBrowseForFolderW(ABiPtr: Pointer): Pointer;` | `Res := SHBrowseForFolderW(AABiPtr);` | *(L1420)* |
+| `function SHGetPathFromIDListW(APidl: Pointer; APathPtr: Pointer): Int32;` | `Res := SHGetPathFromIDListW(AAPidl, AAPathPtr);` | *(L1421)* |
+| `procedure DragAcceptFiles(AHwnd: Pointer; FAccept: Int32);` | `DragAcceptFiles(AAHwnd, 0);` | *(L1422)* |
+| `function DragQueryFileW(AHDrop: Pointer; AIFile: UInt32; ALpszFile: Pointer; ACch: UInt32): UInt32;` | `Res := DragQueryFileW(AAHDrop, 0, AALpszFile, 0);` | *(L1423)* |
+| `procedure DragFinish(AHDrop: Pointer);` | `DragFinish(AAHDrop);` | *(L1424)* |
+| `procedure CoTaskMemFree(APv: Pointer);` | `CoTaskMemFree(AAPv);` | *(L1425)* |
+| `function CoInitializeEx(AReserved: Pointer; ACoInit: UInt32): Int32;` | `Res := CoInitializeEx(AAReserved, 0);` | *(L1426)* |
+| `procedure CoUninitialize();` | `CoUninitialize();` | *(L1427)* |
+| `function CoCreateInstance(AClsId: Pointer; AOuter: Pointer; ACtx: UInt32; ARiid: Pointer; AOutObj: Pointer): Int32;` | `Res := CoCreateInstance(AAClsId, AAOuter, 0, AARiid, AAOutObj);` | *(L1428)* |
+| `function EnumPrintersW(AFlags: UInt32; AName: Pointer; ALevel: UInt32; APrinterEnum: Pointer; ACbBuf: UInt32; APcbNeeded: PUInt32; APcReturned: PUInt32): Int32;` | `Res := EnumPrintersW(0, AAName, 0, AAPrinterEnum, 0, 0, 0);` | *(L1430)* |
+| `function GetDefaultPrinterW(ABuf: Pointer; APcchBuf: PUInt32): Int32;` | `Res := GetDefaultPrinterW(AABuf, 0);` | *(L1432)* |
+| `function TaskDialogIndirect(AConfigPtr: Pointer; ABtnPtr: Pointer; ARadioPtr: Pointer; AVerifPtr: Pointer): Int32;` | `Res := TaskDialogIndirect(AAConfigPtr, AABtnPtr, AARadioPtr, AAVerifPtr);` | *(L1433)* |
+| `function HasTaskDialogIndirect(): Boolean;` | `Res := HasTaskDialogIndirect();` | *(L1434)* |
+| `function DwmSetWindowAttribute(AHwnd: Pointer; AAttr: UInt32; AValPtr: Pointer; AValSize: UInt32): Int32;` | `Res := DwmSetWindowAttribute(AAHwnd, 0, AAValPtr, 0);` | Lazy-loaded Win10/11 Dark Mode helpers (dwmapi.dll + uxtheme.dll; zero static imports) *(L1437)* |
+| `function SetWindowTheme(AHwnd: Pointer; ASubApp: Pointer; ASubIdList: Pointer): Int32;` | `Res := SetWindowTheme(AAHwnd, AASubApp, AASubIdList);` | *(L1439)* |
+| `procedure ApplyWindowDarkTitleBar(AHwnd: Pointer; AEnable: Boolean);` | `ApplyWindowDarkTitleBar(AAHwnd, True);` | *(L1440)* |
+| `procedure ApplyControlDarkTheme(AHwnd: Pointer; AEnable: Boolean);` | `ApplyControlDarkTheme(AAHwnd, True);` | *(L1441)* |
+| `procedure SetHwndAccessibleName(AHwnd: Pointer; const AName: string);` | `SetHwndAccessibleName(AAHwnd, '...');` | *(L1442)* |
+| `procedure SetHwndAccessibleRole(AHwnd: Pointer; ARoleId: Int32);` | `SetHwndAccessibleRole(AAHwnd, 0);` | *(L1443)* |
+| `procedure ClearHwndAccessibleProps(AHwnd: Pointer);` | `ClearHwndAccessibleProps(AAHwnd);` | *(L1444)* |
+| `function Utf8ToWide(const S: string): TWideBuf;` | `Res := Utf8ToWide('...');` | *(L1446)* |
+| `function WideToUtf8(P: Pointer; ACount: Int): string;` | `Res := WideToUtf8(AP, 0);` | *(L1447)* |
+| `function WidePtr(const W: TWideBuf): Pointer;` | `Res := WidePtr(AW);` | *(L1448)* |
+| `function IntToStrTiny(V: Int64): string;` | `Res := IntToStrTiny(0);` | *(L1449)* |
+| `function StrToIntTiny(const S: string; ADefault: Int64 = <default>): Int64;` | `Res := StrToIntTiny('...', 0);` | *(L1450)* |
+| `function UpperAsciiStr(const S: string): string;` | `Res := UpperAsciiStr('...');` | *(L1451)* |
+| `function CmdLineHasArg(const AFlag: string): Boolean;` | `Res := CmdLineHasArg('...');` | *(L1452)* |
+| `function QueryComCtlMajorVersion(): UInt32;` | `Res := QueryComCtlMajorVersion();` | *(L1453)* |
 
 ---
 
 ## Unit `gui.classes`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 11 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 11 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.classes.pas`
+
+> GUI Classes - Object Pascal Event Types, TComponent Ownership & String Collection Uses [Weak] FOwner to prevent ARC cycles.
 
 ### Cây kế thừa Class
 ```text
@@ -1454,7 +1458,7 @@ type
   TKeyEvent = procedure(Sender: TObject; var Key: UInt16; Shift: TShiftState) of object;
 ```
 
-#### class `TComponent`
+#### class `TComponent` *(line 21)*
 
 - **Kế thừa**: `TObject`
 
@@ -1476,20 +1480,20 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Owner` | `TComponent` | `read` |
-| `Name` | `string` | `read / write` |
-| `Tag` | `Int64` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Owner` | `TComponent` | `read` |  |
+| `Name` | `string` | `read / write` |  |
+| `Tag` | `Int64` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure AddOwnedComponent(AComp: TComponent);` |
-| `protected` | `procedure RemoveOwnedComponent(AComp: TComponent);` |
-| `public` | `constructor Create(AOwner: TComponent); virtual;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function ComponentCount(): Int32;` |
-| `public` | `function GetComponent(AIndex: Int32): TComponent;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure AddOwnedComponent(AComp: TComponent);` | *(L28)* |
+| `protected` | `procedure RemoveOwnedComponent(AComp: TComponent);` | *(L29)* |
+| `public` | `constructor Create(AOwner: TComponent); virtual;` | *(L31)* |
+| `public` | `procedure Destroy(); override;` | *(L32)* |
+| `public` | `function ComponentCount(): Int32;` | *(L33)* |
+| `public` | `function GetComponent(AIndex: Int32): TComponent;` | *(L34)* |
 
 **Mẫu sử dụng (`TComponent`):**
 ```pascal
@@ -1507,7 +1511,7 @@ begin
 end.
 ```
 
-#### class `TStringItems`
+#### class `TStringItems` *(line 40)*
 
 - **Kế thừa**: `TObject`
 
@@ -1523,17 +1527,17 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Strings` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Strings` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Add(const S: string): Int32; virtual;` |
-| `public` | `procedure Clear(); virtual;` |
-| `public` | `function Count(): Int32; virtual;` |
-| `public` | `function GetString(AIndex: Int32): string; virtual;` |
-| `public` | `procedure SetString(AIndex: Int32; const AValue: string); virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Add(const S: string): Int32; virtual;` | *(L44)* |
+| `public` | `procedure Clear(); virtual;` | *(L45)* |
+| `public` | `function Count(): Int32; virtual;` | *(L46)* |
+| `public` | `function GetString(AIndex: Int32): string; virtual;` | *(L47)* |
+| `public` | `procedure SetString(AIndex: Int32; const AValue: string); virtual;` | *(L48)* |
 
 **Mẫu sử dụng (`TStringItems`):**
 ```pascal
@@ -1555,8 +1559,10 @@ end.
 
 ## Unit `gui.graphics`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 9 | **Consts**: 19 | **Vars**: 0 | **Routines**: 1
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 9 | **Consts**: 19 | **Vars**: 0 | **Routines**: 1 | **Source**: `gui.graphics.pas`
 - **Uses**: `gui.win32,gui.classes`
+
+> GUI Graphics - Object Pascal TColor, TFont, TPen, TBrush & TCanvas (HiDPI-aware GDI)
 
 ### Cây kế thừa Class
 ```text
@@ -1573,27 +1579,27 @@ TObject
 ```
 
 ### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `clBlack` | `0` |
-| `clMaroon` | `128` |
-| `clGreen` | `32768` |
-| `clOlive` | `32896` |
-| `clNavy` | `8388608` |
-| `clPurple` | `8388736` |
-| `clTeal` | `8421376` |
-| `clGray` | `8421504` |
-| `clSilver` | `12632256` |
-| `clRed` | `255` |
-| `clLime` | `65280` |
-| `clYellow` | `65535` |
-| `clBlue` | `16711680` |
-| `clFuchsia` | `16711935` |
-| `clAqua` | `16776960` |
-| `clWhite` | `16777215` |
-| `clBtnFace` | `15790320` |
-| `clWindow` | `16777215` |
-| `clHighlight` | `14120960` |
+| Tên | Giá trị | Mô tả |
+|---|---|---|
+| `clBlack` | `0` |  |
+| `clMaroon` | `128` |  |
+| `clGreen` | `32768` |  |
+| `clOlive` | `32896` |  |
+| `clNavy` | `8388608` |  |
+| `clPurple` | `8388736` |  |
+| `clTeal` | `8421376` |  |
+| `clGray` | `8421504` |  |
+| `clSilver` | `12632256` |  |
+| `clRed` | `255` |  |
+| `clLime` | `65280` |  |
+| `clYellow` | `65535` |  |
+| `clBlue` | `16711680` |  |
+| `clFuchsia` | `16711935` |  |
+| `clAqua` | `16776960` |  |
+| `clWhite` | `16777215` |  |
+| `clBtnFace` | `15790320` |  |
+| `clWindow` | `16777215` |  |
+| `clHighlight` | `14120960` |  |
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
 ```pascal
@@ -1604,7 +1610,7 @@ type
   TPenStyle = (psSolid, psDash, psDot);
 ```
 
-#### class `TFont`
+#### class `TFont` *(line 44)*
 
 - **Kế thừa**: `TObject`
 
@@ -1638,28 +1644,28 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Name` | `string` | `read / write` |
-| `Size` | `Int32` | `read / write` |
-| `Style` | `TFontStyles` | `read / write` |
-| `Bold` | `Boolean` | `read / write` |
-| `Color` | `TColor` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Name` | `string` | `read / write` |  |
+| `Size` | `Int32` | `read / write` |  |
+| `Style` | `TFontStyles` | `read / write` |  |
+| `Bold` | `Boolean` | `read / write` |  |
+| `Color` | `TColor` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure Changed();` |
-| `private` | `procedure SetName(const AValue: string);` |
-| `private` | `procedure SetSize(AValue: Int32);` |
-| `private` | `procedure SetStyle(AValue: TFontStyles);` |
-| `private` | `procedure SetColor(AValue: TColor);` |
-| `private` | `function GetBold(): Boolean;` |
-| `private` | `procedure SetBold(AValue: Boolean);` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Assign(ASource: TFont);` |
-| `public` | `function CreateHandleForDpi(ADpi: UInt32): Pointer;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure Changed();` | *(L54)* |
+| `private` | `procedure SetName(const AValue: string);` | *(L55)* |
+| `private` | `procedure SetSize(AValue: Int32);` | *(L56)* |
+| `private` | `procedure SetStyle(AValue: TFontStyles);` | *(L57)* |
+| `private` | `procedure SetColor(AValue: TColor);` | *(L58)* |
+| `private` | `function GetBold(): Boolean;` | *(L59)* |
+| `private` | `procedure SetBold(AValue: Boolean);` | *(L60)* |
+| `public` | `constructor Create();` | *(L62)* |
+| `public` | `procedure Destroy(); override;` | *(L63)* |
+| `public` | `procedure Assign(ASource: TFont);` | *(L64)* |
+| `public` | `function CreateHandleForDpi(ADpi: UInt32): Pointer;` | *(L65)* |
 
 **Mẫu sử dụng (`TFont`):**
 ```pascal
@@ -1677,7 +1683,7 @@ begin
 end.
 ```
 
-#### class `TPen`
+#### class `TPen` *(line 74)*
 
 - **Kế thừa**: `TObject`
 
@@ -1693,15 +1699,15 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Color` | `TColor` | `read / write` |
-| `Width` | `Int32` | `read / write` |
-| `Style` | `TPenStyle` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Color` | `TColor` | `read / write` |  |
+| `Width` | `Int32` | `read / write` |  |
+| `Style` | `TPenStyle` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create();` | *(L80)* |
 
 **Mẫu sử dụng (`TPen`):**
 ```pascal
@@ -1718,7 +1724,7 @@ begin
 end.
 ```
 
-#### class `TBrush`
+#### class `TBrush` *(line 86)*
 
 - **Kế thừa**: `TObject`
 
@@ -1730,13 +1736,13 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Color` | `TColor` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Color` | `TColor` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create();` | *(L90)* |
 
 **Mẫu sử dụng (`TBrush`):**
 ```pascal
@@ -1753,7 +1759,7 @@ begin
 end.
 ```
 
-#### class `TCanvas`
+#### class `TCanvas` *(line 96)*
 
 - **Kế thừa**: `TObject`
 
@@ -1794,32 +1800,32 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Handle` | `Pointer` | `read` |
-| `Pen` | `TPen` | `read` |
-| `Brush` | `TBrush` | `read` |
-| `Font` | `TFont` | `read` |
-| `Dpi` | `UInt32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Handle` | `Pointer` | `read` |  |
+| `Pen` | `TPen` | `read` |  |
+| `Brush` | `TBrush` | `read` |  |
+| `Font` | `TFont` | `read` |  |
+| `Dpi` | `UInt32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function ScaleCoord(V: Int32): Int32;` |
-| `private` | `function EnsureBrushHandle(): Pointer;` |
-| `private` | `function EnsurePenHandle(AUseStyle: Boolean): Pointer;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Bind(AHdc: Pointer; ADpi: UInt32);` |
-| `public` | `procedure FillRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` |
-| `public` | `procedure Rectangle(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` |
-| `public` | `procedure RoundRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32; ARadiusX: Int32; ARadiusY: Int32);` |
-| `public` | `procedure Ellipse(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` |
-| `public` | `procedure MoveTo(X: Int32; Y: Int32);` |
-| `public` | `procedure LineTo(X: Int32; Y: Int32);` |
-| `public` | `procedure TextOut(X: Int32; Y: Int32; const AText: string);` |
-| `public` | `procedure TextRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32; const AText: string; AFormat: UInt32 = <default>);` |
-| `public` | `procedure Draw(AX: Int32; AY: Int32; ABmp: TBitmap);` |
-| `public` | `procedure StretchDraw(AL: Int32; AT: Int32; AR: Int32; AB: Int32; ABmp: TBitmap);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function ScaleCoord(V: Int32): Int32;` | *(L109)* |
+| `private` | `function EnsureBrushHandle(): Pointer;` | *(L110)* |
+| `private` | `function EnsurePenHandle(AUseStyle: Boolean): Pointer;` | *(L111)* |
+| `public` | `constructor Create();` | *(L113)* |
+| `public` | `procedure Destroy(); override;` | *(L114)* |
+| `public` | `procedure Bind(AHdc: Pointer; ADpi: UInt32);` | *(L115)* |
+| `public` | `procedure FillRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` | *(L116)* |
+| `public` | `procedure Rectangle(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` | *(L117)* |
+| `public` | `procedure RoundRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32; ARadiusX: Int32; ARadiusY: Int32);` | *(L118)* |
+| `public` | `procedure Ellipse(AL: Int32; AT: Int32; AR: Int32; AB: Int32);` | *(L119)* |
+| `public` | `procedure MoveTo(X: Int32; Y: Int32);` | *(L120)* |
+| `public` | `procedure LineTo(X: Int32; Y: Int32);` | *(L121)* |
+| `public` | `procedure TextOut(X: Int32; Y: Int32; const AText: string);` | *(L122)* |
+| `public` | `procedure TextRect(AL: Int32; AT: Int32; AR: Int32; AB: Int32; const AText: string; AFormat: UInt32 = <default>);` | *(L123)* |
+| `public` | `procedure Draw(AX: Int32; AY: Int32; ABmp: TBitmap);` | *(L124)* |
+| `public` | `procedure StretchDraw(AL: Int32; AT: Int32; AR: Int32; AB: Int32; ABmp: TBitmap);` | *(L125)* |
 
 **Mẫu sử dụng (`TCanvas`):**
 ```pascal
@@ -1837,7 +1843,7 @@ begin
 end.
 ```
 
-#### class `TBitmap`
+#### class `TBitmap` *(line 133)*
 
 - **Kế thừa**: `TObject`
 
@@ -1868,26 +1874,26 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Width` | `Int32` | `read` |
-| `Height` | `Int32` | `read` |
-| `Handle` | `Pointer` | `read` |
-| `MemDc` | `Pointer` | `read` |
-| `Bits` | `Pointer` | `read` |
-| `Canvas` | `TCanvas` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Width` | `Int32` | `read` |  |
+| `Height` | `Int32` | `read` |  |
+| `Handle` | `Pointer` | `read` |  |
+| `MemDc` | `Pointer` | `read` |  |
+| `Bits` | `Pointer` | `read` |  |
+| `Canvas` | `TCanvas` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure ReleaseObjects();` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure SetSize(AWidth: Int32; AHeight: Int32);` |
-| `public` | `procedure Clear(AColor: TColor = <default>);` |
-| `public` | `procedure SetPixel(AX: Int32; AY: Int32; AColor: TColor);` |
-| `public` | `function GetPixel(AX: Int32; AY: Int32): TColor;` |
-| `public` | `function LoadFromFile(const AFileName: string): Boolean;` |
-| `public` | `function SaveToFile(const AFileName: string): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure ReleaseObjects();` | *(L142)* |
+| `public` | `constructor Create();` | *(L144)* |
+| `public` | `procedure Destroy(); override;` | *(L145)* |
+| `public` | `procedure SetSize(AWidth: Int32; AHeight: Int32);` | *(L146)* |
+| `public` | `procedure Clear(AColor: TColor = <default>);` | *(L147)* |
+| `public` | `procedure SetPixel(AX: Int32; AY: Int32; AColor: TColor);` | *(L148)* |
+| `public` | `function GetPixel(AX: Int32; AY: Int32): TColor;` | *(L149)* |
+| `public` | `function LoadFromFile(const AFileName: string): Boolean;` | *(L150)* |
+| `public` | `function SaveToFile(const AFileName: string): Boolean;` | *(L151)* |
 
 **Mẫu sử dụng (`TBitmap`):**
 ```pascal
@@ -1906,16 +1912,18 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function RGB(R: UInt8; G: UInt8; B: UInt8): TColor;` | `Res := RGB(0, 0, 0);` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function RGB(R: UInt8; G: UInt8; B: UInt8): TColor;` | `Res := RGB(0, 0, 0);` | *(L41)* |
 
 ---
 
 ## Unit `gui.controls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 10 | **Consts**: 9 | **Vars**: 0 | **Routines**: 11
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 10 | **Consts**: 9 | **Vars**: 0 | **Routines**: 11 | **Source**: `gui.controls.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics`
+
+> GUI Controls - Object Pascal Win32 GUI Hierarchy (TControl, TWinControl) Full Per-Monitor V2 HiDPI Scaling, TAlign/TAnchors Layout Engine, TCanvas Double-Buffering
 
 ### Cây kế thừa Class
 ```text
@@ -1927,17 +1935,17 @@ TComponent
 ```
 
 ### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `mrNone` | `0` |
-| `mrOk` | `1` |
-| `mrCancel` | `2` |
-| `mrAbort` | `3` |
-| `mrRetry` | `4` |
-| `mrIgnore` | `5` |
-| `mrYes` | `6` |
-| `mrNo` | `7` |
-| `mrAll` | `8` |
+| Tên | Giá trị | Mô tả |
+|---|---|---|
+| `mrNone` | `0` |  |
+| `mrOk` | `1` |  |
+| `mrCancel` | `2` |  |
+| `mrAbort` | `3` |  |
+| `mrRetry` | `4` |  |
+| `mrIgnore` | `5` |  |
+| `mrYes` | `6` |  |
+| `mrNo` | `7` |  |
+| `mrAll` | `8` |  |
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
 ```pascal
@@ -1951,7 +1959,7 @@ type
   TAccessibleRole = (arNone, arWindow, arPanel, arButton, arCheckBox, arRadioButton, arText, arComboBox, arList, arListItem, arTree, arGrid, arTab, arSlider, arProgressBar, arToolbar, arStatusBar, arLink);
 ```
 
-#### class `TSizeConstraints`
+#### class `TSizeConstraints` *(line 43)*
 
 - **Kế thừa**: `TObject`
 
@@ -1968,12 +1976,12 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `MinWidth` | `Int32` | `read / write` |
-| `MinHeight` | `Int32` | `read / write` |
-| `MaxWidth` | `Int32` | `read / write` |
-| `MaxHeight` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `MinWidth` | `Int32` | `read / write` |  |
+| `MinHeight` | `Int32` | `read / write` |  |
+| `MaxWidth` | `Int32` | `read / write` |  |
+| `MaxHeight` | `Int32` | `read / write` |  |
 
 **Mẫu sử dụng (`TSizeConstraints`):**
 ```pascal
@@ -1990,7 +1998,7 @@ begin
 end.
 ```
 
-#### class `TControl`
+#### class `TControl` *(line 56)*
 
 - **Kế thừa**: `TComponent`
 
@@ -2097,80 +2105,80 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Parent` | `TWinControl` | `read / write` |
-| `Left` | `Int32` | `read / write` |
-| `Top` | `Int32` | `read / write` |
-| `Width` | `Int32` | `read / write` |
-| `Height` | `Int32` | `read / write` |
-| `Align` | `TAlign` | `read / write` |
-| `Anchors` | `TAnchors` | `read / write` |
-| `Visible` | `Boolean` | `read / write` |
-| `Enabled` | `Boolean` | `read / write` |
-| `Caption` | `string` | `read / write` |
-| `Text` | `string` | `read / write` |
-| `Color` | `TColor` | `read / write` |
-| `Font` | `TFont` | `read` |
-| `ParentFont` | `Boolean` | `read / write` |
-| `Constraints` | `TSizeConstraints` | `read` |
-| `Cursor` | `TCursor` | `read / write` |
-| `CursorId` | `UInt64` | `read / write` |
-| `Hint` | `string` | `read / write` |
-| `ShowHint` | `Boolean` | `read / write` |
-| `AccessibleName` | `string` | `read / write` |
-| `AccessibleRole` | `TAccessibleRole` | `read / write` |
-| `ValidationError` | `string` | `read / write` |
-| `OnClick` | `TNotifyEvent` | `read / write` |
-| `OnResize` | `TNotifyEvent` | `read / write` |
-| `OnMouseDown` | `TMouseEvent` | `read / write` |
-| `OnMouseMove` | `TMouseMoveEvent` | `read / write` |
-| `OnMouseUp` | `TMouseEvent` | `read / write` |
-| `OnMouseLeave` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Parent` | `TWinControl` | `read / write` |  |
+| `Left` | `Int32` | `read / write` |  |
+| `Top` | `Int32` | `read / write` |  |
+| `Width` | `Int32` | `read / write` |  |
+| `Height` | `Int32` | `read / write` |  |
+| `Align` | `TAlign` | `read / write` |  |
+| `Anchors` | `TAnchors` | `read / write` |  |
+| `Visible` | `Boolean` | `read / write` |  |
+| `Enabled` | `Boolean` | `read / write` |  |
+| `Caption` | `string` | `read / write` |  |
+| `Text` | `string` | `read / write` |  |
+| `Color` | `TColor` | `read / write` |  |
+| `Font` | `TFont` | `read` |  |
+| `ParentFont` | `Boolean` | `read / write` |  |
+| `Constraints` | `TSizeConstraints` | `read` |  |
+| `Cursor` | `TCursor` | `read / write` |  |
+| `CursorId` | `UInt64` | `read / write` |  |
+| `Hint` | `string` | `read / write` |  |
+| `ShowHint` | `Boolean` | `read / write` |  |
+| `AccessibleName` | `string` | `read / write` |  |
+| `AccessibleRole` | `TAccessibleRole` | `read / write` |  |
+| `ValidationError` | `string` | `read / write` |  |
+| `OnClick` | `TNotifyEvent` | `read / write` |  |
+| `OnResize` | `TNotifyEvent` | `read / write` |  |
+| `OnMouseDown` | `TMouseEvent` | `read / write` |  |
+| `OnMouseMove` | `TMouseMoveEvent` | `read / write` |  |
+| `OnMouseUp` | `TMouseEvent` | `read / write` |  |
+| `OnMouseLeave` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure HandleFontChanged(Sender: TObject);` |
-| `private` | `procedure SetCursor(AValue: TCursor);` |
-| `protected` | `procedure SetParent(AValue: TWinControl); virtual;` |
-| `protected` | `procedure SetLeft(AValue: Int32); virtual;` |
-| `protected` | `procedure SetTop(AValue: Int32); virtual;` |
-| `protected` | `procedure SetWidth(AValue: Int32); virtual;` |
-| `protected` | `procedure SetHeight(AValue: Int32); virtual;` |
-| `protected` | `procedure SetAlign(AValue: TAlign); virtual;` |
-| `protected` | `procedure SetVisible(AValue: Boolean); virtual;` |
-| `protected` | `procedure SetEnabled(AValue: Boolean); virtual;` |
-| `protected` | `procedure SetCaption(const AValue: string); virtual;` |
-| `protected` | `function GetCaption(): string; virtual;` |
-| `protected` | `procedure SetColor(AValue: TColor); virtual;` |
-| `protected` | `procedure SetHint(const AValue: string); virtual;` |
-| `protected` | `procedure SetShowHint(AValue: Boolean); virtual;` |
-| `protected` | `procedure SetAccessibleName(const AValue: string); virtual;` |
-| `protected` | `procedure SetAccessibleRole(AValue: TAccessibleRole); virtual;` |
-| `protected` | `procedure SyncHintToHandle(); virtual;` |
-| `protected` | `procedure UpdateMargins(); virtual;` |
-| `protected` | `procedure ApplyFontToHandle(); virtual;` |
-| `protected` | `procedure UpdatePhysicalBounds(); virtual;` |
-| `protected` | `procedure NotifyParentModalResult(ARes: Int32);` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); virtual;` |
-| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); virtual;` |
-| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); virtual;` |
-| `protected` | `procedure DoMouseLeave(); virtual;` |
-| `protected` | `procedure DoResize(); virtual;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function EffectiveDpi(): UInt32; virtual;` |
-| `public` | `function ScaleValue(AValue: Int32): Int32;` |
-| `public` | `function UnscaleValue(AValue: Int32): Int32;` |
-| `public` | `procedure SyncLogicalBoundsFromPhysical(APhysL: Int32; APhysT: Int32; APhysW: Int32; APhysH: Int32);` |
-| `public` | `function GetValidationValue(): string; virtual;` |
-| `public` | `procedure SetValidationError(const AMsg: string); virtual;` |
-| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); virtual;` |
-| `public` | `procedure Invalidate(); virtual;` |
-| `public` | `procedure Update(); virtual;` |
-| `public` | `procedure Click(); virtual;` |
-| `public` | `procedure BringToFront(); virtual;` |
-| `public` | `procedure SendToBack(); virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure HandleFontChanged(Sender: TObject);` | *(L87)* |
+| `private` | `procedure SetCursor(AValue: TCursor);` | *(L88)* |
+| `protected` | `procedure SetParent(AValue: TWinControl); virtual;` | *(L90)* |
+| `protected` | `procedure SetLeft(AValue: Int32); virtual;` | *(L91)* |
+| `protected` | `procedure SetTop(AValue: Int32); virtual;` | *(L92)* |
+| `protected` | `procedure SetWidth(AValue: Int32); virtual;` | *(L93)* |
+| `protected` | `procedure SetHeight(AValue: Int32); virtual;` | *(L94)* |
+| `protected` | `procedure SetAlign(AValue: TAlign); virtual;` | *(L95)* |
+| `protected` | `procedure SetVisible(AValue: Boolean); virtual;` | *(L96)* |
+| `protected` | `procedure SetEnabled(AValue: Boolean); virtual;` | *(L97)* |
+| `protected` | `procedure SetCaption(const AValue: string); virtual;` | *(L98)* |
+| `protected` | `function GetCaption(): string; virtual;` | *(L99)* |
+| `protected` | `procedure SetColor(AValue: TColor); virtual;` | *(L100)* |
+| `protected` | `procedure SetHint(const AValue: string); virtual;` | *(L101)* |
+| `protected` | `procedure SetShowHint(AValue: Boolean); virtual;` | *(L102)* |
+| `protected` | `procedure SetAccessibleName(const AValue: string); virtual;` | *(L103)* |
+| `protected` | `procedure SetAccessibleRole(AValue: TAccessibleRole); virtual;` | *(L104)* |
+| `protected` | `procedure SyncHintToHandle(); virtual;` | *(L105)* |
+| `protected` | `procedure UpdateMargins(); virtual;` | *(L106)* |
+| `protected` | `procedure ApplyFontToHandle(); virtual;` | *(L107)* |
+| `protected` | `procedure UpdatePhysicalBounds(); virtual;` | *(L108)* |
+| `protected` | `procedure NotifyParentModalResult(ARes: Int32);` | *(L109)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); virtual;` | *(L110)* |
+| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); virtual;` | *(L111)* |
+| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); virtual;` | *(L112)* |
+| `protected` | `procedure DoMouseLeave(); virtual;` | *(L113)* |
+| `protected` | `procedure DoResize(); virtual;` | *(L114)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L116)* |
+| `public` | `procedure Destroy(); override;` | *(L117)* |
+| `public` | `function EffectiveDpi(): UInt32; virtual;` | *(L118)* |
+| `public` | `function ScaleValue(AValue: Int32): Int32;` | *(L119)* |
+| `public` | `function UnscaleValue(AValue: Int32): Int32;` | *(L120)* |
+| `public` | `procedure SyncLogicalBoundsFromPhysical(APhysL: Int32; APhysT: Int32; APhysW: Int32; APhysH: Int32);` | *(L121)* |
+| `public` | `function GetValidationValue(): string; virtual;` | *(L122)* |
+| `public` | `procedure SetValidationError(const AMsg: string); virtual;` | *(L123)* |
+| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); virtual;` | *(L124)* |
+| `public` | `procedure Invalidate(); virtual;` | *(L125)* |
+| `public` | `procedure Update(); virtual;` | *(L126)* |
+| `public` | `procedure Click(); virtual;` | *(L127)* |
+| `public` | `procedure BringToFront(); virtual;` | *(L128)* |
+| `public` | `procedure SendToBack(); virtual;` | *(L129)* |
 
 **Mẫu sử dụng (`TControl`):**
 ```pascal
@@ -2188,7 +2196,7 @@ begin
 end.
 ```
 
-#### class `TWinControl`
+#### class `TWinControl` *(line 160)*
 
 - **Kế thừa**: `TControl`
 
@@ -2304,94 +2312,94 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `CustomPaint` | `Boolean` | `read / write` |
-| `Handle` | `Pointer` | `read` |
-| `CurrentDpi` | `UInt32` | `read / write` |
-| `ClientWidth` | `Int32` | `read` |
-| `ClientHeight` | `Int32` | `read` |
-| `DoubleBuffered` | `Boolean` | `read / write` |
-| `ModalResult` | `Int32` | `read / write` |
-| `Canvas` | `TCanvas` | `read` |
-| `OnPaint` | `TNotifyEvent` | `read / write` |
-| `OnKeyDown` | `TKeyEvent` | `read / write` |
-| `OnMouseWheel` | `TMouseWheelEvent` | `read / write` |
-| `AcceptDropFiles` | `Boolean` | `read / write` |
-| `OnDropFiles` | `TDropFilesEvent` | `read / write` |
-| `SkipGdiErase` | `Boolean` | `read / write` |
-| `TabStop` | `Boolean` | `read / write` |
-| `TabOrder` | `Int32` | `read / write` |
-| `Focused` | `Boolean` | `read` |
-| `OnEnter` | `TNotifyEvent` | `read / write` |
-| `OnExit` | `TNotifyEvent` | `read / write` |
-| `OnDblClick` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `CustomPaint` | `Boolean` | `read / write` |  |
+| `Handle` | `Pointer` | `read` |  |
+| `CurrentDpi` | `UInt32` | `read / write` |  |
+| `ClientWidth` | `Int32` | `read` |  |
+| `ClientHeight` | `Int32` | `read` |  |
+| `DoubleBuffered` | `Boolean` | `read / write` |  |
+| `ModalResult` | `Int32` | `read / write` |  |
+| `Canvas` | `TCanvas` | `read` |  |
+| `OnPaint` | `TNotifyEvent` | `read / write` |  |
+| `OnKeyDown` | `TKeyEvent` | `read / write` |  |
+| `OnMouseWheel` | `TMouseWheelEvent` | `read / write` |  |
+| `AcceptDropFiles` | `Boolean` | `read / write` |  |
+| `OnDropFiles` | `TDropFilesEvent` | `read / write` |  |
+| `SkipGdiErase` | `Boolean` | `read / write` |  |
+| `TabStop` | `Boolean` | `read / write` |  |
+| `TabOrder` | `Int32` | `read / write` |  |
+| `Focused` | `Boolean` | `read` |  |
+| `OnEnter` | `TNotifyEvent` | `read / write` |  |
+| `OnExit` | `TNotifyEvent` | `read / write` |  |
+| `OnDblClick` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure InsertControl(ACtrl: TControl);` |
-| `private` | `procedure RemoveControl(ACtrl: TControl);` |
-| `private` | `procedure SetAcceptDropFiles(AValue: Boolean);` |
-| `private` | `procedure SetTabStop(AValue: Boolean);` |
-| `private` | `procedure SetTabOrder(AValue: Int32);` |
-| `private` | `function GetFocused(): Boolean;` |
-| `private` | `procedure ApplyTabStopStyle();` |
-| `private` | `procedure SyncAccessibleToHandle();` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); virtual;` |
-| `protected` | `procedure AfterCreateHandle(); virtual;` |
-| `protected` | `procedure CreateHandle(); virtual;` |
-| `protected` | `procedure RecreateFont();` |
-| `protected` | `procedure ApplyFontToHandle(); override;` |
-| `protected` | `procedure UpdatePhysicalBounds(); override;` |
-| `protected` | `procedure SyncHintToHandle(); override;` |
-| `protected` | `procedure SetParent(AValue: TWinControl); override;` |
-| `protected` | `procedure SetVisible(AValue: Boolean); override;` |
-| `protected` | `procedure SetEnabled(AValue: Boolean); override;` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `protected` | `function GetCaption(): string; override;` |
-| `protected` | `procedure SetAccessibleName(const AValue: string); override;` |
-| `protected` | `procedure SetAccessibleRole(AValue: TAccessibleRole); override;` |
-| `protected` | `function GetClientWidth(): Int32; virtual;` |
-| `protected` | `function GetClientHeight(): Int32; virtual;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); virtual;` |
-| `protected` | `function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; virtual;` |
-| `protected` | `function HandleDrawItem(ADis: PDrawItemStruct): Boolean; virtual;` |
-| `protected` | `function HandleMeasureItem(AMis: PMeasureItemStruct): Boolean; virtual;` |
-| `protected` | `procedure HandleHScroll(); virtual;` |
-| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); virtual;` |
-| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); virtual;` |
-| `protected` | `procedure HandleTimer(ATimerId: UInt64); virtual;` |
-| `protected` | `procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); virtual;` |
-| `protected` | `procedure HandleKeyDown(AVKey: UInt16); virtual;` |
-| `protected` | `procedure HandleChar(ACh: UInt16); virtual;` |
-| `protected` | `procedure DoEnter(); virtual;` |
-| `protected` | `procedure DoExit(); virtual;` |
-| `protected` | `procedure DoDblClick(AX: Int32; AY: Int32); virtual;` |
-| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); virtual;` |
-| `protected` | `procedure HandleDropFiles(AHDrop: Pointer); virtual;` |
-| `protected` | `procedure HandleCaptureChanged(); virtual;` |
-| `protected` | `function HandleCloseQuery(): Boolean; virtual;` |
-| `protected` | `procedure HandleDestroy(); virtual;` |
-| `protected` | `procedure DoPaint(); virtual;` |
-| `protected` | `procedure ChangeScale(ANewDpi: UInt32); virtual;` |
-| `protected` | `procedure DoDpiChanged(ANewDpi: UInt32); virtual;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function EffectiveDpi(): UInt32; override;` |
-| `public` | `function CanHandleMouseWheel(): Boolean; virtual;` |
-| `public` | `function HandleNeeded(): Pointer;` |
-| `public` | `function SetBoundsDeferred(var AHDwp: Pointer; ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32): Boolean;` |
-| `public` | `procedure Realign(); virtual;` |
-| `public` | `procedure SyncTabOrder();` |
-| `public` | `procedure SetFocus(); virtual;` |
-| `public` | `procedure Invalidate(); override;` |
-| `public` | `procedure Update(); override;` |
-| `public` | `procedure Refresh(); virtual;` |
-| `public` | `procedure BringToFront(); override;` |
-| `public` | `procedure SendToBack(); override;` |
-| `public` | `function ControlCount(): Int32;` |
-| `public` | `function GetControl(AIndex: Int32): TControl;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure InsertControl(ACtrl: TControl);` | *(L186)* |
+| `private` | `procedure RemoveControl(ACtrl: TControl);` | *(L187)* |
+| `private` | `procedure SetAcceptDropFiles(AValue: Boolean);` | *(L188)* |
+| `private` | `procedure SetTabStop(AValue: Boolean);` | *(L189)* |
+| `private` | `procedure SetTabOrder(AValue: Int32);` | *(L190)* |
+| `private` | `function GetFocused(): Boolean;` | *(L191)* |
+| `private` | `procedure ApplyTabStopStyle();` | *(L192)* |
+| `private` | `procedure SyncAccessibleToHandle();` | *(L193)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); virtual;` | *(L195)* |
+| `protected` | `procedure AfterCreateHandle(); virtual;` | *(L197)* |
+| `protected` | `procedure CreateHandle(); virtual;` | *(L198)* |
+| `protected` | `procedure RecreateFont();` | *(L199)* |
+| `protected` | `procedure ApplyFontToHandle(); override;` | *(L200)* |
+| `protected` | `procedure UpdatePhysicalBounds(); override;` | *(L201)* |
+| `protected` | `procedure SyncHintToHandle(); override;` | *(L202)* |
+| `protected` | `procedure SetParent(AValue: TWinControl); override;` | *(L203)* |
+| `protected` | `procedure SetVisible(AValue: Boolean); override;` | *(L204)* |
+| `protected` | `procedure SetEnabled(AValue: Boolean); override;` | *(L205)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L206)* |
+| `protected` | `function GetCaption(): string; override;` | *(L207)* |
+| `protected` | `procedure SetAccessibleName(const AValue: string); override;` | *(L208)* |
+| `protected` | `procedure SetAccessibleRole(AValue: TAccessibleRole); override;` | *(L209)* |
+| `protected` | `function GetClientWidth(): Int32; virtual;` | *(L210)* |
+| `protected` | `function GetClientHeight(): Int32; virtual;` | *(L211)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); virtual;` | *(L212)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); virtual;` | *(L213)* |
+| `protected` | `function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; virtual;` | *(L214)* |
+| `protected` | `function HandleDrawItem(ADis: PDrawItemStruct): Boolean; virtual;` | *(L215)* |
+| `protected` | `function HandleMeasureItem(AMis: PMeasureItemStruct): Boolean; virtual;` | *(L216)* |
+| `protected` | `procedure HandleHScroll(); virtual;` | *(L217)* |
+| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); virtual;` | *(L218)* |
+| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); virtual;` | *(L219)* |
+| `protected` | `procedure HandleTimer(ATimerId: UInt64); virtual;` | *(L220)* |
+| `protected` | `procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); virtual;` | *(L221)* |
+| `protected` | `procedure HandleKeyDown(AVKey: UInt16); virtual;` | *(L222)* |
+| `protected` | `procedure HandleChar(ACh: UInt16); virtual;` | *(L223)* |
+| `protected` | `procedure DoEnter(); virtual;` | *(L224)* |
+| `protected` | `procedure DoExit(); virtual;` | *(L225)* |
+| `protected` | `procedure DoDblClick(AX: Int32; AY: Int32); virtual;` | *(L226)* |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); virtual;` | *(L227)* |
+| `protected` | `procedure HandleDropFiles(AHDrop: Pointer); virtual;` | *(L228)* |
+| `protected` | `procedure HandleCaptureChanged(); virtual;` | *(L229)* |
+| `protected` | `function HandleCloseQuery(): Boolean; virtual;` | *(L230)* |
+| `protected` | `procedure HandleDestroy(); virtual;` | *(L231)* |
+| `protected` | `procedure DoPaint(); virtual;` | *(L232)* |
+| `protected` | `procedure ChangeScale(ANewDpi: UInt32); virtual;` | *(L233)* |
+| `protected` | `procedure DoDpiChanged(ANewDpi: UInt32); virtual;` | *(L234)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L237)* |
+| `public` | `procedure Destroy(); override;` | *(L238)* |
+| `public` | `function EffectiveDpi(): UInt32; override;` | *(L239)* |
+| `public` | `function CanHandleMouseWheel(): Boolean; virtual;` | *(L240)* |
+| `public` | `function HandleNeeded(): Pointer;` | *(L241)* |
+| `public` | `function SetBoundsDeferred(var AHDwp: Pointer; ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32): Boolean;` | *(L242)* |
+| `public` | `procedure Realign(); virtual;` | *(L243)* |
+| `public` | `procedure SyncTabOrder();` | *(L244)* |
+| `public` | `procedure SetFocus(); virtual;` | *(L245)* |
+| `public` | `procedure Invalidate(); override;` | *(L246)* |
+| `public` | `procedure Update(); override;` | *(L247)* |
+| `public` | `procedure Refresh(); virtual;` | *(L248)* |
+| `public` | `procedure BringToFront(); override;` | *(L249)* |
+| `public` | `procedure SendToBack(); override;` | *(L250)* |
+| `public` | `function ControlCount(): Int32;` | *(L251)* |
+| `public` | `function GetControl(AIndex: Int32): TControl;` | *(L252)* |
 
 **Mẫu sử dụng (`TWinControl`):**
 ```pascal
@@ -2410,26 +2418,28 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;` | `Res := AccessibleRoleToMsaa(AARole);` |
-| `procedure EnsureGuiInitialized();` | `EnsureGuiInitialized();` |
-| `procedure SetAppNotifyHook(AHook: TAppNotifyHook);` | `SetAppNotifyHook(AAHook);` |
-| `function FindWinControl(AHwnd: Pointer): TWinControl;` | `Res := FindWinControl(AAHwnd);` |
-| `function GetMainFormHwnd(): Pointer;` | `Res := GetMainFormHwnd();` |
-| `procedure SetMainFormHwnd(AHwnd: Pointer);` | `SetMainFormHwnd(AAHwnd);` |
-| `procedure IncOpenTopLevelForms();` | `IncOpenTopLevelForms();` |
-| `procedure DecOpenTopLevelForms();` | `DecOpenTopLevelForms();` |
-| `function GetOpenTopLevelForms(): Int32;` | `Res := GetOpenTopLevelForms();` |
-| `function LoadAppExeIcon(ASmall: Boolean): Pointer;` | `Res := LoadAppExeIcon(True);` |
-| `function DispatchMouseWheelMessage(var AMsg: TMsg): Boolean;` | `Res := DispatchMouseWheelMessage(OutAMsg);` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;` | `Res := AccessibleRoleToMsaa(AARole);` | *(L274)* |
+| `procedure EnsureGuiInitialized();` | `EnsureGuiInitialized();` | *(L276)* |
+| `procedure SetAppNotifyHook(AHook: TAppNotifyHook);` | `SetAppNotifyHook(AAHook);` | *(L277)* |
+| `function FindWinControl(AHwnd: Pointer): TWinControl;` | `Res := FindWinControl(AAHwnd);` | *(L278)* |
+| `function GetMainFormHwnd(): Pointer;` | `Res := GetMainFormHwnd();` | *(L279)* |
+| `procedure SetMainFormHwnd(AHwnd: Pointer);` | `SetMainFormHwnd(AAHwnd);` | *(L280)* |
+| `procedure IncOpenTopLevelForms();` | `IncOpenTopLevelForms();` | *(L281)* |
+| `procedure DecOpenTopLevelForms();` | `DecOpenTopLevelForms();` | *(L282)* |
+| `function GetOpenTopLevelForms(): Int32;` | `Res := GetOpenTopLevelForms();` | *(L283)* |
+| `function LoadAppExeIcon(ASmall: Boolean): Pointer;` | `Res := LoadAppExeIcon(True);` | *(L284)* |
+| `function DispatchMouseWheelMessage(var AMsg: TMsg): Boolean;` | `Res := DispatchMouseWheelMessage(OutAMsg);` | *(L285)* |
 
 ---
 
 ## Unit `gui.menus`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 3 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 3 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.menus.pas`
 - **Uses**: `gui.win32,gui.classes`
+
+> GUI Menus - Object Pascal TMenuItem, TMainMenu & TPopupMenu
 
 ### Cây kế thừa Class
 ```text
@@ -2441,7 +2451,7 @@ TComponent
   `-- TPopupMenu
 ```
 
-#### class `TMenuItem`
+#### class `TMenuItem` *(line 13)*
 
 - **Kế thừa**: `TComponent`
 
@@ -2472,25 +2482,25 @@ TComponent
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Caption` | `string` | `read / write` |
-| `Checked` | `Boolean` | `read / write` |
-| `Enabled` | `Boolean` | `read / write` |
-| `CommandId` | `UInt32` | `read` |
-| `PopupHandle` | `Pointer` | `read` |
-| `OnClick` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Caption` | `string` | `read / write` |  |
+| `Checked` | `Boolean` | `read / write` |  |
+| `Enabled` | `Boolean` | `read / write` |  |
+| `CommandId` | `UInt32` | `read` |  |
+| `PopupHandle` | `Pointer` | `read` |  |
+| `OnClick` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetChecked(AValue: Boolean);` |
-| `private` | `procedure SetEnabled(AValue: Boolean);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddItem(const ACaption: string; AOnClick: TNotifyEvent = <default>): TMenuItem;` |
-| `public` | `function AddSubMenu(const ACaption: string): TMenuItem;` |
-| `public` | `procedure AddSeparator();` |
-| `public` | `function FindByCommand(ACmdId: UInt32): TMenuItem;` |
-| `public` | `procedure Click();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetChecked(AValue: Boolean);` | *(L23)* |
+| `private` | `procedure SetEnabled(AValue: Boolean);` | *(L24)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L26)* |
+| `public` | `function AddItem(const ACaption: string; AOnClick: TNotifyEvent = <default>): TMenuItem;` | *(L27)* |
+| `public` | `function AddSubMenu(const ACaption: string): TMenuItem;` | *(L28)* |
+| `public` | `procedure AddSeparator();` | *(L29)* |
+| `public` | `function FindByCommand(ACmdId: UInt32): TMenuItem;` | *(L30)* |
+| `public` | `procedure Click();` | *(L31)* |
 
 **Mẫu sử dụng (`TMenuItem`):**
 ```pascal
@@ -2508,7 +2518,7 @@ begin
 end.
 ```
 
-#### class `TMainMenu`
+#### class `TMainMenu` *(line 40)*
 
 - **Kế thừa**: `TComponent`
 
@@ -2525,17 +2535,17 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Handle` | `Pointer` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Handle` | `Pointer` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddMenu(const ACaption: string): TMenuItem;` |
-| `public` | `function FindByCommand(ACmdId: UInt32): TMenuItem;` |
-| `public` | `function DispatchCommand(ACmdId: UInt32): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L45)* |
+| `public` | `procedure Destroy(); override;` | *(L46)* |
+| `public` | `function AddMenu(const ACaption: string): TMenuItem;` | *(L47)* |
+| `public` | `function FindByCommand(ACmdId: UInt32): TMenuItem;` | *(L48)* |
+| `public` | `function DispatchCommand(ACmdId: UInt32): Boolean;` | *(L49)* |
 
 **Mẫu sử dụng (`TMainMenu`):**
 ```pascal
@@ -2553,7 +2563,7 @@ begin
 end.
 ```
 
-#### class `TPopupMenu`
+#### class `TPopupMenu` *(line 53)*
 
 - **Kế thừa**: `TComponent`
 
@@ -2571,18 +2581,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Handle` | `Pointer` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Handle` | `Pointer` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddItem(const ACaption: string; AOnClick: TNotifyEvent = <default>): TMenuItem;` |
-| `public` | `procedure AddSeparator();` |
-| `public` | `procedure Popup(AOwnerHwnd: Pointer; AX: Int32; AY: Int32);` |
-| `public` | `function DispatchCommand(ACmdId: UInt32): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L58)* |
+| `public` | `procedure Destroy(); override;` | *(L59)* |
+| `public` | `function AddItem(const ACaption: string; AOnClick: TNotifyEvent = <default>): TMenuItem;` | *(L60)* |
+| `public` | `procedure AddSeparator();` | *(L61)* |
+| `public` | `procedure Popup(AOwnerHwnd: Pointer; AX: Int32; AY: Int32);` | *(L62)* |
+| `public` | `function DispatchCommand(ACmdId: UInt32): Boolean;` | *(L63)* |
 
 **Mẫu sử dụng (`TPopupMenu`):**
 ```pascal
@@ -2604,8 +2614,10 @@ end.
 
 ## Unit `gui.stdctrls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.stdctrls.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.menus`
+
+> GUI StdCtrls - Object Pascal Standard Controls: TLabel, TButton, TCheckBox, TRadioButton, TGroupBox, TEdit, TMemo, TListBox, TComboBox, TScrollBar, TStaticText
 
 ### Cây kế thừa Class
 ```text
@@ -2647,7 +2659,7 @@ type
   TStaticBorderStyle = (sbsNone, sbsSingle, sbsSunken);
 ```
 
-#### class `TLabel`
+#### class `TLabel` *(line 22)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2658,10 +2670,10 @@ type
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L24)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L27)* |
 
 **Mẫu sử dụng (`TLabel`):**
 ```pascal
@@ -2677,7 +2689,7 @@ begin
 end.
 ```
 
-#### class `TButton`
+#### class `TButton` *(line 30)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2701,22 +2713,22 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Default` | `Boolean` | `read / write` |
-| `Cancel` | `Boolean` | `read / write` |
-| `ModalResult` | `Int32` | `read / write` |
-| `ElevationRequired` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Default` | `Boolean` | `read / write` |  |
+| `Cancel` | `Boolean` | `read / write` |  |
+| `ModalResult` | `Int32` | `read / write` |  |
+| `ElevationRequired` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetDefault(AValue: Boolean);` |
-| `private` | `procedure SetElevationRequired(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Click(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetDefault(AValue: Boolean);` | *(L36)* |
+| `private` | `procedure SetElevationRequired(AValue: Boolean);` | *(L37)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L39)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L41)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L42)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L44)* |
+| `public` | `procedure Click(); override;` | *(L45)* |
 
 **Mẫu sử dụng (`TButton`):**
 ```pascal
@@ -2734,7 +2746,7 @@ begin
 end.
 ```
 
-#### class `TSplitButton`
+#### class `TSplitButton` *(line 52)*
 
 - **Kế thừa**: `TButton`
 
@@ -2750,16 +2762,16 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `DropDownMenu` | `TPopupMenu` | `read / write` |
-| `OnDropDown` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `DropDownMenu` | `TPopupMenu` | `read / write` |  |
+| `OnDropDown` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L57)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L59)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L61)* |
 
 **Mẫu sử dụng (`TSplitButton`):**
 ```pascal
@@ -2776,7 +2788,7 @@ begin
 end.
 ```
 
-#### class `TCommandLink`
+#### class `TCommandLink` *(line 66)*
 
 - **Kế thừa**: `TButton`
 
@@ -2791,16 +2803,16 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Note` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Note` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetNote(const AValue: string);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetNote(const AValue: string);` | *(L69)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L71)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L73)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L75)* |
 
 **Mẫu sử dụng (`TCommandLink`):**
 ```pascal
@@ -2817,7 +2829,7 @@ begin
 end.
 ```
 
-#### class `TCheckBox`
+#### class `TCheckBox` *(line 79)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2834,18 +2846,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Checked` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Checked` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetChecked(): Boolean;` |
-| `private` | `procedure SetChecked(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetChecked(): Boolean;` | *(L82)* |
+| `private` | `procedure SetChecked(AValue: Boolean);` | *(L83)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L85)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L87)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L88)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L90)* |
 
 **Mẫu sử dụng (`TCheckBox`):**
 ```pascal
@@ -2862,7 +2874,7 @@ begin
 end.
 ```
 
-#### class `TRadioButton`
+#### class `TRadioButton` *(line 94)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2881,19 +2893,19 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Checked` | `Boolean` | `read / write` |
-| `GroupStart` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Checked` | `Boolean` | `read / write` |  |
+| `GroupStart` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetChecked(): Boolean;` |
-| `private` | `procedure SetChecked(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetChecked(): Boolean;` | *(L98)* |
+| `private` | `procedure SetChecked(AValue: Boolean);` | *(L99)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L101)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L103)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L104)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L106)* |
 
 **Mẫu sử dụng (`TRadioButton`):**
 ```pascal
@@ -2910,7 +2922,7 @@ begin
 end.
 ```
 
-#### class `TGroupBox`
+#### class `TGroupBox` *(line 111)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2921,10 +2933,10 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L113)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L116)* |
 
 **Mẫu sử dụng (`TGroupBox`):**
 ```pascal
@@ -2940,7 +2952,7 @@ begin
 end.
 ```
 
-#### class `TEdit`
+#### class `TEdit` *(line 119)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -2969,26 +2981,26 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ReadOnly` | `Boolean` | `read / write` |
-| `MaxLength` | `Int32` | `read / write` |
-| `PasswordChar` | `string` | `read / write` |
-| `TextHint` | `string` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ReadOnly` | `Boolean` | `read / write` |  |
+| `MaxLength` | `Int32` | `read / write` |  |
+| `PasswordChar` | `string` | `read / write` |  |
+| `TextHint` | `string` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetReadOnly(AValue: Boolean);` |
-| `private` | `procedure SetMaxLength(AValue: Int32);` |
-| `private` | `procedure SetTextHint(const AValue: string);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function GetValidationValue(): string; override;` |
-| `public` | `procedure Clear();` |
-| `public` | `procedure SelectAll();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetReadOnly(AValue: Boolean);` | *(L126)* |
+| `private` | `procedure SetMaxLength(AValue: Int32);` | *(L127)* |
+| `private` | `procedure SetTextHint(const AValue: string);` | *(L128)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L130)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L132)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L133)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L135)* |
+| `public` | `function GetValidationValue(): string; override;` | *(L136)* |
+| `public` | `procedure Clear();` | *(L137)* |
+| `public` | `procedure SelectAll();` | *(L138)* |
 
 **Mẫu sử dụng (`TEdit`):**
 ```pascal
@@ -3006,7 +3018,7 @@ begin
 end.
 ```
 
-#### class `TMemo`
+#### class `TMemo` *(line 146)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3029,22 +3041,22 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ReadOnly` | `Boolean` | `read / write` |
-| `WordWrap` | `Boolean` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ReadOnly` | `Boolean` | `read / write` |  |
+| `WordWrap` | `Boolean` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetReadOnly(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function GetValidationValue(): string; override;` |
-| `public` | `procedure Clear();` |
-| `public` | `procedure Append(const ALine: string);` |
-| `public` | `procedure SelectAll();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetReadOnly(AValue: Boolean);` | *(L151)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L153)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L155)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L157)* |
+| `public` | `function GetValidationValue(): string; override;` | *(L158)* |
+| `public` | `procedure Clear();` | *(L159)* |
+| `public` | `procedure Append(const ALine: string);` | *(L160)* |
+| `public` | `procedure SelectAll();` | *(L161)* |
 
 **Mẫu sử dụng (`TMemo`):**
 ```pascal
@@ -3062,7 +3074,7 @@ begin
 end.
 ```
 
-#### class `TListBoxItems`
+#### class `TListBoxItems` *(line 168)*
 
 - **Kế thừa**: `TStringItems`
 
@@ -3078,14 +3090,14 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AListBox: TListBox);` |
-| `public` | `procedure SyncToHandle();` |
-| `public` | `function Add(const S: string): Int32; override;` |
-| `public` | `procedure Clear(); override;` |
-| `public` | `function Count(): Int32; override;` |
-| `public` | `function GetString(AIndex: Int32): string; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AListBox: TListBox);` | *(L172)* |
+| `public` | `procedure SyncToHandle();` | *(L173)* |
+| `public` | `function Add(const S: string): Int32; override;` | *(L174)* |
+| `public` | `procedure Clear(); override;` | *(L175)* |
+| `public` | `function Count(): Int32; override;` | *(L176)* |
+| `public` | `function GetString(AIndex: Int32): string; override;` | *(L177)* |
 
 **Mẫu sử dụng (`TListBoxItems`):**
 ```pascal
@@ -3102,7 +3114,7 @@ begin
 end.
 ```
 
-#### class `TListBox`
+#### class `TListBox` *(line 180)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3125,23 +3137,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Items` | `TListBoxItems` | `read` |
-| `ItemIndex` | `Int32` | `read / write` |
-| `MultiSelect` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Items` | `TListBoxItems` | `read` |  |
+| `ItemIndex` | `Int32` | `read / write` |  |
+| `MultiSelect` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetItemIndex(): Int32;` |
-| `private` | `procedure SetItemIndex(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function GetSelected(AIndex: Int32): Boolean;` |
-| `public` | `procedure SetSelected(AIndex: Int32; AValue: Boolean);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetItemIndex(): Int32;` | *(L184)* |
+| `private` | `procedure SetItemIndex(AValue: Int32);` | *(L185)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L187)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L189)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L190)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L192)* |
+| `public` | `procedure Destroy(); override;` | *(L193)* |
+| `public` | `function GetSelected(AIndex: Int32): Boolean;` | *(L194)* |
+| `public` | `procedure SetSelected(AIndex: Int32; AValue: Boolean);` | *(L195)* |
 
 **Mẫu sử dụng (`TListBox`):**
 ```pascal
@@ -3159,7 +3171,7 @@ begin
 end.
 ```
 
-#### class `TComboBoxItems`
+#### class `TComboBoxItems` *(line 202)*
 
 - **Kế thừa**: `TStringItems`
 
@@ -3174,13 +3186,13 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AComboBox: TComboBox);` |
-| `public` | `function Add(const S: string): Int32; override;` |
-| `public` | `procedure Clear(); override;` |
-| `public` | `function Count(): Int32; override;` |
-| `public` | `function GetString(AIndex: Int32): string; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AComboBox: TComboBox);` | *(L206)* |
+| `public` | `function Add(const S: string): Int32; override;` | *(L207)* |
+| `public` | `procedure Clear(); override;` | *(L208)* |
+| `public` | `function Count(): Int32; override;` | *(L209)* |
+| `public` | `function GetString(AIndex: Int32): string; override;` | *(L210)* |
 
 **Mẫu sử dụng (`TComboBoxItems`):**
 ```pascal
@@ -3197,7 +3209,7 @@ begin
 end.
 ```
 
-#### class `TComboBox`
+#### class `TComboBox` *(line 213)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3223,24 +3235,24 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Items` | `TComboBoxItems` | `read` |
-| `ItemIndex` | `Int32` | `read / write` |
-| `DropDownStyle` | `TComboBoxStyle` | `read / write` |
-| `Style` | `TComboBoxStyle` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Items` | `TComboBoxItems` | `read` |  |
+| `ItemIndex` | `Int32` | `read / write` |  |
+| `DropDownStyle` | `TComboBoxStyle` | `read / write` |  |
+| `Style` | `TComboBoxStyle` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetItemIndex(): Int32;` |
-| `private` | `procedure SetItemIndex(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function GetValidationValue(): string; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetItemIndex(): Int32;` | *(L219)* |
+| `private` | `procedure SetItemIndex(AValue: Int32);` | *(L220)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L222)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L224)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L225)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L227)* |
+| `public` | `procedure Destroy(); override;` | *(L228)* |
+| `public` | `function GetValidationValue(): string; override;` | *(L229)* |
 
 **Mẫu sử dụng (`TComboBox`):**
 ```pascal
@@ -3258,7 +3270,7 @@ begin
 end.
 ```
 
-#### class `TScrollBar`
+#### class `TScrollBar` *(line 237)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3295,31 +3307,31 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Kind` | `TScrollBarKind` | `read / write` |
-| `Min` | `Int32` | `read / write` |
-| `Max` | `Int32` | `read / write` |
-| `Position` | `Int32` | `read / write` |
-| `PageSize` | `Int32` | `read / write` |
-| `SmallChange` | `Int32` | `read / write` |
-| `LargeChange` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Kind` | `TScrollBarKind` | `read / write` |  |
+| `Min` | `Int32` | `read / write` |  |
+| `Max` | `Int32` | `read / write` |  |
+| `Position` | `Int32` | `read / write` |  |
+| `PageSize` | `Int32` | `read / write` |  |
+| `SmallChange` | `Int32` | `read / write` |  |
+| `LargeChange` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SyncScrollInfo();` |
-| `private` | `procedure SetKind(AValue: TScrollBarKind);` |
-| `private` | `procedure SetMin(AValue: Int32);` |
-| `private` | `procedure SetMax(AValue: Int32);` |
-| `private` | `procedure SetPosition(AValue: Int32);` |
-| `private` | `procedure SetPageSize(AValue: Int32);` |
-| `private` | `procedure HandleScrollEvent(ACode: Int32; AThumbPos: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
-| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SyncScrollInfo();` | *(L247)* |
+| `private` | `procedure SetKind(AValue: TScrollBarKind);` | *(L248)* |
+| `private` | `procedure SetMin(AValue: Int32);` | *(L249)* |
+| `private` | `procedure SetMax(AValue: Int32);` | *(L250)* |
+| `private` | `procedure SetPosition(AValue: Int32);` | *(L251)* |
+| `private` | `procedure SetPageSize(AValue: Int32);` | *(L252)* |
+| `private` | `procedure HandleScrollEvent(ACode: Int32; AThumbPos: Int32);` | *(L253)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L255)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L257)* |
+| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;` | *(L258)* |
+| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;` | *(L259)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L261)* |
 
 **Mẫu sử dụng (`TScrollBar`):**
 ```pascal
@@ -3336,7 +3348,7 @@ begin
 end.
 ```
 
-#### class `TStaticText`
+#### class `TStaticText` *(line 272)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3349,14 +3361,14 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `BorderStyle` | `TStaticBorderStyle` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `BorderStyle` | `TStaticBorderStyle` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L276)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L279)* |
 
 **Mẫu sử dụng (`TStaticText`):**
 ```pascal
@@ -3377,8 +3389,10 @@ end.
 
 ## Unit `gui.buttons`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 3 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 3 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.buttons.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls`
+
+> GUI Buttons - Object Pascal TBitBtn & TSpeedButton
 
 ### Cây kế thừa Class
 ```text
@@ -3394,7 +3408,7 @@ type
   TBitBtnKind = (bkCustom, bkOK, bkCancel, bkHelp, bkYes, bkNo, bkClose, bkAbort, bkRetry, bkIgnore, bkAll);
 ```
 
-#### class `TBitBtn`
+#### class `TBitBtn` *(line 21)*
 
 - **Kế thừa**: `TButton`
 
@@ -3407,14 +3421,14 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Kind` | `TBitBtnKind` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Kind` | `TBitBtnKind` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetKind(AValue: TBitBtnKind);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetKind(AValue: TBitBtnKind);` | *(L24)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L26)* |
 
 **Mẫu sử dụng (`TBitBtn`):**
 ```pascal
@@ -3431,7 +3445,7 @@ begin
 end.
 ```
 
-#### class `TSpeedButton`
+#### class `TSpeedButton` *(line 30)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3460,25 +3474,25 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Flat` | `Boolean` | `read / write` |
-| `Down` | `Boolean` | `read / write` |
-| `GroupIndex` | `Int32` | `read / write` |
-| `AllowAllUp` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Flat` | `Boolean` | `read / write` |  |
+| `Down` | `Boolean` | `read / write` |  |
+| `GroupIndex` | `Int32` | `read / write` |  |
+| `AllowAllUp` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetFlat(AValue: Boolean);` |
-| `private` | `procedure SetDown(AValue: Boolean);` |
-| `private` | `procedure UncheckSiblingsInGroup();` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseLeave(); override;` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetFlat(AValue: Boolean);` | *(L38)* |
+| `private` | `procedure SetDown(AValue: Boolean);` | *(L39)* |
+| `private` | `procedure UncheckSiblingsInGroup();` | *(L40)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L42)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L43)* |
+| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` | *(L44)* |
+| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L45)* |
+| `protected` | `procedure DoMouseLeave(); override;` | *(L46)* |
+| `protected` | `procedure DoPaint(); override;` | *(L47)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L49)* |
 
 **Mẫu sử dụng (`TSpeedButton`):**
 ```pascal
@@ -3499,8 +3513,10 @@ end.
 
 ## Unit `gui.extctrls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 22 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 22 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.extctrls.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls`
+
+> GUI ExtCtrls - Object Pascal Extended Controls: TPanel, TPaintBox, TTimer, TSplitter, TRadioGroup, TCheckListBox, TBevel, TShape, TLabeledEdit, TScrollBox, TImage
 
 ### Cây kế thừa Class
 ```text
@@ -3545,7 +3561,7 @@ type
   TStackOrientation = (soVertical, soHorizontal);
 ```
 
-#### class `TPanel`
+#### class `TPanel` *(line 22)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3555,9 +3571,9 @@ type
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L24)* |
 
 **Mẫu sử dụng (`TPanel`):**
 ```pascal
@@ -3573,7 +3589,7 @@ begin
 end.
 ```
 
-#### class `TStackPanel`
+#### class `TStackPanel` *(line 29)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3605,27 +3621,27 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Orientation` | `TStackOrientation` | `read / write` |
-| `Spacing` | `Int32` | `read / write` |
-| `PadLeft` | `Int32` | `read / write` |
-| `PadTop` | `Int32` | `read / write` |
-| `PadRight` | `Int32` | `read / write` |
-| `PadBottom` | `Int32` | `read / write` |
-| `StretchCrossAxis` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Orientation` | `TStackOrientation` | `read / write` |  |
+| `Spacing` | `Int32` | `read / write` |  |
+| `PadLeft` | `Int32` | `read / write` |  |
+| `PadTop` | `Int32` | `read / write` |  |
+| `PadRight` | `Int32` | `read / write` |  |
+| `PadBottom` | `Int32` | `read / write` |  |
+| `StretchCrossAxis` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetOrientation(AValue: TStackOrientation);` |
-| `private` | `procedure SetSpacing(AValue: Int32);` |
-| `private` | `procedure SetPadLeft(AValue: Int32);` |
-| `private` | `procedure SetPadTop(AValue: Int32);` |
-| `private` | `procedure SetPadRight(AValue: Int32);` |
-| `private` | `procedure SetPadBottom(AValue: Int32);` |
-| `private` | `procedure SetStretchCrossAxis(AValue: Boolean);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetOrientation(AValue: TStackOrientation);` | *(L38)* |
+| `private` | `procedure SetSpacing(AValue: Int32);` | *(L39)* |
+| `private` | `procedure SetPadLeft(AValue: Int32);` | *(L40)* |
+| `private` | `procedure SetPadTop(AValue: Int32);` | *(L41)* |
+| `private` | `procedure SetPadRight(AValue: Int32);` | *(L42)* |
+| `private` | `procedure SetPadBottom(AValue: Int32);` | *(L43)* |
+| `private` | `procedure SetStretchCrossAxis(AValue: Boolean);` | *(L44)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L46)* |
+| `public` | `procedure Realign(); override;` | *(L47)* |
 
 **Mẫu sử dụng (`TStackPanel`):**
 ```pascal
@@ -3643,7 +3659,7 @@ begin
 end.
 ```
 
-#### class `TFlowPanel`
+#### class `TFlowPanel` *(line 57)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3666,21 +3682,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `GapX` | `Int32` | `read / write` |
-| `GapY` | `Int32` | `read / write` |
-| `Padding` | `Int32` | `read / write` |
-| `Wrap` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `GapX` | `Int32` | `read / write` |  |
+| `GapY` | `Int32` | `read / write` |  |
+| `Padding` | `Int32` | `read / write` |  |
+| `Wrap` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetGapX(AValue: Int32);` |
-| `private` | `procedure SetGapY(AValue: Int32);` |
-| `private` | `procedure SetPadding(AValue: Int32);` |
-| `private` | `procedure SetWrap(AValue: Boolean);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetGapX(AValue: Int32);` | *(L63)* |
+| `private` | `procedure SetGapY(AValue: Int32);` | *(L64)* |
+| `private` | `procedure SetPadding(AValue: Int32);` | *(L65)* |
+| `private` | `procedure SetWrap(AValue: Boolean);` | *(L66)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L68)* |
+| `public` | `procedure Realign(); override;` | *(L69)* |
 
 **Mẫu sử dụng (`TFlowPanel`):**
 ```pascal
@@ -3698,7 +3714,7 @@ begin
 end.
 ```
 
-#### class `TGridPanel`
+#### class `TGridPanel` *(line 76)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3724,23 +3740,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Columns` | `Int32` | `read / write` |
-| `Rows` | `Int32` | `read / write` |
-| `GapX` | `Int32` | `read / write` |
-| `GapY` | `Int32` | `read / write` |
-| `Padding` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Columns` | `Int32` | `read / write` |  |
+| `Rows` | `Int32` | `read / write` |  |
+| `GapX` | `Int32` | `read / write` |  |
+| `GapY` | `Int32` | `read / write` |  |
+| `Padding` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetColumns(AValue: Int32);` |
-| `private` | `procedure SetRows(AValue: Int32);` |
-| `private` | `procedure SetGapX(AValue: Int32);` |
-| `private` | `procedure SetGapY(AValue: Int32);` |
-| `private` | `procedure SetPadding(AValue: Int32);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetColumns(AValue: Int32);` | *(L83)* |
+| `private` | `procedure SetRows(AValue: Int32);` | *(L84)* |
+| `private` | `procedure SetGapX(AValue: Int32);` | *(L85)* |
+| `private` | `procedure SetGapY(AValue: Int32);` | *(L86)* |
+| `private` | `procedure SetPadding(AValue: Int32);` | *(L87)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L89)* |
+| `public` | `procedure Realign(); override;` | *(L90)* |
 
 **Mẫu sử dụng (`TGridPanel`):**
 ```pascal
@@ -3758,7 +3774,7 @@ begin
 end.
 ```
 
-#### class `TCardPanel`
+#### class `TCardPanel` *(line 98)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3780,21 +3796,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ActiveCardIndex` | `Int32` | `read / write` |
-| `OnCardChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ActiveCardIndex` | `Int32` | `read / write` |  |
+| `OnCardChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetActiveCardIndex(AValue: Int32);` |
-| `private` | `procedure SyncCardVisibility();` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddCard(const AName: string = <default>): TPanel;` |
-| `public` | `function CardCount(): Int32;` |
-| `public` | `function GetCard(AIndex: Int32): TPanel;` |
-| `public` | `procedure NextCard();` |
-| `public` | `procedure PrevCard();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetActiveCardIndex(AValue: Int32);` | *(L103)* |
+| `private` | `procedure SyncCardVisibility();` | *(L104)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L106)* |
+| `public` | `function AddCard(const AName: string = <default>): TPanel;` | *(L107)* |
+| `public` | `function CardCount(): Int32;` | *(L108)* |
+| `public` | `function GetCard(AIndex: Int32): TPanel;` | *(L109)* |
+| `public` | `procedure NextCard();` | *(L110)* |
+| `public` | `procedure PrevCard();` | *(L111)* |
 
 **Mẫu sử dụng (`TCardPanel`):**
 ```pascal
@@ -3812,7 +3828,7 @@ begin
 end.
 ```
 
-#### class `TCollapsibleHeader`
+#### class `TCollapsibleHeader` *(line 118)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3825,11 +3841,11 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `public` | `constructor CreateWithOwner(AOwner: TComponent; APanel: TCollapsiblePanel);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L122)* |
+| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L123)* |
+| `public` | `constructor CreateWithOwner(AOwner: TComponent; APanel: TCollapsiblePanel);` | *(L125)* |
 
 **Mẫu sử dụng (`TCollapsibleHeader`):**
 ```pascal
@@ -3845,7 +3861,7 @@ begin
 end.
 ```
 
-#### class `TCollapsiblePanel`
+#### class `TCollapsiblePanel` *(line 128)*
 
 - **Kế thừa**: `TPanel`
 
@@ -3879,28 +3895,28 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Header` | `TCollapsibleHeader` | `read` |
-| `Body` | `TPanel` | `read` |
-| `Expanded` | `Boolean` | `read / write` |
-| `HeaderHeight` | `Int32` | `read / write` |
-| `ExpandedHeight` | `Int32` | `read / write` |
-| `HeaderColor` | `TColor` | `read / write` |
-| `HeaderTextColor` | `TColor` | `read / write` |
-| `OnToggle` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Header` | `TCollapsibleHeader` | `read` |  |
+| `Body` | `TPanel` | `read` |  |
+| `Expanded` | `Boolean` | `read / write` |  |
+| `HeaderHeight` | `Int32` | `read / write` |  |
+| `ExpandedHeight` | `Int32` | `read / write` |  |
+| `HeaderColor` | `TColor` | `read / write` |  |
+| `HeaderTextColor` | `TColor` | `read / write` |  |
+| `OnToggle` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetExpanded(AValue: Boolean);` |
-| `private` | `procedure SetHeaderHeight(AValue: Int32);` |
-| `private` | `procedure SetExpandedHeight(AValue: Int32);` |
-| `private` | `procedure SetHeaderColor(AValue: TColor);` |
-| `private` | `procedure SetHeaderTextColor(AValue: TColor);` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Toggle();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetExpanded(AValue: Boolean);` | *(L138)* |
+| `private` | `procedure SetHeaderHeight(AValue: Int32);` | *(L139)* |
+| `private` | `procedure SetExpandedHeight(AValue: Int32);` | *(L140)* |
+| `private` | `procedure SetHeaderColor(AValue: TColor);` | *(L141)* |
+| `private` | `procedure SetHeaderTextColor(AValue: TColor);` | *(L142)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L144)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L146)* |
+| `public` | `procedure Destroy(); override;` | *(L147)* |
+| `public` | `procedure Toggle();` | *(L148)* |
 
 **Mẫu sử dụng (`TCollapsiblePanel`):**
 ```pascal
@@ -3918,7 +3934,7 @@ begin
 end.
 ```
 
-#### class `TPaintBox`
+#### class `TPaintBox` *(line 159)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -3928,9 +3944,9 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L161)* |
 
 **Mẫu sử dụng (`TPaintBox`):**
 ```pascal
@@ -3946,7 +3962,7 @@ begin
 end.
 ```
 
-#### class `TTimer`
+#### class `TTimer` *(line 164)*
 
 - **Kế thừa**: `TComponent`
 
@@ -3969,20 +3985,20 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Interval` | `UInt32` | `read / write` |
-| `Enabled` | `Boolean` | `read / write` |
-| `OnTimer` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Interval` | `UInt32` | `read / write` |  |
+| `Enabled` | `Boolean` | `read / write` |  |
+| `OnTimer` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetEnabled(AValue: Boolean);` |
-| `private` | `procedure SetInterval(AValue: UInt32);` |
-| `private` | `procedure UpdateTimer();` |
-| `private` | `procedure FireTimer();` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetEnabled(AValue: Boolean);` | *(L171)* |
+| `private` | `procedure SetInterval(AValue: UInt32);` | *(L172)* |
+| `private` | `procedure UpdateTimer();` | *(L173)* |
+| `private` | `procedure FireTimer();` | *(L174)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L176)* |
+| `public` | `procedure Destroy(); override;` | *(L177)* |
 
 **Mẫu sử dụng (`TTimer`):**
 ```pascal
@@ -3999,7 +4015,7 @@ begin
 end.
 ```
 
-#### class `TSplitter`
+#### class `TSplitter` *(line 183)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4019,15 +4035,15 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function FindTargetControl(): TControl;` |
-| `protected` | `procedure SetAlign(AValue: TAlign); override;` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function FindTargetControl(): TControl;` | *(L189)* |
+| `protected` | `procedure SetAlign(AValue: TAlign); override;` | *(L191)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L192)* |
+| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` | *(L193)* |
+| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L194)* |
+| `protected` | `procedure DoPaint(); override;` | *(L195)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L197)* |
 
 **Mẫu sử dụng (`TSplitter`):**
 ```pascal
@@ -4043,7 +4059,7 @@ begin
 end.
 ```
 
-#### class `TRadioGroup`
+#### class `TRadioGroup` *(line 200)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4072,27 +4088,27 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ItemIndex` | `Int32` | `read / write` |
-| `Columns` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ItemIndex` | `Int32` | `read / write` |  |
+| `Columns` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure RelayoutRadios();` |
-| `private` | `procedure HandleRadioClick(Sender: TObject);` |
-| `private` | `procedure SetItemIndex(AValue: Int32);` |
-| `private` | `procedure SetColumns(AValue: Int32);` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` |
-| `public` | `procedure Realign(); override;` |
-| `public` | `function AddItem(const AText: string): Int32;` |
-| `public` | `procedure Clear();` |
-| `public` | `function ItemCount(): Int32;` |
-| `public` | `function GetItem(AIndex: Int32): string;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure RelayoutRadios();` | *(L206)* |
+| `private` | `procedure HandleRadioClick(Sender: TObject);` | *(L207)* |
+| `private` | `procedure SetItemIndex(AValue: Int32);` | *(L208)* |
+| `private` | `procedure SetColumns(AValue: Int32);` | *(L209)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L211)* |
+| `protected` | `procedure DoPaint(); override;` | *(L212)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L214)* |
+| `public` | `procedure Destroy(); override;` | *(L215)* |
+| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` | *(L216)* |
+| `public` | `procedure Realign(); override;` | *(L217)* |
+| `public` | `function AddItem(const AText: string): Int32;` | *(L218)* |
+| `public` | `procedure Clear();` | *(L219)* |
+| `public` | `function ItemCount(): Int32;` | *(L220)* |
+| `public` | `function GetItem(AIndex: Int32): string;` | *(L221)* |
 
 **Mẫu sử dụng (`TRadioGroup`):**
 ```pascal
@@ -4110,7 +4126,7 @@ begin
 end.
 ```
 
-#### class `TCheckListBox`
+#### class `TCheckListBox` *(line 226)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4136,26 +4152,26 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ItemCount` | `Int32` | `read` |
-| `ItemIndex` | `Int32` | `read / write` |
-| `OnClickCheck` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ItemCount` | `Int32` | `read` |  |
+| `ItemIndex` | `Int32` | `read / write` |  |
+| `OnClickCheck` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetItemCount(): Int32;` |
-| `private` | `function GetItemIndex(): Int32;` |
-| `private` | `procedure SetItemIndex(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddItem(const AText: string; AChecked: Boolean = <default>): Int32;` |
-| `public` | `procedure Clear();` |
-| `public` | `function GetItem(AIndex: Int32): string;` |
-| `public` | `function GetChecked(AIndex: Int32): Boolean;` |
-| `public` | `procedure SetChecked(AIndex: Int32; AValue: Boolean);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetItemCount(): Int32;` | *(L230)* |
+| `private` | `function GetItemIndex(): Int32;` | *(L231)* |
+| `private` | `procedure SetItemIndex(AValue: Int32);` | *(L232)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L234)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L236)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L237)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L239)* |
+| `public` | `function AddItem(const AText: string; AChecked: Boolean = <default>): Int32;` | *(L240)* |
+| `public` | `procedure Clear();` | *(L241)* |
+| `public` | `function GetItem(AIndex: Int32): string;` | *(L242)* |
+| `public` | `function GetChecked(AIndex: Int32): Boolean;` | *(L243)* |
+| `public` | `procedure SetChecked(AIndex: Int32; AValue: Boolean);` | *(L244)* |
 
 **Mẫu sử dụng (`TCheckListBox`):**
 ```pascal
@@ -4173,7 +4189,7 @@ begin
 end.
 ```
 
-#### class `TBevel`
+#### class `TBevel` *(line 250)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4187,15 +4203,15 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Shape` | `TBevelShape` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Shape` | `TBevelShape` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetShape(AValue: TBevelShape);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetShape(AValue: TBevelShape);` | *(L253)* |
+| `protected` | `procedure DoPaint(); override;` | *(L255)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L257)* |
 
 **Mẫu sử dụng (`TBevel`):**
 ```pascal
@@ -4212,7 +4228,7 @@ begin
 end.
 ```
 
-#### class `TShape`
+#### class `TShape` *(line 261)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4231,18 +4247,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Shape` | `TShapeType` | `read / write` |
-| `Brush` | `TBrush` | `read` |
-| `Pen` | `TPen` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Shape` | `TShapeType` | `read / write` |  |
+| `Brush` | `TBrush` | `read` |  |
+| `Pen` | `TPen` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetShape(AValue: TShapeType);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetShape(AValue: TShapeType);` | *(L266)* |
+| `protected` | `procedure DoPaint(); override;` | *(L268)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L270)* |
+| `public` | `procedure Destroy(); override;` | *(L271)* |
 
 **Mẫu sử dụng (`TShape`):**
 ```pascal
@@ -4259,7 +4275,7 @@ begin
 end.
 ```
 
-#### class `TLabeledEdit`
+#### class `TLabeledEdit` *(line 277)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4290,28 +4306,28 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `EditLabel` | `TLabel` | `read` |
-| `Edit` | `TEdit` | `read` |
-| `LabelPosition` | `TLabelPosition` | `read / write` |
-| `LabelSpacing` | `Int32` | `read / write` |
-| `ReadOnly` | `Boolean` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `EditLabel` | `TLabel` | `read` |  |
+| `Edit` | `TEdit` | `read` |  |
+| `LabelPosition` | `TLabelPosition` | `read / write` |  |
+| `LabelSpacing` | `Int32` | `read / write` |  |
+| `ReadOnly` | `Boolean` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure LayoutInner();` |
-| `private` | `procedure HandleEditChange(Sender: TObject);` |
-| `private` | `procedure SetLabelPosition(AValue: TLabelPosition);` |
-| `private` | `procedure SetLabelSpacing(AValue: Int32);` |
-| `private` | `function GetReadOnly(): Boolean;` |
-| `private` | `procedure SetReadOnly(AValue: Boolean);` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `protected` | `function GetCaption(): string; override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure LayoutInner();` | *(L284)* |
+| `private` | `procedure HandleEditChange(Sender: TObject);` | *(L285)* |
+| `private` | `procedure SetLabelPosition(AValue: TLabelPosition);` | *(L286)* |
+| `private` | `procedure SetLabelSpacing(AValue: Int32);` | *(L287)* |
+| `private` | `function GetReadOnly(): Boolean;` | *(L288)* |
+| `private` | `procedure SetReadOnly(AValue: Boolean);` | *(L289)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L291)* |
+| `protected` | `function GetCaption(): string; override;` | *(L292)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L294)* |
+| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` | *(L295)* |
+| `public` | `procedure Realign(); override;` | *(L296)* |
 
 **Mẫu sử dụng (`TLabeledEdit`):**
 ```pascal
@@ -4329,7 +4345,7 @@ begin
 end.
 ```
 
-#### class `TScrollBox`
+#### class `TScrollBox` *(line 305)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4360,29 +4376,29 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `HorzPosition` | `Int32` | `read / write` |
-| `VertPosition` | `Int32` | `read / write` |
-| `HorzRange` | `Int32` | `read / write` |
-| `VertRange` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `HorzPosition` | `Int32` | `read / write` |  |
+| `VertPosition` | `Int32` | `read / write` |  |
+| `HorzRange` | `Int32` | `read / write` |  |
+| `VertRange` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SyncScrollBars();` |
-| `private` | `procedure ShiftChildren(ADx: Int32; ADy: Int32);` |
-| `private` | `procedure SetHorzPos(AValue: Int32);` |
-| `private` | `procedure SetVertPos(AValue: Int32);` |
-| `private` | `procedure SetHorzRange(AValue: Int32);` |
-| `private` | `procedure SetVertRange(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
-| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;` |
-| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoResize(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function CanHandleMouseWheel(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SyncScrollBars();` | *(L311)* |
+| `private` | `procedure ShiftChildren(ADx: Int32; ADy: Int32);` | *(L312)* |
+| `private` | `procedure SetHorzPos(AValue: Int32);` | *(L313)* |
+| `private` | `procedure SetVertPos(AValue: Int32);` | *(L314)* |
+| `private` | `procedure SetHorzRange(AValue: Int32);` | *(L315)* |
+| `private` | `procedure SetVertRange(AValue: Int32);` | *(L316)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L318)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L320)* |
+| `protected` | `procedure HandleHScrollCode(ACode: Int32; AThumbPos: Int32); override;` | *(L321)* |
+| `protected` | `procedure HandleVScrollCode(ACode: Int32; AThumbPos: Int32); override;` | *(L322)* |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` | *(L323)* |
+| `protected` | `procedure DoResize(); override;` | *(L324)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L326)* |
+| `public` | `function CanHandleMouseWheel(): Boolean; override;` | *(L327)* |
 
 **Mẫu sử dụng (`TScrollBox`):**
 ```pascal
@@ -4400,7 +4416,7 @@ begin
 end.
 ```
 
-#### class `TImage`
+#### class `TImage` *(line 334)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4431,26 +4447,26 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `PictureWidth` | `Int32` | `read` |
-| `PictureHeight` | `Int32` | `read` |
-| `Bitmap` | `TBitmap` | `read` |
-| `Stretch` | `Boolean` | `read / write` |
-| `Center` | `Boolean` | `read / write` |
-| `Proportional` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `PictureWidth` | `Int32` | `read` |  |
+| `PictureHeight` | `Int32` | `read` |  |
+| `Bitmap` | `TBitmap` | `read` |  |
+| `Stretch` | `Boolean` | `read / write` |  |
+| `Center` | `Boolean` | `read / write` |  |
+| `Proportional` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure ClearBitmap();` |
-| `private` | `procedure SetStretch(AValue: Boolean);` |
-| `private` | `procedure SetCenter(AValue: Boolean);` |
-| `private` | `procedure SetProportional(AValue: Boolean);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function LoadFromFile(const AFileName: string): Boolean;` |
-| `public` | `procedure Clear();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure ClearBitmap();` | *(L343)* |
+| `private` | `procedure SetStretch(AValue: Boolean);` | *(L344)* |
+| `private` | `procedure SetCenter(AValue: Boolean);` | *(L345)* |
+| `private` | `procedure SetProportional(AValue: Boolean);` | *(L346)* |
+| `protected` | `procedure DoPaint(); override;` | *(L348)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L350)* |
+| `public` | `procedure Destroy(); override;` | *(L351)* |
+| `public` | `function LoadFromFile(const AFileName: string): Boolean;` | *(L352)* |
+| `public` | `procedure Clear();` | *(L353)* |
 
 **Mẫu sử dụng (`TImage`):**
 ```pascal
@@ -4468,7 +4484,7 @@ begin
 end.
 ```
 
-#### class `TColorBox`
+#### class `TColorBox` *(line 362)*
 
 - **Kế thừa**: `TComboBox`
 
@@ -4503,30 +4519,30 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Selected` | `TColor` | `read / write` |
-| `ColorCount` | `Int32` | `read` |
-| `AllowCustomColor` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Selected` | `TColor` | `read / write` |  |
+| `ColorCount` | `Int32` | `read` |  |
+| `AllowCustomColor` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure InitStandardColors();` |
-| `private` | `procedure EnsureCustomEntry();` |
-| `private` | `procedure SetAllowCustomColor(AValue: Boolean);` |
-| `private` | `function GetSelected(): TColor;` |
-| `private` | `procedure SetSelected(AValue: TColor);` |
-| `private` | `function GetColorCount(): Int32;` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `protected` | `function HandleDrawItem(ADis: PDrawItemStruct): Boolean; override;` |
-| `protected` | `procedure ChangeScale(ANewDpi: UInt32); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddColor(const AName: string; AColor: TColor): Int32;` |
-| `public` | `function GetColorAt(AIndex: Int32): TColor;` |
-| `public` | `function SelectCustomColor(): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure InitStandardColors();` | *(L371)* |
+| `private` | `procedure EnsureCustomEntry();` | *(L372)* |
+| `private` | `procedure SetAllowCustomColor(AValue: Boolean);` | *(L373)* |
+| `private` | `function GetSelected(): TColor;` | *(L374)* |
+| `private` | `procedure SetSelected(AValue: TColor);` | *(L375)* |
+| `private` | `function GetColorCount(): Int32;` | *(L376)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L378)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L380)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L381)* |
+| `protected` | `function HandleDrawItem(ADis: PDrawItemStruct): Boolean; override;` | *(L382)* |
+| `protected` | `procedure ChangeScale(ANewDpi: UInt32); override;` | *(L383)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L385)* |
+| `public` | `procedure Destroy(); override;` | *(L386)* |
+| `public` | `function AddColor(const AName: string; AColor: TColor): Int32;` | *(L387)* |
+| `public` | `function GetColorAt(AIndex: Int32): TColor;` | *(L388)* |
+| `public` | `function SelectCustomColor(): Boolean;` | *(L389)* |
 
 **Mẫu sử dụng (`TColorBox`):**
 ```pascal
@@ -4548,8 +4564,10 @@ end.
 
 ## Unit `gui.actnlist`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.actnlist.pas`
 - **Uses**: `gui.classes`
+
+> GUI ActnList - Object Pascal TAction & TActionList
 
 ### Cây kế thừa Class
 ```text
@@ -4559,7 +4577,7 @@ TComponent
   `-- TActionList
 ```
 
-#### class `TAction`
+#### class `TAction` *(line 14)*
 
 - **Kế thừa**: `TComponent`
 
@@ -4585,21 +4603,21 @@ TComponent
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Caption` | `string` | `read / write` |
-| `Hint` | `string` | `read / write` |
-| `Enabled` | `Boolean` | `read / write` |
-| `Checked` | `Boolean` | `read / write` |
-| `ActionList` | `TActionList` | `read / write` |
-| `OnExecute` | `TNotifyEvent` | `read / write` |
-| `OnUpdate` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Caption` | `string` | `read / write` |  |
+| `Hint` | `string` | `read / write` |  |
+| `Enabled` | `Boolean` | `read / write` |  |
+| `Checked` | `Boolean` | `read / write` |  |
+| `ActionList` | `TActionList` | `read / write` |  |
+| `OnExecute` | `TNotifyEvent` | `read / write` |  |
+| `OnUpdate` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Execute(); virtual;` |
-| `public` | `procedure Update(); virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L24)* |
+| `public` | `procedure Execute(); virtual;` | *(L25)* |
+| `public` | `procedure Update(); virtual;` | *(L26)* |
 
 **Mẫu sử dụng (`TAction`):**
 ```pascal
@@ -4617,7 +4635,7 @@ begin
 end.
 ```
 
-#### class `TActionList`
+#### class `TActionList` *(line 36)*
 
 - **Kế thừa**: `TComponent`
 
@@ -4633,14 +4651,14 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddAction(const ACaption: string): TAction;` |
-| `public` | `function ActionCount(): Int32;` |
-| `public` | `function GetAction(AIndex: Int32): TAction;` |
-| `public` | `function ExecuteAction(AIndex: Int32): Boolean;` |
-| `public` | `procedure UpdateAll();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `procedure Destroy(); override;` | *(L40)* |
+| `public` | `function AddAction(const ACaption: string): TAction;` | *(L41)* |
+| `public` | `function ActionCount(): Int32;` | *(L42)* |
+| `public` | `function GetAction(AIndex: Int32): TAction;` | *(L43)* |
+| `public` | `function ExecuteAction(AIndex: Int32): Boolean;` | *(L44)* |
+| `public` | `procedure UpdateAll();` | *(L45)* |
 
 **Mẫu sử dụng (`TActionList`):**
 ```pascal
@@ -4661,8 +4679,10 @@ end.
 
 ## Unit `gui.grids`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 12 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 12 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.grids.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls`
+
+> GUI Grids - Object Pascal TStringGrid (HiDPI Double-Buffered GDI Grid)
 
 ### Cây kế thừa Class
 ```text
@@ -4687,7 +4707,7 @@ type
   TValidateCellEvent = procedure(Sender: TObject; ACol: Int32; ARow: Int32; const AKeyName: string; const AKeyValue: string; var AAccept: Boolean) of object;
 ```
 
-#### class `TDrawGrid`
+#### class `TDrawGrid` *(line 29)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -4752,52 +4772,52 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ColCount` | `Int32` | `read / write` |
-| `RowCount` | `Int32` | `read / write` |
-| `FixedCols` | `Int32` | `read / write` |
-| `FixedRows` | `Int32` | `read / write` |
-| `DefaultColWidth` | `Int32` | `read / write` |
-| `DefaultRowHeight` | `Int32` | `read / write` |
-| `Col` | `Int32` | `read / write` |
-| `Row` | `Int32` | `read / write` |
-| `TopRow` | `Int32` | `read / write` |
-| `LeftCol` | `Int32` | `read / write` |
-| `DefaultDrawing` | `Boolean` | `read / write` |
-| `OnSelectCell` | `TGridSelectCellEvent` | `read / write` |
-| `OnDrawCell` | `TDrawCellEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ColCount` | `Int32` | `read / write` |  |
+| `RowCount` | `Int32` | `read / write` |  |
+| `FixedCols` | `Int32` | `read / write` |  |
+| `FixedRows` | `Int32` | `read / write` |  |
+| `DefaultColWidth` | `Int32` | `read / write` |  |
+| `DefaultRowHeight` | `Int32` | `read / write` |  |
+| `Col` | `Int32` | `read / write` |  |
+| `Row` | `Int32` | `read / write` |  |
+| `TopRow` | `Int32` | `read / write` |  |
+| `LeftCol` | `Int32` | `read / write` |  |
+| `DefaultDrawing` | `Boolean` | `read / write` |  |
+| `OnSelectCell` | `TGridSelectCellEvent` | `read / write` |  |
+| `OnDrawCell` | `TDrawCellEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetColCount(AValue: Int32);` |
-| `private` | `procedure SetRowCount(AValue: Int32);` |
-| `private` | `procedure SetFixedCols(AValue: Int32);` |
-| `private` | `procedure SetFixedRows(AValue: Int32);` |
-| `private` | `procedure SetDefaultColWidth(AValue: Int32);` |
-| `private` | `procedure SetDefaultRowHeight(AValue: Int32);` |
-| `private` | `procedure SetCol(AValue: Int32);` |
-| `private` | `procedure SetRow(AValue: Int32);` |
-| `private` | `procedure SetTopRow(AValue: Int32);` |
-| `private` | `procedure SetLeftCol(AValue: Int32);` |
-| `private` | `procedure SetDefaultDrawing(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure ResizeStorage(); virtual;` |
-| `protected` | `procedure DrawCell(ACol: Int32; ARow: Int32; ALeft: Int32; ATop: Int32; ARight: Int32; ABottom: Int32; AState: TGridDrawStates); virtual;` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure HandleKeyDown(AVKey: UInt16); override;` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function CanHandleMouseWheel(): Boolean; override;` |
-| `public` | `function GetColWidth(ACol: Int32): Int32;` |
-| `public` | `procedure SetColWidth(ACol: Int32; AWidth: Int32);` |
-| `public` | `function GetRowHeight(ARow: Int32): Int32;` |
-| `public` | `procedure SetRowHeight(ARow: Int32; AHeight: Int32);` |
-| `public` | `function CellRect(ACol: Int32; ARow: Int32; out AL: Int32; out AT: Int32; out AR: Int32; out AB: Int32): Boolean;` |
-| `public` | `procedure MouseToCell(AX: Int32; AY: Int32; out ACol: Int32; out ARow: Int32);` |
-| `public` | `procedure MoveSel(ACol: Int32; ARow: Int32);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetColCount(AValue: Int32);` | *(L46)* |
+| `private` | `procedure SetRowCount(AValue: Int32);` | *(L47)* |
+| `private` | `procedure SetFixedCols(AValue: Int32);` | *(L48)* |
+| `private` | `procedure SetFixedRows(AValue: Int32);` | *(L49)* |
+| `private` | `procedure SetDefaultColWidth(AValue: Int32);` | *(L50)* |
+| `private` | `procedure SetDefaultRowHeight(AValue: Int32);` | *(L51)* |
+| `private` | `procedure SetCol(AValue: Int32);` | *(L52)* |
+| `private` | `procedure SetRow(AValue: Int32);` | *(L53)* |
+| `private` | `procedure SetTopRow(AValue: Int32);` | *(L54)* |
+| `private` | `procedure SetLeftCol(AValue: Int32);` | *(L55)* |
+| `private` | `procedure SetDefaultDrawing(AValue: Boolean);` | *(L56)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L58)* |
+| `protected` | `procedure ResizeStorage(); virtual;` | *(L60)* |
+| `protected` | `procedure DrawCell(ACol: Int32; ARow: Int32; ALeft: Int32; ATop: Int32; ARight: Int32; ABottom: Int32; AState: TGridDrawStates); virtual;` | *(L61)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L63)* |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` | *(L64)* |
+| `protected` | `procedure HandleKeyDown(AVKey: UInt16); override;` | *(L65)* |
+| `protected` | `procedure DoPaint(); override;` | *(L66)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L68)* |
+| `public` | `procedure Destroy(); override;` | *(L69)* |
+| `public` | `function CanHandleMouseWheel(): Boolean; override;` | *(L70)* |
+| `public` | `function GetColWidth(ACol: Int32): Int32;` | *(L71)* |
+| `public` | `procedure SetColWidth(ACol: Int32; AWidth: Int32);` | *(L72)* |
+| `public` | `function GetRowHeight(ARow: Int32): Int32;` | *(L73)* |
+| `public` | `procedure SetRowHeight(ARow: Int32; AHeight: Int32);` | *(L74)* |
+| `public` | `function CellRect(ACol: Int32; ARow: Int32; out AL: Int32; out AT: Int32; out AR: Int32; out AB: Int32): Boolean;` | *(L75)* |
+| `public` | `procedure MouseToCell(AX: Int32; AY: Int32; out ACol: Int32; out ARow: Int32);` | *(L76)* |
+| `public` | `procedure MoveSel(ACol: Int32; ARow: Int32);` | *(L77)* |
 
 **Mẫu sử dụng (`TDrawGrid`):**
 ```pascal
@@ -4815,7 +4835,7 @@ begin
 end.
 ```
 
-#### class `TGridInplaceEdit`
+#### class `TGridInplaceEdit` *(line 95)*
 
 - **Kế thừa**: `TEdit`
 
@@ -4830,12 +4850,12 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleDestroy(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor CreateWithGrid(AOwner: TComponent; AGrid: TStringGrid);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L100)* |
+| `protected` | `procedure HandleDestroy(); override;` | *(L101)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L102)* |
+| `public` | `constructor CreateWithGrid(AOwner: TComponent; AGrid: TStringGrid);` | *(L104)* |
 
 **Mẫu sử dụng (`TGridInplaceEdit`):**
 ```pascal
@@ -4851,7 +4871,7 @@ begin
 end.
 ```
 
-#### class `TStringGrid`
+#### class `TStringGrid` *(line 107)*
 
 - **Kế thừa**: `TDrawGrid`
 
@@ -4887,29 +4907,29 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Options` | `TGridOptions` | `read / write` |
-| `EditorMode` | `Boolean` | `read` |
-| `OnSetEditText` | `TSetEditEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Options` | `TGridOptions` | `read / write` |  |
+| `EditorMode` | `Boolean` | `read` |  |
+| `OnSetEditText` | `TSetEditEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure ResizeStorage(); override;` |
-| `protected` | `procedure DrawCell(ACol: Int32; ARow: Int32; ALeft: Int32; ATop: Int32; ARight: Int32; ABottom: Int32; AState: TGridDrawStates); override;` |
-| `protected` | `function CanEditCell(ACol: Int32; ARow: Int32): Boolean; virtual;` |
-| `protected` | `procedure CommitEdit(ACol: Int32; ARow: Int32; const ANewValue: string); virtual;` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoDblClick(AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure HandleKeyDown(AVKey: UInt16); override;` |
-| `protected` | `procedure HandleChar(ACh: UInt16); override;` |
-| `protected` | `procedure DoResize(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function GetCell(ACol: Int32; ARow: Int32): string;` |
-| `public` | `procedure SetCell(ACol: Int32; ARow: Int32; const AValue: string);` |
-| `public` | `procedure ShowEditor();` |
-| `public` | `procedure HideEditor(ACommit: Boolean);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure ResizeStorage(); override;` | *(L119)* |
+| `protected` | `procedure DrawCell(ACol: Int32; ARow: Int32; ALeft: Int32; ATop: Int32; ARight: Int32; ABottom: Int32; AState: TGridDrawStates); override;` | *(L120)* |
+| `protected` | `function CanEditCell(ACol: Int32; ARow: Int32): Boolean; virtual;` | *(L122)* |
+| `protected` | `procedure CommitEdit(ACol: Int32; ARow: Int32; const ANewValue: string); virtual;` | *(L123)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L124)* |
+| `protected` | `procedure DoDblClick(AX: Int32; AY: Int32); override;` | *(L125)* |
+| `protected` | `procedure HandleKeyDown(AVKey: UInt16); override;` | *(L126)* |
+| `protected` | `procedure HandleChar(ACh: UInt16); override;` | *(L127)* |
+| `protected` | `procedure DoResize(); override;` | *(L128)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L130)* |
+| `public` | `procedure Destroy(); override;` | *(L131)* |
+| `public` | `function GetCell(ACol: Int32; ARow: Int32): string;` | *(L132)* |
+| `public` | `procedure SetCell(ACol: Int32; ARow: Int32; const AValue: string);` | *(L133)* |
+| `public` | `procedure ShowEditor();` | *(L134)* |
+| `public` | `procedure HideEditor(ACommit: Boolean);` | *(L135)* |
 
 **Mẫu sử dụng (`TStringGrid`):**
 ```pascal
@@ -4927,7 +4947,7 @@ begin
 end.
 ```
 
-#### class `TValueListEditor`
+#### class `TValueListEditor` *(line 141)*
 
 - **Kế thừa**: `TStringGrid`
 
@@ -4960,30 +4980,30 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `KeyTitle` | `string` | `read / write` |
-| `ValueTitle` | `string` | `read / write` |
-| `KeyEditable` | `Boolean` | `read / write` |
-| `OnValidate` | `TValidateCellEvent` | `read / write` |
-| `OnStringsChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `KeyTitle` | `string` | `read / write` |  |
+| `ValueTitle` | `string` | `read / write` |  |
+| `KeyEditable` | `Boolean` | `read / write` |  |
+| `OnValidate` | `TValidateCellEvent` | `read / write` |  |
+| `OnStringsChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetKeyTitle(const AValue: string);` |
-| `private` | `procedure SetValueTitle(const AValue: string);` |
-| `protected` | `function CanEditCell(ACol: Int32; ARow: Int32): Boolean; override;` |
-| `protected` | `procedure CommitEdit(ACol: Int32; ARow: Int32; const ANewValue: string); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Clear();` |
-| `public` | `function KeyCount(): Int32;` |
-| `public` | `function InsertRow(const AKey: string; const AValue: string): Int32;` |
-| `public` | `function FindRow(const AKey: string): Int32;` |
-| `public` | `function GetKey(AIndex: Int32): string;` |
-| `public` | `function GetValue(const AKey: string): string;` |
-| `public` | `procedure SetValue(const AKey: string; const AValue: string);` |
-| `public` | `procedure SetValueByRow(ARow: Int32; const AValue: string);` |
-| `public` | `procedure DeleteRow(ARow: Int32);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetKeyTitle(const AValue: string);` | *(L148)* |
+| `private` | `procedure SetValueTitle(const AValue: string);` | *(L149)* |
+| `protected` | `function CanEditCell(ACol: Int32; ARow: Int32): Boolean; override;` | *(L151)* |
+| `protected` | `procedure CommitEdit(ACol: Int32; ARow: Int32; const ANewValue: string); override;` | *(L152)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L154)* |
+| `public` | `procedure Clear();` | *(L155)* |
+| `public` | `function KeyCount(): Int32;` | *(L156)* |
+| `public` | `function InsertRow(const AKey: string; const AValue: string): Int32;` | *(L157)* |
+| `public` | `function FindRow(const AKey: string): Int32;` | *(L158)* |
+| `public` | `function GetKey(AIndex: Int32): string;` | *(L159)* |
+| `public` | `function GetValue(const AKey: string): string;` | *(L160)* |
+| `public` | `procedure SetValue(const AKey: string; const AValue: string);` | *(L161)* |
+| `public` | `procedure SetValueByRow(ARow: Int32; const AValue: string);` | *(L162)* |
+| `public` | `procedure DeleteRow(ARow: Int32);` | *(L163)* |
 
 **Mẫu sử dụng (`TValueListEditor`):**
 ```pascal
@@ -5005,8 +5025,10 @@ end.
 
 ## Unit `gui.comctrls`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 30 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 30 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.comctrls.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls,gui.buttons,gui.actnlist`
+
+> GUI ComCtrls - Object Pascal Common Controls 6.0 Components: TPageControl, TTabSheet, TListView, TTreeView, TProgressBar, TTrackBar, TStatusBar, TToolBar, TToolButton, TUpDown, TSpinEdit, TDateTimePicker, TMonthCalendar, TRichEdit, THotKey, TLinkLabel
 
 ### Cây kế thừa Class
 ```text
@@ -5072,7 +5094,7 @@ type
   TLvCustomDrawEvent = procedure(Sender: TObject; ARow: Int32; ACol: Int32; var ATextColor: TColor; var ABackColor: TColor; var AChanged: Boolean) of object;
 ```
 
-#### class `TTabSheet`
+#### class `TTabSheet` *(line 32)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5088,16 +5110,16 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `PageControl` | `TPageControl` | `read / write` |
-| `TabIndex` | `Int32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `PageControl` | `TPageControl` | `read / write` |  |
+| `TabIndex` | `Int32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetPageControl(AValue: TPageControl);` |
-| `protected` | `procedure SetCaption(const AValue: string); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetPageControl(AValue: TPageControl);` | *(L36)* |
+| `protected` | `procedure SetCaption(const AValue: string); override;` | *(L38)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L40)* |
 
 **Mẫu sử dụng (`TTabSheet`):**
 ```pascal
@@ -5114,7 +5136,7 @@ begin
 end.
 ```
 
-#### class `TPageControl`
+#### class `TPageControl` *(line 45)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5145,30 +5167,30 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ActivePage` | `TTabSheet` | `read / write` |
-| `ActivePageIndex` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ActivePage` | `TTabSheet` | `read / write` |  |
+| `ActivePageIndex` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SyncPageBounds();` |
-| `private` | `procedure ActivatePage(ASel: Int32);` |
-| `private` | `function GetActivePage(): TTabSheet;` |
-| `private` | `procedure SetActivePage(AValue: TTabSheet);` |
-| `private` | `procedure SetActivePageIndex(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddPage(const ACaption: string): TTabSheet;` |
-| `public` | `procedure InsertPage(ASheet: TTabSheet);` |
-| `public` | `procedure RemovePage(AIndex: Int32);` |
-| `public` | `function PageCount(): Int32;` |
-| `public` | `function GetPage(AIndex: Int32): TTabSheet;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SyncPageBounds();` | *(L50)* |
+| `private` | `procedure ActivatePage(ASel: Int32);` | *(L51)* |
+| `private` | `function GetActivePage(): TTabSheet;` | *(L52)* |
+| `private` | `procedure SetActivePage(AValue: TTabSheet);` | *(L53)* |
+| `private` | `procedure SetActivePageIndex(AValue: Int32);` | *(L54)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L56)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L58)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L59)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L61)* |
+| `public` | `procedure Destroy(); override;` | *(L62)* |
+| `public` | `function AddPage(const ACaption: string): TTabSheet;` | *(L63)* |
+| `public` | `procedure InsertPage(ASheet: TTabSheet);` | *(L64)* |
+| `public` | `procedure RemovePage(AIndex: Int32);` | *(L65)* |
+| `public` | `function PageCount(): Int32;` | *(L66)* |
+| `public` | `function GetPage(AIndex: Int32): TTabSheet;` | *(L67)* |
+| `public` | `procedure Realign(); override;` | *(L68)* |
 
 **Mẫu sử dụng (`TPageControl`):**
 ```pascal
@@ -5186,7 +5208,7 @@ begin
 end.
 ```
 
-#### class `TListView`
+#### class `TListView` *(line 74)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5247,52 +5269,52 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ItemCount` | `Int32` | `read` |
-| `OwnerData` | `Boolean` | `read / write` |
-| `VirtualCount` | `Int32` | `read / write` |
-| `SelectedIndex` | `Int32` | `read / write` |
-| `GridLines` | `Boolean` | `read / write` |
-| `RowSelect` | `Boolean` | `read / write` |
-| `Checkboxes` | `Boolean` | `read / write` |
-| `SmallImages` | `TImageList` | `read / write` |
-| `OnSelectItem` | `TNotifyEvent` | `read / write` |
-| `OnDblClick` | `TNotifyEvent` | `read / write` |
-| `OnColumnClick` | `TLvColumnClickEvent` | `read / write` |
-| `OnData` | `TLvDataEvent` | `read / write` |
-| `OnCustomDraw` | `TLvCustomDrawEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ItemCount` | `Int32` | `read` |  |
+| `OwnerData` | `Boolean` | `read / write` |  |
+| `VirtualCount` | `Int32` | `read / write` |  |
+| `SelectedIndex` | `Int32` | `read / write` |  |
+| `GridLines` | `Boolean` | `read / write` |  |
+| `RowSelect` | `Boolean` | `read / write` |  |
+| `Checkboxes` | `Boolean` | `read / write` |  |
+| `SmallImages` | `TImageList` | `read / write` |  |
+| `OnSelectItem` | `TNotifyEvent` | `read / write` |  |
+| `OnDblClick` | `TNotifyEvent` | `read / write` |  |
+| `OnColumnClick` | `TLvColumnClickEvent` | `read / write` |  |
+| `OnData` | `TLvDataEvent` | `read / write` |  |
+| `OnCustomDraw` | `TLvCustomDrawEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetItemCount(): Int32;` |
-| `private` | `procedure SetVirtualCountProp(AValue: Int32);` |
-| `private` | `procedure SetOwnerData(AValue: Boolean);` |
-| `private` | `function GetSelectedIndex(): Int32;` |
-| `private` | `procedure SetSelectedIndex(ARow: Int32);` |
-| `private` | `procedure SetSmallImages(AValue: TImageList);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `protected` | `function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure BeginUpdate();` |
-| `public` | `procedure EndUpdate();` |
-| `public` | `procedure AddColumn(AColIdx: Int32; const ACaption: string; AWidth: Int32);` |
-| `public` | `procedure SetColumnCaption(AColIdx: Int32; const ACaption: string);` |
-| `public` | `function AddRow(const AFirstColText: string): Int32;` |
-| `public` | `function AddRowImage(const AFirstColText: string; AImageIdx: Int32): Int32;` |
-| `public` | `procedure SetSubItem(ARow: Int32; ACol: Int32; const AText: string);` |
-| `public` | `function GetSubItem(ARow: Int32; ACol: Int32): string;` |
-| `public` | `procedure DeleteRow(ARow: Int32);` |
-| `public` | `procedure EnsureVisible(ARow: Int32);` |
-| `public` | `function GetTopIndex(): Int32;` |
-| `public` | `function GetItemChecked(AIndex: Int32): Boolean;` |
-| `public` | `procedure SetItemChecked(AIndex: Int32; AValue: Boolean);` |
-| `public` | `procedure SetVirtualCount(ACount: Int32; ANoInvalidate: Boolean = <default>);` |
-| `public` | `procedure SetSortColumn(ACol: Int32; AAscending: Boolean);` |
-| `public` | `procedure SortByColumn(ACol: Int32; AAscending: Boolean; ANumeric: Boolean = <default>);` |
-| `public` | `procedure Clear();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetItemCount(): Int32;` | *(L87)* |
+| `private` | `procedure SetVirtualCountProp(AValue: Int32);` | *(L88)* |
+| `private` | `procedure SetOwnerData(AValue: Boolean);` | *(L89)* |
+| `private` | `function GetSelectedIndex(): Int32;` | *(L90)* |
+| `private` | `procedure SetSelectedIndex(ARow: Int32);` | *(L91)* |
+| `private` | `procedure SetSmallImages(AValue: TImageList);` | *(L92)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L94)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L96)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L97)* |
+| `protected` | `function HandleNotifyResult(ANm: PNMHdr; var AHandled: Boolean): Int64; override;` | *(L98)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L100)* |
+| `public` | `procedure BeginUpdate();` | *(L101)* |
+| `public` | `procedure EndUpdate();` | *(L102)* |
+| `public` | `procedure AddColumn(AColIdx: Int32; const ACaption: string; AWidth: Int32);` | *(L103)* |
+| `public` | `procedure SetColumnCaption(AColIdx: Int32; const ACaption: string);` | *(L104)* |
+| `public` | `function AddRow(const AFirstColText: string): Int32;` | *(L105)* |
+| `public` | `function AddRowImage(const AFirstColText: string; AImageIdx: Int32): Int32;` | *(L106)* |
+| `public` | `procedure SetSubItem(ARow: Int32; ACol: Int32; const AText: string);` | *(L107)* |
+| `public` | `function GetSubItem(ARow: Int32; ACol: Int32): string;` | *(L108)* |
+| `public` | `procedure DeleteRow(ARow: Int32);` | *(L109)* |
+| `public` | `procedure EnsureVisible(ARow: Int32);` | *(L110)* |
+| `public` | `function GetTopIndex(): Int32;` | *(L111)* |
+| `public` | `function GetItemChecked(AIndex: Int32): Boolean;` | *(L112)* |
+| `public` | `procedure SetItemChecked(AIndex: Int32; AValue: Boolean);` | *(L113)* |
+| `public` | `procedure SetVirtualCount(ACount: Int32; ANoInvalidate: Boolean = <default>);` | *(L114)* |
+| `public` | `procedure SetSortColumn(ACol: Int32; AAscending: Boolean);` | *(L115)* |
+| `public` | `procedure SortByColumn(ACol: Int32; AAscending: Boolean; ANumeric: Boolean = <default>);` | *(L116)* |
+| `public` | `procedure Clear();` | *(L117)* |
 
 **Mẫu sử dụng (`TListView`):**
 ```pascal
@@ -5310,7 +5332,7 @@ begin
 end.
 ```
 
-#### class `TTreeView`
+#### class `TTreeView` *(line 133)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5338,27 +5360,27 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Selected` | `Pointer` | `read / write` |
-| `Images` | `TImageList` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
-| `OnDblClick` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Selected` | `Pointer` | `read / write` |  |
+| `Images` | `TImageList` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
+| `OnDblClick` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetSelected(): Pointer;` |
-| `private` | `procedure SetSelected(ANode: Pointer);` |
-| `private` | `procedure SetImages(AValue: TImageList);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddChild(AParentNode: Pointer; const AText: string): Pointer;` |
-| `public` | `function AddChildImage(AParentNode: Pointer; const AText: string; AImageIdx: Int32): Pointer;` |
-| `public` | `procedure Expand(ANode: Pointer);` |
-| `public` | `procedure Clear();` |
-| `public` | `function GetNodeText(ANode: Pointer): string;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetSelected(): Pointer;` | *(L138)* |
+| `private` | `procedure SetSelected(ANode: Pointer);` | *(L139)* |
+| `private` | `procedure SetImages(AValue: TImageList);` | *(L140)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L142)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L144)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L145)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L147)* |
+| `public` | `function AddChild(AParentNode: Pointer; const AText: string): Pointer;` | *(L148)* |
+| `public` | `function AddChildImage(AParentNode: Pointer; const AText: string; AImageIdx: Int32): Pointer;` | *(L149)* |
+| `public` | `procedure Expand(ANode: Pointer);` | *(L150)* |
+| `public` | `procedure Clear();` | *(L151)* |
+| `public` | `function GetNodeText(ANode: Pointer): string;` | *(L152)* |
 
 **Mẫu sử dụng (`TTreeView`):**
 ```pascal
@@ -5376,7 +5398,7 @@ begin
 end.
 ```
 
-#### class `TProgressBar`
+#### class `TProgressBar` *(line 159)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5402,23 +5424,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Min` | `Int32` | `read / write` |
-| `Max` | `Int32` | `read / write` |
-| `Position` | `Int32` | `read / write` |
-| `Marquee` | `Boolean` | `read / write` |
-| `MarqueeSpeed` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Min` | `Int32` | `read / write` |  |
+| `Max` | `Int32` | `read / write` |  |
+| `Position` | `Int32` | `read / write` |  |
+| `Marquee` | `Boolean` | `read / write` |  |
+| `MarqueeSpeed` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetMin(AValue: Int32);` |
-| `private` | `procedure SetMax(AValue: Int32);` |
-| `private` | `procedure SetPosition(AValue: Int32);` |
-| `private` | `procedure SetMarquee(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetMin(AValue: Int32);` | *(L166)* |
+| `private` | `procedure SetMax(AValue: Int32);` | *(L167)* |
+| `private` | `procedure SetPosition(AValue: Int32);` | *(L168)* |
+| `private` | `procedure SetMarquee(AValue: Boolean);` | *(L169)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L171)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L173)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L175)* |
 
 **Mẫu sử dụng (`TProgressBar`):**
 ```pascal
@@ -5435,7 +5457,7 @@ begin
 end.
 ```
 
-#### class `TTrackBar`
+#### class `TTrackBar` *(line 183)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5460,23 +5482,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Min` | `Int32` | `read / write` |
-| `Max` | `Int32` | `read / write` |
-| `Position` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Min` | `Int32` | `read / write` |  |
+| `Max` | `Int32` | `read / write` |  |
+| `Position` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetMin(AValue: Int32);` |
-| `private` | `procedure SetMax(AValue: Int32);` |
-| `private` | `function GetPosition(): Int32;` |
-| `private` | `procedure SetPosition(AValue: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleHScroll(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetMin(AValue: Int32);` | *(L189)* |
+| `private` | `procedure SetMax(AValue: Int32);` | *(L190)* |
+| `private` | `function GetPosition(): Int32;` | *(L191)* |
+| `private` | `procedure SetPosition(AValue: Int32);` | *(L192)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L194)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L196)* |
+| `protected` | `procedure HandleHScroll(); override;` | *(L197)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L199)* |
 
 **Mẫu sử dụng (`TTrackBar`):**
 ```pascal
@@ -5493,7 +5515,7 @@ begin
 end.
 ```
 
-#### class `TStatusBar`
+#### class `TStatusBar` *(line 206)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5513,19 +5535,19 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `SimpleText` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `SimpleText` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetSimpleText(const AValue: string);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Realign(); override;` |
-| `public` | `procedure SetPanels(const ALogicalWidths: array of Int32);` |
-| `public` | `procedure SetPanelText(APanelIdx: Int32; const AText: string);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetSimpleText(const AValue: string);` | *(L211)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L213)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L215)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L217)* |
+| `public` | `procedure Realign(); override;` | *(L218)* |
+| `public` | `procedure SetPanels(const ALogicalWidths: array of Int32);` | *(L219)* |
+| `public` | `procedure SetPanelText(APanelIdx: Int32; const AText: string);` | *(L220)* |
 
 **Mẫu sử dụng (`TStatusBar`):**
 ```pascal
@@ -5543,7 +5565,7 @@ begin
 end.
 ```
 
-#### class `TToolButton`
+#### class `TToolButton` *(line 224)*
 
 - **Kế thừa**: `TSpeedButton`
 
@@ -5561,18 +5583,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Style` | `TToolButtonStyle` | `read / write` |
-| `Action` | `TAction` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Style` | `TToolButtonStyle` | `read / write` |  |
+| `Action` | `TAction` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetStyle(AValue: TToolButtonStyle);` |
-| `private` | `procedure SetAction(AValue: TAction);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Click(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetStyle(AValue: TToolButtonStyle);` | *(L228)* |
+| `private` | `procedure SetAction(AValue: TAction);` | *(L229)* |
+| `protected` | `procedure DoPaint(); override;` | *(L231)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L233)* |
+| `public` | `procedure Click(); override;` | *(L234)* |
 
 **Mẫu sử dụng (`TToolButton`):**
 ```pascal
@@ -5590,7 +5612,7 @@ begin
 end.
 ```
 
-#### class `TToolBar`
+#### class `TToolBar` *(line 239)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5608,18 +5630,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ButtonWidth` | `Int32` | `read / write` |
-| `ButtonHeight` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ButtonWidth` | `Int32` | `read / write` |  |
+| `ButtonHeight` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Realign(); override;` |
-| `public` | `function AddButton(const ACaption: string; AOnClick: TNotifyEvent = <default>; AAction: TAction = <default>): TToolButton;` |
-| `public` | `function AddSeparator(): TToolButton;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L244)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L246)* |
+| `public` | `procedure Realign(); override;` | *(L247)* |
+| `public` | `function AddButton(const ACaption: string; AOnClick: TNotifyEvent = <default>; AAction: TAction = <default>): TToolButton;` | *(L248)* |
+| `public` | `function AddSeparator(): TToolButton;` | *(L250)* |
 
 **Mẫu sử dụng (`TToolBar`):**
 ```pascal
@@ -5637,7 +5659,7 @@ begin
 end.
 ```
 
-#### class `TUpDown`
+#### class `TUpDown` *(line 255)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5662,23 +5684,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Min` | `Int32` | `read / write` |
-| `Max` | `Int32` | `read / write` |
-| `Position` | `Int32` | `read / write` |
-| `Associate` | `TWinControl` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Min` | `Int32` | `read / write` |  |
+| `Max` | `Int32` | `read / write` |  |
+| `Position` | `Int32` | `read / write` |  |
+| `Associate` | `TWinControl` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetMin(AValue: Int32);` |
-| `private` | `procedure SetMax(AValue: Int32);` |
-| `private` | `function GetPosition(): Int32;` |
-| `private` | `procedure SetPosition(AValue: Int32);` |
-| `private` | `procedure SetAssociate(AValue: TWinControl);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetMin(AValue: Int32);` | *(L261)* |
+| `private` | `procedure SetMax(AValue: Int32);` | *(L262)* |
+| `private` | `function GetPosition(): Int32;` | *(L263)* |
+| `private` | `procedure SetPosition(AValue: Int32);` | *(L264)* |
+| `private` | `procedure SetAssociate(AValue: TWinControl);` | *(L265)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L267)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L269)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L271)* |
 
 **Mẫu sử dụng (`TUpDown`):**
 ```pascal
@@ -5695,7 +5717,7 @@ begin
 end.
 ```
 
-#### class `TSpinEdit`
+#### class `TSpinEdit` *(line 278)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5723,24 +5745,24 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `MinValue` | `Int32` | `read / write` |
-| `MaxValue` | `Int32` | `read / write` |
-| `Value` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `MinValue` | `Int32` | `read / write` |  |
+| `MaxValue` | `Int32` | `read / write` |  |
+| `Value` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure LayoutInner();` |
-| `private` | `procedure HandleEditChange(Sender: TObject);` |
-| `private` | `procedure SetMin(AValue: Int32);` |
-| `private` | `procedure SetMax(AValue: Int32);` |
-| `private` | `function GetValue(): Int32;` |
-| `private` | `procedure SetValue(AValue: Int32);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` |
-| `public` | `procedure Realign(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure LayoutInner();` | *(L286)* |
+| `private` | `procedure HandleEditChange(Sender: TObject);` | *(L287)* |
+| `private` | `procedure SetMin(AValue: Int32);` | *(L288)* |
+| `private` | `procedure SetMax(AValue: Int32);` | *(L289)* |
+| `private` | `function GetValue(): Int32;` | *(L290)* |
+| `private` | `procedure SetValue(AValue: Int32);` | *(L291)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L293)* |
+| `public` | `procedure SetBounds(ALeft: Int32; ATop: Int32; AWidth: Int32; AHeight: Int32); override;` | *(L294)* |
+| `public` | `procedure Realign(); override;` | *(L295)* |
 
 **Mẫu sử dụng (`TSpinEdit`):**
 ```pascal
@@ -5758,7 +5780,7 @@ begin
 end.
 ```
 
-#### class `TDateTimePicker`
+#### class `TDateTimePicker` *(line 302)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5785,21 +5807,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Kind` | `TDateTimeKind` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Kind` | `TDateTimeKind` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SyncToHandle();` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure SetDate(AYear: UInt16; AMouth: UInt16; ADay: UInt16);` |
-| `public` | `procedure GetDate(var AYear: UInt16; var AMonth: UInt16; var ADay: UInt16);` |
-| `public` | `function GetDateText(): string;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SyncToHandle();` | *(L312)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L314)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L316)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L317)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L319)* |
+| `public` | `procedure SetDate(AYear: UInt16; AMouth: UInt16; ADay: UInt16);` | *(L320)* |
+| `public` | `procedure GetDate(var AYear: UInt16; var AMonth: UInt16; var ADay: UInt16);` | *(L321)* |
+| `public` | `function GetDateText(): string;` | *(L322)* |
 
 **Mẫu sử dụng (`TDateTimePicker`):**
 ```pascal
@@ -5817,7 +5839,7 @@ begin
 end.
 ```
 
-#### class `TMonthCalendar`
+#### class `TMonthCalendar` *(line 327)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5838,19 +5860,19 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure SetDate(AYear: UInt16; AMonth: UInt16; ADay: UInt16);` |
-| `public` | `procedure GetDate(var AYear: UInt16; var AMonth: UInt16; var ADay: UInt16);` |
-| `public` | `function GetDateText(): string;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L334)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L336)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L337)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L339)* |
+| `public` | `procedure SetDate(AYear: UInt16; AMonth: UInt16; ADay: UInt16);` | *(L340)* |
+| `public` | `procedure GetDate(var AYear: UInt16; var AMonth: UInt16; var ADay: UInt16);` | *(L341)* |
+| `public` | `function GetDateText(): string;` | *(L342)* |
 
 **Mẫu sử dụng (`TMonthCalendar`):**
 ```pascal
@@ -5868,7 +5890,7 @@ begin
 end.
 ```
 
-#### class `TRichEdit`
+#### class `TRichEdit` *(line 346)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5891,23 +5913,23 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ReadOnly` | `Boolean` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ReadOnly` | `Boolean` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetReadOnly(AValue: Boolean);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Clear();` |
-| `public` | `procedure Append(const ALine: string);` |
-| `public` | `procedure SetSelection(AStart: Int32; AEnd: Int32);` |
-| `public` | `procedure SelectAll();` |
-| `public` | `procedure SetSelFormat(ABold: Boolean; AItalic: Boolean; AColor: TColor; const AFace: string = <default>; APointSize: Int32 = <default>);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetReadOnly(AValue: Boolean);` | *(L350)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L352)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L354)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L355)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L357)* |
+| `public` | `procedure Clear();` | *(L358)* |
+| `public` | `procedure Append(const ALine: string);` | *(L359)* |
+| `public` | `procedure SetSelection(AStart: Int32; AEnd: Int32);` | *(L360)* |
+| `public` | `procedure SelectAll();` | *(L361)* |
+| `public` | `procedure SetSelFormat(ABold: Boolean; AItalic: Boolean; AColor: TColor; const AFace: string = <default>; APointSize: Int32 = <default>);` | *(L362)* |
 
 **Mẫu sử dụng (`TRichEdit`):**
 ```pascal
@@ -5925,7 +5947,7 @@ begin
 end.
 ```
 
-#### class `THotKey`
+#### class `THotKey` *(line 368)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5941,17 +5963,17 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `HotKey` | `UInt16` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `HotKey` | `UInt16` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetHotKey(): UInt16;` |
-| `private` | `procedure SetHotKey(AValue: UInt16);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetHotKey(): UInt16;` | *(L371)* |
+| `private` | `procedure SetHotKey(AValue: UInt16);` | *(L372)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L374)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L376)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L378)* |
 
 **Mẫu sử dụng (`THotKey`):**
 ```pascal
@@ -5968,7 +5990,7 @@ begin
 end.
 ```
 
-#### class `TLinkLabel`
+#### class `TLinkLabel` *(line 382)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -5980,11 +6002,11 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L384)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L386)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L388)* |
 
 **Mẫu sử dụng (`TLinkLabel`):**
 ```pascal
@@ -6000,7 +6022,7 @@ begin
 end.
 ```
 
-#### class `TImageList`
+#### class `TImageList` *(line 391)*
 
 - **Kế thừa**: `TComponent`
 
@@ -6022,21 +6044,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Handle` | `Pointer` | `read` |
-| `Width` | `Int32` | `read / write` |
-| `Height` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Handle` | `Pointer` | `read` |  |
+| `Width` | `Int32` | `read / write` |  |
+| `Height` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure EnsureHandle();` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddIcon(AHIcon: Pointer): Int32;` |
-| `public` | `procedure Clear();` |
-| `public` | `function Count(): Int32;` |
-| `public` | `function Draw(ACanvas: TCanvas; AX: Int32; AY: Int32; AIndex: Int32): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure EnsureHandle();` | *(L396)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L398)* |
+| `public` | `procedure Destroy(); override;` | *(L399)* |
+| `public` | `function AddIcon(AHIcon: Pointer): Int32;` | *(L400)* |
+| `public` | `procedure Clear();` | *(L401)* |
+| `public` | `function Count(): Int32;` | *(L402)* |
+| `public` | `function Draw(ACanvas: TCanvas; AX: Int32; AY: Int32; AIndex: Int32): Boolean;` | *(L403)* |
 
 **Mẫu sử dụng (`TImageList`):**
 ```pascal
@@ -6054,7 +6076,7 @@ begin
 end.
 ```
 
-#### class `TTabControlItems`
+#### class `TTabControlItems` *(line 411)*
 
 - **Kế thừa**: `TStringItems`
 
@@ -6067,11 +6089,11 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(ACtrl: TTabControl);` |
-| `public` | `function Add(const S: string): Int32; override;` |
-| `public` | `procedure Clear(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(ACtrl: TTabControl);` | *(L415)* |
+| `public` | `function Add(const S: string): Int32; override;` | *(L416)* |
+| `public` | `procedure Clear(); override;` | *(L417)* |
 
 **Mẫu sử dụng (`TTabControlItems`):**
 ```pascal
@@ -6088,7 +6110,7 @@ begin
 end.
 ```
 
-#### class `TTabControl`
+#### class `TTabControl` *(line 420)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6113,24 +6135,24 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Tabs` | `TTabControlItems` | `read` |
-| `TabIndex` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Tabs` | `TTabControlItems` | `read` |  |
+| `TabIndex` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetTabIndex(): Int32;` |
-| `private` | `procedure SetTabIndex(AValue: Int32);` |
-| `private` | `procedure InsertWinTab(const ACaption: string);` |
-| `private` | `procedure SyncTabs();` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddTab(const ACaption: string): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetTabIndex(): Int32;` | *(L425)* |
+| `private` | `procedure SetTabIndex(AValue: Int32);` | *(L426)* |
+| `private` | `procedure InsertWinTab(const ACaption: string);` | *(L427)* |
+| `private` | `procedure SyncTabs();` | *(L428)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L430)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L432)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L433)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L435)* |
+| `public` | `procedure Destroy(); override;` | *(L436)* |
+| `public` | `function AddTab(const ACaption: string): Int32;` | *(L437)* |
 
 **Mẫu sử dụng (`TTabControl`):**
 ```pascal
@@ -6148,7 +6170,7 @@ begin
 end.
 ```
 
-#### class `THeaderControl`
+#### class `THeaderControl` *(line 443)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6169,20 +6191,20 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `OnSectionClick` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `OnSectionClick` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure InsertWinSection(const ACaption: string; AWidth: Int32; AIndex: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddSection(const AText: string; AWidth: Int32 = <default>): Int32;` |
-| `public` | `function SectionCount(): Int32;` |
-| `public` | `function GetSectionText(AIndex: Int32): string;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure InsertWinSection(const ACaption: string; AWidth: Int32; AIndex: Int32);` | *(L448)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L450)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L452)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L453)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L455)* |
+| `public` | `function AddSection(const AText: string; AWidth: Int32 = <default>): Int32;` | *(L456)* |
+| `public` | `function SectionCount(): Int32;` | *(L457)* |
+| `public` | `function GetSectionText(AIndex: Int32): string;` | *(L458)* |
 
 **Mẫu sử dụng (`THeaderControl`):**
 ```pascal
@@ -6200,7 +6222,7 @@ begin
 end.
 ```
 
-#### class `TToolTip`
+#### class `TToolTip` *(line 462)*
 
 - **Kế thừa**: `TComponent`
 
@@ -6232,28 +6254,28 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Handle` | `Pointer` | `read` |
-| `Balloon` | `Boolean` | `read / write` |
-| `Title` | `string` | `read` |
-| `MaxWidth` | `Int32` | `read / write` |
-| `DelayMs` | `Int32` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Handle` | `Pointer` | `read` |  |
+| `Balloon` | `Boolean` | `read / write` |  |
+| `Title` | `string` | `read` |  |
+| `MaxWidth` | `Int32` | `read / write` |  |
+| `DelayMs` | `Int32` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure EnsureTooltipHandle();` |
-| `private` | `procedure RecreateTooltipHandle();` |
-| `private` | `procedure ApplySettings();` |
-| `private` | `procedure SetBalloon(AValue: Boolean);` |
-| `private` | `procedure SetMaxWidth(AValue: Int32);` |
-| `private` | `procedure SetDelayMs(AValue: Int32);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Attach(AControl: TWinControl; const AText: string);` |
-| `public` | `procedure Detach(AControl: TWinControl);` |
-| `public` | `procedure UpdateText(AControl: TWinControl; const AText: string);` |
-| `public` | `procedure SetTitle(const ATitle: string; AIcon: Int32 = <default>);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure EnsureTooltipHandle();` | *(L470)* |
+| `private` | `procedure RecreateTooltipHandle();` | *(L471)* |
+| `private` | `procedure ApplySettings();` | *(L472)* |
+| `private` | `procedure SetBalloon(AValue: Boolean);` | *(L473)* |
+| `private` | `procedure SetMaxWidth(AValue: Int32);` | *(L474)* |
+| `private` | `procedure SetDelayMs(AValue: Int32);` | *(L475)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L477)* |
+| `public` | `procedure Destroy(); override;` | *(L478)* |
+| `public` | `procedure Attach(AControl: TWinControl; const AText: string);` | *(L479)* |
+| `public` | `procedure Detach(AControl: TWinControl);` | *(L480)* |
+| `public` | `procedure UpdateText(AControl: TWinControl; const AText: string);` | *(L481)* |
+| `public` | `procedure SetTitle(const ATitle: string; AIcon: Int32 = <default>);` | *(L482)* |
 
 **Mẫu sử dụng (`TToolTip`):**
 ```pascal
@@ -6271,7 +6293,7 @@ begin
 end.
 ```
 
-#### class `TIPAddressEdit`
+#### class `TIPAddressEdit` *(line 490)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6293,22 +6315,22 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Address` | `UInt32` | `read` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Address` | `UInt32` | `read` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure SetAddressBytes(B1: UInt8; B2: UInt8; B3: UInt8; B4: UInt8);` |
-| `public` | `function GetAddressBytes(out B1: UInt8; out B2: UInt8; out B3: UInt8; out B4: UInt8): Boolean;` |
-| `public` | `function GetAddressStr(): string;` |
-| `public` | `procedure Clear();` |
-| `public` | `function IsBlank(): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L495)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L497)* |
+| `protected` | `procedure HandleNotify(ANm: PNMHdr); override;` | *(L498)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L500)* |
+| `public` | `procedure SetAddressBytes(B1: UInt8; B2: UInt8; B3: UInt8; B4: UInt8);` | *(L501)* |
+| `public` | `function GetAddressBytes(out B1: UInt8; out B2: UInt8; out B3: UInt8; out B4: UInt8): Boolean;` | *(L502)* |
+| `public` | `function GetAddressStr(): string;` | *(L503)* |
+| `public` | `procedure Clear();` | *(L504)* |
+| `public` | `function IsBlank(): Boolean;` | *(L505)* |
 
 **Mẫu sử dụng (`TIPAddressEdit`):**
 ```pascal
@@ -6326,7 +6348,7 @@ begin
 end.
 ```
 
-#### class `TComboBoxEx`
+#### class `TComboBoxEx` *(line 510)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6354,25 +6376,25 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Images` | `TImageList` | `read / write` |
-| `ItemIndex` | `Int32` | `read / write` |
-| `OnChange` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Images` | `TImageList` | `read / write` |  |
+| `ItemIndex` | `Int32` | `read / write` |  |
+| `OnChange` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetItemIndex(): Int32;` |
-| `private` | `procedure SetItemIndex(AValue: Int32);` |
-| `private` | `procedure SetImages(AValue: TImageList);` |
-| `private` | `procedure InsertNativeItem(const AText: string; AImgIdx: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddItem(const AText: string; AImageIndex: Int32 = <default>): Int32;` |
-| `public` | `procedure Clear();` |
-| `public` | `function ItemCount(): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetItemIndex(): Int32;` | *(L517)* |
+| `private` | `procedure SetItemIndex(AValue: Int32);` | *(L518)* |
+| `private` | `procedure SetImages(AValue: TImageList);` | *(L519)* |
+| `private` | `procedure InsertNativeItem(const AText: string; AImgIdx: Int32);` | *(L520)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L522)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L524)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L525)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L527)* |
+| `public` | `function AddItem(const AText: string; AImageIndex: Int32 = <default>): Int32;` | *(L528)* |
+| `public` | `procedure Clear();` | *(L529)* |
+| `public` | `function ItemCount(): Int32;` | *(L530)* |
 
 **Mẫu sử dụng (`TComboBoxEx`):**
 ```pascal
@@ -6390,7 +6412,7 @@ begin
 end.
 ```
 
-#### class `TReBar`
+#### class `TReBar` *(line 536)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6408,14 +6430,14 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function AddBand(ACtrl: TWinControl; const ATitle: string = <default>; AWidth: Int32 = <default>): Int32;` |
-| `public` | `function BandCount(): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure InsertNativeBand(const ATitle: string; ACtrl: TWinControl; AWidth: Int32);` | *(L541)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L543)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L545)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L547)* |
+| `public` | `function AddBand(ACtrl: TWinControl; const ATitle: string = <default>; AWidth: Int32 = <default>): Int32;` | *(L548)* |
+| `public` | `function BandCount(): Int32;` | *(L549)* |
 
 **Mẫu sử dụng (`TReBar`):**
 ```pascal
@@ -6432,7 +6454,7 @@ begin
 end.
 ```
 
-#### class `TPager`
+#### class `TPager` *(line 552)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6450,18 +6472,18 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ChildControl` | `TWinControl` | `read / write` |
-| `Horizontal` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ChildControl` | `TWinControl` | `read / write` |  |
+| `Horizontal` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetChildCtrl(AValue: TWinControl);` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure RecalcSize();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetChildCtrl(AValue: TWinControl);` | *(L556)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L558)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L560)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L562)* |
+| `public` | `procedure RecalcSize();` | *(L563)* |
 
 **Mẫu sử dụng (`TPager`):**
 ```pascal
@@ -6483,8 +6505,10 @@ end.
 
 ## Unit `gui.forms`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 2 | **Routines**: 2
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 2 | **Routines**: 2 | **Source**: `gui.forms.pas`
 - **Uses**: `SysUtils,gui.win32,gui.classes,gui.graphics,gui.controls,gui.menus,gui.stdctrls,gui.buttons`
+
+> GUI Forms - Object Pascal TForm & TApplication Per-Monitor V2 HiDPI Scaling, TMainMenu/TPopupMenu integration, Message Loop
 
 ### Cây kế thừa Class
 ```text
@@ -6503,10 +6527,10 @@ TObject
 ```
 
 ### Biến toàn cục (`var`)
-| Tên | Kiểu |
-|---|---|
-| `Application` | `TApplication` |
-| `Screen` | `TScreen` |
+| Tên | Kiểu | Mô tả |
+|---|---|---|
+| `Application` | `TApplication` |  |
+| `Screen` | `TScreen` |  |
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
 ```pascal
@@ -6525,7 +6549,7 @@ type
   TAppHintEvent = procedure(Sender: TObject; const AHint: string) of object;
 ```
 
-#### class `TScreen`
+#### class `TScreen` *(line 33)*
 
 - **Kế thừa**: `TObject`
 
@@ -6540,17 +6564,17 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Width` | `Int32` | `read` |
-| `Height` | `Int32` | `read` |
-| `PixelsPerInch` | `UInt32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Width` | `Int32` | `read` |  |
+| `Height` | `Int32` | `read` |  |
+| `PixelsPerInch` | `UInt32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetWidth(): Int32;` |
-| `private` | `function GetHeight(): Int32;` |
-| `private` | `function GetPixelsPerInch(): UInt32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetWidth(): Int32;` | *(L35)* |
+| `private` | `function GetHeight(): Int32;` | *(L36)* |
+| `private` | `function GetPixelsPerInch(): UInt32;` | *(L37)* |
 
 **Mẫu sử dụng (`TScreen`):**
 ```pascal
@@ -6567,7 +6591,7 @@ begin
 end.
 ```
 
-#### class `TForm`
+#### class `TForm` *(line 44)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6631,50 +6655,50 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Position` | `TFormPosition` | `read / write` |
-| `BorderStyle` | `TFormBorderStyle` | `read / write` |
-| `WindowState` | `TFormWindowState` | `read / write` |
-| `FormStyle` | `TFormStyle` | `read / write` |
-| `KeyPreview` | `Boolean` | `read / write` |
-| `AlphaBlend` | `Boolean` | `read / write` |
-| `AlphaBlendValue` | `UInt8` | `read / write` |
-| `DarkMode` | `Boolean` | `read / write` |
-| `Menu` | `TMainMenu` | `read / write` |
-| `PopupMenu` | `TPopupMenu` | `read / write` |
-| `PixelsPerInch` | `UInt32` | `read` |
-| `OnCreate` | `TNotifyEvent` | `read / write` |
-| `OnClose` | `TNotifyEvent` | `read / write` |
-| `OnCloseQuery` | `TCloseQueryEvent` | `read / write` |
-| `OnDpiChanged` | `TDpiChangedEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Position` | `TFormPosition` | `read / write` |  |
+| `BorderStyle` | `TFormBorderStyle` | `read / write` |  |
+| `WindowState` | `TFormWindowState` | `read / write` |  |
+| `FormStyle` | `TFormStyle` | `read / write` |  |
+| `KeyPreview` | `Boolean` | `read / write` |  |
+| `AlphaBlend` | `Boolean` | `read / write` |  |
+| `AlphaBlendValue` | `UInt8` | `read / write` |  |
+| `DarkMode` | `Boolean` | `read / write` |  |
+| `Menu` | `TMainMenu` | `read / write` |  |
+| `PopupMenu` | `TPopupMenu` | `read / write` |  |
+| `PixelsPerInch` | `UInt32` | `read` |  |
+| `OnCreate` | `TNotifyEvent` | `read / write` |  |
+| `OnClose` | `TNotifyEvent` | `read / write` |  |
+| `OnCloseQuery` | `TCloseQueryEvent` | `read / write` |  |
+| `OnDpiChanged` | `TDpiChangedEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetMenu(AValue: TMainMenu);` |
-| `private` | `procedure SetWindowState(AValue: TFormWindowState);` |
-| `private` | `procedure SetFormStyle(AValue: TFormStyle);` |
-| `private` | `procedure SetAlphaBlend(AValue: Boolean);` |
-| `private` | `procedure SetAlphaBlendValue(AValue: UInt8);` |
-| `private` | `procedure SyncAlphaBlend();` |
-| `private` | `procedure SetDarkMode(AValue: Boolean);` |
-| `private` | `procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);` |
-| `private` | `procedure ApplyPositionAndClamp();` |
-| `private` | `function GetPixelsPerInch(): UInt32;` |
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `protected` | `procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); override;` |
-| `protected` | `function HandleCloseQuery(): Boolean; override;` |
-| `protected` | `procedure HandleDestroy(); override;` |
-| `protected` | `procedure DoDpiChanged(ANewDpi: UInt32); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure DoCreate(); virtual;` |
-| `public` | `procedure Show();` |
-| `public` | `function ShowModal(): Int32;` |
-| `public` | `procedure Hide();` |
-| `public` | `procedure Close();` |
-| `public` | `procedure TriggerMenuCommand(AItem: TMenuItem);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetMenu(AValue: TMainMenu);` | *(L62)* |
+| `private` | `procedure SetWindowState(AValue: TFormWindowState);` | *(L63)* |
+| `private` | `procedure SetFormStyle(AValue: TFormStyle);` | *(L64)* |
+| `private` | `procedure SetAlphaBlend(AValue: Boolean);` | *(L65)* |
+| `private` | `procedure SetAlphaBlendValue(AValue: UInt8);` | *(L66)* |
+| `private` | `procedure SyncAlphaBlend();` | *(L67)* |
+| `private` | `procedure SetDarkMode(AValue: Boolean);` | *(L68)* |
+| `private` | `procedure ApplyDarkModeRecursive(ACtrl: TWinControl; AEnable: Boolean);` | *(L69)* |
+| `private` | `procedure ApplyPositionAndClamp();` | *(L70)* |
+| `private` | `function GetPixelsPerInch(): UInt32;` | *(L71)* |
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L73)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L75)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L76)* |
+| `protected` | `procedure HandleContextMenu(AXScreen: Int32; AYScreen: Int32); override;` | *(L77)* |
+| `protected` | `function HandleCloseQuery(): Boolean; override;` | *(L78)* |
+| `protected` | `procedure HandleDestroy(); override;` | *(L79)* |
+| `protected` | `procedure DoDpiChanged(ANewDpi: UInt32); override;` | *(L80)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L82)* |
+| `public` | `procedure DoCreate(); virtual;` | *(L83)* |
+| `public` | `procedure Show();` | *(L84)* |
+| `public` | `function ShowModal(): Int32;` | *(L85)* |
+| `public` | `procedure Hide();` | *(L86)* |
+| `public` | `procedure Close();` | *(L87)* |
+| `public` | `procedure TriggerMenuCommand(AItem: TMenuItem);` | *(L88)* |
 
 **Mẫu sử dụng (`TForm`):**
 ```pascal
@@ -6692,7 +6716,7 @@ begin
 end.
 ```
 
-#### class `TFrame`
+#### class `TFrame` *(line 106)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -6706,15 +6730,15 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `OnCreate` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `OnCreate` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure DoCreate(); virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure GetWindowParams(var AClassName: string; var AExStyle: UInt32; var AStyle: UInt32; var AParentHwnd: Pointer); override;` | *(L110)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L113)* |
+| `public` | `procedure DoCreate(); virtual;` | *(L114)* |
 
 **Mẫu sử dụng (`TFrame`):**
 ```pascal
@@ -6732,7 +6756,7 @@ begin
 end.
 ```
 
-#### class `TApplicationEvents`
+#### class `TApplicationEvents` *(line 118)*
 
 - **Kế thừa**: `TComponent`
 
@@ -6757,20 +6781,20 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `OnIdle` | `TIdleEvent` | `read / write` |
-| `OnException` | `TExceptionEvent` | `read / write` |
-| `OnActivate` | `TNotifyEvent` | `read / write` |
-| `OnDeactivate` | `TNotifyEvent` | `read / write` |
-| `OnMinimize` | `TNotifyEvent` | `read / write` |
-| `OnRestore` | `TNotifyEvent` | `read / write` |
-| `OnHint` | `TAppHintEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `OnIdle` | `TIdleEvent` | `read / write` |  |
+| `OnException` | `TExceptionEvent` | `read / write` |  |
+| `OnActivate` | `TNotifyEvent` | `read / write` |  |
+| `OnDeactivate` | `TNotifyEvent` | `read / write` |  |
+| `OnMinimize` | `TNotifyEvent` | `read / write` |  |
+| `OnRestore` | `TNotifyEvent` | `read / write` |  |
+| `OnHint` | `TAppHintEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L128)* |
+| `public` | `procedure Destroy(); override;` | *(L129)* |
 
 **Mẫu sử dụng (`TApplicationEvents`):**
 ```pascal
@@ -6787,7 +6811,7 @@ begin
 end.
 ```
 
-#### class `TAppEventSlot`
+#### class `TAppEventSlot` *(line 139)*
 
 - **Kế thừa**: `TObject`
 
@@ -6811,7 +6835,7 @@ begin
 end.
 ```
 
-#### class `TApplication`
+#### class `TApplication` *(line 144)*
 
 - **Kế thừa**: `TObject`
 
@@ -6845,31 +6869,31 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `MainForm` | `TForm` | `read / write` |
-| `Title` | `string` | `read / write` |
-| `Terminated` | `Boolean` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `MainForm` | `TForm` | `read / write` |  |
+| `Title` | `string` | `read / write` |  |
+| `Terminated` | `Boolean` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure RegisterEvents(AEv: TApplicationEvents);` |
-| `private` | `procedure UnregisterEvents(AEv: TApplicationEvents);` |
-| `private` | `function HasIdleHandlers(): Boolean;` |
-| `private` | `function HasExceptionHandlers(): Boolean;` |
-| `private` | `procedure DispatchNotifyEvent(AKind: Int32);` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Initialize();` |
-| `public` | `procedure Run();` |
-| `public` | `procedure Terminate();` |
-| `public` | `procedure ProcessMessages();` |
-| `public` | `procedure TriggerIdle();` |
-| `public` | `procedure HandleException(ASender: TObject; const AMessage: string);` |
-| `public` | `procedure NotifyHint(const AHint: string);` |
-| `public` | `function ComCtlMajorVersion(): UInt32;` |
-| `public` | `function ExeName(): string;` |
-| `public` | `function MessageBox(const AText: string; const ACaption: string; AFlags: UInt32): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure RegisterEvents(AEv: TApplicationEvents);` | *(L151)* |
+| `private` | `procedure UnregisterEvents(AEv: TApplicationEvents);` | *(L152)* |
+| `private` | `function HasIdleHandlers(): Boolean;` | *(L153)* |
+| `private` | `function HasExceptionHandlers(): Boolean;` | *(L154)* |
+| `private` | `procedure DispatchNotifyEvent(AKind: Int32);` | *(L155)* |
+| `public` | `constructor Create();` | *(L157)* |
+| `public` | `procedure Destroy(); override;` | *(L158)* |
+| `public` | `procedure Initialize();` | *(L159)* |
+| `public` | `procedure Run();` | *(L160)* |
+| `public` | `procedure Terminate();` | *(L161)* |
+| `public` | `procedure ProcessMessages();` | *(L162)* |
+| `public` | `procedure TriggerIdle();` | *(L163)* |
+| `public` | `procedure HandleException(ASender: TObject; const AMessage: string);` | *(L164)* |
+| `public` | `procedure NotifyHint(const AHint: string);` | *(L165)* |
+| `public` | `function ComCtlMajorVersion(): UInt32;` | *(L166)* |
+| `public` | `function ExeName(): string;` | *(L167)* |
+| `public` | `function MessageBox(const AText: string; const ACaption: string; AFlags: UInt32): Int32;` | *(L168)* |
 
 **Mẫu sử dụng (`TApplication`):**
 ```pascal
@@ -6888,17 +6912,19 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function InputQuery(const ACaption: string; const APrompt: string; var AValue: string): Boolean;` | `Res := InputQuery('...', '...', OutAValue);` |
-| `function InputBox(const ACaption: string; const APrompt: string; const ADefault: string): string;` | `Res := InputBox('...', '...', '...');` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function InputQuery(const ACaption: string; const APrompt: string; var AValue: string): Boolean;` | `Res := InputQuery('...', '...', OutAValue);` | *(L178)* |
+| `function InputBox(const ACaption: string; const APrompt: string; const ADefault: string): string;` | `Res := InputBox('...', '...', '...');` | *(L179)* |
 
 ---
 
 ## Unit `gui.dialogs`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 22 | **Consts**: 0 | **Vars**: 1 | **Routines**: 3
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 22 | **Consts**: 0 | **Vars**: 1 | **Routines**: 3 | **Source**: `gui.dialogs.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls`
+
+> GUI Dialogs & Clipboard - Object Pascal ShowMessage, MessageDlg, TOpenDialog, TSaveDialog, TColorDialog, TFontDialog, SelectDirectory & TClipboard
 
 ### Cây kế thừa Class
 ```text
@@ -6921,9 +6947,9 @@ TObject
 ```
 
 ### Biến toàn cục (`var`)
-| Tên | Kiểu |
-|---|---|
-| `Clipboard` | `TClipboard` |
+| Tên | Kiểu | Mô tả |
+|---|---|---|
+| `Clipboard` | `TClipboard` |  |
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
 ```pascal
@@ -6938,7 +6964,7 @@ type
   TFindOptions = set of TFindOption;
 ```
 
-#### class `TCommonDialog`
+#### class `TCommonDialog` *(line 20)*
 
 - **Kế thừa**: `TComponent`
 
@@ -6950,13 +6976,13 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Title` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Title` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Execute(): Boolean; virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Execute(): Boolean; virtual;` | *(L24)* |
 
 **Mẫu sử dụng (`TCommonDialog`):**
 ```pascal
@@ -6974,7 +7000,7 @@ begin
 end.
 ```
 
-#### class `TOpenDialog`
+#### class `TOpenDialog` *(line 28)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -6990,15 +7016,15 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `FileName` | `string` | `read / write` |
-| `Filter` | `string` | `read / write` |
-| `DefaultExt` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `FileName` | `string` | `read / write` |  |
+| `Filter` | `string` | `read / write` |  |
+| `DefaultExt` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Execute(): Boolean; override;` | *(L34)* |
 
 **Mẫu sử dụng (`TOpenDialog`):**
 ```pascal
@@ -7016,7 +7042,7 @@ begin
 end.
 ```
 
-#### class `TSaveDialog`
+#### class `TSaveDialog` *(line 40)*
 
 - **Kế thừa**: `TOpenDialog`
 
@@ -7026,9 +7052,9 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Execute(): Boolean; override;` | *(L42)* |
 
 **Mẫu sử dụng (`TSaveDialog`):**
 ```pascal
@@ -7045,7 +7071,7 @@ begin
 end.
 ```
 
-#### class `TOpenPictureDialog`
+#### class `TOpenPictureDialog` *(line 45)*
 
 - **Kế thừa**: `TOpenDialog`
 
@@ -7055,9 +7081,9 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L47)* |
 
 **Mẫu sử dụng (`TOpenPictureDialog`):**
 ```pascal
@@ -7073,7 +7099,7 @@ begin
 end.
 ```
 
-#### class `TSavePictureDialog`
+#### class `TSavePictureDialog` *(line 50)*
 
 - **Kế thừa**: `TSaveDialog`
 
@@ -7083,9 +7109,9 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L52)* |
 
 **Mẫu sử dụng (`TSavePictureDialog`):**
 ```pascal
@@ -7101,7 +7127,7 @@ begin
 end.
 ```
 
-#### class `TPrinterSetupDialog`
+#### class `TPrinterSetupDialog` *(line 55)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7111,9 +7137,9 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Execute(): Boolean; override;` | *(L57)* |
 
 **Mẫu sử dụng (`TPrinterSetupDialog`):**
 ```pascal
@@ -7130,7 +7156,7 @@ begin
 end.
 ```
 
-#### class `TColorDialog`
+#### class `TColorDialog` *(line 60)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7142,13 +7168,13 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Color` | `TColor` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Color` | `TColor` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `function Execute(): Boolean; override;` | *(L64)* |
 
 **Mẫu sử dụng (`TColorDialog`):**
 ```pascal
@@ -7166,7 +7192,7 @@ begin
 end.
 ```
 
-#### class `TFontDialog`
+#### class `TFontDialog` *(line 68)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7180,15 +7206,15 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Font` | `TFont` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Font` | `TFont` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L72)* |
+| `public` | `procedure Destroy(); override;` | *(L73)* |
+| `public` | `function Execute(): Boolean; override;` | *(L74)* |
 
 **Mẫu sử dụng (`TFontDialog`):**
 ```pascal
@@ -7206,7 +7232,7 @@ begin
 end.
 ```
 
-#### class `TClipboard`
+#### class `TClipboard` *(line 78)*
 
 - **Kế thừa**: `TObject`
 
@@ -7224,20 +7250,20 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `AsText` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `AsText` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function GetAsText(): string;` |
-| `private` | `procedure SetAsText(const AValue: string);` |
-| `public` | `function HasText(): Boolean;` |
-| `public` | `function HasFiles(): Boolean;` |
-| `public` | `function GetFiles(AOutFiles: TStringItems): Boolean;` |
-| `public` | `function SetFiles(AFiles: TStringItems): Boolean;` |
-| `public` | `function HasBitmap(): Boolean;` |
-| `public` | `function SetBitmap(ABmp: TBitmap): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function GetAsText(): string;` | *(L80)* |
+| `private` | `procedure SetAsText(const AValue: string);` | *(L81)* |
+| `public` | `function HasText(): Boolean;` | *(L83)* |
+| `public` | `function HasFiles(): Boolean;` | *(L84)* |
+| `public` | `function GetFiles(AOutFiles: TStringItems): Boolean;` | *(L85)* |
+| `public` | `function SetFiles(AFiles: TStringItems): Boolean;` | *(L86)* |
+| `public` | `function HasBitmap(): Boolean;` | *(L87)* |
+| `public` | `function SetBitmap(ABmp: TBitmap): Boolean;` | *(L88)* |
 
 **Mẫu sử dụng (`TClipboard`):**
 ```pascal
@@ -7255,7 +7281,7 @@ begin
 end.
 ```
 
-#### class `TTaskDialog`
+#### class `TTaskDialog` *(line 96)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7282,21 +7308,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `MainInstruction` | `string` | `read / write` |
-| `Content` | `string` | `read / write` |
-| `ExpandedInfo` | `string` | `read / write` |
-| `Footer` | `string` | `read / write` |
-| `MainIcon` | `TTaskDialogIcon` | `read / write` |
-| `CommonButtons` | `TTaskDialogButtons` | `read / write` |
-| `DefaultButton` | `Int32` | `read / write` |
-| `ModalResult` | `Int32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `MainInstruction` | `string` | `read / write` |  |
+| `Content` | `string` | `read / write` |  |
+| `ExpandedInfo` | `string` | `read / write` |  |
+| `Footer` | `string` | `read / write` |  |
+| `MainIcon` | `TTaskDialogIcon` | `read / write` |  |
+| `CommonButtons` | `TTaskDialogButtons` | `read / write` |  |
+| `DefaultButton` | `Int32` | `read / write` |  |
+| `ModalResult` | `Int32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L107)* |
+| `public` | `function Execute(): Boolean; override;` | *(L108)* |
 
 **Mẫu sử dụng (`TTaskDialog`):**
 ```pascal
@@ -7314,7 +7340,7 @@ begin
 end.
 ```
 
-#### class `TFindDialog`
+#### class `TFindDialog` *(line 122)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7333,17 +7359,17 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `FindText` | `string` | `read / write` |
-| `MatchCase` | `Boolean` | `read / write` |
-| `WholeWord` | `Boolean` | `read / write` |
-| `OnFind` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `FindText` | `string` | `read / write` |  |
+| `MatchCase` | `Boolean` | `read / write` |  |
+| `WholeWord` | `Boolean` | `read / write` |  |
+| `OnFind` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L129)* |
+| `public` | `function Execute(): Boolean; override;` | *(L130)* |
 
 **Mẫu sử dụng (`TFindDialog`):**
 ```pascal
@@ -7361,7 +7387,7 @@ begin
 end.
 ```
 
-#### class `TReplaceDialog`
+#### class `TReplaceDialog` *(line 137)*
 
 - **Kế thừa**: `TFindDialog`
 
@@ -7378,16 +7404,16 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `ReplaceText` | `string` | `read / write` |
-| `ReplaceAllClicked` | `Boolean` | `read` |
-| `OnReplace` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `ReplaceText` | `string` | `read / write` |  |
+| `ReplaceAllClicked` | `Boolean` | `read` |  |
+| `OnReplace` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L143)* |
+| `public` | `function Execute(): Boolean; override;` | *(L144)* |
 
 **Mẫu sử dụng (`TReplaceDialog`):**
 ```pascal
@@ -7405,7 +7431,7 @@ begin
 end.
 ```
 
-#### class `TPrintDialog`
+#### class `TPrintDialog` *(line 150)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7431,21 +7457,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `FromPage` | `Int32` | `read / write` |
-| `ToPage` | `Int32` | `read / write` |
-| `MinPage` | `Int32` | `read / write` |
-| `MaxPage` | `Int32` | `read / write` |
-| `Copies` | `Int32` | `read / write` |
-| `PrintToFile` | `Boolean` | `read / write` |
-| `PrinterDC` | `Pointer` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `FromPage` | `Int32` | `read / write` |  |
+| `ToPage` | `Int32` | `read / write` |  |
+| `MinPage` | `Int32` | `read / write` |  |
+| `MaxPage` | `Int32` | `read / write` |  |
+| `Copies` | `Int32` | `read / write` |  |
+| `PrintToFile` | `Boolean` | `read / write` |  |
+| `PrinterDC` | `Pointer` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L160)* |
+| `public` | `procedure Destroy(); override;` | *(L161)* |
+| `public` | `function Execute(): Boolean; override;` | *(L162)* |
 
 **Mẫu sử dụng (`TPrintDialog`):**
 ```pascal
@@ -7463,7 +7489,7 @@ begin
 end.
 ```
 
-#### class `TPageSetupDialog`
+#### class `TPageSetupDialog` *(line 172)*
 
 - **Kế thừa**: `TCommonDialog`
 
@@ -7486,19 +7512,19 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `MarginLeft` | `Int32` | `read / write` |
-| `MarginTop` | `Int32` | `read / write` |
-| `MarginRight` | `Int32` | `read / write` |
-| `MarginBottom` | `Int32` | `read / write` |
-| `PaperWidth` | `Int32` | `read` |
-| `PaperHeight` | `Int32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `MarginLeft` | `Int32` | `read / write` |  |
+| `MarginTop` | `Int32` | `read / write` |  |
+| `MarginRight` | `Int32` | `read / write` |  |
+| `MarginBottom` | `Int32` | `read / write` |  |
+| `PaperWidth` | `Int32` | `read` |  |
+| `PaperHeight` | `Int32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function Execute(): Boolean; override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L181)* |
+| `public` | `function Execute(): Boolean; override;` | *(L182)* |
 
 **Mẫu sử dụng (`TPageSetupDialog`):**
 ```pascal
@@ -7517,18 +7543,20 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `procedure ShowMessage(const AMsg: string);` | `ShowMessage('...');` |
-| `function MessageDlg(const AMsg: string; ADlgType: TMsgDlgType; AButtons: TMsgDlgButtons): Int32;` | `Res := MessageDlg('...', AADlgType, AAButtons);` |
-| `function SelectDirectory(const ACaption: string; var ADirectory: string): Boolean;` | `Res := SelectDirectory('...', OutADirectory);` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `procedure ShowMessage(const AMsg: string);` | `ShowMessage('...');` | *(L194)* |
+| `function MessageDlg(const AMsg: string; ADlgType: TMsgDlgType; AButtons: TMsgDlgButtons): Int32;` | `Res := MessageDlg('...', AADlgType, AAButtons);` | *(L195)* |
+| `function SelectDirectory(const ACaption: string; var ADirectory: string): Boolean;` | `Res := SelectDirectory('...', OutADirectory);` | *(L197)* |
 
 ---
 
 ## Unit `gui.printers`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2 | **Source**: `gui.printers.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics`
+
+> GUI Printers - Object Pascal TPrinter (GDI Print Engine & Lazy winspool.drv) Zero static winspool.drv imports: printer enumeration loads dynamically on demand.
 
 ### Cây kế thừa Class
 ```text
@@ -7542,7 +7570,7 @@ type
   TPrinterOrientation = (poPortrait, poLandscape);
 ```
 
-#### class `TPrinter`
+#### class `TPrinter` *(line 17)*
 
 - **Kế thừa**: `TObject`
 
@@ -7589,35 +7617,35 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Printers` | `TStringItems` | `read` |
-| `PrinterIndex` | `Int32` | `read / write` |
-| `Title` | `string` | `read / write` |
-| `Orientation` | `TPrinterOrientation` | `read / write` |
-| `Printing` | `Boolean` | `read` |
-| `Aborted` | `Boolean` | `read` |
-| `PageNumber` | `Int32` | `read` |
-| `PageWidth` | `Int32` | `read` |
-| `PageHeight` | `Int32` | `read` |
-| `DpiX` | `Int32` | `read` |
-| `DpiY` | `Int32` | `read` |
-| `Handle` | `Pointer` | `read` |
-| `Canvas` | `TCanvas` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Printers` | `TStringItems` | `read` |  |
+| `PrinterIndex` | `Int32` | `read / write` |  |
+| `Title` | `string` | `read / write` |  |
+| `Orientation` | `TPrinterOrientation` | `read / write` |  |
+| `Printing` | `Boolean` | `read` |  |
+| `Aborted` | `Boolean` | `read` |  |
+| `PageNumber` | `Int32` | `read` |  |
+| `PageWidth` | `Int32` | `read` |  |
+| `PageHeight` | `Int32` | `read` |  |
+| `DpiX` | `Int32` | `read` |  |
+| `DpiY` | `Int32` | `read` |  |
+| `Handle` | `Pointer` | `read` |  |
+| `Canvas` | `TCanvas` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure ClosePrinterDC();` |
-| `private` | `procedure SetPrinterIndex(AValue: Int32);` |
-| `private` | `procedure RefreshCapabilities();` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure RefreshPrinters();` |
-| `public` | `procedure AttachDC(AHdc: Pointer; AOwnsDC: Boolean = <default>);` |
-| `public` | `procedure BeginDoc();` |
-| `public` | `procedure NewPage();` |
-| `public` | `procedure EndDoc();` |
-| `public` | `procedure Abort();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure ClosePrinterDC();` | *(L33)* |
+| `private` | `procedure SetPrinterIndex(AValue: Int32);` | *(L34)* |
+| `private` | `procedure RefreshCapabilities();` | *(L35)* |
+| `public` | `constructor Create();` | *(L37)* |
+| `public` | `procedure Destroy(); override;` | *(L38)* |
+| `public` | `procedure RefreshPrinters();` | *(L39)* |
+| `public` | `procedure AttachDC(AHdc: Pointer; AOwnsDC: Boolean = <default>);` | *(L40)* |
+| `public` | `procedure BeginDoc();` | *(L41)* |
+| `public` | `procedure NewPage();` | *(L42)* |
+| `public` | `procedure EndDoc();` | *(L43)* |
+| `public` | `procedure Abort();` | *(L44)* |
 
 **Mẫu sử dụng (`TPrinter`):**
 ```pascal
@@ -7636,17 +7664,19 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function Printer(): TPrinter;` | `Res := Printer();` |
-| `procedure ReleasePrinter();` | `ReleasePrinter();` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function Printer(): TPrinter;` | `Res := Printer();` | *(L60)* |
+| `procedure ReleasePrinter();` | `ReleasePrinter();` | *(L61)* |
 
 ---
 
 ## Unit `gui.inifiles`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.inifiles.pas`
 - **Uses**: `gui.win32,gui.classes`
+
+> GUI IniFiles - Clean-Room Object Pascal INI Configuration File Classes Provides TCustomIniFile, TIniFile and TMemIniFile (UTF-8 without BOM).
 
 ### Cây kế thừa Class
 ```text
@@ -7656,7 +7686,7 @@ TObject
       `-- TMemIniFile
 ```
 
-#### record `TIniEntry`
+#### record `TIniEntry` *(line 14)*
 
 ```pascal
   TIniEntry = record
@@ -7665,7 +7695,7 @@ TObject
   end;
 ```
 
-#### record `TIniSection`
+#### record `TIniSection` *(line 19)*
 
 ```pascal
   TIniSection = record
@@ -7674,7 +7704,7 @@ TObject
   end;
 ```
 
-#### class `TCustomIniFile`
+#### class `TCustomIniFile` *(line 24)*
 
 - **Kế thừa**: `TObject`
 
@@ -7710,36 +7740,36 @@ TObject
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `FileName` | `string` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `FileName` | `string` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `function FindSection(const ASection: string): Int;` |
-| `protected` | `function EnsureSection(const ASection: string): Int;` |
-| `protected` | `function FindKey(ASecIdx: Int; const AIdent: string): Int;` |
-| `protected` | `procedure ParseContent(const AText: string);` |
-| `protected` | `function RenderContent(): string;` |
-| `protected` | `procedure LoadFromDisk();` |
-| `protected` | `procedure SaveToDisk();` |
-| `public` | `constructor Create(const AFileName: string); virtual;` |
-| `public` | `function ReadString(const ASection: string; const AIdent: string; const ADefault: string): string; virtual;` |
-| `public` | `procedure WriteString(const ASection: string; const AIdent: string; const AValue: string); virtual;` |
-| `public` | `function ReadInteger(const ASection: string; const AIdent: string; ADefault: Int64): Int64; virtual;` |
-| `public` | `procedure WriteInteger(const ASection: string; const AIdent: string; AValue: Int64); virtual;` |
-| `public` | `function ReadBool(const ASection: string; const AIdent: string; ADefault: Boolean): Boolean; virtual;` |
-| `public` | `procedure WriteBool(const ASection: string; const AIdent: string; AValue: Boolean); virtual;` |
-| `public` | `function ReadFloat(const ASection: string; const AIdent: string; ADefault: Float64): Float64; virtual;` |
-| `public` | `procedure WriteFloat(const ASection: string; const AIdent: string; AValue: Float64); virtual;` |
-| `public` | `procedure ReadSection(const ASection: string; AStrings: TStringItems); virtual;` |
-| `public` | `procedure ReadSections(AStrings: TStringItems); virtual;` |
-| `public` | `procedure ReadSectionValues(const ASection: string; AStrings: TStringItems); virtual;` |
-| `public` | `function SectionExists(const ASection: string): Boolean; virtual;` |
-| `public` | `function ValueExists(const ASection: string; const AIdent: string): Boolean; virtual;` |
-| `public` | `procedure DeleteKey(const ASection: string; const AIdent: string); virtual;` |
-| `public` | `procedure EraseSection(const ASection: string); virtual;` |
-| `public` | `procedure UpdateFile(); virtual;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `function FindSection(const ASection: string): Int;` | *(L29)* |
+| `protected` | `function EnsureSection(const ASection: string): Int;` | *(L30)* |
+| `protected` | `function FindKey(ASecIdx: Int; const AIdent: string): Int;` | *(L31)* |
+| `protected` | `procedure ParseContent(const AText: string);` | *(L32)* |
+| `protected` | `function RenderContent(): string;` | *(L33)* |
+| `protected` | `procedure LoadFromDisk();` | *(L34)* |
+| `protected` | `procedure SaveToDisk();` | *(L35)* |
+| `public` | `constructor Create(const AFileName: string); virtual;` | *(L37)* |
+| `public` | `function ReadString(const ASection: string; const AIdent: string; const ADefault: string): string; virtual;` | *(L38)* |
+| `public` | `procedure WriteString(const ASection: string; const AIdent: string; const AValue: string); virtual;` | *(L39)* |
+| `public` | `function ReadInteger(const ASection: string; const AIdent: string; ADefault: Int64): Int64; virtual;` | *(L40)* |
+| `public` | `procedure WriteInteger(const ASection: string; const AIdent: string; AValue: Int64); virtual;` | *(L41)* |
+| `public` | `function ReadBool(const ASection: string; const AIdent: string; ADefault: Boolean): Boolean; virtual;` | *(L42)* |
+| `public` | `procedure WriteBool(const ASection: string; const AIdent: string; AValue: Boolean); virtual;` | *(L43)* |
+| `public` | `function ReadFloat(const ASection: string; const AIdent: string; ADefault: Float64): Float64; virtual;` | *(L44)* |
+| `public` | `procedure WriteFloat(const ASection: string; const AIdent: string; AValue: Float64); virtual;` | *(L45)* |
+| `public` | `procedure ReadSection(const ASection: string; AStrings: TStringItems); virtual;` | *(L46)* |
+| `public` | `procedure ReadSections(AStrings: TStringItems); virtual;` | *(L47)* |
+| `public` | `procedure ReadSectionValues(const ASection: string; AStrings: TStringItems); virtual;` | *(L48)* |
+| `public` | `function SectionExists(const ASection: string): Boolean; virtual;` | *(L49)* |
+| `public` | `function ValueExists(const ASection: string; const AIdent: string): Boolean; virtual;` | *(L50)* |
+| `public` | `procedure DeleteKey(const ASection: string; const AIdent: string); virtual;` | *(L51)* |
+| `public` | `procedure EraseSection(const ASection: string); virtual;` | *(L52)* |
+| `public` | `procedure UpdateFile(); virtual;` | *(L53)* |
 
 **Mẫu sử dụng (`TCustomIniFile`):**
 ```pascal
@@ -7757,7 +7787,7 @@ begin
 end.
 ```
 
-#### class `TIniFile`
+#### class `TIniFile` *(line 57)*
 
 - **Kế thừa**: `TCustomIniFile`
 
@@ -7771,13 +7801,13 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(const AFileName: string); override;` |
-| `public` | `procedure WriteString(const ASection: string; const AIdent: string; const AValue: string); override;` |
-| `public` | `procedure DeleteKey(const ASection: string; const AIdent: string); override;` |
-| `public` | `procedure EraseSection(const ASection: string); override;` |
-| `public` | `procedure UpdateFile(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(const AFileName: string); override;` | *(L59)* |
+| `public` | `procedure WriteString(const ASection: string; const AIdent: string; const AValue: string); override;` | *(L60)* |
+| `public` | `procedure DeleteKey(const ASection: string; const AIdent: string); override;` | *(L61)* |
+| `public` | `procedure EraseSection(const ASection: string); override;` | *(L62)* |
+| `public` | `procedure UpdateFile(); override;` | *(L63)* |
 
 **Mẫu sử dụng (`TIniFile`):**
 ```pascal
@@ -7794,7 +7824,7 @@ begin
 end.
 ```
 
-#### class `TMemIniFile`
+#### class `TMemIniFile` *(line 66)*
 
 - **Kế thừa**: `TCustomIniFile`
 
@@ -7808,13 +7838,13 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(const AFileName: string); override;` |
-| `public` | `procedure UpdateFile(); override;` |
-| `public` | `procedure Clear();` |
-| `public` | `procedure SetStrings(AList: TStringItems);` |
-| `public` | `procedure GetStrings(AList: TStringItems);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create(const AFileName: string); override;` | *(L68)* |
+| `public` | `procedure UpdateFile(); override;` | *(L69)* |
+| `public` | `procedure Clear();` | *(L70)* |
+| `public` | `procedure SetStrings(AList: TStringItems);` | *(L71)* |
+| `public` | `procedure GetStrings(AList: TStringItems);` | *(L72)* |
 
 **Mẫu sử dụng (`TMemIniFile`):**
 ```pascal
@@ -7835,9 +7865,11 @@ end.
 
 ## Unit `gui.registry`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 13 | **Vars**: 4 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 13 | **Vars**: 4 | **Routines**: 0 | **Source**: `gui.registry.pas`
 - **Uses**: `gui.win32,gui.classes`
 - **External Libs**: `advapi32`
+
+> GUI Registry - Clean-Room Windows Registry Access Wrapper (advapi32) Provides TRegistry using Unicode (W) Win32 Registry APIs.
 
 ### Cây kế thừa Class
 ```text
@@ -7846,31 +7878,31 @@ TObject
 ```
 
 ### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `KEY_QUERY_VALUE` | `1` |
-| `KEY_SET_VALUE` | `2` |
-| `KEY_CREATE_SUB_KEY` | `4` |
-| `KEY_ENUMERATE_SUB_KEYS` | `8` |
-| `STANDARD_RIGHTS_READ` | `131072` |
-| `KEY_READ` | `131097` |
-| `KEY_WRITE` | `131078` |
-| `KEY_ALL_ACCESS` | `983103` |
-| `REG_NONE` | `0` |
-| `REG_SZ` | `1` |
-| `REG_EXPAND_SZ` | `2` |
-| `REG_BINARY` | `3` |
-| `REG_DWORD` | `4` |
+| Tên | Giá trị | Mô tả |
+|---|---|---|
+| `KEY_QUERY_VALUE` | `1` |  |
+| `KEY_SET_VALUE` | `2` |  |
+| `KEY_CREATE_SUB_KEY` | `4` |  |
+| `KEY_ENUMERATE_SUB_KEYS` | `8` |  |
+| `STANDARD_RIGHTS_READ` | `131072` |  |
+| `KEY_READ` | `131097` |  |
+| `KEY_WRITE` | `131078` |  |
+| `KEY_ALL_ACCESS` | `983103` |  |
+| `REG_NONE` | `0` |  |
+| `REG_SZ` | `1` |  |
+| `REG_EXPAND_SZ` | `2` |  |
+| `REG_BINARY` | `3` |  |
+| `REG_DWORD` | `4` |  |
 
 ### Biến toàn cục (`var`)
-| Tên | Kiểu |
-|---|---|
-| `HKEY_CLASSES_ROOT` | `Pointer` |
-| `HKEY_CURRENT_USER` | `Pointer` |
-| `HKEY_LOCAL_MACHINE` | `Pointer` |
-| `HKEY_USERS` | `Pointer` |
+| Tên | Kiểu | Mô tả |
+|---|---|---|
+| `HKEY_CLASSES_ROOT` | `Pointer` |  |
+| `HKEY_CURRENT_USER` | `Pointer` |  |
+| `HKEY_LOCAL_MACHINE` | `Pointer` |  |
+| `HKEY_USERS` | `Pointer` |  |
 
-#### class `TRegistry`
+#### class `TRegistry` *(line 36)*
 
 - **Kế thừa**: `TObject`
 
@@ -7907,34 +7939,34 @@ TObject
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `RootKey` | `Pointer` | `read / write` |
-| `CurrentKey` | `Pointer` | `read` |
-| `CurrentPath` | `string` | `read` |
-| `Access` | `UInt32` | `read / write` |
-| `LastError` | `Int32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `RootKey` | `Pointer` | `read / write` |  |
+| `CurrentKey` | `Pointer` | `read` |  |
+| `CurrentPath` | `string` | `read` |  |
+| `Access` | `UInt32` | `read / write` |  |
+| `LastError` | `Int32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetRootKey(AValue: Pointer);` |
-| `public` | `constructor Create(AAccess: UInt32 = <default>);` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function OpenKey(const AKey: string; ACanCreate: Boolean): Boolean;` |
-| `public` | `function OpenKeyReadOnly(const AKey: string): Boolean;` |
-| `public` | `procedure CloseKey();` |
-| `public` | `function KeyExists(const AKey: string): Boolean;` |
-| `public` | `function ValueExists(const AName: string): Boolean;` |
-| `public` | `function ReadString(const AName: string): string;` |
-| `public` | `procedure WriteString(const AName: string; const AValue: string);` |
-| `public` | `function ReadInteger(const AName: string): Int32;` |
-| `public` | `procedure WriteInteger(const AName: string; AValue: Int32);` |
-| `public` | `function ReadBool(const AName: string): Boolean;` |
-| `public` | `procedure WriteBool(const AName: string; AValue: Boolean);` |
-| `public` | `function DeleteKey(const AKey: string): Boolean;` |
-| `public` | `function DeleteValue(const AName: string): Boolean;` |
-| `public` | `procedure GetKeyNames(AStrings: TStringItems);` |
-| `public` | `procedure GetValueNames(AStrings: TStringItems);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetRootKey(AValue: Pointer);` | *(L43)* |
+| `public` | `constructor Create(AAccess: UInt32 = <default>);` | *(L45)* |
+| `public` | `procedure Destroy(); override;` | *(L46)* |
+| `public` | `function OpenKey(const AKey: string; ACanCreate: Boolean): Boolean;` | *(L47)* |
+| `public` | `function OpenKeyReadOnly(const AKey: string): Boolean;` | *(L48)* |
+| `public` | `procedure CloseKey();` | *(L49)* |
+| `public` | `function KeyExists(const AKey: string): Boolean;` | *(L50)* |
+| `public` | `function ValueExists(const AName: string): Boolean;` | *(L51)* |
+| `public` | `function ReadString(const AName: string): string;` | *(L52)* |
+| `public` | `procedure WriteString(const AName: string; const AValue: string);` | *(L53)* |
+| `public` | `function ReadInteger(const AName: string): Int32;` | *(L54)* |
+| `public` | `procedure WriteInteger(const AName: string; AValue: Int32);` | *(L55)* |
+| `public` | `function ReadBool(const AName: string): Boolean;` | *(L56)* |
+| `public` | `procedure WriteBool(const AName: string; AValue: Boolean);` | *(L57)* |
+| `public` | `function DeleteKey(const AKey: string): Boolean;` | *(L58)* |
+| `public` | `function DeleteValue(const AName: string): Boolean;` | *(L59)* |
+| `public` | `procedure GetKeyNames(AStrings: TStringItems);` | *(L60)* |
+| `public` | `procedure GetValueNames(AStrings: TStringItems);` | *(L61)* |
 
 **Mẫu sử dụng (`TRegistry`):**
 ```pascal
@@ -7956,8 +7988,10 @@ end.
 
 ## Unit `gui.shell`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 12 | **Vars**: 0 | **Routines**: 1
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 12 | **Vars**: 0 | **Routines**: 1 | **Source**: `gui.shell.pas`
 - **Uses**: `gui.win32,gui.classes,gui.controls`
+
+> GUI Shell - Clean-Room Shell Utilities & System Tray Icon (shell32)
 
 ### Cây kế thừa Class
 ```text
@@ -7966,22 +8000,22 @@ TComponent
 ```
 
 ### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `WM_TRAYICON` | `32769` |
-| `NIM_ADD` | `0` |
-| `NIM_MODIFY` | `1` |
-| `NIM_DELETE` | `2` |
-| `NIF_MESSAGE` | `1` |
-| `NIF_ICON` | `2` |
-| `NIF_TIP` | `4` |
-| `NIF_INFO` | `16` |
-| `NIIF_NONE` | `0` |
-| `NIIF_INFO` | `1` |
-| `NIIF_WARNING` | `2` |
-| `NIIF_ERROR` | `3` |
+| Tên | Giá trị | Mô tả |
+|---|---|---|
+| `WM_TRAYICON` | `32769` |  |
+| `NIM_ADD` | `0` |  |
+| `NIM_MODIFY` | `1` |  |
+| `NIM_DELETE` | `2` |  |
+| `NIF_MESSAGE` | `1` |  |
+| `NIF_ICON` | `2` |  |
+| `NIF_TIP` | `4` |  |
+| `NIF_INFO` | `16` |  |
+| `NIIF_NONE` | `0` |  |
+| `NIIF_INFO` | `1` |  |
+| `NIIF_WARNING` | `2` |  |
+| `NIIF_ERROR` | `3` |  |
 
-#### record `TNotifyIconDataW`
+#### record `TNotifyIconDataW` *(line 30)*
 
 ```pascal
   TNotifyIconDataW = record
@@ -8006,7 +8040,7 @@ TComponent
   end;
 ```
 
-#### class `TTrayIcon`
+#### class `TTrayIcon` *(line 51)*
 
 - **Kế thừa**: `TComponent`
 
@@ -8034,23 +8068,23 @@ TComponent
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Visible` | `Boolean` | `read / write` |
-| `Hint` | `string` | `read / write` |
-| `BalloonTitle` | `string` | `read / write` |
-| `BalloonHint` | `string` | `read / write` |
-| `IconHandle` | `Pointer` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Visible` | `Boolean` | `read / write` |  |
+| `Hint` | `string` | `read / write` |  |
+| `BalloonTitle` | `string` | `read / write` |  |
+| `BalloonHint` | `string` | `read / write` |  |
+| `IconHandle` | `Pointer` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetVisible(AValue: Boolean);` |
-| `private` | `procedure SetHint(const AValue: string);` |
-| `private` | `procedure FillNid(var ANid: TNotifyIconDataW; AFlags: UInt32);` |
-| `private` | `procedure ApplyModify();` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ShowBalloonHint();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetVisible(AValue: Boolean);` | *(L60)* |
+| `private` | `procedure SetHint(const AValue: string);` | *(L61)* |
+| `private` | `procedure FillNid(var ANid: TNotifyIconDataW; AFlags: UInt32);` | *(L62)* |
+| `private` | `procedure ApplyModify();` | *(L63)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L65)* |
+| `public` | `procedure Destroy(); override;` | *(L66)* |
+| `public` | `procedure ShowBalloonHint();` | *(L67)* |
 
 **Mẫu sử dụng (`TTrayIcon`):**
 ```pascal
@@ -8069,16 +8103,18 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function ShellOpen(const AFile: string; const AParams: string = <default>; const ADir: string = <default>): Boolean;` | `Res := ShellOpen('...', '...', '...');` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function ShellOpen(const AFile: string; const AParams: string = <default>; const ADir: string = <default>): Boolean;` | `Res := ShellOpen('...', '...', '...');` | *(L75)* |
 
 ---
 
 ## Unit `gui.mask`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.mask.pas`
 - **Uses**: `gui.win32,gui.classes,gui.stdctrls`
+
+> GUI Mask - Clean-Room Masked Input Edit Control (TMaskEdit)
 
 ### Cây kế thừa Class
 ```text
@@ -8086,7 +8122,7 @@ TEdit
   `-- TMaskEdit
 ```
 
-#### class `TMaskEdit`
+#### class `TMaskEdit` *(line 14)*
 
 - **Kế thừa**: `TEdit`
 
@@ -8109,22 +8145,22 @@ TEdit
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `EditMask` | `string` | `read / write` |
-| `MaskChar` | `string` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `EditMask` | `string` | `read / write` |  |
+| `MaskChar` | `string` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetEditMask(const AValue: string);` |
-| `private` | `procedure SetMaskChar(const AValue: string);` |
-| `private` | `function EffectiveMaskChar(): Byte;` |
-| `private` | `function ApplyMaskToText(const ARaw: string): string;` |
-| `protected` | `procedure AfterCreateHandle(); override;` |
-| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `function IsMasked(): Boolean;` |
-| `public` | `function ValidateEdit(): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetEditMask(const AValue: string);` | *(L19)* |
+| `private` | `procedure SetMaskChar(const AValue: string);` | *(L20)* |
+| `private` | `function EffectiveMaskChar(): Byte;` | *(L21)* |
+| `private` | `function ApplyMaskToText(const ARaw: string): string;` | *(L22)* |
+| `protected` | `procedure AfterCreateHandle(); override;` | *(L24)* |
+| `protected` | `procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;` | *(L25)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L27)* |
+| `public` | `function IsMasked(): Boolean;` | *(L28)* |
+| `public` | `function ValidateEdit(): Boolean;` | *(L29)* |
 
 **Mẫu sử dụng (`TMaskEdit`):**
 ```pascal
@@ -8146,8 +8182,10 @@ end.
 
 ## Unit `gui.validation`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `gui.validation.pas`
 - **Uses**: `SysUtils,Text.Regex,gui.classes,gui.controls`
+
+> GUI Validation System - Reusable non-intrusive form/control validation for libgui & FlatUI. Supports Required, MinLength, MaxLength, IntRange, FloatRange, Regex (via Text.Regex), and Custom rules.
 
 ### Cây kế thừa Class
 ```text
@@ -8165,7 +8203,7 @@ type
   TValidationChangedEvent = procedure(ASender: TObject; AControl: TControl; AIsValid: Boolean; const AErrorMsg: string) of object;
 ```
 
-#### class `TValidationRule`
+#### class `TValidationRule` *(line 32)*
 
 - **Kế thừa**: `TObject`
 
@@ -8199,25 +8237,25 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Target` | `TControl` | `read / write` |
-| `ErrorLabel` | `TControl` | `read / write` |
-| `Kind` | `TValidationRuleKind` | `read / write` |
-| `ErrorMessage` | `string` | `read / write` |
-| `MinInt` | `Int64` | `read / write` |
-| `MaxInt` | `Int64` | `read / write` |
-| `MinFloat` | `Float64` | `read / write` |
-| `MaxFloat` | `Float64` | `read / write` |
-| `Pattern` | `string` | `read / write` |
-| `IgnoreCase` | `Boolean` | `read / write` |
-| `OnCustomValidate` | `TCustomValidateCallback` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Target` | `TControl` | `read / write` |  |
+| `ErrorLabel` | `TControl` | `read / write` |  |
+| `Kind` | `TValidationRuleKind` | `read / write` |  |
+| `ErrorMessage` | `string` | `read / write` |  |
+| `MinInt` | `Int64` | `read / write` |  |
+| `MaxInt` | `Int64` | `read / write` |  |
+| `MinFloat` | `Float64` | `read / write` |  |
+| `MaxFloat` | `Float64` | `read / write` |  |
+| `Pattern` | `string` | `read / write` |  |
+| `IgnoreCase` | `Boolean` | `read / write` |  |
+| `OnCustomValidate` | `TCustomValidateCallback` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Evaluate(ASender: TObject; const AValue: string; out AErr: string): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create();` | *(L46)* |
+| `public` | `procedure Destroy(); override;` | *(L47)* |
+| `public` | `function Evaluate(ASender: TObject; const AValue: string; out AErr: string): Boolean;` | *(L48)* |
 
 **Mẫu sử dụng (`TValidationRule`):**
 ```pascal
@@ -8235,7 +8273,7 @@ begin
 end.
 ```
 
-#### class `TValidator`
+#### class `TValidator` *(line 62)*
 
 - **Kế thừa**: `TComponent`
 
@@ -8267,30 +8305,30 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `LastError` | `string` | `read` |
-| `FirstInvalidControl` | `TControl` | `read` |
-| `OnValidationChanged` | `TValidationChangedEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `LastError` | `string` | `read` |  |
+| `FirstInvalidControl` | `TControl` | `read` |  |
+| `OnValidationChanged` | `TValidationChangedEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure ApplyControlError(ACtrl: TControl; const AErr: string);` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function AddRule(ARule: TValidationRule): TValidationRule;` |
-| `public` | `function AddRequired(ACtrl: TControl; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddMinLength(ACtrl: TControl; AMinLen: Int32; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddMaxLength(ACtrl: TControl; AMaxLen: Int32; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddIntRange(ACtrl: TControl; AMinVal: Int64; AMaxVal: Int64; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddFloatRange(ACtrl: TControl; AMinVal: Float64; AMaxVal: Float64; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddRegex(ACtrl: TControl; const APattern: string; const AMsg: string = <default>; AIgnoreCase: Boolean = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `function AddCustom(ACtrl: TControl; ACallback: TCustomValidateCallback; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` |
-| `public` | `procedure ClearRules();` |
-| `public` | `function RuleCount(): Int32;` |
-| `public` | `function ValidateControl(ACtrl: TControl): Boolean;` |
-| `public` | `function ValidateAll(AFocusFirstInvalid: Boolean = <default>): Boolean;` |
-| `public` | `procedure ClearErrors();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure ApplyControlError(ACtrl: TControl; const AErr: string);` | *(L68)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L70)* |
+| `public` | `procedure Destroy(); override;` | *(L71)* |
+| `public` | `function AddRule(ARule: TValidationRule): TValidationRule;` | *(L72)* |
+| `public` | `function AddRequired(ACtrl: TControl; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L73)* |
+| `public` | `function AddMinLength(ACtrl: TControl; AMinLen: Int32; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L75)* |
+| `public` | `function AddMaxLength(ACtrl: TControl; AMaxLen: Int32; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L77)* |
+| `public` | `function AddIntRange(ACtrl: TControl; AMinVal: Int64; AMaxVal: Int64; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L79)* |
+| `public` | `function AddFloatRange(ACtrl: TControl; AMinVal: Float64; AMaxVal: Float64; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L81)* |
+| `public` | `function AddRegex(ACtrl: TControl; const APattern: string; const AMsg: string = <default>; AIgnoreCase: Boolean = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L83)* |
+| `public` | `function AddCustom(ACtrl: TControl; ACallback: TCustomValidateCallback; const AMsg: string = <default>; AErrLabel: TControl = <default>): TValidationRule;` | *(L86)* |
+| `public` | `procedure ClearRules();` | *(L88)* |
+| `public` | `function RuleCount(): Int32;` | *(L89)* |
+| `public` | `function ValidateControl(ACtrl: TControl): Boolean;` | *(L90)* |
+| `public` | `function ValidateAll(AFocusFirstInvalid: Boolean = <default>): Boolean;` | *(L91)* |
+| `public` | `procedure ClearErrors();` | *(L92)* |
 
 **Mẫu sử dụng (`TValidator`):**
 ```pascal
@@ -8312,20 +8350,24 @@ end.
 
 ## Unit `gui`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 1
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 1 | **Source**: `gui.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.menus,gui.stdctrls,gui.buttons,gui.extctrls,gui.actnlist,gui.grids,gui.comctrls,gui.dialogs,gui.forms,gui.printers,gui.inifiles,gui.registry,gui.shell,gui.mask,gui.validation`
 
+> GUI Umbrella Unit - GUI-Style Object Pascal Class Library for Blaise
+
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function GuiVersion(): string;` | `Res := GuiVersion();` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function GuiVersion(): string;` | `Res := GuiVersion();` | *(L29)* |
 
 ---
 
 ## Unit `gui.d2d`
 
-- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 5
+- **Archive / Object**: `libgui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 5 | **Source**: `gui.d2d.pas`
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls`
+
+> GUI Direct2D + DirectWrite + WIC (Opt-in Hardware/WARP Rendering for Windows x64) Zero static imports: dynamically loads d2d1.dll, dwrite.dll, and ole32/WIC on demand.
 
 ### Cây kế thừa Class
 ```text
@@ -8347,7 +8389,7 @@ type
   TD2DDashStyle = (ddsSolid, ddsDash, ddsDot);
 ```
 
-#### record `TD2DColor`
+#### record `TD2DColor` *(line 16)*
 
 ```pascal
   TD2DColor = record
@@ -8358,7 +8400,7 @@ type
   end;
 ```
 
-#### record `TD2DPoint`
+#### record `TD2DPoint` *(line 20)*
 
 ```pascal
   TD2DPoint = record
@@ -8367,7 +8409,7 @@ type
   end;
 ```
 
-#### record `TD2DRect`
+#### record `TD2DRect` *(line 24)*
 
 ```pascal
   TD2DRect = record
@@ -8378,7 +8420,7 @@ type
   end;
 ```
 
-#### record `TD2DRoundedRect`
+#### record `TD2DRoundedRect` *(line 28)*
 
 ```pascal
   TD2DRoundedRect = record
@@ -8388,7 +8430,7 @@ type
   end;
 ```
 
-#### record `TD2DEllipse`
+#### record `TD2DEllipse` *(line 33)*
 
 ```pascal
   TD2DEllipse = record
@@ -8399,7 +8441,7 @@ type
   end;
 ```
 
-#### record `TD2DGradientStop`
+#### record `TD2DGradientStop` *(line 38)*
 
 ```pascal
   TD2DGradientStop = record
@@ -8408,7 +8450,7 @@ type
   end;
 ```
 
-#### record `TD2DMatrix3x2`
+#### record `TD2DMatrix3x2` *(line 43)*
 
 ```pascal
   TD2DMatrix3x2 = record
@@ -8421,7 +8463,7 @@ type
   end;
 ```
 
-#### record `TD2DRadialGradProps`
+#### record `TD2DRadialGradProps` *(line 49)*
 
 ```pascal
   TD2DRadialGradProps = record
@@ -8434,7 +8476,7 @@ type
   end;
 ```
 
-#### record `TD2DSizeF`
+#### record `TD2DSizeF` *(line 55)*
 
 ```pascal
   TD2DSizeF = record
@@ -8443,7 +8485,7 @@ type
   end;
 ```
 
-#### record `TDWriteTextMetrics`
+#### record `TDWriteTextMetrics` *(line 59)*
 
 ```pascal
   TDWriteTextMetrics = record
@@ -8459,7 +8501,7 @@ type
   end;
 ```
 
-#### class `TD2DImage`
+#### class `TD2DImage` *(line 71)*
 
 - **Kế thừa**: `TObject`
 
@@ -8477,17 +8519,17 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Width` | `UInt32` | `read` |
-| `Height` | `UInt32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Width` | `UInt32` | `read` |  |
+| `Height` | `UInt32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ReleaseResources();` |
-| `public` | `function Valid(): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create();` | *(L77)* |
+| `public` | `procedure Destroy(); override;` | *(L78)* |
+| `public` | `procedure ReleaseResources();` | *(L79)* |
+| `public` | `function Valid(): Boolean;` | *(L80)* |
 
 **Mẫu sử dụng (`TD2DImage`):**
 ```pascal
@@ -8505,7 +8547,7 @@ begin
 end.
 ```
 
-#### class `TD2DOffscreenBitmap`
+#### class `TD2DOffscreenBitmap` *(line 85)*
 
 - **Kế thừa**: `TObject`
 
@@ -8527,21 +8569,21 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `TargetPtr` | `Pointer` | `read` |
-| `Width` | `Float32` | `read` |
-| `Height` | `Float32` | `read` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `TargetPtr` | `Pointer` | `read` |  |
+| `Width` | `Float32` | `read` |  |
+| `Height` | `Float32` | `read` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ReleaseResources();` |
-| `public` | `function Valid(): Boolean;` |
-| `public` | `function BeginDraw(): Boolean;` |
-| `public` | `procedure EndDraw();` |
-| `public` | `procedure Clear(const AColor: TD2DColor);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `public` | `constructor Create();` | *(L91)* |
+| `public` | `procedure Destroy(); override;` | *(L92)* |
+| `public` | `procedure ReleaseResources();` | *(L93)* |
+| `public` | `function Valid(): Boolean;` | *(L94)* |
+| `public` | `function BeginDraw(): Boolean;` | *(L95)* |
+| `public` | `procedure EndDraw();` | *(L96)* |
+| `public` | `procedure Clear(const AColor: TD2DColor);` | *(L97)* |
 
 **Mẫu sử dụng (`TD2DOffscreenBitmap`):**
 ```pascal
@@ -8559,7 +8601,7 @@ begin
 end.
 ```
 
-#### record `TDWriteCacheEntry`
+#### record `TDWriteCacheEntry` *(line 103)*
 
 ```pascal
   TDWriteCacheEntry = record
@@ -8574,7 +8616,7 @@ end.
   end;
 ```
 
-#### class `TD2DCanvas`
+#### class `TD2DCanvas` *(line 114)*
 
 - **Kế thừa**: `TObject`
 
@@ -8635,47 +8677,47 @@ end.
   end;
 ```
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;` |
-| `private` | `function PrepareBrush(const AColor: TD2DColor): Pointer;` |
-| `private` | `function GetStrokeStyle(ADash: TD2DDashStyle): Pointer;` |
-| `private` | `function GetOrCreateTextFormat(const AFontName: string; AFontSizePt: Float32; ABold: Boolean; AItalic: Boolean; AHAlign: TD2DTextAlign; AVAlign: TD2DVertAlign; AWordWrap: Boolean): Pointer;` |
-| `private` | `procedure ClearTextFormatCache();` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ReleaseResources();` |
-| `public` | `function HasTarget(): Boolean;` |
-| `public` | `procedure Resize(APixW: UInt32; APixH: UInt32);` |
-| `public` | `function BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;` |
-| `public` | `procedure EndPaint();` |
-| `public` | `procedure Clear(const AColor: TD2DColor);` |
-| `public` | `procedure PushClip(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32);` |
-| `public` | `procedure PopClip();` |
-| `public` | `procedure FillRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor);` |
-| `public` | `procedure DrawRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` |
-| `public` | `procedure FillRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; const AColor: TD2DColor);` |
-| `public` | `procedure DrawRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` |
-| `public` | `procedure FillEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const AColor: TD2DColor);` |
-| `public` | `procedure DrawEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` |
-| `public` | `procedure DrawLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>; ADash: TD2DDashStyle = <default>);` |
-| `public` | `procedure DrawPolyline(const APts: array of TD2DPoint; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>; ADash: TD2DDashStyle = <default>);` |
-| `public` | `procedure FillPolygon(const APts: array of TD2DPoint; const AColor: TD2DColor);` |
-| `public` | `procedure FillLinearGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AStartColor: TD2DColor; const AEndColor: TD2DColor; AVertical: Boolean = <default>);` |
-| `public` | `procedure FillRadialGradientEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const ACenterColor: TD2DColor; const AEdgeColor: TD2DColor);` |
-| `public` | `procedure FillRadialGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const ACenterColor: TD2DColor; const AEdgeColor: TD2DColor);` |
-| `public` | `procedure SetTransform(const AMat: TD2DMatrix3x2);` |
-| `public` | `procedure ResetTransform();` |
-| `public` | `procedure SetTranslate(ADx: Float32; ADy: Float32);` |
-| `public` | `procedure SetScale(ASx: Float32; ASy: Float32; ACx: Float32 = <default>; ACy: Float32 = <default>);` |
-| `public` | `procedure SetRotate(AAngleDeg: Float32; ACx: Float32 = <default>; ACy: Float32 = <default>);` |
-| `public` | `function MeasureText(const AText: string; AMaxW: Float32; AMaxH: Float32; out AOutW: Float32; out AOutH: Float32; const AFontName: string = <default>; AFontSizePt: Float32 = <default>; ABold: Boolean = <default>; AItalic: Boolean = <default>; AWordWrap: Boolean = <default>): Boolean;` |
-| `public` | `procedure DrawText(const AText: string; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor; const AFontName: string = <default>; AFontSizePt: Float32 = <default>; ABold: Boolean = <default>; AItalic: Boolean = <default>; AHAlign: TD2DTextAlign = <default>; AVAlign: TD2DVertAlign = <default>; AWordWrap: Boolean = <default>);` |
-| `public` | `function LoadImageFromFile(const AFilePath: string): TD2DImage;` |
-| `public` | `procedure DrawImage(AImg: TD2DImage; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; AOpacity: Float32 = <default>);` |
-| `public` | `procedure DrawImageRect(AImg: TD2DImage; ASrcL: Float32; ASrcT: Float32; ASrcR: Float32; ASrcB: Float32; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = <default>);` |
-| `public` | `function CreateOffscreen(AWidth: Float32; AHeight: Float32): TD2DOffscreenBitmap;` |
-| `public` | `procedure DrawOffscreenBitmap(AOff: TD2DOffscreenBitmap; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = <default>);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `function EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;` | *(L129)* |
+| `private` | `function PrepareBrush(const AColor: TD2DColor): Pointer;` | *(L130)* |
+| `private` | `function GetStrokeStyle(ADash: TD2DDashStyle): Pointer;` | *(L131)* |
+| `private` | `function GetOrCreateTextFormat(const AFontName: string; AFontSizePt: Float32; ABold: Boolean; AItalic: Boolean; AHAlign: TD2DTextAlign; AVAlign: TD2DVertAlign; AWordWrap: Boolean): Pointer;` | *(L132)* |
+| `private` | `procedure ClearTextFormatCache();` | *(L135)* |
+| `public` | `constructor Create();` | *(L137)* |
+| `public` | `procedure Destroy(); override;` | *(L138)* |
+| `public` | `procedure ReleaseResources();` | *(L139)* |
+| `public` | `function HasTarget(): Boolean;` | *(L140)* |
+| `public` | `procedure Resize(APixW: UInt32; APixH: UInt32);` | *(L141)* |
+| `public` | `function BeginPaint(AHwnd: Pointer; ADpi: UInt32; APixW: UInt32; APixH: UInt32): Boolean;` | *(L142)* |
+| `public` | `procedure EndPaint();` | *(L143)* |
+| `public` | `procedure Clear(const AColor: TD2DColor);` | *(L144)* |
+| `public` | `procedure PushClip(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32);` | *(L145)* |
+| `public` | `procedure PopClip();` | *(L146)* |
+| `public` | `procedure FillRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor);` | *(L147)* |
+| `public` | `procedure DrawRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` | *(L148)* |
+| `public` | `procedure FillRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; const AColor: TD2DColor);` | *(L150)* |
+| `public` | `procedure DrawRoundRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ARadiusX: Float32; ARadiusY: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` | *(L152)* |
+| `public` | `procedure FillEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const AColor: TD2DColor);` | *(L154)* |
+| `public` | `procedure DrawEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>);` | *(L155)* |
+| `public` | `procedure DrawLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>; ADash: TD2DDashStyle = <default>);` | *(L157)* |
+| `public` | `procedure DrawPolyline(const APts: array of TD2DPoint; const AColor: TD2DColor; AStrokeWidth: Float32 = <default>; ADash: TD2DDashStyle = <default>);` | *(L159)* |
+| `public` | `procedure FillPolygon(const APts: array of TD2DPoint; const AColor: TD2DColor);` | *(L161)* |
+| `public` | `procedure FillLinearGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AStartColor: TD2DColor; const AEndColor: TD2DColor; AVertical: Boolean = <default>);` | *(L162)* |
+| `public` | `procedure FillRadialGradientEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; const ACenterColor: TD2DColor; const AEdgeColor: TD2DColor);` | *(L164)* |
+| `public` | `procedure FillRadialGradientRect(ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const ACenterColor: TD2DColor; const AEdgeColor: TD2DColor);` | *(L166)* |
+| `public` | `procedure SetTransform(const AMat: TD2DMatrix3x2);` | *(L168)* |
+| `public` | `procedure ResetTransform();` | *(L169)* |
+| `public` | `procedure SetTranslate(ADx: Float32; ADy: Float32);` | *(L170)* |
+| `public` | `procedure SetScale(ASx: Float32; ASy: Float32; ACx: Float32 = <default>; ACy: Float32 = <default>);` | *(L171)* |
+| `public` | `procedure SetRotate(AAngleDeg: Float32; ACx: Float32 = <default>; ACy: Float32 = <default>);` | *(L172)* |
+| `public` | `function MeasureText(const AText: string; AMaxW: Float32; AMaxH: Float32; out AOutW: Float32; out AOutH: Float32; const AFontName: string = <default>; AFontSizePt: Float32 = <default>; ABold: Boolean = <default>; AItalic: Boolean = <default>; AWordWrap: Boolean = <default>): Boolean;` | *(L173)* |
+| `public` | `procedure DrawText(const AText: string; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; const AColor: TD2DColor; const AFontName: string = <default>; AFontSizePt: Float32 = <default>; ABold: Boolean = <default>; AItalic: Boolean = <default>; AHAlign: TD2DTextAlign = <default>; AVAlign: TD2DVertAlign = <default>; AWordWrap: Boolean = <default>);` | *(L177)* |
+| `public` | `function LoadImageFromFile(const AFilePath: string): TD2DImage;` | *(L182)* |
+| `public` | `procedure DrawImage(AImg: TD2DImage; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; AOpacity: Float32 = <default>);` | *(L183)* |
+| `public` | `procedure DrawImageRect(AImg: TD2DImage; ASrcL: Float32; ASrcT: Float32; ASrcR: Float32; ASrcB: Float32; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = <default>);` | *(L185)* |
+| `public` | `function CreateOffscreen(AWidth: Float32; AHeight: Float32): TD2DOffscreenBitmap;` | *(L188)* |
+| `public` | `procedure DrawOffscreenBitmap(AOff: TD2DOffscreenBitmap; ADstL: Float32; ADstT: Float32; ADstR: Float32; ADstB: Float32; AOpacity: Float32 = <default>);` | *(L189)* |
 
 **Mẫu sử dụng (`TD2DCanvas`):**
 ```pascal
@@ -8692,7 +8734,7 @@ begin
 end.
 ```
 
-#### class `TD2DPaintBox`
+#### class `TD2DPaintBox` *(line 193)*
 
 - **Kế thừa**: `TWinControl`
 
@@ -8714,22 +8756,22 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `D2D` | `TD2DCanvas` | `read` |
-| `OnPaint` | `TNotifyEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `D2D` | `TD2DCanvas` | `read` |  |
+| `OnPaint` | `TNotifyEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `protected` | `procedure DoResize(); override;` |
-| `protected` | `procedure DoEnter(); override;` |
-| `protected` | `procedure DoExit(); override;` |
-| `protected` | `procedure ChangeScale(ANewDpi: UInt32); override;` |
-| `protected` | `procedure HandleDestroy(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function IsAvailable(): Boolean;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L198)* |
+| `protected` | `procedure DoResize(); override;` | *(L199)* |
+| `protected` | `procedure DoEnter(); override;` | *(L200)* |
+| `protected` | `procedure DoExit(); override;` | *(L201)* |
+| `protected` | `procedure ChangeScale(ANewDpi: UInt32); override;` | *(L202)* |
+| `protected` | `procedure HandleDestroy(); override;` | *(L203)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L205)* |
+| `public` | `procedure Destroy(); override;` | *(L206)* |
+| `public` | `function IsAvailable(): Boolean;` | *(L207)* |
 
 **Mẫu sử dụng (`TD2DPaintBox`):**
 ```pascal
@@ -8748,11 +8790,11 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function IsDirect2DAvailable(): Boolean;` | `Res := IsDirect2DAvailable();` |
-| `function D2DRGB(R: UInt8; G: UInt8; B: UInt8): TD2DColor;` | `Res := D2DRGB(0, 0, 0);` |
-| `function D2DRGBA(R: UInt8; G: UInt8; B: UInt8; A: UInt8): TD2DColor;` | `Res := D2DRGBA(0, 0, 0, 0);` |
-| `function D2DPt(X: Float32; Y: Float32): TD2DPoint;` | `Res := D2DPt(1.0, 1.0);` |
-| `function ColorToD2D(AColor: TColor; AAlpha: Float32 = <default>): TD2DColor;` | `Res := ColorToD2D(AAColor, 1.0);` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `function IsDirect2DAvailable(): Boolean;` | `Res := IsDirect2DAvailable();` | *(L212)* |
+| `function D2DRGB(R: UInt8; G: UInt8; B: UInt8): TD2DColor;` | `Res := D2DRGB(0, 0, 0);` | *(L213)* |
+| `function D2DRGBA(R: UInt8; G: UInt8; B: UInt8; A: UInt8): TD2DColor;` | `Res := D2DRGBA(0, 0, 0, 0);` | *(L214)* |
+| `function D2DPt(X: Float32; Y: Float32): TD2DPoint;` | `Res := D2DPt(1.0, 1.0);` | *(L215)* |
+| `function ColorToD2D(AColor: TColor; AAlpha: Float32 = <default>): TD2DColor;` | `Res := ColorToD2D(AAColor, 1.0);` | *(L216)* |
 

@@ -31,6 +31,9 @@ type
     PasFmtExe: string;
     PdrDapExe: string;
     LibDir: string;
+    DebugLibDir: string;
+    DocsDir: string;
+    DocsHtmlDir: string;
     RtlLib: string;
     StdlibLib: string;
     GuiLib: string;
@@ -82,6 +85,8 @@ type
     UnitName: string;
     Kind: string;
     SymbolName: string;
+    Signature: string;
+    HtmlFile: string;
     RawLine: string;
   end;
   TApiList = array of TApiEntry;
@@ -105,6 +110,8 @@ function CheckFileDiagnostics(const ASdk: TSdkPaths; const ASourceFile: string;
   const AUnitPaths: TStringArray; out ADiags: TDiagList; out ARawLog: string): Boolean;
 function RunPasFmt(const ASdk: TSdkPaths; const ATargetPath: string;
   AFix: Boolean; out AOutput: string): Boolean;
+function CompileFrmWithTool(const AFrm2PasExe, AFrmPath: string;
+  out ALog: string): Boolean;
 
 function RunPbuild(const ASdk: TSdkPaths; const AAction, AIniPath, AModeOverride: string;
   out AOutput: string; out ADiags: TDiagList; out AExitCode: Int32): Boolean;
@@ -135,6 +142,10 @@ function FindUsages(const ASdk: TSdkPaths; const ASourceFile: string;
 
 function QueryLibInfo(const ASdk: TSdkPaths; const AQuery: string;
   out AResults: TApiList): Boolean;
+function QueryLibInfoUnit(const ASdk: TSdkPaths; const ALibName, AUnitName: string;
+  out ADetailText: string): Boolean;
+function QueryLibInfoUnitHtml(const ASdk: TSdkPaths; const ALibName, AUnitName, AHtmlFile: string;
+  out AResolvedHtmlPath, AHtmlContent: string): Boolean;
 
 function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOutPath: string;
   AAsMarkdown: Boolean; out AOutput: string): Boolean;
@@ -158,28 +169,88 @@ begin
             FileExistsW(PathJoin(ADir, 'bin\pbuild.exe'));
 end;
 
+function StripTrailingColon(const AStr: string): string;
+var
+  S: string;
+begin
+  S := Trim(AStr);
+  while (Length(S) > 0) and (S[Length(S) - 1] = ':') do
+    S := Trim(Copy(S, 0, Length(S) - 1));
+  Result := S;
+end;
+
+function ResolveCfgPath(const ABaseDir, AVal: string): string;
+var
+  V: string;
+begin
+  V := Trim(AVal);
+  if V = '' then Exit('');
+  V := NormalizeBackslashes(V);
+  if (Length(V) >= 2) and (V[1] = ':') then
+    Result := CanonicalPath(V)
+  else if (Length(V) >= 2) and (V[0] = '\') and (V[1] = '\') then
+    Result := V
+  else
+    Result := CanonicalPath(PathJoin(ABaseDir, V));
+end;
+
+procedure LoadSdkConfigFile(var ASdk: TSdkPaths);
+var
+  CfgPath, BinDir, Txt, Line, K, V: string;
+  Lines: TStringArray;
+  I, EqPos: Int;
+begin
+  BinDir := PathJoin(ASdk.SdkRoot, 'bin');
+  CfgPath := PathJoin(BinDir, 'blaise.cfg');
+  if not FileExistsW(CfgPath) then Exit;
+  if not ReadFileUtf8(CfgPath, Txt) then Exit;
+  SplitLines(Txt, Lines);
+  for I := 0 to Length(Lines) - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    if (Line = '') or (Line[0] = '#') or (Line[0] = ';') then Continue;
+    EqPos := Pos('=', Line);
+    if EqPos < 1 then Continue;
+    K := LowerAsciiStr(Trim(Copy(Line, 0, EqPos)));
+    V := Trim(Copy(Line, EqPos + 1, Length(Line) - EqPos - 1));
+    if K = 'rtl-lib' then
+      ASdk.LibDir := ResolveCfgPath(BinDir, V)
+    else if K = 'debug-lib' then
+      ASdk.DebugLibDir := ResolveCfgPath(BinDir, V)
+    else if K = 'docs-dir' then
+      ASdk.DocsDir := ResolveCfgPath(BinDir, V)
+    else if K = 'docs-html' then
+      ASdk.DocsHtmlDir := ResolveCfgPath(BinDir, V);
+  end;
+end;
+
 function DiscoverSdkPaths(out ASdk: TSdkPaths): Boolean;
 var
-  ExeDir, Cand, Root: string;
+  ExeDir, EnvRoot, Cand, Root: string;
   I: Int;
 begin
   ASdk.Valid := False;
   ASdk.SdkRoot := '';
-  ExeDir := GetExeDirPath();
+  ExeDir := CanonicalPath(GetExeDirPath());
+  EnvRoot := Trim(GetEnvVar('PASCAL_SDK_ROOT'));
   Root := '';
 
-  { Probe relative layouts from bin\pascal_ide.exe and workspace }
-  for I := 0 to 5 do
+  { Release layout first (<ExeDir>\..), then dev workspace fallbacks }
+  for I := 0 to 6 do
   begin
     case I of
-      0: Cand := PathJoin(ExeDir, '..\..\release\pascal-win64');
-      1: Cand := PathJoin(ExeDir, '..\..\..\release\pascal-win64');
-      2: Cand := PathJoin(ExeDir, '..\release\pascal-win64');
-      3: Cand := PathJoin(ExeDir, '..');
-      4: Cand := ExeDir;
+      0: Cand := EnvRoot;
+      1: Cand := PathJoin(ExeDir, '..');
+      2: Cand := ExeDir;
+      3: Cand := PathJoin(ExeDir, '..\..\release\pascal-win64');
+      4: Cand := PathJoin(ExeDir, '..\..\..\release\pascal-win64');
+      5: Cand := PathJoin(ExeDir, '..\release\pascal-win64');
     else
       Cand := 'D:\projects\pascal\blaise\release\pascal-win64';
     end;
+    Cand := Trim(Cand);
+    if Cand = '' then Continue;
+    Cand := CanonicalPath(Cand);
     if (Cand <> '') and IsSdkRootDir(Cand) then
     begin
       Root := Cand;
@@ -199,14 +270,24 @@ begin
   ASdk.PasFmtExe := PathJoin(Root, 'bin\pasfmt.exe');
   ASdk.PdrDapExe := PathJoin(Root, 'bin\pdr-dap.exe');
   ASdk.LibDir := PathJoin(Root, 'lib');
-  ASdk.RtlLib := PathJoin(Root, 'lib\librtl.a');
-  ASdk.StdlibLib := PathJoin(Root, 'lib\libstdlib.a');
-  ASdk.GuiLib := PathJoin(Root, 'lib\libgui.a');
-  ASdk.CoreUiLib := PathJoin(Root, 'lib\libcoreui.a');
-  ASdk.FlatUiLib := PathJoin(Root, 'lib\libflatui.a');
-  ASdk.Ui2DLib := PathJoin(Root, 'lib\lib2dui.a');
-  ASdk.DbLib := PathJoin(Root, 'lib\libdb.a');
-  ASdk.DelphiLib := PathJoin(Root, 'lib\libdelphi.a');
+  ASdk.DebugLibDir := PathJoin(Root, 'lib-debug');
+  ASdk.DocsDir := PathJoin(Root, 'docs');
+  ASdk.DocsHtmlDir := PathJoin(Root, 'docs\html');
+
+  LoadSdkConfigFile(ASdk);
+  if ASdk.LibDir = '' then ASdk.LibDir := PathJoin(Root, 'lib');
+  if ASdk.DebugLibDir = '' then ASdk.DebugLibDir := PathJoin(Root, 'lib-debug');
+  if ASdk.DocsDir = '' then ASdk.DocsDir := PathJoin(Root, 'docs');
+  if ASdk.DocsHtmlDir = '' then ASdk.DocsHtmlDir := PathJoin(ASdk.DocsDir, 'html');
+
+  ASdk.RtlLib := PathJoin(ASdk.LibDir, 'librtl.a');
+  ASdk.StdlibLib := PathJoin(ASdk.LibDir, 'libstdlib.a');
+  ASdk.GuiLib := PathJoin(ASdk.LibDir, 'libgui.a');
+  ASdk.CoreUiLib := PathJoin(ASdk.LibDir, 'libcoreui.a');
+  ASdk.FlatUiLib := PathJoin(ASdk.LibDir, 'libflatui.a');
+  ASdk.Ui2DLib := PathJoin(ASdk.LibDir, 'lib2dui.a');
+  ASdk.DbLib := PathJoin(ASdk.LibDir, 'libdb.a');
+  ASdk.DelphiLib := PathJoin(ASdk.LibDir, 'libdelphi.a');
   Result := True;
 end;
 
@@ -981,44 +1062,77 @@ end;
 procedure AppendLibInfoSearch(const ALibInfoExe, ALibPath, ALibLabel, AQuery: string;
   var AResults: TApiList);
 var
-  Args, OutTxt, L, Rest, UnitStr, KindStr, SymStr: string;
+  Args, OutTxt, L, LibStr, UnitStr, KindStr, SymStr, SigStr, HtmlStr: string;
   ExCode: Int32;
-  Lines: TStringArray;
+  Lines, Cols: TStringArray;
   I, N, P1, P2: Int;
   Ent: TApiEntry;
 begin
-  if not FileExistsW(ALibPath) then Exit;
-  Args := '--search "' + AQuery + '" "' + NormalizeBackslashes(ALibPath) + '"';
+  if ALibPath <> '' then
+  begin
+    if not FileExistsW(ALibPath) then Exit;
+    Args := '--search-tsv "' + AQuery + '" "' + NormalizeBackslashes(ALibPath) + '"';
+  end
+  else
+    Args := '--search-tsv "' + AQuery + '"';
   if not RunCommandCapture(ALibInfoExe, Args, '', OutTxt, ExCode) then Exit;
   SplitLines(OutTxt, Lines);
   for I := 0 to Length(Lines) - 1 do
   begin
     L := Trim(Lines[I]);
-    if (L = '') or (L[0] <> '[') then Continue;
-    P1 := Pos('] ', L);
-    if P1 < 0 then Continue;
-    Rest := Trim(Copy(L, P1 + 2, Length(L) - P1 - 2));
-    P2 := Pos(' ', Rest);
-    if P2 < 0 then Continue;
-    UnitStr := Copy(Rest, 0, P2);
-    Rest := Trim(Copy(Rest, P2 + 1, Length(Rest) - P2 - 1));
-    P2 := Pos(' ', Rest);
-    if P2 >= 0 then
+    if L = '' then Continue;
+    if Pos(#9, L) >= 0 then
     begin
-      KindStr := Copy(Rest, 0, P2);
-      SymStr := Trim(Copy(Rest, P2 + 1, Length(Rest) - P2 - 1));
+      SplitTab(L, Cols);
+      if Length(Cols) < 4 then Continue;
+      LibStr := Trim(Cols[0]);
+      if (LibStr = '') and (ALibLabel <> '') then LibStr := ALibLabel;
+      UnitStr := StripTrailingColon(Cols[1]);
+      KindStr := Trim(Cols[2]);
+      SymStr := Trim(Cols[3]);
+      if Length(Cols) >= 5 then SigStr := Trim(Cols[4]) else SigStr := SymStr;
+      if Length(Cols) >= 6 then HtmlStr := Trim(Cols[5]) else HtmlStr := '';
+      Ent.LibName := LibStr;
+      Ent.UnitName := UnitStr;
+      Ent.Kind := KindStr;
+      Ent.SymbolName := SymStr;
+      Ent.Signature := SigStr;
+      Ent.HtmlFile := HtmlStr;
+      Ent.RawLine := '[' + LibStr + '] ' + UnitStr + ': ' + KindStr + ' ' + SigStr;
     end
     else
     begin
-      KindStr := 'symbol';
-      SymStr := Rest;
+      if UInt8(L[0]) <> Ord('[') then Continue;
+      P1 := Pos('] ', L);
+      if P1 < 0 then Continue;
+      LibStr := Trim(Copy(L, 1, P1 - 1));
+      if (LibStr = '') and (ALibLabel <> '') then LibStr := ALibLabel;
+      UnitStr := Trim(Copy(L, P1 + 2, Length(L) - P1 - 2));
+      P2 := Pos(' ', UnitStr);
+      if P2 < 0 then Continue;
+      SymStr := Trim(Copy(UnitStr, P2 + 1, Length(UnitStr) - P2 - 1));
+      UnitStr := StripTrailingColon(Copy(UnitStr, 0, P2));
+      P2 := Pos(' ', SymStr);
+      if P2 >= 0 then
+      begin
+        KindStr := Copy(SymStr, 0, P2);
+        SigStr := Trim(Copy(SymStr, P2 + 1, Length(SymStr) - P2 - 1));
+      end
+      else
+      begin
+        KindStr := 'symbol';
+        SigStr := SymStr;
+      end;
+      Ent.LibName := LibStr;
+      Ent.UnitName := UnitStr;
+      Ent.Kind := KindStr;
+      Ent.SymbolName := SigStr;
+      Ent.Signature := SigStr;
+      Ent.HtmlFile := '';
+      Ent.RawLine := L;
     end;
-    Ent.LibName := ALibLabel;
-    Ent.UnitName := UnitStr;
-    Ent.Kind := KindStr;
-    Ent.SymbolName := SymStr;
-    Ent.RawLine := L;
     N := Length(AResults);
+    if N >= 300 then Break;
     SetLength(AResults, N + 1);
     AResults[N] := Ent;
   end;
@@ -1031,16 +1145,87 @@ var
 begin
   SetLength(AResults, 0);
   Q := Trim(AQuery);
-  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Q = '') then Exit(False);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.FlatUiLib, 'libflatui.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.Ui2DLib, 'lib2dui.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.CoreUiLib, 'libcoreui.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.DbLib, 'libdb.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.DelphiLib, 'libdelphi.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.GuiLib, 'libgui.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.StdlibLib, 'libstdlib.a', Q, AResults);
-  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.RtlLib, 'librtl.a', Q, AResults);
+  if Q = '' then Q := 'T';
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) then Exit(False);
+  AppendLibInfoSearch(ASdk.LibInfoExe, '', '', Q, AResults);
   Result := Length(AResults) > 0;
+end;
+
+function QueryLibInfoUnit(const ASdk: TSdkPaths; const ALibName, AUnitName: string;
+  out ADetailText: string): Boolean;
+var
+  LibPath, UnitClean, Args: string;
+  ExCode: Int32;
+begin
+  ADetailText := '';
+  UnitClean := StripTrailingColon(AUnitName);
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (UnitClean = '') then
+    Exit(False);
+  LibPath := '';
+  if Trim(ALibName) <> '' then
+  begin
+    LibPath := PathJoin(ASdk.LibDir, Trim(ALibName));
+    if not FileExistsW(LibPath) then LibPath := '';
+  end;
+  if LibPath <> '' then
+    Args := '--unit "' + UnitClean + '" "' + NormalizeBackslashes(LibPath) + '"'
+  else
+    Args := '--unit "' + UnitClean + '"';
+  Result := RunCommandCapture(ASdk.LibInfoExe, Args, '', ADetailText, ExCode) and
+            (Trim(ADetailText) <> '');
+end;
+
+function UnitNameToHtmlFile(const AUnitName: string): string;
+var
+  S: string;
+  I: Int;
+begin
+  S := LowerAsciiStr(StripTrailingColon(AUnitName));
+  for I := 0 to Length(S) - 1 do
+    if S[I] = '.' then S[I] := '_';
+  if S = '' then Exit('');
+  Result := 'unit_' + S + '.html';
+end;
+
+function QueryLibInfoUnitHtml(const ASdk: TSdkPaths; const ALibName, AUnitName, AHtmlFile: string;
+  out AResolvedHtmlPath, AHtmlContent: string): Boolean;
+var
+  UnitClean, CandName, CandPath, LibPath, Args: string;
+  ExCode: Int32;
+begin
+  AResolvedHtmlPath := '';
+  AHtmlContent := '';
+  if not ASdk.Valid then Exit(False);
+
+  UnitClean := StripTrailingColon(AUnitName);
+  CandName := Trim(AHtmlFile);
+  if (CandName = '') and (UnitClean <> '') then
+    CandName := UnitNameToHtmlFile(UnitClean);
+
+  if (CandName <> '') and (ASdk.DocsHtmlDir <> '') then
+  begin
+    CandPath := PathJoin(ASdk.DocsHtmlDir, CandName);
+    if FileExistsW(CandPath) and ReadFileUtf8(CandPath, AHtmlContent) and
+       (Trim(AHtmlContent) <> '') then
+    begin
+      AResolvedHtmlPath := CandPath;
+      Exit(True);
+    end;
+  end;
+
+  if (UnitClean = '') or (not FileExistsW(ASdk.LibInfoExe)) then Exit(False);
+  LibPath := '';
+  if Trim(ALibName) <> '' then
+  begin
+    LibPath := PathJoin(ASdk.LibDir, Trim(ALibName));
+    if not FileExistsW(LibPath) then LibPath := '';
+  end;
+  if LibPath <> '' then
+    Args := '--doc-html "' + UnitClean + '" "' + NormalizeBackslashes(LibPath) + '"'
+  else
+    Args := '--doc-html "' + UnitClean + '"';
+  Result := RunCommandCapture(ASdk.LibInfoExe, Args, '', AHtmlContent, ExCode) and
+            (Trim(AHtmlContent) <> '');
 end;
 
 function RunPasFmt(const ASdk: TSdkPaths; const ATargetPath: string;
@@ -1298,6 +1483,23 @@ begin
   SetLength(AMatches, 0);
   if (ARootDir = '') or (ANeedle = '') then Exit;
   SearchFileWorker(ARootDir, ANeedle, 0, AMatches);
+end;
+
+function CompileFrmWithTool(const AFrm2PasExe, AFrmPath: string; out ALog: string): Boolean;
+var
+  ExCode: Int32;
+  Args: string;
+begin
+  ALog := '';
+  if (not FileExistsW(AFrm2PasExe)) or (not FileExistsW(AFrmPath)) then
+  begin
+    ALog := 'frm2pas.exe or .frm file missing.';
+    Exit(False);
+  end;
+  Args := '"' + NormalizeBackslashes(AFrmPath) + '"';
+  if not RunCommandCapture(AFrm2PasExe, Args, ExtractFileDir(AFrmPath), ALog, ExCode) then
+    Exit(False);
+  Result := (ExCode = 0);
 end;
 
 end.

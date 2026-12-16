@@ -12,7 +12,7 @@ program pdr_main;
 uses
   Classes, SysUtils, StrUtils, Generics.Collections,
   opdf_types, pdr_ports, pdr_engine, pdr_typesys, pdr_symbols,
-  pdr_platform, pdr_arch_adapters, pdr_opdf_adapter;
+  pdr_platform, pdr_arch_adapters, pdr_opdf_adapter, pdr_disasm_x64;
 
 const
   PDR_VERSION = {$EMBEDSTR '../../../target/version.inc'};
@@ -408,6 +408,9 @@ var
   I: Int;
   CmdList: TStringArray;
   Line: String;
+  DumpBytes: TBytes;
+  DumpLine, DumpAscii: String;
+  DisasmList: TDisasmArray;
 begin
   Result := True;
 
@@ -1078,6 +1081,78 @@ begin
         if not ExecuteScript(Parts[1]) then
           Result := False;
       end;
+
+    'x':
+      begin
+        if Length(Parts) < 2 then
+        begin
+          WriteLn(StdErr, '[ERROR] Usage: x <address> [count]');
+          Exit;
+        end;
+        SliceVarName := Trim(Parts[1]);
+        if (Length(SliceVarName) > 2) and SameText(Copy(SliceVarName, 0, 2), '0x') then
+          SliceVarName := '$' + Copy(SliceVarName, 2, Length(SliceVarName) - 2);
+        SliceLow := StrToInt64Def(SliceVarName, 0);
+        if Length(Parts) >= 3 then
+          SliceHigh := StrToInt64Def(Parts[2], 64)
+        else
+          SliceHigh := 64;
+        if SliceHigh < 1 then SliceHigh := 16;
+        if SliceHigh > 512 then SliceHigh := 512;
+        if (SliceLow = 0) or (not FEngine.ReadMemoryBytes(UInt64(SliceLow), UInt32(SliceHigh), DumpBytes)) then
+          WriteLn(StdErr, '[ERROR] Cannot read memory at ', Parts[1])
+        else
+        begin
+          I := 0;
+          while I < Length(DumpBytes) do
+          begin
+            DumpLine := Format('0x%.16x: ', [UInt64(SliceLow) + UInt64(I)]);
+            DumpAscii := '';
+            for BpNum := 0 to 15 do
+            begin
+              if I + BpNum < Length(DumpBytes) then
+              begin
+                DumpLine := DumpLine + LowerCase(IntToHex(DumpBytes[I + BpNum], 2)) + ' ';
+                if (DumpBytes[I + BpNum] >= 32) and (DumpBytes[I + BpNum] < 127) then
+                  DumpAscii := DumpAscii + Chr(DumpBytes[I + BpNum])
+                else
+                  DumpAscii := DumpAscii + '.';
+              end
+              else
+                DumpLine := DumpLine + '   ';
+            end;
+            WriteLn(DumpLine, ' |', DumpAscii, '|');
+            Inc(I, 16);
+          end;
+        end;
+      end;
+
+    'disasm', 'disassemble':
+      begin
+        if Length(Parts) >= 2 then
+        begin
+          SliceVarName := Trim(Parts[1]);
+          if (Length(SliceVarName) > 2) and SameText(Copy(SliceVarName, 0, 2), '0x') then
+            SliceVarName := '$' + Copy(SliceVarName, 2, Length(SliceVarName) - 2);
+          SliceLow := StrToInt64Def(SliceVarName, 0);
+        end
+        else
+          SliceLow := 0;
+        if Length(Parts) >= 3 then
+          SliceHigh := StrToInt64Def(Parts[2], 12)
+        else
+          SliceHigh := 12;
+        DisasmList := FEngine.DisassembleAt(UInt64(SliceLow), Int32(SliceHigh));
+        if Length(DisasmList) = 0 then
+          WriteLn(StdErr, '[ERROR] Cannot disassemble target')
+        else
+          for I := 0 to High(DisasmList) do
+            WriteLn(Format('0x%.16x  %-22s  %s',
+              [DisasmList[I].Address, DisasmList[I].RawHex, DisasmList[I].Mnemonic]));
+      end;
+
+    'arc', 'heap':
+      WriteLn(FEngine.InspectRuntimeArcHeap());
 
   else
     WriteLn(StdErr, '[ERROR] Unknown command: ', Cmd);

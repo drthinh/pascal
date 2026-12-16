@@ -12,13 +12,13 @@
 pascal-win64/
 ├── bin/
 │   ├── pascal.exe           Trình biên dịch gốc Win64-only (-d WIN64_ONLY -Oz) + Assembler/Linker PE nội bộ
-│   ├── blaise.cfg           Tự động liên kết các thư viện .a trong SDK (bao gồm libdb.a & libdelphi.a)
-│   ├── pbuild.exe           Quản lý dự án (project.ini), deps= đa tầng, incremental cache, fmt/lint/debug/docs
-│   ├── libinfo.exe          Tra cứu API .a/.o, giải thích lỗi (--explain), xuất Markdown/Text & HTML Docs (+SVG, Errors, Debug, Delphi)
+│   ├── blaise.cfg           Cấu hình trung tâm trỏ rtl-lib=../lib, debug-lib=../lib-debug, docs-dir=../docs, docs-html=../docs/html, lib=*.a
+│   ├── pbuild.exe           Quản lý dự án (project.ini), [target:*], -j song song, .hash cache, manifest JSON, fmt/lint/debug/docs (kèm icon riêng)
+│   ├── libinfo.exe          Tra cứu API (--search-tsv, --unit tự đọc blaise.cfg, --doc-html, --explain, Markdown & Javadoc HTML)
 │   ├── frm2pas.exe          Biên dịch Form .frm -> *_ui.pas (TForm/TFrame, layout khai báo & đa thư viện UI)
 │   ├── rcc.exe              Biên dịch kịch bản tài nguyên .rc -> .res (STRINGTABLE, ICON, VERSIONINFO, RCDATA)
-│   ├── pascal_ide.exe       IDE Win64 giao diện Delphi 2010 (Structure, Object Inspector Properties/Events, Tool Palette, Code/Design/Split, Debug DAP)
-│   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI, Debug Adapter Protocol & inspect debug symbol
+│   ├── pascal_ide.exe       IDE Win64 gọn nhẹ (8 menu, 54 Tabler icon đa phân giải HiDPI, Scintilla/Lexilla, SDK API Code + HTML Docs viewer, DAP)
+│   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI/DAP (disasm x64, watchpoint, @arc/@heap) & inspect .exe/.o/.a
 │   └── assets/              Icon ngữ cảnh mặc định (app_gui.ico, app_console.ico, ...)
 ├── lib/                     11 thư viện tĩnh Release (-Oz, nhúng metadata .blaise.iface)
 │   ├── librtl_start.a       Startup chuẩn Win64 (VEH fault handler + console UTF-8)
@@ -62,12 +62,12 @@ pascal-win64/
 
 ## 3. Vai trò & Phối hợp giữa các công cụ
 
-- **`pascal.exe`**: Trình biên dịch lõi (không phụ thuộc ngoài Win64). Đọc `blaise.cfg` nên mặc định tự tìm thấy cả `librtl.a`, `libstdlib.a`, `libgui.a`, `libcoreui.a`, `libflatui.a`, `lib2dui.a`. Tự động gọi `frm2pas.exe` khi gặp `{$R *.frm}` hoặc `--frm`, và `rcc.exe` khi gặp `{$R *.rc}` hoặc `--rc`.
-- **`libinfo.exe` (Độc lập + Tích hợp)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`. Cho phép tra cứu nhanh từ CLI (`--search`), xem toàn bộ unit (`libinfo lib\libflatui.a flat.controls`), xuất tài liệu Markdown/Text có cây kế thừa + bảng thuộc tính/hàm + đoạn code mẫu (`--export-md`, `--export-txt`), và xuất **website Javadoc HTML offline** (`--export-html`) có sơ đồ SVG phụ thuộc chéo thư viện & cây kế thừa class, index A–Z, search bar tức thì. `pascal_ide.exe` và `pbuild docs --html` đều gọi trực tiếp `libinfo.exe`.
+- **`pascal.exe`**: Trình biên dịch lõi (không phụ thuộc ngoài Win64). Đọc cấu hình trung tâm `bin\blaise.cfg` (`rtl-lib=../lib`, `debug-lib=../lib-debug`, `docs-dir=../docs`, `docs-html=../docs/html`, `lib=`) nên toàn bộ chuỗi công cụ (`pascal.exe`, `pbuild.exe`, `libinfo.exe`, `pascal_ide.exe`) đều dùng đường dẫn tương đối theo gói release, đảm bảo tính di động sang máy khác mà không phụ thuộc vị trí cây mã nguồn dev. Tự động gọi `frm2pas.exe` khi gặp `{$R *.frm}` hoặc `--frm`, và `rcc.exe` khi gặp `{$R *.rc}` hoặc `--rc`.
+- **`libinfo.exe v1.3.0` (Độc lập + Tích hợp IDE)**: Đọc metadata `.blaise.iface` nhúng trong `.a`/`.o`, đồng thời tự động phủ `DOCS` từ `debug-lib` trong `blaise.cfg` (`--debug-lib-dir`) để hiển thị **doc comment** và **số dòng khai báo** mà không tăng dung lượng thư viện release (`lib\*.a`). Hỗ trợ tra cứu `--search` / `--search-tsv`, tự quét SDK với `--unit <UnitName>` (không cần truyền thủ công `.a`), xuất trang HTML đơn lẻ `--doc-html <UnitName>` cho IDE, giải thích lỗi `--explain`, xuất Markdown/Text (`--export-md`, `--export-txt`) và website Javadoc HTML offline (`--export-html`).
 - **`frm2pas.exe v1.4.2` (Độc lập + Tích hợp ngầm)**: Chuyển file giao diện `.frm` sang Pascal mạnh kiểu `*_ui.pas` kế thừa **`TForm`** hoặc **`TFrame`** ở thời điểm biên dịch (zero RTTI overhead). Tự quét loại control trong `.frm` để sinh đúng danh sách `uses` (tự thêm `gui.d2d`, `ui.theme`/`ui.layout`, cả 6 unit `flat.*`, `ui2d.*` khi cần), hỗ trợ `Items = (...)` (`TFlatComboBox`, `TFlatSegmentedControl`, `TFlatChipBar`, `TFlatListBox`, `TFlatTreeView`), sự kiện bảng/cây (`OnSelectRow`, `OnCellClick`, `OnSort`) và thuộc tính layout khai báo (`Dock`, `Flex`, `FixedSize`, `ColumnSpecs`/`GridCol`/`ColSpan`, `FormLabel`, `Slot`, `TUiSpacer`). Được cả `pascal.exe` lẫn `pbuild.exe` và `pascal_ide.exe` tự động gọi.
-- **`pbuild.exe` (CLI) + Project Options GUI (trong `pascal_ide.exe`)**:
-  - `pbuild.exe` giữ thuần CLI nhanh nhẹ để dùng trong terminal/CI (`build`, `run`, `test`, `debug`, `graph`, `clean`, `inspect`, `docs`).
-  - Lệnh `pbuild gui [thư_mục | project.ini]` (hoặc `pascal_ide.exe --project-options` hay menu *Biên dịch -> Cấu hình Dự án Trực quan* trong IDE) mở hộp thoại 4 tab cho phép chọn file `.pas`, `.frm` (sắp xếp thứ tự), `.ico`, `.manifest`, `.rc`/`.res`, `unit-path`, `lib`, **`deps=` theo thứ tự biên dịch**, chế độ tối ưu, defines, tham số test, và xem trước trực tiếp nội dung `project.ini`.
+- **`pbuild.exe` (CLI v2.3.0) + Project Options GUI (trong `pascal_ide.exe`)**:
+  - Hỗ trợ incremental cache theo content hash (`.hash` cho `.rc` kèm asset tham chiếu & `.frm`), đa mục tiêu `[target:<name>]` (`targets=`, `deps=target:<other>`), build song song đa luồng (`-j N` / `--jobs N`), build đồng thời nhiều chế độ (`--modes=minimal,tiny` / `--all-modes`), và xuất compile database JSON (`pbuild manifest` -> `compile_commands.json`).
+  - Lệnh `pbuild gui [thư_mục | project.ini]` (hoặc `pascal_ide.exe --project-options` hay menu *Dự án -> Cấu hình Dự án Trực quan* trong IDE) mở hộp thoại 4 tab cấu hình đầy đủ `project.ini`.
 
 ---
 

@@ -4,7 +4,7 @@
 
 ## 1. Trình biên dịch `bin\pascal.exe`
 
-`pascal.exe` là bản biên dịch tối ưu hóa chuyên biệt cho **Windows x64 (`windows-x86_64`)** do **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`) phát triển mở rộng từ Blaise compiler (kèm linker PE nội bộ, `bin\blaise.cfg` tự trỏ `..\lib` và **bộ icon mặc định theo ngữ cảnh** trong `bin\assets\`: `app_gui.ico` cho ứng dụng GUI và `app_console.ico` cho ứng dụng Console).
+`pascal.exe` là bản biên dịch tối ưu hóa chuyên biệt cho **Windows x64 (`windows-x86_64`)** do **Nguyễn Đức Thịnh** (`dr.nguyenducthinh@gmail.com`) phát triển mở rộng từ Blaise compiler. Toàn bộ chuỗi công cụ (`pascal.exe`, `pbuild.exe`, `libinfo.exe`, `pascal_ide.exe`) đều dùng chung **`bin\blaise.cfg`** (`rtl-lib=../lib`, `debug-lib=../lib-debug`, `docs-dir=../docs`, `docs-html=../docs/html`, `lib=..\lib\*.a`) làm nguồn chuẩn duy nhất giúp bộ SDK chạy di động trên mọi máy mà không phụ thuộc đường dẫn tương đối tới cây mã nguồn dev; đồng thời nhúng **bộ icon mặc định theo ngữ cảnh** trong `bin\assets\`: `app_gui.ico` và `app_console.ico`.
 
 ### Các chế độ tối ưu hóa (tương đồng GCC)
 
@@ -20,7 +20,7 @@
 > **Tối ưu runtime tự động**: Mọi bản build đều hưởng lợi từ `runtime.cstub` (QWORD 64-bit copy + unroll 32-byte, `strlen` SWAR 8-byte), `runtime.str` (`_StringAppend` tăng trưởng 2x tại chỗ khi đủ dung lượng, `_StringSameText` fast-path), `runtime.weak` (lock-free fast path khi chưa cấp phát weak slot), `runtime.mem` (binary search `SizeClassIndex`) và `runtime.arc` (cold sanity check).
 
 ### Icon riêng theo công cụ & Icon mặc định theo ngữ cảnh
-- Toàn bộ 8 công cụ trong `bin\` đều có icon đa độ phân giải (16/32/48/256px) và `VERSIONINFO` riêng (`pascal.exe`, `pbuild.exe`, `rcc.exe`, `frm2pas.exe`, `libinfo.exe`, `pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe`).
+- Toàn bộ 10 công cụ thực thi trong `bin\` đều có PE icon đa độ phân giải (`RT_GROUP_ICON`) và `VERSIONINFO` riêng (`pascal.exe`, `pbuild.exe`, `rcc.exe`, `frm2pas.exe`, `libinfo.exe`, `pasfmt.exe`, `pascal_ide.exe`, `pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe`).
 - Khi biên dịch ứng dụng `.exe` mới mà chưa khai báo `--icon` / `{$R app.ico}` và `.rc` chưa chứa `RT_GROUP_ICON`:
   - **Ứng dụng GUI** (`--gui`, `type=gui`, `{$APPTYPE GUI}`): tự động nhúng **`bin\assets\app_gui.ico`** (biểu tượng cửa sổ đồ họa).
   - **Ứng dụng Console** (`-O0`..`-O3` hoặc `-Os`): tự động nhúng **`bin\assets\app_console.ico`** (biểu tượng terminal `>_`). Riêng `-Oz` bỏ qua icon mặc định để đạt kích thước tối thiểu tuyệt đối (~5.6 KB).
@@ -45,27 +45,28 @@ bin\pascal.exe -O2 --shared --source mydll.pas --output mydll.dll
 
 ---
 
-## 2. Trình quản lý dự án `bin\pbuild.exe` (v2.2.0)
+## 2. Trình quản lý dự án `bin\pbuild.exe` (v2.3.0)
 
 ### Lệnh hỗ trợ
-- `pbuild build   [mode] [--force] [dir|project.ini]` — Build tăng dần (incremental) + tự động build chuỗi phụ thuộc **`deps=`**
+- `pbuild build   [mode] [--target <t>] [-j N] [--force] [dir|project.ini]` — Build tăng dần + tự động phân giải `deps=` & sóng phụ thuộc `[target:*]`
 - `pbuild rebuild [mode] [dir|project.ini]` — Xóa `.pbuild-cache` của mode hiện tại và build lại từ đầu
-- `pbuild run     [mode] [dir|project.ini]` — Build (tăng dần) và chạy file `.exe`
-- `pbuild test    [mode] [dir|project.ini]` — Build và chạy kèm tham số trong `test-args=` (ví dụ `--test`)
-- `pbuild debug   [dir|project.ini]` — Build debug (`-O0 --debug --debug-opdf`) và chạy kịch bản `debug.pdr` qua `pdr.exe` nếu có (hoặc in lệnh mở `pdr.exe`)
+- `pbuild run     [mode] [--target <t>] [dir|project.ini]` — Build và chạy file thực thi
+- `pbuild test    [mode] [--target <t>] [dir|project.ini]` — Build và chạy kèm tham số trong `test-args=` (ví dụ `--test`)
+- `pbuild debug   [dir|project.ini]` — Build `-O0 --debug --debug-opdf` (tự nối `lib-debug\*.a` nếu có) và chạy `debug.pdr` qua `pdr.exe`
+- `pbuild manifest [dir|project.ini] [--out <file>]` — Xuất JSON Compile Database (`compile_commands.json`) cho công cụ/IDE (hoặc kèm `--emit-manifest` khi `build`)
 - `pbuild graph   [dir|project.ini]` — In cây phụ thuộc liên dự án (DAG) từ `deps=`
 - `pbuild clean   [--all] [dir|project.ini]` — Xóa nhị phân đầu ra, `.pbuild-cache`, `*_ui.pas` (thêm `--all` để dọn cả các dự án trong `deps=`)
 - `pbuild inspect <libinfo args...>` — Gọi nhanh `libinfo.exe`
+- `pbuild explain [code|keyword|all]` — Giải thích mã lỗi/LINT kèm code mẫu khắc phục (`libinfo --explain`)
 - `pbuild docs    [--html [dir] | libinfo]` — Xuất tài liệu API Markdown/Text hoặc Website Javadoc HTML (`--html docs\html`) qua `libinfo.exe`
 - `pbuild gui     [dir|project.ini]` — Mở hộp thoại **Cấu hình Dự án Trực quan (`pascal_ide --project-options`)**
 - `pbuild init-gui <dir>` / `pbuild init-console <dir>` — Tạo khung dự án mới theo chuẩn `{$APPTYPE}` + `{$R}` + `--debug`
 
-### Build liên dự án (`deps=`) & Build tăng dần (Incremental Build)
-- Khai báo **`deps=..\calc_obj; ..\math_lib; ..\greeter_dll`** trong `project.ini`: `pbuild` duyệt đệ quy (kèm kiểm tra chu trình) để build từng dự án con trước, sau đó tự động nối:
-  - Dự án con `type=obj` (`.o`) -> thêm thư mục đầu ra vào `--unit-path`
-  - Dự án con `type=lib` (`.a`) -> thêm file `.a` vào `--lib`
-  - Dự án con `type=dll` (`.dll`) -> tự động copy `.dll` cạnh `.exe` đầu ra
-- **Incremental build**: `pbuild` lưu cache per-unit `.o` riêng theo từng mode tại `.pbuild-cache\<mode>\` kèm `build.stamp`. Lần build sau kiểm tra timestamp của mã nguồn (`.pas`, `.inc`, `.frm`, `.rc`, `.res`, `.ico`, `.xml`, `project.ini`), đầu ra của `deps=` và `.a`; nếu không đổi sẽ bỏ qua biên dịch với thông báo `[pbuild] Up-to-date: ...`! Dùng `pbuild rebuild` hoặc `--force` khi cần ép biên dịch lại.
+### Incremental Content-Hash Cache, Multi-Target & Worker Pool (`-j N`)
+- **Content-Hash `.hash` Cache**: Trước khi gọi `rcc.exe` và `frm2pas.exe`, `pbuild` tính hash nội dung FNV-1a của tệp `.rc` (bao gồm toàn bộ asset `.ico`/`.manifest`/`.bmp` tham chiếu bên trong) và tệp `.frm`, lưu tại `.pbuild-cache\<mode>\*.hash` (hoặc `<target>_<mode>`). Thay đổi mtime nhưng giữ nguyên nội dung sẽ bỏ qua biên dịch tài nguyên; ngược lại sửa nội dung icon được tham chiếu (dù giữ nguyên timestamp cũ) vẫn kích hoạt biên dịch lại đúng `.res` và relink.
+- **Đa mục tiêu (`[target:<name>]` / `targets=`)**: Hỗ trợ nhiều target trong cùng `project.ini` (ví dụ `targets=core;app`, `[target:core]` `type=lib`, `[target:app]` `deps=target:core`), dùng `--target <name>` hoặc `--all-targets` để build theo đúng thứ tự topo.
+- **Parallel Worker Pool (`-j N` / `--jobs N`) & Multi-Mode**: Các mode độc lập (`--modes=minimal,tiny` hoặc `--all-modes`) và các wave target không phụ thuộc chạy song song trên tối đa 16 worker Win32 (`CreateProcessW` + `WaitForMultipleObjects`), gom log theo từng job để đầu ra console không bị chèn lẫn.
+- **Build liên dự án (`deps=`)**: Khai báo `deps=..\calc_obj; ..\math_lib; ..\greeter_dll` (hoặc `deps=target:core` trong cùng file): `type=obj` -> thêm `--unit-path`, `type=lib` -> thêm `--lib`, `type=dll` -> tự copy `.dll` cạnh `.exe`.
 
 ### Chế độ build (`mode=` trong `project.ini` hoặc cờ CLI)
 
@@ -103,57 +104,57 @@ define = APP_PRO; LOGGING
 
 ## 3. Bộ công cụ Gỡ lỗi OPDF (`pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe`)
 
-- **Gỡ lỗi OPDF có thực sự cần thiết?** Có hai nhu cầu khác nhau:
+- **Gỡ lỗi OPDF & `lib-debug\*.a`**:
   1. Kiểm tra rò rỉ bộ nhớ ARC hàng ngày: dùng **`pascal.exe --debug`** (hoặc `pbuild test --debug`) là đủ, gọn và cho báo cáo leak trực tiếp.
-  2. Gỡ lỗi tương tác Win64 (đặt breakpoint theo dòng `.pas`, xem biến local, stack trace): cần section debug `.opdf` sinh bởi **`--debug-opdf`** (nếu không cần breakpoint cấp source, hoàn toàn có thể build `-Os` không kèm `.opdf` để file nhỏ nhất).
-- **Phân biệt 3 công cụ** (nếu chạy không tham số sẽ chỉ chờ hoặc cần `<binary>` + flag nên dễ tưởng "không xuất kết quả"):
-  - **`pdr.exe`**: trình gỡ lỗi dòng lệnh tương tác (REPL) cho người dùng cuối, hoặc chạy kịch bản tự động qua `pdr --batch --source debug.pdr <app.exe>`.
-  - **`pdr-dap.exe`**: máy chủ giao thức **DAP (Debug Adapter Protocol)** nói JSON-RPC `Content-Length` qua `stdin/stdout` để IDE (VS Code / Hexagram) kết nối, không phải công cụ chạy tay.
-  - **`opdf_dump.exe`**: công cụ đọc/kiểm tra bảng dòng, hàm, biến trong binary có section `.opdf` (`opdf_dump.exe <app_dbg.exe>`).
+  2. Gỡ lỗi tương tác Win64 sâu: dùng **`--debug-opdf`** (hoặc `pbuild debug` để tự động liên kết `lib-debug\*.a`). Runtime `uDebugOPDF` xuất thêm helper ARC/Heap (`rhkLeakTrackerEnabled..rhkLargeMapped`) cho phép kiểm tra trạng thái ARC ngay trong phiên debug.
+- **Khả năng chi tiết của 3 công cụ**:
+  - **`pdr.exe`**: CLI tương tác & `--batch --source debug.pdr <app.exe>`. Hỗ trợ `x <addr> [N]` (đọc vùng nhớ), `disasm`/`disassemble [addr] [N]` (x86-64 disassembler tích hợp), `arc`/`heap` (thống kê ARC LeakTracker, LiveTracked, Arena), watchpoint phần cứng (`DR0..DR3`/`DR6`), attach theo PID (`Attach(PID)`), và quy ước gọi hàm Win64 (`RCX, RDX, R8, R9`).
+  - **`pdr-dap.exe`**: Máy chủ **DAP (Debug Adapter Protocol)** cho IDE: hỗ trợ `launch` & `attach` (`processId`), `hitCondition` trên breakpoint, `setVariable`, `readMemory`, `disassemble`, `variablesReference` mở rộng record/array/collection, `memoryReference`, và biểu thức đặc biệt `@arc` / `@heap` trong `evaluate`.
+  - **`opdf_dump.exe`**: Inspect bảng `.opdf` (dòng, hàm, kiểu, `recUtf8Str`) trên `.exe`, `.o`, file `.opdf` thô và cả thư viện tĩnh `.a` (`opdf_dump.exe lib-debug\libgui.a`).
 - **Cờ biên dịch bổ sung trên `pascal.exe`**:
   - `-j N` / `--jobs N`: biên dịch song song các unit theo DAG (tối đa 8 luồng).
   - `--debug-pdb`: nhúng CodeView `RSDS` (PE DataDirectory #6) và xuất tệp `.pdb` chuẩn MSF 7.00 chứa các symbol `.text` còn sống.
 
 ---
 
-## 4. `pascal_ide.exe`: Project Options GUI, API Docs & Form Designer (.frm)
+## 4. `pascal_ide.exe`: Giao diện Code-First, Project Options GUI & Live SDK API Browser
 
-- **Cấu hình Dự án Trực quan (`Project Options`)**: Mở từ menu **Biên dịch -> Cấu hình Dự án Trực quan** hoặc từ dòng lệnh bằng `pbuild gui [project.ini]` / `pascal_ide.exe --project-options <project.ini>`. Hộp thoại gồm 4 tab trực quan:
-  1. **Chung & Trình biên dịch**: Chọn tên dự án, `type` (`gui`/`console`/`dll`/`lib`/`obj`), tệp `main`, tệp `output`, `mode` & `optimize`, `-d defines`, `test-args`.
-  2. **Form (.frm), Icon & Tài nguyên**: Chọn `.ico`, `.xml` manifest, danh sách `.frm` (có nút `^`/`v` sắp thứ tự), `.rc`, `.res`.
-  3. **Thư mục, Thư viện & Thứ tự phụ thuộc**: Quản lý `unit-path`, `lib` (`.a`/`.o`), và sắp xếp thứ tự biên dịch liên dự án **`deps=`**.
-  4. **Xem trước `project.ini`**: Kiểm tra chính xác nội dung tệp cấu hình trước khi lưu.
-- **Xuất tài liệu API trong IDE**: Menu **Điều hướng -> Xuất tài liệu API SDK (.md / .txt)...** và **Xuất tài liệu Javadoc HTML Site (libinfo)...** gọi `libinfo.exe` và mở ngay tệp Markdown/Text hoặc trình duyệt xem `index.html`.
-- **Interactive Visual Form Designer**: Khi mở tệp `.frm` trong `bin\pascal_ide.exe`, khung bên phải tự bật Form Designer (`TFrmPreviewBox`) song song với mã nguồn Scintilla (bảng công cụ `+Btn/+Lbl/+Edit/+Chk/+Pnl/+List`, tay cầm kéo thả 8px grid, xem trước tự động cây layout `TUiDockLayout`/`TUiFlexLayout`/`TUiGridLayout`/`TUiFormLayout`/`TUiSplitLayout`, nút `Sinh mã .pas (frm2pas)`).
+- **Hệ thống Menu & Toolbar Tabler HiDPI sắc nét**:
+  - **8 menu có hệ thống**: `File`, `Edit`, `Search`, `View`, `Project`, `Debug`, `Tools`, `Help` (hỗ trợ song ngữ Việt/Anh; menu `Help` tích hợp lối tắt mở trực tiếp `index.html`, `errors.html`, `debug.html`, `delphi.html`).
+  - **54 Vector Icon đa độ phân giải (`16/24/32/48px` @ Tabler Icons MIT)**: Khắc phục hoàn toàn hiện tượng rỗ icon trên màn hình HiDPI (`GetIdeIconSized` chọn khung độ phân giải phù hợp theo DPI). Trạng thái vô hiệu hóa (ví dụ Step Over/Into/Out/Stop khi không pause) được dựng bằng DIB grayscale kết hợp `AlphaBlend` alpha 37% mượt mà thay cho mặt nạ đơn sắc `DrawStateW`. Bộ nút `TIdeToolBar` (`20px` icon trên nút `30px`) dùng thống nhất cho thanh công cụ chính, thanh Debug và panel API SDK. Đã loại bỏ các panel Form Designer / Object Inspector thử nghiệm chưa hoàn thiện (`.frm` biên tập văn bản và biên dịch `*_ui.pas` qua **Tools -> Compile .frm -> .pas**).
+- **Live SDK API Browser & Integrated HTML Docs Viewer (Panel phải)**: Tra cứu toàn bộ SDK qua **`libinfo --search-tsv`** (tách cột chuẩn xác, xử lý sạch tên unit, tự động trỏ `docs\html\unit_*.html` theo `blaise.cfg`). Thanh công cụ panel API dùng toàn bộ nút icon (`Search`, `Insert Symbol`, `+ uses`, `Docs Home`, `Docs Back`, `Open Browser`). Khung chi tiết phía dưới gồm 2 tab:
+  - **Pascal Code (`TScintilla`)**: Hiển thị khai báo interface + doc comment (từ `lib-debug`) tô màu cú pháp Object Pascal, tự cuộn tới biểu tượng đang chọn.
+  - **HTML Docs (`TRichEdit` + `ide.docviewer`)**: Chuyển đổi trực tiếp tài liệu Javadoc HTML (tiêu đề, bảng, UTF-8 tiếng Việt, khối code Pascal tô màu) sang RTF hiển thị ngay trong IDE theo đúng Light/Dark theme hiện tại, kèm điều hướng lịch sử Back/Home và nút mở trình duyệt đầy đủ.
+- **Cấu hình Dự án Trực quan (`Project Options`)**: Mở từ menu **Project -> Cấu hình Dự án Trực quan** hoặc `pbuild gui [project.ini]` với 4 tab cấu hình `project.ini`.
+- **Xuất tài liệu API trong IDE**: Menu **Tools -> Xuất tài liệu API SDK (.md / .txt)...** và **Xuất tài liệu Javadoc HTML Site (libinfo)...** gọi `libinfo.exe` và mở ngay tệp Markdown/Text hoặc trình duyệt xem `index.html`.
 
 ---
 
-## 5. Tra cứu & Xuất tài liệu thư viện không cần mã nguồn (`bin\libinfo.exe v1.3.0`)
+## 5. Tra cứu & Xuất tài liệu kèm BIF `DOCS` (`bin\libinfo.exe`)
 
-Đọc trực tiếp section `.blaise.iface` nhúng sẵn bên trong `.a` và `.o`:
+Đọc trực tiếp section `.blaise.iface` nhúng sẵn bên trong `.a`/`.o`, **tự động phủ metadata tài liệu (`DOCS`) từ `..\lib-debug\`** (`--debug-lib-dir <dir>`) để chèn doc comment tiếng Anh/Việt và số dòng khai báo `{ line N }` vào kết quả dump, Markdown, Plain Text và HTML Javadoc mà không làm phình thư viện Release `lib\*.a`:
 
 ```powershell
-# Liệt kê toàn bộ unit trong thư viện
+# Liệt kê unit và xem doc comment + số dòng (tự đọc từ blaise.cfg / rtl-lib & debug-lib)
 bin\libinfo.exe lib\libgui.a
-bin\libinfo.exe lib\libflatui.a
+bin\libinfo.exe --unit gui.forms lib\libgui.a
+bin\libinfo.exe --unit gui.win32
 
-# Xem toàn bộ interface Pascal (const, type, class, method, property, function)
-bin\libinfo.exe lib\libflatui.a flat.controls
+# Chỉ định rõ thư mục lib-debug khi cần
+bin\libinfo.exe --debug-lib-dir lib-debug --unit flat.controls lib\libflatui.a
 
-# Tìm nhanh tên symbol trên tất cả thư viện lib\*.a
-bin\libinfo.exe --search TLineChart
+# Tìm nhanh tên symbol (dạng text cho người dùng hoặc --search-tsv cho IDE)
+bin\libinfo.exe --search TFlatButton
+bin\libinfo.exe --search-tsv HWND
 
-# Xuất Website Javadoc HTML offline (có đồ thị SVG phụ thuộc chéo thư viện, cây kế thừa class SVG, link loại dữ liệu & search A-Z)
-bin\libinfo.exe --all --export-html docs\html
+# Kết xuất tài liệu HTML Javadoc cho 1 unit ra stdout hoặc toàn bộ site offline
+bin\libinfo.exe --doc-html gui.win32
+bin\libinfo.exe --all --debug-lib-dir lib-debug --export-html docs\html
 bin\pbuild.exe docs --html docs\html
 
-# Xuất tài liệu Markdown trực quan (kèm cây kế thừa class, bảng thuộc tính/hàm & mẫu sử dụng)
-bin\libinfo.exe --export-md libflatui_api.md lib\libflatui.a
-bin\libinfo.exe --all --export-md sdk_all_api.md
-bin\libinfo.exe --export-md - lib\libgui.a --unit gui.dialogs
-
-# Xuất dạng văn bản thuần (Plain Text) có cấu trúc
-bin\libinfo.exe --export-txt lib2dui_api.txt lib\lib2dui.a
+# Xuất tài liệu Markdown trực quan (kèm doc comment, bảng thuộc tính/hàm & mẫu sử dụng)
+bin\libinfo.exe --debug-lib-dir lib-debug --export-md libflatui_api.md lib\libflatui.a
+bin\libinfo.exe --all --debug-lib-dir lib-debug --export-md sdk_all_api.md
 ```
 
 ---

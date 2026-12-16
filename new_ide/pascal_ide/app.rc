@@ -45,6 +45,15 @@
 143 ICON "assets/icons/brick.ico"
 144 ICON "assets/icons/application.ico"
 145 ICON "assets/icons/exclamation.ico"
+146 ICON "assets/icons/control_play_blue.ico"
+147 ICON "assets/icons/page_white_find.ico"
+148 ICON "assets/icons/wrench_orange.ico"
+149 ICON "assets/icons/folder_explore.ico"
+150 ICON "assets/icons/api_insert.ico"
+151 ICON "assets/icons/api_uses.ico"
+152 ICON "assets/icons/doc_home.ico"
+153 ICON "assets/icons/doc_back.ico"
+154 ICON "assets/icons/doc_external.ico"
 
 1 VERSIONINFO
 FILEVERSION 1,0,0,0

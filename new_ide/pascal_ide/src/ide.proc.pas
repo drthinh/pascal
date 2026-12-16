@@ -145,6 +145,11 @@ procedure Sleep(AMs: UInt32); cdecl;
   external 'kernel32' name 'Sleep';
 procedure RtlMoveMemory(ADst, ASrc: Pointer; ASize: UInt64); cdecl;
   external 'kernel32' name 'RtlMoveMemory';
+function GetFullPathNameW(AFileName: Pointer; ANBufferLength: UInt32;
+  ABuffer: Pointer; AFilePart: Pointer): UInt32; cdecl;
+  external 'kernel32' name 'GetFullPathNameW';
+function GetEnvironmentVariableW(AName, ABuffer: Pointer; ASize: UInt32): UInt32; cdecl;
+  external 'kernel32' name 'GetEnvironmentVariableW';
 
 function BytesToStr(ASrc: Pointer; ACount: Int): string;
 function LowerAsciiStr(const S: string): string;
@@ -163,6 +168,8 @@ function EnsureDirW(const ADir: string): Boolean;
 function DeleteFilePath(const APath: string): Boolean;
 function GetTempDirPath(): string;
 function GetExeDirPath(): string;
+function CanonicalPath(const APath: string): string;
+function GetEnvVar(const AName: string): string;
 
 function PathJoin(const ABase, AChild: string): string;
 function ExtractFileDir(const APath: string): string;
@@ -314,6 +321,38 @@ begin
   if N = 0 then Exit('');
   Full := WideToUtf8(@Buf[0], Int(N));
   Result := ExtractFileDir(Full);
+end;
+
+function CanonicalPath(const APath: string): string;
+var
+  WinP: string;
+  WIn, WOut: TWideBuf;
+  N: UInt32;
+begin
+  WinP := NormalizeBackslashes(Trim(APath));
+  if WinP = '' then Exit('');
+  WIn := Utf8ToWide(WinP);
+  SetLength(WOut, 1024);
+  N := GetFullPathNameW(WidePtr(WIn), 1024, @WOut[0], nil);
+  if (N > 0) and (N < 1024) then
+    Result := WideToUtf8(@WOut[0], Int(N))
+  else
+    Result := WinP;
+  while (Length(Result) > 3) and (Result[Length(Result) - 1] = '\') do
+    Result := Copy(Result, 0, Length(Result) - 1);
+end;
+
+function GetEnvVar(const AName: string): string;
+var
+  WN, WVal: TWideBuf;
+  N: UInt32;
+begin
+  if Trim(AName) = '' then Exit('');
+  WN := Utf8ToWide(AName);
+  SetLength(WVal, 1024);
+  N := GetEnvironmentVariableW(WidePtr(WN), @WVal[0], 1024);
+  if (N = 0) or (N >= 1024) then Exit('');
+  Result := WideToUtf8(@WVal[0], Int(N));
 end;
 
 function BytesToStr(ASrc: Pointer; ACount: Int): string;

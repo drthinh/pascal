@@ -35,6 +35,11 @@ type
     Returns nil if the format is unrecognised or the file cannot be opened. }
   function CreateBinaryReader(const FilePath: String): IBinaryReader;
 
+  { Extract a named ELF64 section directly from an in-memory ELF64 buffer
+    (used for .o members inside GNU ar archives). }
+  function ExtractElf64SectionFromBytes(const AData: array of Byte; ALen: Int;
+    const ASecName: String): TMemoryInputStream;
+
 
 { ====================================================================
   ELF Reader — supports ELF32 and ELF64
@@ -1343,6 +1348,49 @@ begin
     end
     else
       FStream.Seek(CmdPos + LC.cmdsize, soBeginning);
+  end;
+end;
+
+function ExtractElf64SectionFromBytes(const AData: array of Byte; ALen: Int;
+  const ASecName: String): TMemoryInputStream;
+type
+  TBytePtr = ^Byte;
+var
+  Header: TElf64Header;
+  StrSec, SecHdr: TElf64SectionHeader;
+  StrTable: array of Byte;
+  SecName, OutStr: String;
+  I: Int;
+begin
+  Result := nil;
+  if ALen < SizeOf(TElf64Header) then Exit;
+  Move(AData[0], Header, SizeOf(Header));
+  if (Header.e_ident[0] <> $7F) or (Header.e_ident[1] <> Ord('E')) or
+     (Header.e_ident[2] <> Ord('L')) or (Header.e_ident[3] <> Ord('F')) or
+     (Header.e_ident[4] <> ELFCLASS64) then
+    Exit;
+  if (Header.e_shoff = 0) or (Header.e_shnum = 0) or (Header.e_shstrndx >= Header.e_shnum) then
+    Exit;
+  if Int(Header.e_shoff) + (Int(Header.e_shstrndx) * Int(Header.e_shentsize)) + SizeOf(StrSec) > ALen then
+    Exit;
+  Move(AData[Int(Header.e_shoff) + (Int(Header.e_shstrndx) * Int(Header.e_shentsize))], StrSec, SizeOf(StrSec));
+  if (StrSec.sh_size = 0) or (Int(StrSec.sh_offset + StrSec.sh_size) > ALen) then Exit;
+  SetLength(StrTable, StrSec.sh_size);
+  Move(AData[Int(StrSec.sh_offset)], StrTable[0], Int(StrSec.sh_size));
+  for I := 0 to Int(Header.e_shnum) - 1 do
+  begin
+    if Int(Header.e_shoff) + (I * Int(Header.e_shentsize)) + SizeOf(SecHdr) > ALen then Break;
+    Move(AData[Int(Header.e_shoff) + (I * Int(Header.e_shentsize))], SecHdr, SizeOf(SecHdr));
+    if SecHdr.sh_name >= UInt32(Length(StrTable)) then Continue;
+    SecName := ExtractNullTermString(StrTable, SecHdr.sh_name, Length(StrTable));
+    if SecName = ASecName then
+    begin
+      if (SecHdr.sh_size = 0) or (Int(SecHdr.sh_offset + SecHdr.sh_size) > ALen) then Exit;
+      SetLength(OutStr, Int(SecHdr.sh_size));
+      Move(AData[Int(SecHdr.sh_offset)], TBytePtr(Pointer(OutStr))^, Int(SecHdr.sh_size));
+      Result := TMemoryInputStream.Create(OutStr);
+      Exit;
+    end;
   end;
 end;
 

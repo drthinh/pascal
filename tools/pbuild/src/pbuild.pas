@@ -11,10 +11,18 @@ uses
   SysUtils, Classes, streams, Process;
 
 const
-  PBUILD_VERSION = '2.2.0';
+  PBUILD_VERSION = '2.3.0';
   PBUILD_AUTHOR  = 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)';
   FILE_ATTRIBUTE_DIRECTORY = $10;
   INVALID_HANDLE_VALUE_U64 = UInt64($FFFFFFFFFFFFFFFF);
+  STARTF_USESTDHANDLES = $00000100;
+  CREATE_NO_WINDOW     = $08000000;
+  GENERIC_WRITE_ACC    = $40000000;
+  FILE_SHARE_RW        = $00000003;
+  CREATE_ALWAYS_MODE   = 2;
+  FILE_ATTR_NORMAL     = $00000080;
+  WAIT_INFINITE        = $FFFFFFFF;
+  WAIT_FAILED_U32      = $FFFFFFFF;
 
 type
   TWin32FileAttrData = record
@@ -45,6 +53,44 @@ type
     CAlternateFileName: array[0..13] of UInt16;
   end;
 
+  TSecurityAttributesW = record
+    NLength: UInt32;
+    Pad0: UInt32;
+    LpSecurityDescriptor: Pointer;
+    BInheritHandle: Int32;
+    Pad1: UInt32;
+  end;
+
+  TStartupInfoW = record
+    Cb: UInt32;
+    Pad0: UInt32;
+    LpReserved: Pointer;
+    LpDesktop: Pointer;
+    LpTitle: Pointer;
+    DwX: UInt32;
+    DwY: UInt32;
+    DwXSize: UInt32;
+    DwYSize: UInt32;
+    DwXCountChars: UInt32;
+    DwYCountChars: UInt32;
+    DwFillAttribute: UInt32;
+    DwFlags: UInt32;
+    WShowWindow: UInt16;
+    CbReserved2: UInt16;
+    Pad1: UInt32;
+    LpReserved2: Pointer;
+    HStdInput: Pointer;
+    HStdOutput: Pointer;
+    HStdError: Pointer;
+  end;
+
+  TProcessInfoW = record
+    HProcess: Pointer;
+    HThread: Pointer;
+    DwProcessId: UInt32;
+    DwThreadId: UInt32;
+  end;
+
   TWideBuf = array of UInt16;
 
 function GetModuleFileNameA(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32;
@@ -64,6 +110,24 @@ function CopyFileW(lpExistingFileName, lpNewFileName: Pointer; bFailIfExists: In
   external 'kernel32' name 'CopyFileW';
 function RemoveDirectoryW(lpPathName: Pointer): Int32;
   external 'kernel32' name 'RemoveDirectoryW';
+function CreateFileW(lpFileName: Pointer; dwDesiredAccess, dwShareMode: UInt32;
+  lpSecurityAttributes: Pointer; dwCreationDisposition, dwFlagsAndAttributes: UInt32;
+  hTemplateFile: Pointer): Pointer;
+  external 'kernel32' name 'CreateFileW';
+function CreateProcessW(lpApplicationName, lpCommandLine: Pointer;
+  lpProcessAttributes, lpThreadAttributes: Pointer; bInheritHandles: Int32;
+  dwCreationFlags: UInt32; lpEnvironment, lpCurrentDirectory: Pointer;
+  lpStartupInfo, lpProcessInformation: Pointer): Int32;
+  external 'kernel32' name 'CreateProcessW';
+function WaitForMultipleObjects(nCount: UInt32; lpHandles: Pointer; bWaitAll: Int32;
+  dwMilliseconds: UInt32): UInt32;
+  external 'kernel32' name 'WaitForMultipleObjects';
+function GetExitCodeProcess(hProcess: Pointer; lpExitCode: Pointer): Int32;
+  external 'kernel32' name 'GetExitCodeProcess';
+function CloseHandle(hObject: Pointer): Int32;
+  external 'kernel32' name 'CloseHandle';
+function GetStdHandle(nStdHandle: UInt32): Pointer;
+  external 'kernel32' name 'GetStdHandle';
 
 type
   TProfileOverride = class
@@ -99,6 +163,8 @@ type
     OutputFile: string;
     DebugOutputFile: string;
     DebugScript: string;
+    TargetName: string;
+    Targets: TStringList;
     ProjType: string;     { 'console' | 'gui' | 'obj' | 'lib' | 'dll' }
     Optimize: string;     { 'size' | 'none' | 'o0'..'o3' | 'os' | 'oz' }
     Mode: string;         { '' | 'debug' | 'release' | 'fast' | 'minimal' | 'tiny' }
@@ -167,6 +233,8 @@ begin
   TestMode := '';
   DebugOutputFile := '';
   DebugScript := '';
+  TargetName := '';
+  Targets := TStringList.Create();
   FmtMode := 'off';
   LintMode := 'off';
   LintOut := '';
@@ -200,6 +268,7 @@ begin
   PreBuildCmds.Free();
   TestArgs.Free();
   RunArgs.Free();
+  Targets.Free();
   Modes.Free();
   Deps.Free();
   Defines.Free();
@@ -524,7 +593,7 @@ begin
       S := '';
     end;
     if Tok = '' then Continue;
-    if AIsPath then
+    if AIsPath and (Copy(LowerCase(Tok), 0, 7) <> 'target:') then
       Tok := ResolveProjPath(ABaseDir, Tok);
     AddUniqueItem(ADest, Tok);
   end;
@@ -601,6 +670,9 @@ begin
   else if (Result = '.dll') or (Result = 'shared') then Result := 'dll';
 end;
 
+var
+  GExplicitOutputSet: Boolean = False;
+
 procedure ApplyIniKey(ACfg: TProjectCfg; const ASec, AKey, AVal: string);
 var
   Prof: TProfileOverride;
@@ -650,6 +722,7 @@ begin
   end;
 
   if AKey = 'name' then ACfg.Name := VClean
+  else if AKey = 'targets' then AddModesList(ACfg.Targets, VClean)
   else if AKey = 'version' then ACfg.Version := VClean
   else if AKey = 'author' then ACfg.Author := VClean
   else if AKey = 'company' then ACfg.Company := VClean
@@ -657,7 +730,11 @@ begin
   else if AKey = 'copyright' then ACfg.Copyright := VClean
   else if AKey = 'license' then ACfg.License := VClean
   else if AKey = 'main' then ACfg.MainFile := ResolveProjPath(ACfg.BaseDir, VClean)
-  else if AKey = 'output' then ACfg.OutputFile := ResolveProjPath(ACfg.BaseDir, VClean)
+  else if AKey = 'output' then
+  begin
+    ACfg.OutputFile := ResolveProjPath(ACfg.BaseDir, VClean);
+    GExplicitOutputSet := True;
+  end
   else if AKey = 'debug-output' then ACfg.DebugOutputFile := ResolveProjPath(ACfg.BaseDir, VClean)
   else if AKey = 'debug-script' then ACfg.DebugScript := ResolveProjPath(ACfg.BaseDir, VClean)
   else if AKey = 'type' then ACfg.ProjType := NormalizeProjType(VClean)
@@ -688,11 +765,24 @@ begin
   else if AKey = 'copy-assets' then AddSplitList(ACfg.CopyAssets, AVal, ACfg.BaseDir, False);
 end;
 
-function LoadProjectCfg(const ATarget: string): TProjectCfg;
+function IsTargetSection(const ASec: string; out ASecTarget: string): Boolean;
+begin
+  ASecTarget := '';
+  if (Length(ASec) > 7) and ((Copy(ASec, 0, 7) = 'target:') or (Copy(ASec, 0, 7) = 'target.')) then
+  begin
+    ASecTarget := LowerCase(Trim(Copy(ASec, 7, Length(ASec) - 7)));
+    Result := ASecTarget <> '';
+    Exit;
+  end;
+  Result := False;
+end;
+
+function LoadProjectCfgEx(const ATarget, ATargetName: string; ARequireMain: Boolean): TProjectCfg;
 var
-  IniFile, Line, Key, Val, CurSec, Stem: string;
+  IniFile, Line, Key, Val, CurSec, Stem, EffTarget, SecTarget: string;
   Lines: TStringList;
   I, EqPos, N: Int;
+  TargetMatched, TargetMainSet, TargetOutputSet: Boolean;
 begin
   IniFile := ResolveIniFile(ATarget);
   if not FileExists(IniFile) then
@@ -700,11 +790,16 @@ begin
     WriteLn(StdErr, 'pbuild error: project.ini not found: ', IniFile);
     Halt(1);
   end;
+  EffTarget := LowerCase(Trim(ATargetName));
   Result := TProjectCfg.Create();
   Result.IniPath := IniFile;
   Result.BaseDir := ExcludeTrailingPathDelimiter(ExtractFilePath(IniFile));
+  Result.TargetName := EffTarget;
 
   CurSec := '';
+  TargetMatched := (EffTarget = '');
+  TargetMainSet := False;
+  TargetOutputSet := False;
   Lines := TStringList.Create();
   try
     Lines.LoadFromFile(IniFile);
@@ -718,26 +813,69 @@ begin
       if (Line[0] = 91) and (Line[N - 1] = 93) then
       begin
         CurSec := LowerCase(Trim(Copy(Line, 1, N - 2)));
+        if IsTargetSection(CurSec, SecTarget) then
+        begin
+          AddUniqueItem(Result.Targets, SecTarget);
+          if EffTarget = SecTarget then
+            TargetMatched := True;
+        end;
         Continue;
+      end;
+      if IsTargetSection(CurSec, SecTarget) then
+      begin
+        if (EffTarget = '') or (EffTarget <> SecTarget) then
+          Continue;
       end;
       EqPos := Pos('=', Line);
       if EqPos <= 0 then Continue;
       Key := LowerCase(Trim(Copy(Line, 0, EqPos)));
       Val := Copy(Line, EqPos + 1, N - (EqPos + 1));
-      ApplyIniKey(Result, CurSec, Key, Val);
+      if IsTargetSection(CurSec, SecTarget) and (EffTarget = SecTarget) then
+      begin
+        GExplicitOutputSet := False;
+        if Key = 'main' then TargetMainSet := True;
+        if Key = 'output' then TargetOutputSet := True;
+        { Target-specific deps/libs/mode can reset inherited output if main/type changes }
+        if Key = 'deps' then Result.Deps.Clear();
+        ApplyIniKey(Result, CurSec, Key, Val);
+        if GExplicitOutputSet then TargetOutputSet := True;
+      end
+      else
+        ApplyIniKey(Result, CurSec, Key, Val);
     end;
   finally
     Lines.Free();
   end;
 
-  if Result.MainFile = '' then
+  if (EffTarget <> '') and (not TargetMatched) then
+  begin
+    WriteLn(StdErr, 'pbuild error: target [target:', EffTarget, '] not found in ', IniFile);
+    Result.Free();
+    Halt(1);
+  end;
+
+  if (EffTarget <> '') and TargetMainSet and (not TargetOutputSet) then
+    Result.OutputFile := '';
+
+  if (Result.MainFile = '') and ARequireMain then
   begin
     WriteLn(StdErr, 'pbuild error: main= is required in ', IniFile);
     Result.Free();
     Halt(1);
   end;
-  Stem := ChangeFileExt(ExtractFileName(Result.MainFile), '');
-  if Result.Name = '' then Result.Name := Stem;
+  if Result.MainFile <> '' then
+    Stem := ChangeFileExt(ExtractFileName(Result.MainFile), '')
+  else if EffTarget <> '' then
+    Stem := EffTarget
+  else
+    Stem := ExtractFileName(Result.BaseDir);
+  if Result.Name = '' then
+  begin
+    if EffTarget <> '' then Result.Name := EffTarget
+    else Result.Name := Stem;
+  end
+  else if (EffTarget <> '') and (Result.Targets.Count > 1) then
+    Result.Name := Result.Name + ':' + EffTarget;
   if Result.OutputFile = '' then
   begin
     if Result.ProjType = 'obj' then
@@ -749,6 +887,11 @@ begin
     else
       Result.OutputFile := ResolveProjPath(Result.BaseDir, 'bin\' + Stem + '.exe');
   end;
+end;
+
+function LoadProjectCfg(const ATarget: string): TProjectCfg;
+begin
+  Result := LoadProjectCfgEx(ATarget, '', True);
 end;
 
 function RunTool(const AExe: string; AArgs: TStringList): Int;
@@ -1114,10 +1257,79 @@ begin
   end;
 end;
 
+function Fnv1a64Hex(const S: string): string; forward;
+
+function HashFileContent(const APath: string): string;
+var
+  Body: string;
+begin
+  if (APath = '') or (not FileExists(APath)) then Exit('missing');
+  Body := ReadTextSafe(APath);
+  Result := IntToStr(Length(Body)) + ':' + Fnv1a64Hex(Body);
+end;
+
+function HashRcAndAssets(const ARcPath: string): string;
+var
+  Body, RcDir, Combined, Tok, Resolved: string;
+  I, N: Int;
+  Seen: TStringList;
+begin
+  if (ARcPath = '') or (not FileExists(ARcPath)) then Exit('missing');
+  Body := ReadTextSafe(ARcPath);
+  RcDir := ExcludeTrailingPathDelimiter(ExtractFilePath(ARcPath));
+  Combined := 'RC=' + IntToStr(Length(Body)) + ':' + Fnv1a64Hex(Body);
+  Seen := TStringList.Create();
+  try
+    { Scan quoted and unquoted tokens inside .rc for referenced asset files (icons/manifests/bitmaps) }
+    N := Length(Body);
+    I := 0;
+    while I < N do
+    begin
+      if UInt8(Body[I]) = 34 then
+      begin
+        Inc(I);
+        Tok := '';
+        while (I < N) and (UInt8(Body[I]) <> 34) do
+        begin
+          Tok := Tok + Chr(UInt8(Body[I]));
+          Inc(I);
+        end;
+        Inc(I);
+      end
+      else if (UInt8(Body[I]) > 32) and (UInt8(Body[I]) <> Ord(',')) then
+      begin
+        Tok := '';
+        while (I < N) and (UInt8(Body[I]) > 32) and (UInt8(Body[I]) <> Ord(',')) and (UInt8(Body[I]) <> 34) do
+        begin
+          Tok := Tok + Chr(UInt8(Body[I]));
+          Inc(I);
+        end;
+      end
+      else
+      begin
+        Inc(I);
+        Continue;
+      end;
+      if (Tok <> '') and (Pos('.', Tok) > 0) then
+      begin
+        Resolved := ResolveProjPath(RcDir, Tok);
+        if FileExists(Resolved) and (Seen.IndexOf(LowerCase(Resolved)) < 0) then
+        begin
+          Seen.Add(LowerCase(Resolved));
+          Combined := Combined + '|' + LowerCase(Tok) + '=' + HashFileContent(Resolved);
+        end;
+      end;
+    end;
+  finally
+    Seen.Free();
+  end;
+  Result := Fnv1a64Hex(Combined);
+end;
+
 function EnsureCachedRcFiles(ACfg: TProjectCfg; const ACacheDir: string;
   ACachedRes: TStringList; AFallbackRc: TStringList): Int;
 var
-  RccExe, RcPath, ResPath, Stem: string;
+  RccExe, RcPath, ResPath, HashPath, CurHash, Stem: string;
   I, Rc: Int;
   Args: TStringList;
 begin
@@ -1133,14 +1345,18 @@ begin
     end;
     Stem := ChangeFileExt(ExtractFileName(RcPath), '');
     ResPath := IncludeTrailingPathDelimiter(ACacheDir) + 'rc_' + IntToStr(I) + '_' + Stem + '.res';
-    if (GetFileMTimeU64(ResPath) = 0) or (GetFileMTimeU64(RcPath) > GetFileMTimeU64(ResPath)) then
+    HashPath := ResPath + '.hash';
+    CurHash := HashRcAndAssets(RcPath);
+    if (not FileExists(ResPath)) or (ReadTextSafe(HashPath) <> CurHash) then
     begin
+      WriteLn('[pbuild] Compiling RC -> ', ExtractFileName(ResPath), ' (hash ', Copy(CurHash, 0, 8), ')');
       Args := TStringList.Create();
       try
         Args.Add(RcPath);
         Args.Add(ResPath);
         Rc := RunTool(RccExe, Args);
         if Rc <> 0 then Exit(Rc);
+        WriteTextNoBom(HashPath, CurHash);
       finally
         Args.Free();
       end;
@@ -1152,7 +1368,7 @@ end;
 function EnsureCachedFrmFiles(ACfg: TProjectCfg; const ACacheDir: string;
   out AUsedCacheUnitPath: Boolean; AFallbackFrm: TStringList): Int;
 var
-  FrmExe, FrmPath, Stem, OutPas: string;
+  FrmExe, FrmPath, Stem, OutPas, HashPath, CurHash: string;
   I, Rc: Int;
   Args: TStringList;
 begin
@@ -1169,14 +1385,18 @@ begin
     end;
     Stem := ChangeFileExt(ExtractFileName(FrmPath), '');
     OutPas := IncludeTrailingPathDelimiter(ACacheDir) + Stem + '_ui.pas';
-    if (GetFileMTimeU64(OutPas) = 0) or (GetFileMTimeU64(FrmPath) > GetFileMTimeU64(OutPas)) then
+    HashPath := OutPas + '.hash';
+    CurHash := HashFileContent(FrmPath);
+    if (not FileExists(OutPas)) or (ReadTextSafe(HashPath) <> CurHash) then
     begin
+      WriteLn('[pbuild] Converting FRM -> ', ExtractFileName(OutPas), ' (hash ', Copy(CurHash, 0, 8), ')');
       Args := TStringList.Create();
       try
         Args.Add(FrmPath);
         Args.Add(OutPas);
         Rc := RunTool(FrmExe, Args);
         if Rc <> 0 then Exit(Rc);
+        WriteTextNoBom(HashPath, CurHash);
       finally
         Args.Free();
       end;
@@ -1212,18 +1432,22 @@ begin
   try
     SL.Add(LowerCase(AOutBin));
     SL.Add(AEffMode);
+    SL.Add(ACfg.TargetName);
     SL.Add(ACfg.ProjType);
     SL.Add(AEffOpt);
     SL.Add(ACfg.Version + '|' + ACfg.Company + '|' + ACfg.Description + '|' + ACfg.Copyright);
-    SL.Add(LowerCase(ACfg.IconFile) + '|' + LowerCase(ACfg.ManifestFile));
+    SL.Add(LowerCase(ACfg.IconFile) + '=' + HashFileContent(ACfg.IconFile) + '|' +
+           LowerCase(ACfg.ManifestFile) + '=' + HashFileContent(ACfg.ManifestFile));
     SL.Add(AEffLint + '|' + LowerCase(AEffLintDis) + '|' + IntToStr(AEffMaxLines));
     SL.Add(LowerCase(ACfg.DebugOutputFile) + '|' + ACfg.TestMode + '|' + ACfg.RunArgs.Text);
     for I := 0 to ACfg.Defines.Count - 1 do SL.Add('D:' + ACfg.Defines.Strings[I]);
     for I := 0 to ACfg.Libs.Count - 1 do SL.Add('L:' + LowerCase(ACfg.Libs.Strings[I]));
     for I := 0 to ACfg.UnitPaths.Count - 1 do SL.Add('U:' + LowerCase(ACfg.UnitPaths.Strings[I]));
-    for I := 0 to ACfg.RcFiles.Count - 1 do SL.Add('RC:' + LowerCase(ACfg.RcFiles.Strings[I]));
+    for I := 0 to ACfg.RcFiles.Count - 1 do
+      SL.Add('RC:' + LowerCase(ACfg.RcFiles.Strings[I]) + '=' + HashRcAndAssets(ACfg.RcFiles.Strings[I]));
     for I := 0 to ACfg.ResFiles.Count - 1 do SL.Add('RES:' + LowerCase(ACfg.ResFiles.Strings[I]));
-    for I := 0 to ACfg.FrmFiles.Count - 1 do SL.Add('FRM:' + LowerCase(ACfg.FrmFiles.Strings[I]));
+    for I := 0 to ACfg.FrmFiles.Count - 1 do
+      SL.Add('FRM:' + LowerCase(ACfg.FrmFiles.Strings[I]) + '=' + HashFileContent(ACfg.FrmFiles.Strings[I]));
     if AProf <> nil then
     begin
       SL.Add('PO:' + LowerCase(AProf.OutputFile));
@@ -1239,15 +1463,57 @@ begin
   Result := LowerCase(AOutBin) + '|' + AEffMode + '|' + ACfg.ProjType + '|' + Fnv1a64Hex(Raw);
 end;
 
+function ReadSdkConfigPath(const ABinDir, AKey, AFallbackRel: string): string;
+var
+  CfgPath, Line, K, V: string;
+  SL: TStringList;
+  I, P: Int;
+begin
+  Result := '';
+  CfgPath := IncludeTrailingPathDelimiter(ABinDir) + 'blaise.cfg';
+  if FileExists(CfgPath) then
+  begin
+    SL := TStringList.Create();
+    try
+      SL.LoadFromFile(CfgPath);
+      for I := 0 to SL.Count - 1 do
+      begin
+        Line := Trim(SL.Strings[I]);
+        if (Line = '') or (UInt8(Line[0]) = Ord('#')) then Continue;
+        P := Pos('=', Line);
+        if P <= 0 then Continue;
+        K := LowerCase(Trim(Copy(Line, 0, P)));
+        if K = LowerCase(AKey) then
+        begin
+          V := Trim(Copy(Line, P + 1, Length(Line) - (P + 1)));
+          if V <> '' then
+          begin
+            if (Pos(':', V) >= 0) or (Copy(V, 0, 2) = '\\') or (UInt8(V[0]) = Ord('/')) then
+              Result := ExpandFileName(ReplaceSubstr(V, '/', '\'))
+            else
+              Result := ExpandFileName(IncludeTrailingPathDelimiter(ABinDir) + ReplaceSubstr(V, '/', '\'));
+          end;
+          Exit;
+        end;
+      end;
+    finally
+      SL.Free();
+    end;
+  end;
+  if AFallbackRel <> '' then
+    Result := ExpandFileName(IncludeTrailingPathDelimiter(ABinDir) + AFallbackRel);
+end;
+
 procedure CollectDebugSdkArgs(const APascalExe: string; AArgs: TStringList);
 var
-  DbgDir: string;
+  DbgDir, BinDir: string;
   SR: TWin32FindDataW;
   H: Pointer;
   Pat: TWideBuf;
   Item: string;
 begin
-  DbgDir := ExpandFileName(ExtractFilePath(APascalExe) + '..\lib-debug');
+  BinDir := ExtractFilePath(ExpandFileName(APascalExe));
+  DbgDir := ReadSdkConfigPath(BinDir, 'debug-lib', '..\lib-debug');
   if not FileExists(DbgDir + '\librtl.a') then Exit;
   AArgs.Add('--rtl-lib');
   AArgs.Add(DbgDir);
@@ -1409,7 +1675,7 @@ function BuildSingleProject(ACfg: TProjectCfg; ADebugCmd: Boolean;
   AForce, AIsMultiMode, AIsPrimaryMode: Boolean; ADepOuts: TStringList; out AOutBin: string): Int;
 var
   PascalExe, OutDir, EffMode, EffFmt, EffLint, EffLintOut, EffOpt, EffLintDis: string;
-  CacheDir, StampPath, StampExpect, AutoVerRes: string;
+  CacheDir, CacheSub, StampPath, StampExpect, AutoVerRes: string;
   Args, CachedRes, FallbackRc, FallbackFrm: TStringList;
   I, Rc: Int;
   EffMaxLines: Int32;
@@ -1460,7 +1726,9 @@ begin
   Rc := RunPasFmtForProject(ACfg, EffFmt);
   if Rc <> 0 then Exit(Rc);
 
-  CacheDir := IncludeTrailingPathDelimiter(ACfg.BaseDir) + '.pbuild-cache\' + EffMode;
+  CacheSub := EffMode;
+  if ACfg.TargetName <> '' then CacheSub := ACfg.TargetName + '_' + EffMode;
+  CacheDir := IncludeTrailingPathDelimiter(ACfg.BaseDir) + '.pbuild-cache\' + CacheSub;
   StampPath := CacheDir + '\build.stamp';
   StampExpect := ComputeConfigStamp(ACfg, AOutBin, EffMode, EffOpt, EffLint, EffLintDis, EffMaxLines, Prof);
 
@@ -1571,25 +1839,25 @@ begin
   end;
 end;
 
-function BuildWithDeps(const ATarget: string; ADebugCmd: Boolean;
+function BuildWithDepsEx(const ATarget, ATargetName: string; ADebugCmd: Boolean;
   const AModeOverride, AFmtOverride, ALintOverride, ALintOutOverride: string;
-  AForce, AIsMultiMode, AIsPrimaryMode: Boolean;
+  AForce, ADepForce, AIsMultiMode, AIsPrimaryMode: Boolean;
   AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls: TStringList;
   out AOutBin: string; out AOutType: string): Int;
 var
   Cfg: TProjectCfg;
-  Key, DepTarget, DepOut, DepType, DstDll, MyOutDir: string;
+  Key, DepRaw, DepTarget, DepTargetName, DepOut, DepType, DstDll, MyOutDir: string;
   I, J, Idx, Rc: Int;
   DepOuts, LocalDlls: TStringList;
 begin
-  Cfg := LoadProjectCfg(ATarget);
+  Cfg := LoadProjectCfgEx(ATarget, ATargetName, True);
   DepOuts := TStringList.Create();
   LocalDlls := TStringList.Create();
   try
-    Key := LowerCase(Cfg.IniPath);
+    Key := LowerCase(Cfg.IniPath) + '#' + LowerCase(Trim(ATargetName));
     if AActiveStack.IndexOf(Key) >= 0 then
     begin
-      WriteLn(StdErr, 'pbuild error: dependency cycle detected at ', Cfg.IniPath);
+      WriteLn(StdErr, 'pbuild error: dependency cycle detected at ', Key);
       Exit(1);
     end;
     Idx := ABuiltKeys.IndexOf(Key);
@@ -1604,9 +1872,19 @@ begin
     try
       for I := 0 to Cfg.Deps.Count - 1 do
       begin
-        DepTarget := ResolveIniFile(Cfg.Deps.Strings[I]);
+        DepRaw := Cfg.Deps.Strings[I];
+        if Copy(LowerCase(DepRaw), 0, 7) = 'target:' then
+        begin
+          DepTarget := Cfg.IniPath;
+          DepTargetName := LowerCase(Trim(Copy(DepRaw, 7, Length(DepRaw) - 7)));
+        end
+        else
+        begin
+          DepTarget := ResolveIniFile(DepRaw);
+          DepTargetName := '';
+        end;
         { Propagate debug or explicit mode override; keep obj/lib/dll types }
-        Rc := BuildWithDeps(DepTarget, False, AModeOverride, '', '', '', AForce, False, True,
+        Rc := BuildWithDepsEx(DepTarget, DepTargetName, False, AModeOverride, '', '', '', ADepForce, ADepForce, False, True,
           AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls, DepOut, DepType);
         if Rc <> 0 then Exit(Rc);
 
@@ -1651,6 +1929,282 @@ begin
     LocalDlls.Free();
     DepOuts.Free();
     Cfg.Free();
+  end;
+end;
+
+function BuildWithDeps(const ATarget: string; ADebugCmd: Boolean;
+  const AModeOverride, AFmtOverride, ALintOverride, ALintOutOverride: string;
+  AForce, AIsMultiMode, AIsPrimaryMode: Boolean;
+  AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls: TStringList;
+  out AOutBin: string; out AOutType: string): Int;
+begin
+  Result := BuildWithDepsEx(ATarget, '', ADebugCmd, AModeOverride, AFmtOverride,
+    ALintOverride, ALintOutOverride, AForce, AForce, AIsMultiMode, AIsPrimaryMode,
+    AActiveStack, ABuiltKeys, ABuiltBins, ABuiltTypes, ABuiltDlls, AOutBin, AOutType);
+end;
+
+function JsonEscape(const S: string): string;
+var
+  I: Int;
+  B: UInt8;
+begin
+  Result := '';
+  for I := 0 to Length(S) - 1 do
+  begin
+    B := UInt8(S[I]);
+    if B = 34 then Result := Result + '\"'
+    else if B = 92 then Result := Result + '\\'
+    else if B = 10 then Result := Result + '\n'
+    else if B = 13 then Result := Result + '\r'
+    else if B = 9 then Result := Result + '\t'
+    else Result := Result + Chr(B);
+  end;
+end;
+
+function QuoteShellArg(const S: string): string;
+begin
+  if (Pos(' ', S) >= 0) or (Pos(#9, S) >= 0) or (S = '') then
+    Result := '"' + S + '"'
+  else
+    Result := S;
+end;
+
+function RunParallelWorkers(const ALabels, ACmdLines, ALogPaths: TStringList;
+  AMaxJobs: Int): Int;
+const
+  MAX_POOL = 16;
+var
+  HProc: array[0..MAX_POOL - 1] of Pointer;
+  HThread: array[0..MAX_POOL - 1] of Pointer;
+  HLog: array[0..MAX_POOL - 1] of Pointer;
+  JobIdxOfSlot: array[0..MAX_POOL - 1] of Int;
+  SlotUsed: array[0..MAX_POOL - 1] of Boolean;
+  WaitHandles: array[0..MAX_POOL - 1] of Pointer;
+  WaitSlots: array[0..MAX_POOL - 1] of Int;
+  I, NextJob, TotalJobs, ActiveCount, PoolLimit, Slot, WaitN, FinishedSlot: Int;
+  WaitRes, ExitCodeU: UInt32;
+  SA: TSecurityAttributesW;
+  SI: TStartupInfoW;
+  PI: TProcessInfoW;
+  LogW, CmdW: TWideBuf;
+  StdInH: Pointer;
+  LogTxt: string;
+begin
+  Result := 0;
+  TotalJobs := ACmdLines.Count;
+  if TotalJobs <= 0 then Exit(0);
+  PoolLimit := AMaxJobs;
+  if PoolLimit < 1 then PoolLimit := 1;
+  if PoolLimit > MAX_POOL then PoolLimit := MAX_POOL;
+  if PoolLimit > TotalJobs then PoolLimit := TotalJobs;
+
+  for I := 0 to MAX_POOL - 1 do
+  begin
+    SlotUsed[I] := False;
+    HProc[I] := nil;
+    HThread[I] := nil;
+    HLog[I] := nil;
+    JobIdxOfSlot[I] := -1;
+  end;
+  StdInH := GetStdHandle(UInt32($FFFFFFF6)); { STD_INPUT_HANDLE = -10 }
+  NextJob := 0;
+  ActiveCount := 0;
+
+  while (NextJob < TotalJobs) or (ActiveCount > 0) do
+  begin
+    while (NextJob < TotalJobs) and (ActiveCount < PoolLimit) and (Result = 0) do
+    begin
+      Slot := -1;
+      for I := 0 to PoolLimit - 1 do
+        if not SlotUsed[I] then begin Slot := I; Break; end;
+      if Slot < 0 then Break;
+
+      ForceDirectories(ExtractFilePath(ALogPaths.Strings[NextJob]));
+      SA.NLength := UInt32(SizeOf(TSecurityAttributesW));
+      SA.Pad0 := 0;
+      SA.LpSecurityDescriptor := nil;
+      SA.BInheritHandle := 1;
+      SA.Pad1 := 0;
+
+      LogW := Utf8ToWide(ALogPaths.Strings[NextJob]);
+      HLog[Slot] := CreateFileW(Pointer(LogW), GENERIC_WRITE_ACC, FILE_SHARE_RW,
+        @SA, CREATE_ALWAYS_MODE, FILE_ATTR_NORMAL, nil);
+      if UInt64(HLog[Slot]) = INVALID_HANDLE_VALUE_U64 then
+      begin
+        WriteLn(StdErr, '[pbuild] error: cannot create worker log: ', ALogPaths.Strings[NextJob]);
+        Result := 1;
+        Break;
+      end;
+
+      FillByte(SI, SizeOf(TStartupInfoW), 0);
+      SI.Cb := UInt32(SizeOf(TStartupInfoW));
+      SI.DwFlags := STARTF_USESTDHANDLES;
+      SI.HStdInput := StdInH;
+      SI.HStdOutput := HLog[Slot];
+      SI.HStdError := HLog[Slot];
+      FillByte(PI, SizeOf(TProcessInfoW), 0);
+
+      CmdW := Utf8ToWide(ACmdLines.Strings[NextJob]);
+      if CreateProcessW(nil, Pointer(CmdW), nil, nil, 1, CREATE_NO_WINDOW,
+           nil, nil, @SI, @PI) = 0 then
+      begin
+        CloseHandle(HLog[Slot]);
+        HLog[Slot] := nil;
+        WriteLn(StdErr, '[pbuild] error: CreateProcessW failed for job ', ALabels.Strings[NextJob]);
+        Result := 1;
+        Break;
+      end;
+
+      HProc[Slot] := PI.HProcess;
+      HThread[Slot] := PI.HThread;
+      JobIdxOfSlot[Slot] := NextJob;
+      SlotUsed[Slot] := True;
+      Inc(ActiveCount);
+      Inc(NextJob);
+    end;
+
+    if ActiveCount <= 0 then Break;
+    WaitN := 0;
+    for I := 0 to PoolLimit - 1 do
+      if SlotUsed[I] then
+      begin
+        WaitHandles[WaitN] := HProc[I];
+        WaitSlots[WaitN] := I;
+        Inc(WaitN);
+      end;
+    WaitRes := WaitForMultipleObjects(UInt32(WaitN), @WaitHandles[0], 0, WAIT_INFINITE);
+    if (WaitRes = WAIT_FAILED_U32) or (WaitRes >= UInt32(WaitN)) then
+    begin
+      Result := 1;
+      Break;
+    end;
+
+    FinishedSlot := WaitSlots[Int(WaitRes)];
+    ExitCodeU := 1;
+    GetExitCodeProcess(HProc[FinishedSlot], @ExitCodeU);
+    CloseHandle(HProc[FinishedSlot]);
+    CloseHandle(HThread[FinishedSlot]);
+    CloseHandle(HLog[FinishedSlot]);
+    HProc[FinishedSlot] := nil;
+    HThread[FinishedSlot] := nil;
+    HLog[FinishedSlot] := nil;
+    SlotUsed[FinishedSlot] := False;
+    Dec(ActiveCount);
+
+    LogTxt := ReadTextSafe(ALogPaths.Strings[JobIdxOfSlot[FinishedSlot]]);
+    WriteLn('[pbuild] Worker finished [', ALabels.Strings[JobIdxOfSlot[FinishedSlot]], '] (exit ', ExitCodeU, ')');
+    if LogTxt <> '' then
+      Write(LogTxt);
+    if (ExitCodeU <> 0) and (Result = 0) then
+      Result := Int(ExitCodeU);
+  end;
+end;
+
+function WriteCompileManifest(const AIniTarget: string; ATargetNames, AModeList: TStringList;
+  const AMainTargetName, AMainMode, AOutManifestPath: string): Int;
+var
+  SL: TStringList;
+  TI, MI, I, EntryCount: Int;
+  TList, MList, Args: TStringList;
+  Cfg, BaseCfg: TProjectCfg;
+  PascalExe, EffTarget, EffMode, EffOpt, OutBin, CmdLine, Line: string;
+  Prof: TProfileOverride;
+begin
+  Result := 0;
+  PascalExe := FindSiblingExe('pascal.exe');
+  BaseCfg := LoadProjectCfgEx(AIniTarget, '', False);
+  TList := TStringList.Create();
+  MList := TStringList.Create();
+  SL := TStringList.Create();
+  try
+    if ATargetNames.Count > 0 then
+    begin
+      for I := 0 to ATargetNames.Count - 1 do TList.Add(ATargetNames.Strings[I]);
+    end
+    else if AMainTargetName <> '' then
+      TList.Add(AMainTargetName)
+    else if BaseCfg.Targets.Count > 0 then
+    begin
+      for I := 0 to BaseCfg.Targets.Count - 1 do TList.Add(BaseCfg.Targets.Strings[I]);
+    end
+    else
+      TList.Add('');
+
+    if AModeList.Count > 0 then
+    begin
+      for I := 0 to AModeList.Count - 1 do MList.Add(AModeList.Strings[I]);
+    end
+    else if AMainMode <> '' then
+      MList.Add(AMainMode)
+    else if BaseCfg.Modes.Count > 0 then
+    begin
+      for I := 0 to BaseCfg.Modes.Count - 1 do MList.Add(BaseCfg.Modes.Strings[I]);
+    end
+    else
+      MList.Add('');
+
+    SL.Add('[');
+    EntryCount := 0;
+    for TI := 0 to TList.Count - 1 do
+    begin
+      EffTarget := TList.Strings[TI];
+      for MI := 0 to MList.Count - 1 do
+      begin
+        Cfg := LoadProjectCfgEx(AIniTarget, EffTarget, True);
+        Args := TStringList.Create();
+        try
+          EffMode := EffectiveModeName(Cfg, False, MList.Strings[MI]);
+          Prof := Cfg.FindProfile(EffMode);
+          EffOpt := Cfg.Optimize;
+          if (Prof <> nil) and (Prof.Optimize <> '') then EffOpt := Prof.Optimize;
+          if (Prof <> nil) and (Prof.OutputFile <> '') then OutBin := Prof.OutputFile
+          else if (EffMode = 'debug') and (Cfg.DebugOutputFile <> '') then OutBin := Cfg.DebugOutputFile
+          else if (MList.Count > 1) and (MI > 0) then
+            OutBin := ChangeFileExt(Cfg.OutputFile, '') + '_' + EffMode + ExtractFileExt(Cfg.OutputFile)
+          else OutBin := Cfg.OutputFile;
+
+          if Cfg.ProjType = 'gui' then Args.Add('--gui')
+          else if Cfg.ProjType = 'dll' then Args.Add('--shared');
+          AddOptFlagsForMode(Cfg, EffMode = 'debug', EffMode, EffOpt, Args);
+          for I := 0 to Cfg.UnitPaths.Count - 1 do begin Args.Add('--unit-path'); Args.Add(Cfg.UnitPaths.Strings[I]); end;
+          for I := 0 to Cfg.Libs.Count - 1 do AddProjectLibArg(Cfg.Libs.Strings[I], Args);
+          for I := 0 to Cfg.Defines.Count - 1 do begin Args.Add('-d'); Args.Add(Cfg.Defines.Strings[I]); end;
+          Args.Add('--source'); Args.Add(Cfg.MainFile);
+          if Cfg.ProjType = 'lib' then begin Args.Add('--emit-lib'); Args.Add(OutBin); end
+          else begin Args.Add('--output'); Args.Add(OutBin); end;
+
+          CmdLine := QuoteShellArg(PascalExe);
+          for I := 0 to Args.Count - 1 do CmdLine := CmdLine + ' ' + QuoteShellArg(Args.Strings[I]);
+
+          if EntryCount > 0 then SL.Add('  ,');
+          SL.Add('  {');
+          SL.Add('    "directory": "' + JsonEscape(Cfg.BaseDir) + '",');
+          SL.Add('    "file": "' + JsonEscape(Cfg.MainFile) + '",');
+          SL.Add('    "output": "' + JsonEscape(OutBin) + '",');
+          SL.Add('    "target": "' + JsonEscape(EffTarget) + '",');
+          SL.Add('    "mode": "' + JsonEscape(EffMode) + '",');
+          SL.Add('    "type": "' + JsonEscape(Cfg.ProjType) + '",');
+          SL.Add('    "command": "' + JsonEscape(CmdLine) + '",');
+          Line := '    "arguments": ["' + JsonEscape(PascalExe) + '"';
+          for I := 0 to Args.Count - 1 do Line := Line + ', "' + JsonEscape(Args.Strings[I]) + '"';
+          Line := Line + ']';
+          SL.Add(Line);
+          SL.Add('  }');
+          Inc(EntryCount);
+        finally
+          Args.Free();
+          Cfg.Free();
+        end;
+      end;
+    end;
+    SL.Add(']');
+    WriteTextNoBom(AOutManifestPath, SL.Text);
+    WriteLn('[pbuild] Wrote compile manifest: ', AOutManifestPath, ' (', EntryCount, ' entries)');
+  finally
+    SL.Free();
+    MList.Free();
+    TList.Free();
+    BaseCfg.Free();
   end;
 end;
 
@@ -1975,6 +2529,8 @@ begin
   WriteLn('');
   WriteLn('3. Quy trinh build / debug / kiem tra hang ngay:');
   WriteLn('   - Build tang toc (incremental cache .rc/.res/.frm/.o + hash build.stamp):  pbuild build');
+  WriteLn('   - Build song song & da target / che do:                                 pbuild build -j 4 --all-targets --all-modes');
+  WriteLn('   - Xuat JSON compile manifest (compile_commands.json):                     pbuild manifest');
   WriteLn('   - Debug sau vao SDK/RTL (xuat ra *_dbg.exe hoac debug-output=):            pbuild debug  hoac  pbuild build --debug');
   WriteLn('   - Format ma nguon theo CODING_STYLE:                                      pbuild fmt  (hoac pbuild fmt --check)');
   WriteLn('   - Kiem tra AST/semantic LINT-001..015:                                    pbuild lint --strict --lint-out=lint.txt');
@@ -1997,6 +2553,7 @@ begin
   WriteLn('  pbuild fmt     [--check] [dir|ini]         Format/check project Pascal files via pasfmt');
   WriteLn('  pbuild lint    [--strict] [--lint-out=f] [dir|ini]  Run AST style linter (pascal --check --lint)');
   WriteLn('  pbuild clean   [--all] [dir|ini]           Remove outputs, cache, *_ui.pas');
+  WriteLn('  pbuild manifest [dir|ini] [--out <file>]   Emit JSON compile database (compile_commands.json)');
   WriteLn('  pbuild inspect [libinfo args...]           Inspect .a / .o declarations via libinfo.exe');
   WriteLn('  pbuild explain [code|keyword|all]          Explain errors/lint rules with fix examples (libinfo)');
   WriteLn('  pbuild docs    [--html [dir] | libinfo]    Export SDK Markdown/Text/Javadoc HTML docs');
@@ -2006,12 +2563,14 @@ begin
   WriteLn('  pbuild guide                               Show step-by-step project creation & CLI guide');
   WriteLn('  pbuild --version | --help');
   WriteLn('');
+  WriteLn('Targets & Pool:  --target <name> | --all-targets | -j <N> | --jobs <N> | --emit-manifest[=<file>]');
   WriteLn('Overrides (CLI): --debug | --release | --fast | --minimal | --tiny | --mode <name> | --modes=<list> | --all-modes');
   WriteLn('Style flags:     --fmt-check | --fmt-fix | --lint | --lint-strict | --lint-out <f> | --lint-disable <csv> | --lint-max-lines <N>');
   WriteLn('');
   WriteLn('project.ini sections & keys (supports spaces after "=", ";" lists, or repeat lines):');
-  WriteLn('  [project]  name, main, output, debug-output, debug-script, type, mode, modes, test-mode, optimize, deps,');
+  WriteLn('  [project]  name, main, output, debug-output, debug-script, type, mode, modes, targets, test-mode, optimize, deps,');
   WriteLn('             form/frm, rc, res, icon, manifest, unit-path, lib, define, run-args, test-args');
+  WriteLn('  [target.<name>] or [target:<name>]  Per-target type, main, output, deps=target:<other>;..., define, lib');
   WriteLn('  [metadata] version, author, company, description, copyright, license -> auto VERSIONINFO');
   WriteLn('  [fmt]      mode=off|check|fix, long-line=120');
   WriteLn('  [lint]     mode=off|on|strict, out=<file>, disable=<csv>, max-lines=180');
@@ -2019,16 +2578,259 @@ begin
   WriteLn('  [profile.<mode>] output, optimize, fmt, lint, disable, max-lines, define, lib, pre-build, post-build');
 end;
 
+function FindSelfExe(): string;
 var
-  Cmd, Target, OutBin, OutType, DbgScript, PdrExe, InfoExe, ModeOverride, Arg, PrimaryMode, ModeTok: string;
-  FmtOverride, LintOverride, LintOutOverride: string;
-  Cfg: TProjectCfg;
-  Rc, K, MI: Int;
-  PdrArgs, InfoArgs, RunArgs, ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, Visited: TStringList;
-  CliModes, TargetModes, SummaryModes, SummaryBins: TStringList;
-  HasCmd, HasTarget, ForceBuild, CleanAll, FmtCheckFlag, AllModesFlag, IsMulti: Boolean;
+  Buf: array[0..1023] of UInt8;
+  Len, I: Int;
+begin
+  Result := '';
+  Len := Int(GetModuleFileNameA(nil, @Buf[0], 1024));
+  for I := 0 to Len - 1 do
+    Result := Result + Chr(Buf[I]);
+  if Result = '' then Result := ParamStr(0);
+end;
+
+function RunTargetsWaveAndWorkers(const AIniFile: string; ATargetList, AModeList: TStringList;
+  const APrimaryMode, AFmtOverride, ALintOverride, ALintOutOverride: string;
+  AForce: Boolean; AJobs: Int): Int;
+var
+  TCfg: TProjectCfg;
+  BuiltTargets, PendingTargets, WaveTargets, ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls: TStringList;
+  JobLabels, JobCmds, JobLogs, SummaryModes, SummaryBins: TStringList;
+  TI, MI, DI, K, WaveRound, Rc: Int;
+  TName, DepRaw, DepT, ModeTok, OutBin, OutType, SelfExe, CmdLine, LogFile, IniPath: string;
+  Ready, AnyMultiMode: Boolean;
   BinSz: UInt32;
   FSz: TFileInputStream;
+begin
+  Result := 0;
+  IniPath := ResolveIniFile(AIniFile);
+  BuiltTargets := TStringList.Create();
+  PendingTargets := TStringList.Create();
+  WaveTargets := TStringList.Create();
+  SummaryModes := TStringList.Create();
+  SummaryBins := TStringList.Create();
+  try
+    if ATargetList.Count = 0 then PendingTargets.Add('')
+    else
+      for TI := 0 to ATargetList.Count - 1 do
+        AddUniqueItem(PendingTargets, ATargetList.Strings[TI]);
+
+    SelfExe := FindSelfExe();
+    AnyMultiMode := (AModeList.Count > 1);
+    WaveRound := 0;
+
+    while PendingTargets.Count > 0 do
+    begin
+      WaveTargets.Clear();
+      for TI := 0 to PendingTargets.Count - 1 do
+      begin
+        TName := PendingTargets.Strings[TI];
+        TCfg := LoadProjectCfgEx(IniPath, TName, True);
+        try
+          Ready := True;
+          for DI := 0 to TCfg.Deps.Count - 1 do
+          begin
+            DepRaw := LowerCase(TCfg.Deps.Strings[DI]);
+            if Copy(DepRaw, 0, 7) = 'target:' then
+            begin
+              DepT := Trim(Copy(DepRaw, 7, Length(DepRaw) - 7));
+              if (BuiltTargets.IndexOf(DepT) < 0) and (PendingTargets.IndexOf(DepT) >= 0) then
+              begin
+                Ready := False;
+                Break;
+              end;
+            end;
+          end;
+          if Ready then WaveTargets.Add(TName);
+        finally
+          TCfg.Free();
+        end;
+      end;
+
+      if WaveTargets.Count = 0 then
+      begin
+        WriteLn(StdErr, 'pbuild error: dependency cycle between [target:*] entries in ', IniPath);
+        Exit(1);
+      end;
+
+      if (AJobs > 1) and ((WaveTargets.Count * AModeList.Count) > 1) then
+      begin
+        { Pre-build dependencies once sequentially before parallel fan-out so workers never race on deps }
+        for TI := 0 to WaveTargets.Count - 1 do
+        begin
+          TName := WaveTargets.Strings[TI];
+          TCfg := LoadProjectCfgEx(IniPath, TName, True);
+          try
+            for DI := 0 to TCfg.Deps.Count - 1 do
+            begin
+              DepRaw := TCfg.Deps.Strings[DI];
+              if Copy(LowerCase(DepRaw), 0, 7) = 'target:' then
+              begin
+                DepT := LowerCase(Trim(Copy(DepRaw, 7, Length(DepRaw) - 7)));
+                if BuiltTargets.IndexOf(DepT) >= 0 then Continue;
+                DepRaw := IniPath;
+              end
+              else
+              begin
+                DepT := '';
+                DepRaw := ResolveIniFile(DepRaw);
+              end;
+              ActiveStack := TStringList.Create();
+              BuiltKeys := TStringList.Create();
+              BuiltBins := TStringList.Create();
+              BuiltTypes := TStringList.Create();
+              BuiltDlls := TStringList.Create();
+              try
+                Rc := BuildWithDepsEx(DepRaw, DepT, False, '',
+                  '', '', '', AForce, AForce, False, True,
+                  ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType);
+                if Rc <> 0 then Exit(Rc);
+              finally
+                BuiltDlls.Free();
+                BuiltTypes.Free();
+                BuiltBins.Free();
+                BuiltKeys.Free();
+                ActiveStack.Free();
+              end;
+            end;
+          finally
+            TCfg.Free();
+          end;
+        end;
+
+        JobLabels := TStringList.Create();
+        JobCmds := TStringList.Create();
+        JobLogs := TStringList.Create();
+        try
+          for TI := 0 to WaveTargets.Count - 1 do
+          begin
+            TName := WaveTargets.Strings[TI];
+            for MI := 0 to AModeList.Count - 1 do
+            begin
+              ModeTok := AModeList.Strings[MI];
+              CmdLine := QuoteShellArg(SelfExe) + ' build ' + QuoteShellArg(IniPath);
+              if TName <> '' then CmdLine := CmdLine + ' --target ' + QuoteShellArg(TName);
+              if ModeTok <> '' then CmdLine := CmdLine + ' --mode ' + QuoteShellArg(ModeTok);
+              if AnyMultiMode then CmdLine := CmdLine + ' --worker-multi ' + QuoteShellArg(APrimaryMode);
+              if AForce then CmdLine := CmdLine + ' --force-self';
+              if AFmtOverride <> '' then CmdLine := CmdLine + ' --fmt-' + AFmtOverride;
+              if ALintOverride = 'strict' then CmdLine := CmdLine + ' --lint-strict'
+              else if ALintOverride = 'on' then CmdLine := CmdLine + ' --lint';
+              if ALintOutOverride <> '' then CmdLine := CmdLine + ' --lint-out ' + QuoteShellArg(ALintOutOverride);
+
+              LogFile := ExcludeTrailingPathDelimiter(ExtractFilePath(IniPath)) +
+                '\.pbuild-cache\worker_w' + IntToStr(WaveRound) + '_' + IntToStr(JobCmds.Count) + '.log';
+              if TName <> '' then JobLabels.Add(TName + ':' + ModeTok)
+              else JobLabels.Add(ModeTok);
+              JobCmds.Add(CmdLine);
+              JobLogs.Add(LogFile);
+            end;
+          end;
+          WriteLn('[pbuild] Parallel wave ', WaveRound, ': ', JobCmds.Count, ' job(s) across -j ', AJobs);
+          Rc := RunParallelWorkers(JobLabels, JobCmds, JobLogs, AJobs);
+          if Rc <> 0 then Exit(Rc);
+        finally
+          JobLogs.Free();
+          JobCmds.Free();
+          JobLabels.Free();
+        end;
+      end
+      else
+      begin
+        for TI := 0 to WaveTargets.Count - 1 do
+        begin
+          TName := WaveTargets.Strings[TI];
+          for MI := 0 to AModeList.Count - 1 do
+          begin
+            ModeTok := AModeList.Strings[MI];
+            ActiveStack := TStringList.Create();
+            BuiltKeys := TStringList.Create();
+            BuiltBins := TStringList.Create();
+            BuiltTypes := TStringList.Create();
+            BuiltDlls := TStringList.Create();
+            try
+              Rc := BuildWithDepsEx(IniPath, TName, False, ModeTok,
+                AFmtOverride, ALintOverride, ALintOutOverride, AForce, AForce,
+                AnyMultiMode, SameText(ModeTok, APrimaryMode),
+                ActiveStack, BuiltKeys, BuiltBins,
+                BuiltTypes, BuiltDlls, OutBin, OutType);
+              if Rc <> 0 then Exit(Rc);
+            finally
+              BuiltDlls.Free();
+              BuiltTypes.Free();
+              BuiltBins.Free();
+              BuiltKeys.Free();
+              ActiveStack.Free();
+            end;
+          end;
+        end;
+      end;
+
+      for TI := 0 to WaveTargets.Count - 1 do
+      begin
+        TName := WaveTargets.Strings[TI];
+        AddUniqueItem(BuiltTargets, TName);
+        K := PendingTargets.IndexOf(TName);
+        if K >= 0 then PendingTargets.Delete(K);
+        if AnyMultiMode then
+        begin
+          TCfg := LoadProjectCfgEx(IniPath, TName, True);
+          try
+            for MI := 0 to AModeList.Count - 1 do
+            begin
+              ModeTok := AModeList.Strings[MI];
+              if (TCfg.FindProfile(ModeTok) <> nil) and (TCfg.FindProfile(ModeTok).OutputFile <> '') then
+                OutBin := TCfg.FindProfile(ModeTok).OutputFile
+              else if (ModeTok = 'debug') and (TCfg.DebugOutputFile <> '') then
+                OutBin := TCfg.DebugOutputFile
+              else if (ModeTok = 'debug') and (LowerCase(Trim(TCfg.Mode)) <> 'debug') then
+                OutBin := ChangeFileExt(TCfg.OutputFile, '') + '_dbg' + ExtractFileExt(TCfg.OutputFile)
+              else if not SameText(ModeTok, APrimaryMode) then
+                OutBin := ChangeFileExt(TCfg.OutputFile, '') + '_' + ModeTok + ExtractFileExt(TCfg.OutputFile)
+              else OutBin := TCfg.OutputFile;
+              if TName <> '' then SummaryModes.Add(TName + ':' + ModeTok)
+              else SummaryModes.Add(ModeTok);
+              SummaryBins.Add(OutBin);
+            end;
+          finally
+            TCfg.Free();
+          end;
+        end;
+      end;
+      Inc(WaveRound);
+    end;
+
+    if AnyMultiMode then
+    begin
+      for MI := 0 to SummaryModes.Count - 1 do
+      begin
+        BinSz := 0;
+        if FileExists(SummaryBins.Strings[MI]) then
+        begin
+          FSz := TFileInputStream.Create(SummaryBins.Strings[MI]);
+          try BinSz := UInt32(FSz.Size()); finally FSz.Free(); end;
+        end;
+        WriteLn('[pbuild] Multi-mode summary: ', SummaryModes.Strings[MI], ' -> ', SummaryBins.Strings[MI], ' (', BinSz, ' B)');
+      end;
+    end;
+  finally
+    SummaryBins.Free();
+    SummaryModes.Free();
+    WaveTargets.Free();
+    PendingTargets.Free();
+    BuiltTargets.Free();
+  end;
+end;
+
+var
+  Cmd, Target, OutBin, OutType, DbgScript, PdrExe, InfoExe, ModeOverride, Arg, PrimaryMode: string;
+  FmtOverride, LintOverride, LintOutOverride, CliTargetName, ManifestOut, WorkerMultiPrimary: string;
+  Cfg: TProjectCfg;
+  Rc, K, JobsCount: Int;
+  PdrArgs, InfoArgs, RunArgs, ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, Visited: TStringList;
+  CliModes, TargetModes, CliTargets: TStringList;
+  HasCmd, HasTarget, ForceBuild, ForceSelfOnly, CleanAll, FmtCheckFlag, AllModesFlag, AllTargetsFlag, EmitManifestFlag, IsMulti: Boolean;
 begin
   SetConsoleOutputCP(65001);
   Cmd := 'build';
@@ -2037,16 +2839,22 @@ begin
   FmtOverride := '';
   LintOverride := '';
   LintOutOverride := '';
+  CliTargetName := '';
+  ManifestOut := '';
+  WorkerMultiPrimary := '';
+  JobsCount := 1;
   HasCmd := False;
   HasTarget := False;
   ForceBuild := False;
+  ForceSelfOnly := False;
   CleanAll := False;
   FmtCheckFlag := False;
   AllModesFlag := False;
+  AllTargetsFlag := False;
+  EmitManifestFlag := False;
   CliModes := TStringList.Create();
   TargetModes := TStringList.Create();
-  SummaryModes := TStringList.Create();
-  SummaryBins := TStringList.Create();
+  CliTargets := TStringList.Create();
   if ParamCount() >= 1 then
   begin
     if (ParamStr(1) = '--version') or (ParamStr(1) = '-v') then
@@ -2061,18 +2869,6 @@ begin
       Halt(0);
     end;
   end;
-
-  Cmd := 'build';
-  Target := '.';
-  ModeOverride := '';
-  FmtOverride := '';
-  LintOverride := '';
-  LintOutOverride := '';
-  HasCmd := False;
-  HasTarget := False;
-  ForceBuild := False;
-  CleanAll := False;
-  FmtCheckFlag := False;
 
   if (ParamCount() >= 1) and (ParamStr(1) = 'explain') then
   begin
@@ -2180,6 +2976,39 @@ begin
     else if Copy(Arg, 0, 8) = '--modes=' then
       AddModesList(CliModes, Copy(Arg, 8, Length(Arg) - 8))
     else if Arg = '--all-modes' then AllModesFlag := True
+    else if (Arg = '--target') and (K < ParamCount()) then
+    begin
+      Inc(K);
+      CliTargetName := LowerCase(Trim(ParamStr(K)));
+    end
+    else if Copy(Arg, 0, 9) = '--target=' then
+      CliTargetName := LowerCase(Trim(Copy(Arg, 9, Length(Arg) - 9)))
+    else if Arg = '--all-targets' then AllTargetsFlag := True
+    else if ((Arg = '-j') or (Arg = '--jobs')) and (K < ParamCount()) then
+    begin
+      Inc(K);
+      JobsCount := StrToIntDef(ParamStr(K), 1);
+    end
+    else if Copy(Arg, 0, 7) = '--jobs=' then
+      JobsCount := StrToIntDef(Copy(Arg, 7, Length(Arg) - 7), 1)
+    else if (Length(Arg) > 2) and (Copy(Arg, 0, 2) = '-j') then
+      JobsCount := StrToIntDef(Copy(Arg, 2, Length(Arg) - 2), 1)
+    else if Arg = '--emit-manifest' then EmitManifestFlag := True
+    else if Copy(Arg, 0, 16) = '--emit-manifest=' then
+    begin
+      EmitManifestFlag := True;
+      ManifestOut := ExpandFileName(Copy(Arg, 16, Length(Arg) - 16));
+    end
+    else if (Arg = '--out') and (K < ParamCount()) then
+    begin
+      Inc(K);
+      ManifestOut := ExpandFileName(ParamStr(K));
+    end
+    else if (Arg = '--worker-multi') and (K < ParamCount()) then
+    begin
+      Inc(K);
+      WorkerMultiPrimary := LowerCase(Trim(ParamStr(K)));
+    end
     else if Arg = '--debug' then ModeOverride := 'debug'
     else if Arg = '--release' then ModeOverride := 'release'
     else if (Arg = '--fast') or (Arg = '--speed') then ModeOverride := 'fast'
@@ -2215,11 +3044,13 @@ begin
       GCliLintMaxLines := StrToIntDef(Copy(Arg, 17, Length(Arg) - 17), 0)
     else if Arg = '--check' then FmtCheckFlag := True
     else if (Arg = '--force') or (Arg = '-f') then ForceBuild := True
+    else if Arg = '--force-self' then begin ForceBuild := True; ForceSelfOnly := True; end
     else if Arg = '--all' then CleanAll := True
     else if (not HasCmd) and (
        (Arg = 'build') or (Arg = 'rebuild') or (Arg = 'run') or
        (Arg = 'test') or (Arg = 'debug') or (Arg = 'graph') or
        (Arg = 'clean') or (Arg = 'fmt') or (Arg = 'lint') or
+       (Arg = 'manifest') or
        (Arg = 'init-gui') or (Arg = 'init-console')) then
     begin
       Cmd := Arg;
@@ -2313,8 +3144,18 @@ begin
     end;
   end;
 
-  Cfg := LoadProjectCfg(Target);
+  Cfg := LoadProjectCfgEx(Target, CliTargetName, False);
   try
+    if CliTargets.Count = 0 then
+    begin
+      if CliTargetName <> '' then CliTargets.Add(CliTargetName)
+      else if AllTargetsFlag or ((Cmd = 'build') and (Cfg.Targets.Count > 0)) then
+      begin
+        for K := 0 to Cfg.Targets.Count - 1 do
+          AddUniqueItem(CliTargets, Cfg.Targets.Strings[K]);
+      end;
+    end;
+
     if CliModes.Count > 0 then
     begin
       for K := 0 to CliModes.Count - 1 do
@@ -2337,6 +3178,20 @@ begin
     else
       TargetModes.Add(ModeOverride);
 
+    if (Cmd = 'manifest') or EmitManifestFlag then
+    begin
+      if ManifestOut = '' then
+        ManifestOut := IncludeTrailingPathDelimiter(Cfg.BaseDir) + 'compile_commands.json';
+      if Cmd = 'manifest' then
+      begin
+        Rc := WriteCompileManifest(Target, CliTargets, CliModes, CliTargetName, ModeOverride, ManifestOut);
+        TargetModes.Free();
+        CliTargets.Free();
+        CliModes.Free();
+        Halt(Rc);
+      end;
+    end;
+
     PrimaryMode := LowerCase(Trim(Cfg.Mode));
     if (PrimaryMode = '') and (TargetModes.Count > 0) then
       PrimaryMode := TargetModes.Strings[0];
@@ -2348,55 +3203,17 @@ begin
   if (not IsMulti) and (TargetModes.Count >= 1) and (ModeOverride = '') then
     ModeOverride := TargetModes.Strings[0];
 
-  if IsMulti then
+  if (WorkerMultiPrimary = '') and (not ForceSelfOnly) and (Cmd = 'build') and
+     ((TargetModes.Count > 1) or (CliTargets.Count > 1) or (CliTargetName <> '')) then
   begin
-    for MI := 0 to TargetModes.Count - 1 do
-    begin
-      ModeTok := TargetModes.Strings[MI];
-      ActiveStack := TStringList.Create();
-      BuiltKeys := TStringList.Create();
-      BuiltBins := TStringList.Create();
-      BuiltTypes := TStringList.Create();
-      BuiltDlls := TStringList.Create();
-      try
-        Rc := BuildWithDeps(Target, False, ModeTok,
-          FmtOverride, LintOverride, LintOutOverride, ForceBuild,
-          True, SameText(ModeTok, PrimaryMode),
-          ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType);
-        if Rc <> 0 then
-        begin
-          WriteLn(StdErr, '[pbuild] Build failed in mode ', ModeTok, ' (exit ', Rc, ')');
-          Halt(Rc);
-        end;
-        SummaryModes.Add(ModeTok);
-        SummaryBins.Add(OutBin);
-      finally
-        BuiltDlls.Free();
-        BuiltTypes.Free();
-        BuiltBins.Free();
-        BuiltKeys.Free();
-        ActiveStack.Free();
-      end;
-    end;
-    for MI := 0 to SummaryModes.Count - 1 do
-    begin
-      BinSz := 0;
-      if FileExists(SummaryBins.Strings[MI]) then
-      begin
-        FSz := TFileInputStream.Create(SummaryBins.Strings[MI]);
-        try
-          BinSz := UInt32(FSz.Size());
-        finally
-          FSz.Free();
-        end;
-      end;
-      WriteLn('[pbuild] Multi-mode summary: ', SummaryModes.Strings[MI], ' -> ', SummaryBins.Strings[MI], ' (', BinSz, ' B)');
-    end;
-    SummaryBins.Free();
-    SummaryModes.Free();
+    Rc := RunTargetsWaveAndWorkers(Target, CliTargets, TargetModes, PrimaryMode,
+      FmtOverride, LintOverride, LintOutOverride, ForceBuild, JobsCount);
+    if (Rc = 0) and EmitManifestFlag then
+      WriteCompileManifest(Target, CliTargets, CliModes, CliTargetName, ModeOverride, ManifestOut);
     TargetModes.Free();
+    CliTargets.Free();
     CliModes.Free();
-    Halt(0);
+    Halt(Rc);
   end;
 
   ActiveStack := TStringList.Create();
@@ -2405,29 +3222,36 @@ begin
   BuiltTypes := TStringList.Create();
   BuiltDlls := TStringList.Create();
   try
-    Rc := BuildWithDeps(Target, Cmd = 'debug', ModeOverride,
-      FmtOverride, LintOverride, LintOutOverride, ForceBuild, False, True,
-      ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType);
+    if WorkerMultiPrimary <> '' then
+      Rc := BuildWithDepsEx(Target, CliTargetName, False, ModeOverride,
+        FmtOverride, LintOverride, LintOutOverride, ForceBuild, ForceBuild and (not ForceSelfOnly), True,
+        SameText(ModeOverride, WorkerMultiPrimary),
+        ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType)
+    else
+      Rc := BuildWithDepsEx(Target, CliTargetName, Cmd = 'debug', ModeOverride,
+        FmtOverride, LintOverride, LintOutOverride, ForceBuild, ForceBuild and (not ForceSelfOnly), False, True,
+        ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, OutBin, OutType);
     if Rc <> 0 then
     begin
       WriteLn(StdErr, '[pbuild] Build failed (exit ', Rc, ')');
       Halt(Rc);
     end;
+    if EmitManifestFlag then
+      WriteCompileManifest(Target, CliTargets, CliModes, CliTargetName, ModeOverride, ManifestOut);
   finally
     BuiltDlls.Free();
     BuiltTypes.Free();
     BuiltBins.Free();
     BuiltKeys.Free();
     ActiveStack.Free();
-    SummaryBins.Free();
-    SummaryModes.Free();
     TargetModes.Free();
+    CliTargets.Free();
     CliModes.Free();
   end;
 
   if Cmd = 'run' then
   begin
-    Cfg := LoadProjectCfg(Target);
+    Cfg := LoadProjectCfgEx(Target, CliTargetName, True);
     RunArgs := TStringList.Create();
     try
       for K := 0 to Cfg.RunArgs.Count - 1 do
@@ -2444,7 +3268,7 @@ begin
 
   if Cmd = 'test' then
   begin
-    Cfg := LoadProjectCfg(Target);
+    Cfg := LoadProjectCfgEx(Target, CliTargetName, True);
     RunArgs := TStringList.Create();
     try
       for K := 0 to Cfg.TestArgs.Count - 1 do
@@ -2460,7 +3284,7 @@ begin
 
   if Cmd = 'debug' then
   begin
-    Cfg := LoadProjectCfg(Target);
+    Cfg := LoadProjectCfgEx(Target, CliTargetName, True);
     try
       PdrExe := FindSiblingExe('pdr.exe');
       if Cfg.DebugScript <> '' then DbgScript := Cfg.DebugScript

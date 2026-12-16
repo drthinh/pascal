@@ -78,7 +78,7 @@ try {
   & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
-  $CfgText = "rtl-lib=../lib`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"
+  $CfgText = "rtl-lib=../lib`ndebug-lib=../lib-debug`ndocs-dir=../docs`ndocs-html=../docs/html`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"
   for ($retry = 0; $retry -lt 5; $retry++) {
     try {
       [System.IO.File]::WriteAllText("$BinDir\blaise.cfg", $CfgText, [System.Text.UTF8Encoding]::new($false))
@@ -144,6 +144,7 @@ try {
   Write-Host "=== 7. Syncing docs, examples, tests, licenses & packaging pascal-win64.zip ==="
   Copy-Item "$LicensesDir\Apache-2.0.txt" "$OutRoot\LICENSES\Apache-2.0.txt" -Force
   Copy-Item "$LicensesDir\BSD-3-Clause.txt" "$OutRoot\LICENSES\BSD-3-Clause.txt" -Force
+  Copy-Item "$LicensesDir\Tabler-Icons-MIT.txt" "$OutRoot\LICENSES\Tabler-Icons-MIT.txt" -Force
   Copy-Item "$Workspace\new_ide\scintilla\License.txt" "$OutRoot\LICENSES\Scintilla-Lexilla.txt" -Force
   Copy-Item "$BlaiseRoot\NOTICE" "$OutRoot\NOTICE" -Force
 

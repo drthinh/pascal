@@ -1670,6 +1670,35 @@ begin
   end;
 end;
 
+function WriteDocs(AIface: TUnitInterface): string;
+var
+  I:  Int;
+  D:  TDocEntry;
+  SB: TStringBuilder;
+begin
+  if (AIface.Docs = nil) or (AIface.Docs.Count = 0) then
+    Exit('');
+  SB := TStringBuilder.Create();
+  try
+    SB.AppendLine('DOCS ' + IntToStr(AIface.Docs.Count));
+    for I := 0 to AIface.Docs.Count - 1 do
+    begin
+      D := TDocEntry(AIface.Docs.Items[I]);
+      SB.AppendLine(
+        EncodeLpstr(D.Kind) +
+        EncodeLpstr(D.OwnerName) +
+        EncodeLpstr(D.SymbolName) +
+        EncodeLpstr(D.EmitName) +
+        EncodeLpstr(IntToStr(D.Line)) +
+        EncodeLpstr(D.DocText));
+    end;
+    SB.AppendLine('END');
+    Result := SB.ToString();
+  finally
+    SB.Free();
+  end;
+end;
+
 function WriteUnitInterface(AIface: TUnitInterface): string;
 begin
   Result :=
@@ -1681,7 +1710,8 @@ begin
     WriteVars           (AIface) +
     WriteRoutines       (AIface) +
     WriteGenericRoutines(AIface) +
-    WriteInlineBodies   (AIface);
+    WriteInlineBodies   (AIface) +
+    WriteDocs           (AIface);
 end;
 
 { ----- Reader ----------------------------------------------------- }
@@ -3316,6 +3346,27 @@ begin
     raise EIfaceFormatError.Create('ROUT block: missing END marker');
 end;
 
+procedure ReadDocs(const AText: string; var APos: Int; AIface: TUnitInterface);
+var
+  Count, I: Int;
+  D: TDocEntry;
+begin
+  Count := ReadDecimalAt(AText, APos);
+  for I := 0 to Count - 1 do
+  begin
+    D := TDocEntry.Create();
+    D.Kind       := ReadLpstrAt(AText, APos);
+    D.OwnerName  := ReadLpstrAt(AText, APos);
+    D.SymbolName := ReadLpstrAt(AText, APos);
+    D.EmitName   := ReadLpstrAt(AText, APos);
+    D.Line       := StrToIntDef(ReadLpstrAt(AText, APos), 0);
+    D.DocText    := ReadLpstrAt(AText, APos);
+    AIface.AddDoc(D);
+  end;
+  if ReadTag(AText, APos) <> 'END' then
+    raise EIfaceFormatError.Create('DOCS block: missing END marker');
+end;
+
 function ReadUnitInterface(const AText: string): TUnitInterface;
 var
   Cur:    Int;
@@ -3339,6 +3390,7 @@ begin
       else if Tag = 'META'    then ReadMeta           (AText, Cur, Result)
       else if Tag = 'GENROUT' then ReadGenericRoutines(AText, Cur, Result)
       else if Tag = 'INLINE'  then ReadInlineBodies   (AText, Cur, Result)
+      else if Tag = 'DOCS'    then ReadDocs           (AText, Cur, Result)
       else if Tag = ''        then Break
       else
         raise EIfaceFormatError.Create(Format(

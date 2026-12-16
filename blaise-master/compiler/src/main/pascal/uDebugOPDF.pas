@@ -164,6 +164,11 @@ const
   RHK_DYNARRAY_RELEASE = 1;
   RHK_RAISE            = 2;
   RHK_RUNTIME_ERROR    = 3;
+  RHK_LEAK_ENABLED     = 4;
+  RHK_LEAK_COUNT       = 5;
+  RHK_LEAK_TABLE       = 6;
+  RHK_ARENA_REGISTRY   = 7;
+  RHK_LARGE_MAPPED     = 8;
 
   SK_INTEGER = 0;
   SK_BOOLEAN = 1;
@@ -833,6 +838,11 @@ begin
     docs/language-rationale.adoc, "Fatal runtime errors"). }
   EmitRuntimeHelper(RHK_RAISE,         '_Raise');
   EmitRuntimeHelper(RHK_RUNTIME_ERROR, '_RuntimeError');
+  EmitRuntimeHelper(RHK_LEAK_ENABLED,   'GLTEnabled');
+  EmitRuntimeHelper(RHK_LEAK_COUNT,     'GLTCount');
+  EmitRuntimeHelper(RHK_LEAK_TABLE,     'GLTTable');
+  EmitRuntimeHelper(RHK_ARENA_REGISTRY, 'GArenaRegistry');
+  EmitRuntimeHelper(RHK_LARGE_MAPPED,   'GLargeMapped');
 end;
 
 procedure TOPDFEmitter.EmitParameters(AMethod: TMethodDecl);

@@ -13,10 +13,10 @@ unit pdr_engine;
 interface
 
 uses
-  Classes, SysUtils, Math, Generics.Collections, Streams, opdf_streams,
+  Classes, SysUtils, StrUtils, Math, Generics.Collections, Streams, opdf_streams,
   pdr_ports, pdr_typesys,
   pdr_expr, pdr_expr_eval,
-  opdf_types, elf_reader;
+  opdf_types, elf_reader, pdr_disasm_x64;
 
 type
   { Breakpoint condition type }
@@ -179,6 +179,10 @@ type
     function EvaluateArraySlice(const VarName: String;
                                 LowIndex, HighIndex: Int64): TVariableValueArray;
     function SetVariable(const VarName, Value: String): Boolean;
+    function ReadMemoryBytes(AAddr: UInt64; ACount: UInt32; out ABytes: TBytes): Boolean;
+    function DisassembleAt(AAddr: UInt64; ACount: Int32): TDisasmArray;
+    function InspectRuntimeArcHeap: String;
+    function GetVariableChildren(const Expr: String): TVariableValueArray;
     function GetCallStack(Limit: Int = 0): TStringArray;
     { The call stack as records (GetCallStack formats these). }
     function GetStackFrames(Limit: Int = 0): TStackFrameArray;
@@ -2348,14 +2352,26 @@ var
   AST: TExprNode;
   Evaluator: TExprEvaluator;
   ExprVal: TExprValue;
+  TrimExpr: String;
 begin
   Result.Name := Expr;
   Result.IsValid := False;
+  Result.Address := 0;
 
   if FState = dsIdle then
   begin
     Result.Value := '<error: not attached to process>';
     Result.TypeName := '<unknown>';
+    Exit;
+  end;
+
+  TrimExpr := Trim(Expr);
+  if SameText(TrimExpr, '@arc') or SameText(TrimExpr, '@heap') then
+  begin
+    Result.Name := TrimExpr;
+    Result.TypeName := 'TRuntimeArcHeapReport';
+    Result.Value := InspectRuntimeArcHeap();
+    Result.IsValid := True;
     Exit;
   end;
 
@@ -3604,6 +3620,200 @@ end;
 function TDebuggerEngine.GetState: TDebuggerState;
 begin
   Result := FState;
+end;
+
+function TDebuggerEngine.ReadMemoryBytes(AAddr: UInt64; ACount: UInt32;
+  out ABytes: TBytes): Boolean;
+begin
+  SetLength(ABytes, 0);
+  if (FState <> dsPaused) or (AAddr = 0) or (ACount = 0) then Exit(False);
+  SetLength(ABytes, ACount);
+  Result := FProcessController.ReadMemory(AAddr, ACount, @ABytes[0]);
+  if not Result then
+    SetLength(ABytes, 0);
+end;
+
+function TDebuggerEngine.DisassembleAt(AAddr: UInt64; ACount: Int32): TDisasmArray;
+var
+  TargetAddr: UInt64;
+  ReadLen, Got, I: Int32;
+  RawBuf: array of UInt8;
+  AllInst: TDisasmArray;
+begin
+  SetLength(Result, 0);
+  if FState <> dsPaused then Exit;
+  TargetAddr := AAddr;
+  if TargetAddr = 0 then TargetAddr := GetSelectedFrameRIP();
+  if TargetAddr = 0 then TargetAddr := FProcessController.GetCurrentAddress();
+  if TargetAddr = 0 then Exit;
+  if ACount <= 0 then ACount := 12;
+  if ACount > 128 then ACount := 128;
+
+  ReadLen := ACount * 8;
+  if ReadLen > 1024 then ReadLen := 1024;
+  SetLength(RawBuf, ReadLen);
+  if not FProcessController.ReadMemory(TargetAddr, UInt32(ReadLen), @RawBuf[0]) then
+    Exit;
+
+  AllInst := DisassembleX64Buffer(RawBuf, ReadLen, TargetAddr);
+  Got := Length(AllInst);
+  if Got > ACount then Got := ACount;
+  SetLength(Result, Got);
+  for I := 0 to Got - 1 do
+    Result[I] := AllInst[I];
+end;
+
+function TDebuggerEngine.InspectRuntimeArcHeap: String;
+const
+  LT_BUCKETS = 4096;
+  LT_BUCKET_SZ = 32;
+var
+  AddrEn, AddrCnt, AddrTbl, AddrArena, AddrLarge: UInt64;
+  TblPtr, KeyPtr, ClsPtr, UnitPtr, ArenaPtr, LargeVal, CntVal, LineVal: UInt64;
+  EnByte: UInt8;
+  BucketBuf: array[0..31] of UInt8;
+  StrHdr: array[0..15] of UInt8;
+  StrData: array[0..127] of UInt8;
+  SLen: Int64;
+  I, Shown: Int32;
+  SB: TStringBuilder;
+
+  function ReadBlaiseStr(APtr: UInt64): String;
+  var
+    K: Int32;
+  begin
+    if APtr = 0 then Exit('');
+    if APtr = 2 then Exit('<string>');
+    if APtr = 3 then Exit('<dynarray>');
+    if not FProcessController.ReadMemory(APtr - 8, 8, @SLen) then
+      Exit('0x' + IntToHex(APtr, 1));
+    if (SLen <= 0) or (SLen > 120) then Exit('<len=' + IntToStr(SLen) + '>');
+    if not FProcessController.ReadMemory(APtr, UInt32(SLen), @StrData[0]) then
+      Exit('0x' + IntToHex(APtr, 1));
+    Result := '';
+    for K := 0 to Int32(SLen) - 1 do
+      if (StrData[K] >= 32) and (StrData[K] < 127) then
+        Result := Result + Chr(StrData[K])
+      else
+        Result := Result + '?';
+  end;
+
+begin
+  if FState <> dsPaused then
+    Exit('Runtime ARC/Heap inspection requires paused target.');
+  SB := TStringBuilder.Create();
+  try
+    AddrEn := 0; AddrCnt := 0; AddrTbl := 0; AddrArena := 0; AddrLarge := 0;
+    FDebugInfoReader.FindRuntimeHelper(rhkLeakTrackerEnabled, AddrEn);
+    FDebugInfoReader.FindRuntimeHelper(rhkLeakTrackerCount, AddrCnt);
+    FDebugInfoReader.FindRuntimeHelper(rhkLeakTrackerTable, AddrTbl);
+    FDebugInfoReader.FindRuntimeHelper(rhkArenaRegistry, AddrArena);
+    FDebugInfoReader.FindRuntimeHelper(rhkLargeMapped, AddrLarge);
+
+    if (AddrEn = 0) and (AddrCnt = 0) and (AddrArena = 0) then
+      Exit('No ARC/Heap runtime helper records in OPDF (rebuild target with debug compiler).');
+
+    SB.Append('ARC LeakTracker: ');
+    if (AddrEn <> 0) and FProcessController.ReadMemory(AddrEn, 1, @EnByte) and (EnByte <> 0) then
+      SB.Append('ENABLED')
+    else
+      SB.Append('disabled');
+
+    CntVal := 0;
+    if (AddrCnt <> 0) and FProcessController.ReadMemory(AddrCnt, 8, @CntVal) then
+      SB.Append(' | LiveTracked=' + IntToStr(Int64(CntVal)));
+
+    LargeVal := 0;
+    if (AddrLarge <> 0) and FProcessController.ReadMemory(AddrLarge, 8, @LargeVal) then
+      SB.Append(' | LargeMapped=' + IntToStr(Int64(LargeVal)));
+
+    ArenaPtr := 0;
+    if (AddrArena <> 0) and FProcessController.ReadMemory(AddrArena, 8, @ArenaPtr) then
+      SB.Append(' | ArenaRegistry=0x' + IntToHex(ArenaPtr, 1));
+
+    if (AddrTbl <> 0) and FProcessController.ReadMemory(AddrTbl, 8, @TblPtr) and (TblPtr <> 0) then
+    begin
+      Shown := 0;
+      for I := 0 to LT_BUCKETS - 1 do
+      begin
+        if not FProcessController.ReadMemory(TblPtr + UInt64(I * LT_BUCKET_SZ), 32, @BucketBuf[0]) then
+          Break;
+        KeyPtr := PUInt64(@BucketBuf[0])^;
+        if (KeyPtr <> 0) and (KeyPtr <> 1) then
+        begin
+          ClsPtr := PUInt64(@BucketBuf[8])^;
+          UnitPtr := PUInt64(@BucketBuf[16])^;
+          LineVal := PUInt64(@BucketBuf[24])^;
+          if Shown = 0 then SB.Append(' | Samples: ')
+          else SB.Append(', ');
+          SB.Append(ReadBlaiseStr(ClsPtr) + '@' + ReadBlaiseStr(UnitPtr) + ':' + IntToStr(Int64(LineVal)));
+          Inc(Shown);
+          if Shown >= 6 then Break;
+        end;
+      end;
+    end;
+    Result := SB.ToString();
+  finally
+    SB.Free();
+  end;
+end;
+
+function TDebuggerEngine.GetVariableChildren(const Expr: String): TVariableValueArray;
+var
+  VarInfo: TVariableInfo;
+  TypeInfo, FieldTypeInfo: TTypeInfo;
+  RIP: UInt64;
+  I, Cnt: Int;
+  V: TVariableValue;
+  Lo, Hi: Int64;
+begin
+  SetLength(Result, 0);
+  if FState <> dsPaused then Exit;
+  RIP := GetSelectedFrameRIP();
+  if RIP = 0 then Exit;
+  if not FDebugInfoReader.FindVariableWithScope(Expr, RIP, VarInfo) then
+    Exit;
+  if not FDebugInfoReader.FindType(VarInfo.TypeID, TypeInfo) then
+    Exit;
+
+  case TypeInfo.Category of
+    tcRecord:
+      if TypeInfo.RecordInfo <> nil then
+      begin
+        Cnt := Length(TypeInfo.RecordInfo^.Fields);
+        SetLength(Result, Cnt);
+        for I := 0 to Cnt - 1 do
+        begin
+          V := EvaluateExpression(Expr + '.' + TypeInfo.RecordInfo^.Fields[I].Name);
+          V.Name := TypeInfo.RecordInfo^.Fields[I].Name;
+          Result[I] := V;
+        end;
+      end;
+    tcClass:
+      if TypeInfo.ClassInfo <> nil then
+      begin
+        Cnt := Length(TypeInfo.ClassInfo^.Fields);
+        SetLength(Result, Cnt);
+        for I := 0 to Cnt - 1 do
+        begin
+          V := EvaluateExpression(Expr + '.' + TypeInfo.ClassInfo^.Fields[I].Name);
+          V.Name := TypeInfo.ClassInfo^.Fields[I].Name;
+          Result[I] := V;
+        end;
+      end;
+    tcArray:
+      begin
+        if (not TypeInfo.IsDynamic) and (Length(TypeInfo.Bounds) > 0) then
+        begin
+          Lo := TypeInfo.Bounds[0].LowerBound;
+          Hi := TypeInfo.Bounds[0].UpperBound;
+          if Hi - Lo > 24 then Hi := Lo + 24;
+          Result := EvaluateArraySlice(Expr, Lo, Hi);
+        end
+        else
+          Result := EvaluateArraySlice(Expr, 0, 24);
+      end;
+  end;
 end;
 
 end.

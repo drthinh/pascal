@@ -197,6 +197,18 @@ type
     destructor Destroy; override;
   end;
 
+  { Optional debug-only documentation entry attached to .blaise.iface
+    when compiled with --debug / --debug-opdf. Stripped in release builds. }
+  TDocEntry = class
+  public
+    Kind:       string; { 'unit'|'type'|'const'|'var'|'routine'|'method'|'prop'|'field' }
+    OwnerName:  string;
+    SymbolName: string;
+    EmitName:   string; { overload disambiguator }
+    Line:       Int;
+    DocText:    string;
+  end;
+
   { The interface itself.  See unit header for lifecycle + discipline. }
   TUnitInterface = class
   private
@@ -304,6 +316,7 @@ type
 
     InlineBodies:    TObjectList; { owned TInlineBody, no-bif }
     GenericBodies:   TObjectList; { owned TGenericBody, no-bif }
+    Docs:            TObjectList; { owned TDocEntry, no-bif }
 
     { ACaseSensitive controls all Find* lookups.  Default False
       matches Object Pascal semantics; set True for cases that need
@@ -323,6 +336,7 @@ type
     procedure AddRoutine(ASig: TRoutineSig);
     procedure AddInlineBody(ABody: TInlineBody);
     procedure AddGenericBody(ABody: TGenericBody);
+    procedure AddDoc(AEntry: TDocEntry);
 
     { Lookups — case-insensitive, O(log n) via sorted TStringList.
       Return nil when the name is not present. }
@@ -331,6 +345,7 @@ type
     function FindRoutine(const AName: string): TRoutineSig;
     function FindInlineBody(const ARoutineName: string): TInlineBody;
     function FindGeneric(const AName: string): TGenericBody;
+    function FindDoc(const AKind, AOwner, ASymbol, AEmitName: string): TDocEntry;
 
     { True iff the interface exports a publicly-visible symbol of
       this name.  Probes types, consts, vars, routines, generic
@@ -511,6 +526,7 @@ begin
   Routines      := TObjectList.Create(True);
   InlineBodies  := TObjectList.Create(True);
   GenericBodies := TObjectList.Create(True);
+  Docs          := TObjectList.Create(True);
 
   FTypeIndex    := MakeIndex(ACaseSensitive);
   FConstIndex   := MakeIndex(ACaseSensitive);
@@ -529,6 +545,7 @@ begin
 
   GenericBodies.Free();
   InlineBodies.Free();
+  Docs.Free();
   Routines.Free();
   Vars.Free();
   Consts.Free();
@@ -578,6 +595,12 @@ begin
   FGenericIndex.AddObject(ABody.Name, ABody);
 end;
 
+procedure TUnitInterface.AddDoc(AEntry: TDocEntry);
+begin
+  if AEntry <> nil then
+    Docs.Add(AEntry);
+end;
+
 function TUnitInterface.FindType(const AName: string): TTypeEntry;
 var
   Idx: Int;
@@ -621,6 +644,34 @@ begin
   Idx := FGenericIndex.IndexOf(AName);
   if Idx >= 0 then Result := TGenericBody(FGenericIndex.Objects[Idx])
               else Result := nil;
+end;
+
+function TUnitInterface.FindDoc(const AKind, AOwner, ASymbol,
+                                  AEmitName: string): TDocEntry;
+var
+  I: Int;
+  E: TDocEntry;
+begin
+  Result := nil;
+  if Docs = nil then Exit;
+  if AEmitName <> '' then
+  begin
+    for I := 0 to Docs.Count - 1 do
+    begin
+      E := TDocEntry(Docs.Items[I]);
+      if SameText(E.EmitName, AEmitName) then
+        if (AKind = '') or SameText(E.Kind, AKind) then
+          Exit(E);
+    end;
+  end;
+  for I := 0 to Docs.Count - 1 do
+  begin
+    E := TDocEntry(Docs.Items[I]);
+    if SameText(E.Kind, AKind) and
+       SameText(E.OwnerName, AOwner) and
+       SameText(E.SymbolName, ASymbol) then
+      Exit(E);
+  end;
 end;
 
 function TUnitInterface.HasSymbol(const AName: string): Boolean;

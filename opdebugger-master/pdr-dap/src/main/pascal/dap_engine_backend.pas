@@ -15,8 +15,8 @@ interface
 
 uses
   Classes, SysUtils,
-  pdr_ports, pdr_engine, pdr_platform, pdr_arch_adapters, pdr_opdf_adapter,
-  dap_backend;
+  opdf_types, pdr_ports, pdr_engine, pdr_platform, pdr_arch_adapters, pdr_opdf_adapter,
+  pdr_disasm_x64, dap_backend;
 
 type
   TEngineBackend = class(IDebugBackend)
@@ -37,7 +37,11 @@ type
     destructor Destroy; override;
     function Launch(const AProgram: String; const AArgs: array of String; const ACwd: String;
       out AError: String): Boolean;
+    function AttachPid(APid: Int; const AProgram: String; out AError: String): Boolean;
+    procedure Detach;
     function SetBreakpoint(const APath: String; ALine: Int; const ACondition: String): TBreakpointResult;
+    function SetBreakpointEx(const APath: String; ALine: Int;
+      const ACondition, AHitCondition: String): TBreakpointResult;
     procedure ClearBreakpoint(AHandle: Int);
     function Resume: TStopInfo;
     function StepOver: TStopInfo;
@@ -47,6 +51,11 @@ type
     function Locals(AFrame: Int): TVariableValueArray;
     function Globals: TVariableValueArray;
     function Evaluate(AFrame: Int; const AExpr: String): TVariableValue;
+    function SetVariable(AFrame: Int; const AName, AValue: String;
+      out AResult: TVariableValue; out AError: String): Boolean;
+    function ReadMemory(AAddress: UInt64; ACount: UInt32; out ABytes: TBytes): Boolean;
+    function Disassemble(AAddress: UInt64; ACount: Int): TDisasmArray;
+    function VariableChildren(AFrame: Int; const AExpr: String): TVariableValueArray;
     procedure Terminate;
     procedure Pause;
     procedure SetCatchExceptions(ACatch: Boolean);
@@ -104,10 +113,48 @@ begin
   Result := True;
 end;
 
+function TEngineBackend.AttachPid(APid: Int; const AProgram: String;
+  out AError: String): Boolean;
+begin
+  Result := False;
+  AError := '';
+  if APid <= 0 then
+  begin
+    AError := 'attach needs a positive pid';
+    Exit;
+  end;
+  FController := CreatePlatformController(False);
+  FReader := TOPDFReaderAdapter.Create();
+  FArch := CreateArchAdapter(FController.GetCpuArch(), FController);
+  FEngine := TDebuggerEngine.Create(FController, FReader, FArch);
+  FEngine.CatchExceptions := FCatchExceptions;
+  if AProgram <> '' then
+    FEngine.LoadProgram(AProgram);
+  if not FEngine.Attach(APid) then
+  begin
+    AError := 'cannot attach to pid ' + IntToStr(APid);
+    Exit;
+  end;
+  Result := True;
+end;
+
+procedure TEngineBackend.Detach;
+begin
+  if FEngine <> nil then
+    FEngine.Detach();
+end;
+
 function TEngineBackend.SetBreakpoint(const APath: String; ALine: Int;
   const ACondition: String): TBreakpointResult;
+begin
+  Result := SetBreakpointEx(APath, ALine, ACondition, '');
+end;
+
+function TEngineBackend.SetBreakpointEx(const APath: String; ALine: Int;
+  const ACondition, AHitCondition: String): TBreakpointResult;
 var
   H: TBreakpointHandle;
+  HitCnt: Int64;
 begin
   Result.Line := ALine;
   Result.Message := '';
@@ -122,6 +169,12 @@ begin
   Result.Handle := H;
   if (ACondition <> '') and not FEngine.SetBreakpointExprCondition(H, ACondition) then
     Result.Message := 'condition not understood: ' + ACondition;
+  if AHitCondition <> '' then
+  begin
+    HitCnt := StrToInt64Def(Trim(AHitCondition), 0);
+    if (HitCnt <= 0) or (not FEngine.SetBreakpointCondition(H, bctHitCount, Int(HitCnt))) then
+      Result.Message := 'hitCondition must be a positive integer: ' + AHitCondition;
+  end;
 end;
 
 procedure TEngineBackend.ClearBreakpoint(AHandle: Int);
@@ -240,6 +293,53 @@ begin
     Exit;
   FEngine.SelectFrame(AFrame);
   Result := FEngine.EvaluateExpression(AExpr);
+end;
+
+function TEngineBackend.SetVariable(AFrame: Int; const AName, AValue: String;
+  out AResult: TVariableValue; out AError: String): Boolean;
+begin
+  Result := False;
+  AResult.IsValid := False;
+  AError := '';
+  if (FEngine = nil) or (FEngine.State <> dsPaused) then
+  begin
+    AError := 'target not paused';
+    Exit;
+  end;
+  FEngine.SelectFrame(AFrame);
+  if not FEngine.SetVariable(AName, AValue) then
+  begin
+    AError := 'cannot assign ' + AName + ' := ' + AValue;
+    Exit;
+  end;
+  AResult := FEngine.EvaluateExpression(AName);
+  Result := AResult.IsValid;
+  if not Result then
+    AError := 'updated but re-evaluation failed for ' + AName;
+end;
+
+function TEngineBackend.ReadMemory(AAddress: UInt64; ACount: UInt32;
+  out ABytes: TBytes): Boolean;
+begin
+  SetLength(ABytes, 0);
+  if (FEngine = nil) or (FEngine.State <> dsPaused) then Exit(False);
+  Result := FEngine.ReadMemoryBytes(AAddress, ACount, ABytes);
+end;
+
+function TEngineBackend.Disassemble(AAddress: UInt64; ACount: Int): TDisasmArray;
+begin
+  SetLength(Result, 0);
+  if (FEngine = nil) or (FEngine.State <> dsPaused) then Exit;
+  Result := FEngine.DisassembleAt(AAddress, ACount);
+end;
+
+function TEngineBackend.VariableChildren(AFrame: Int;
+  const AExpr: String): TVariableValueArray;
+begin
+  SetLength(Result, 0);
+  if (FEngine = nil) or (FEngine.State <> dsPaused) then Exit;
+  FEngine.SelectFrame(AFrame);
+  Result := FEngine.GetVariableChildren(AExpr);
 end;
 
 procedure TEngineBackend.SetRunning(ARunning: Boolean);

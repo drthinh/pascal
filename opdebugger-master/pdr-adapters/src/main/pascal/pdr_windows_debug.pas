@@ -27,6 +27,7 @@ type
   TWatchSlotInfo = record
     Address: UInt64;
     Size: Byte;
+    WatchType: TWatchpointType;
     Active: Boolean;
   end;
 
@@ -439,6 +440,10 @@ begin
 end;
 
 function TWindowsDebugAdapter.Attach(PID: Int): Boolean;
+var
+  DebugEvent: array[0..255] of UInt8;
+  EvCode, ExCode: UInt32;
+  HF: Pointer;
 begin
   Result := False;
   if FAttached then Exit;
@@ -450,9 +455,60 @@ begin
     Exit;
   end;
   FProcessID := UInt32(PID);
+  FMainThreadHandle := nil;
   FAttached := True;
   FInitialBreakpointHit := False;
+  FNeedReinsertBpAddr := 0;
   FStoppedNeedContinue := False;
+  FActualImageBase := 0;
+
+  while not FInitialBreakpointHit do
+  begin
+    ZeroBuf(@DebugEvent[0], 256);
+    if WinWaitForDebugEvent(@DebugEvent[0], INFINITE_WAIT) = 0 then
+    begin
+      FAttached := False;
+      Exit;
+    end;
+    EvCode := BufU32(@DebugEvent[0], 0);
+    FLastEventThreadId := BufU32(@DebugEvent[0], 8);
+    case EvCode of
+      CREATE_PROCESS_DEBUG_EVENT:
+        begin
+          HF := BufPtr(@DebugEvent[0], 16);
+          FMainThreadHandle := BufPtr(@DebugEvent[0], 32);
+          FActualImageBase := BufU64(@DebugEvent[0], 40);
+          if HF <> nil then WinCloseHandle(HF);
+          WinContinueDebugEvent(FProcessID, FLastEventThreadId, DBG_CONTINUE);
+        end;
+      LOAD_DLL_DEBUG_EVENT:
+        begin
+          HF := BufPtr(@DebugEvent[0], 16);
+          if HF <> nil then WinCloseHandle(HF);
+          WinContinueDebugEvent(FProcessID, FLastEventThreadId, DBG_CONTINUE);
+        end;
+      EXCEPTION_DEBUG_EVENT:
+        begin
+          ExCode := BufU32(@DebugEvent[0], 16);
+          if ExCode = STATUS_BREAKPOINT then
+          begin
+            FInitialBreakpointHit := True;
+            FStoppedNeedContinue := True;
+            FPendingContinueStatus := DBG_CONTINUE;
+          end
+          else
+            WinContinueDebugEvent(FProcessID, FLastEventThreadId, DBG_EXCEPTION_NOT_HANDLED);
+        end;
+      EXIT_PROCESS_DEBUG_EVENT:
+        begin
+          WinContinueDebugEvent(FProcessID, FLastEventThreadId, DBG_CONTINUE);
+          FAttached := False;
+          Exit;
+        end;
+    else
+      WinContinueDebugEvent(FProcessID, FLastEventThreadId, DBG_CONTINUE);
+    end;
+  end;
   Result := True;
 end;
 
@@ -552,10 +608,11 @@ var
   DbgEv: array[0..255] of UInt8;
   EvCode, ExCode: UInt32;
   Regs: TRegisters;
-  BpAddr: UInt64;
-  Idx: Int;
+  BpAddr, Dr6Val: UInt64;
+  Idx, WI: Int;
   OrigByte: UInt8;
-  HF: Pointer;
+  HF, Ctx: Pointer;
+  CtxRaw: array[0..1263] of UInt8;
 begin
   Result := False;
   FLastFiredWatchpoint := -1;
@@ -613,6 +670,27 @@ begin
           end
           else if ExCode = STATUS_SINGLE_STEP then
           begin
+            if FMainThreadHandle <> nil then
+            begin
+              Ctx := AlignedContextPtr(@CtxRaw[0]);
+              ZeroBuf(Ctx, 1232);
+              SetBufU32(Ctx, 48, CONTEXT_DEBUG_REGISTERS_FLAG);
+              if WinGetThreadContext(FMainThreadHandle, Ctx) <> 0 then
+              begin
+                Dr6Val := BufU64(Ctx, 104);
+                for WI := 0 to 3 do
+                  if ((Dr6Val and (UInt64(1) shl WI)) <> 0) and FWatchSlots[WI].Active then
+                  begin
+                    FLastFiredWatchpoint := WI;
+                    Break;
+                  end;
+                if (Dr6Val and $0F) <> 0 then
+                begin
+                  SetBufU64(Ctx, 104, Dr6Val and (not UInt64($0F)));
+                  WinSetThreadContext(FMainThreadHandle, Ctx);
+                end;
+              end;
+            end;
             FStoppedNeedContinue := True;
             FPendingContinueStatus := DBG_CONTINUE;
             Exit(True);
@@ -855,7 +933,7 @@ procedure TWindowsDebugAdapter.UpdateDebugRegisters(ThreadHandle: Pointer);
 var
   CtxRaw: array[0..1263] of UInt8;
   Ctx: Pointer;
-  Dr7Val: UInt64;
+  Dr7Val, RwBits, LenBits: UInt64;
   I: Int;
 begin
   if ThreadHandle = nil then Exit;
@@ -869,11 +947,14 @@ begin
     if FWatchSlots[I].Active then
     begin
       SetBufU64(Ctx, 72 + I * 8, FWatchSlots[I].Address);
-      Dr7Val := Dr7Val or (UInt64(1) shl (I * 2)) or (UInt64(1) shl (16 + I * 4));
-      if FWatchSlots[I].Size = 8 then
-        Dr7Val := Dr7Val or (UInt64(2) shl (18 + I * 4))
-      else if FWatchSlots[I].Size = 4 then
-        Dr7Val := Dr7Val or (UInt64(3) shl (18 + I * 4));
+      if FWatchSlots[I].WatchType = wtReadWrite then RwBits := 3
+      else RwBits := 1;
+      if FWatchSlots[I].Size = 8 then LenBits := 2
+      else if FWatchSlots[I].Size = 4 then LenBits := 3
+      else if FWatchSlots[I].Size = 2 then LenBits := 1
+      else LenBits := 0;
+      Dr7Val := Dr7Val or (UInt64(1) shl (I * 2)) or
+                (RwBits shl (16 + I * 4)) or (LenBits shl (18 + I * 4));
     end
     else
       SetBufU64(Ctx, 72 + I * 8, 0);
@@ -894,6 +975,7 @@ begin
     begin
       FWatchSlots[I].Address := Address;
       FWatchSlots[I].Size := Size;
+      FWatchSlots[I].WatchType := WatchType;
       FWatchSlots[I].Active := True;
       UpdateDebugRegisters(FMainThreadHandle);
       Exit(I);
@@ -954,8 +1036,8 @@ begin
   except
     Exit;
   end;
-  if (PrefBase <> 0) and (FActualImageBase > PrefBase) then
-    Result := FActualImageBase - PrefBase;
+  if (PrefBase <> 0) and (FActualImageBase <> PrefBase) then
+    Result := UInt64(FActualImageBase - PrefBase);
 end;
 
 function TWindowsDebugAdapter.GetTLSBase: UInt64;

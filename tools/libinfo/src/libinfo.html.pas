@@ -30,6 +30,8 @@ type
 procedure ExportHtmlDocsSite(const AArchives: THtmlArchiveArray;
   const AOutDir, AUnitFilter: string;
   out AFilesWritten: Int; out ATotalBytes: Int64);
+function RenderSingleUnitHtml(const AArchives: THtmlArchiveArray;
+  const AUnitName: string): string;
 
 implementation
 
@@ -128,6 +130,7 @@ type
     procedure EmitDebugGuideHtml();
     procedure EmitDelphiGuideHtml();
     procedure EmitLibPage(ALibIdx: Int);
+    function BuildUnitPageHtml(AUIdx: Int): string;
     procedure EmitUnitPage(AUIdx: Int);
     procedure EmitClassOrRecordHtml(SB: TStringBuilder; AUIdx: Int;
       const ATitleName, ATypeParams: string; AIsClass: Boolean;
@@ -136,6 +139,7 @@ type
   public
     procedure Run(const AArchives: THtmlArchiveArray; const AOutDir, AUnitFilter: string;
       out AFilesWritten: Int; out ATotalBytes: Int64);
+    function RenderUnit(const AArchives: THtmlArchiveArray; const AUnitName: string): string;
   end;
 
 function THtmlDocGenerator.Slugify(const S: string): string;
@@ -563,6 +567,62 @@ begin
   if P.IsDefault then Result := Result + ' default;';
 end;
 
+function EscHtmlDoc(const S: string): string;
+var
+  SB: TStringBuilder;
+  I: Int;
+  Ch: Int32;
+begin
+  SB := TStringBuilder.Create();
+  try
+    for I := 0 to Length(S) - 1 do
+    begin
+      Ch := S[I];
+      if Ch = Ord('&') then SB.Append('&amp;')
+      else if Ch = Ord('<') then SB.Append('&lt;')
+      else if Ch = Ord('>') then SB.Append('&gt;')
+      else if Ch = Ord('"') then SB.Append('&quot;')
+      else SB.Append(Copy(S, I, 1));
+    end;
+    Result := SB.ToString();
+  finally
+    SB.Free();
+  end;
+end;
+
+function LookupDocTextLine(AIfc: TUnitInterface; const AKind, AOwner, ASym,
+  AEmitName: string; out ALine: Int): string;
+var
+  D: TDocEntry;
+begin
+  Result := '';
+  ALine := 0;
+  if AIfc = nil then Exit;
+  D := AIfc.FindDoc(AKind, AOwner, ASym, AEmitName);
+  if D <> nil then
+  begin
+    ALine := D.Line;
+    Result := Trim(D.DocText);
+  end;
+end;
+
+function FormatDocHtmlCell(AIfc: TUnitInterface; const AKind, AOwner, ASym,
+  AEmitName: string): string;
+var
+  Txt: string;
+  LnNum: Int;
+begin
+  Txt := LookupDocTextLine(AIfc, AKind, AOwner, ASym, AEmitName, LnNum);
+  if (Txt <> '') and (LnNum > 0) then
+    Result := EscHtmlDoc(Txt) + ' <span class="badge">L' + IntToStr(LnNum) + '</span>'
+  else if Txt <> '' then
+    Result := EscHtmlDoc(Txt)
+  else if LnNum > 0 then
+    Result := '<span class="badge">L' + IntToStr(LnNum) + '</span>'
+  else
+    Result := '<span class="muted">&mdash;</span>';
+end;
+
 procedure THtmlDocGenerator.WriteOutFile(const ARelPath, AContent: string);
 var
   FullP: string;
@@ -594,7 +654,8 @@ var
   RS: TRoutineSig;
   CE: TConstEntry;
   VE: TVarEntry;
-  ParN, KindN, TpStr: string;
+  ParN, KindN, TpStr, DocSum: string;
+  DocLn: Int;
 begin
   SetLength(FLibs, 0);
   SetLength(FUnits, 0);
@@ -696,6 +757,12 @@ begin
           FSyms[SIdx].SigPreview := TE.Name + TpStr + ' = class(' + ParN + ')'
         else
           FSyms[SIdx].SigPreview := TE.Name + ' (' + KindN + ')';
+        DocSum := LookupDocTextLine(Ifc, 'type', '', TE.Name, '', DocLn);
+        if DocSum <> '' then
+        begin
+          if Length(DocSum) > 80 then DocSum := Copy(DocSum, 0, 77) + '...';
+          FSyms[SIdx].SigPreview := FSyms[SIdx].SigPreview + ' — ' + DocSum;
+        end;
       end;
 
       for TIdx := 0 to Ifc.Routines.Count - 1 do
@@ -710,6 +777,12 @@ begin
         FSyms[SIdx].LibName := FLibs[I].Name;
         FSyms[SIdx].Href := FUnits[UIdx].PageFile + '#rtn-' + Slugify(RS.Name);
         FSyms[SIdx].SigPreview := RoutineSigStr(RS);
+        DocSum := LookupDocTextLine(Ifc, 'routine', '', RS.Name, RS.ResolvedEmitName, DocLn);
+        if DocSum <> '' then
+        begin
+          if Length(DocSum) > 80 then DocSum := Copy(DocSum, 0, 77) + '...';
+          FSyms[SIdx].SigPreview := FSyms[SIdx].SigPreview + ' — ' + DocSum;
+        end;
       end;
 
       for TIdx := 0 to Ifc.Consts.Count - 1 do
@@ -1599,11 +1672,17 @@ var
   M: TMethodDecl;
   RS: TRoutineSig;
   P: TPropertyDecl;
-  FieldNames, KindLbl, Hdr, CtorCall, SampleMethod, SampleProp, RWStr: string;
+  FieldNames, KindLbl, Hdr, CtorCall, SampleMethod, SampleProp, RWStr, TypeDoc: string;
+  TypeLine: Int;
 begin
   if AIsClass then KindLbl := 'class' else KindLbl := 'record';
+  TypeDoc := LookupDocTextLine(FUnits[AUIdx].Iface, 'type', '', ATitleName, '', TypeLine);
   SB.AppendLine('<div class="card" id="type-' + Slugify(ATitleName) + '">');
-  SB.AppendLine('<h3><span class="badge badge-kind">' + KindLbl + '</span> ' + EscHtml(ATitleName + ATypeParams) + '</h3>');
+  if TypeLine > 0 then
+    SB.AppendLine('<h3><span class="badge badge-kind">' + KindLbl + '</span> ' + EscHtml(ATitleName + ATypeParams) +
+      ' <span class="badge">Line ' + IntToStr(TypeLine) + '</span></h3>')
+  else
+    SB.AppendLine('<h3><span class="badge badge-kind">' + KindLbl + '</span> ' + EscHtml(ATitleName + ATypeParams) + '</h3>');
   if AIsClass then
   begin
     SB.Append('<p><strong>Inherits from:</strong> ');
@@ -1612,6 +1691,8 @@ begin
       SB.Append(' &bull; <strong>Implements:</strong> <code>' + EscHtml(AImpls.CommaText) + '</code>');
     SB.AppendLine('</p>');
   end;
+  if TypeDoc <> '' then
+    SB.AppendLine('<p class="muted">' + EscHtml(TypeDoc) + '</p>');
 
   DeclSB := TStringBuilder.Create();
   try
@@ -1673,7 +1754,7 @@ begin
 
   if (AProps <> nil) and (AProps.Count > 0) then
   begin
-    SB.AppendLine('<table><thead><tr><th>Property</th><th>Type</th><th>Access</th></tr></thead><tbody>');
+    SB.AppendLine('<table><thead><tr><th>Property</th><th>Type</th><th>Access</th><th>Description</th></tr></thead><tbody>');
     for K := 0 to AProps.Count - 1 do
     begin
       P := TPropertyDecl(AProps.Items[K]);
@@ -1685,27 +1766,30 @@ begin
         if RWStr <> '' then RWStr := RWStr + ' / write' else RWStr := 'write';
       end;
       SB.AppendLine('<tr><td><code>' + EscHtml(P.Name) + '</code></td><td>' + FormatTypeLink(P.TypeName) +
-        '</td><td><code>' + RWStr + '</code></td></tr>');
+        '</td><td><code>' + RWStr + '</code></td><td>' +
+        FormatDocHtmlCell(FUnits[AUIdx].Iface, 'prop', ATitleName, P.Name, '') + '</td></tr>');
     end;
     SB.AppendLine('</tbody></table>');
   end;
 
   if ((ASigs <> nil) and (ASigs.Count > 0)) or ((AMethods <> nil) and (AMethods.Count > 0)) then
   begin
-    SB.AppendLine('<table><thead><tr><th>Visibility</th><th>Method Signature</th></tr></thead><tbody>');
+    SB.AppendLine('<table><thead><tr><th>Visibility</th><th>Method Signature</th><th>Description</th></tr></thead><tbody>');
     if (ASigs <> nil) and (ASigs.Count > 0) then
       for K := 0 to ASigs.Count - 1 do
       begin
         RS := TRoutineSig(ASigs.Items[K]);
         SB.AppendLine('<tr><td><code>' + VisLabel(RS.Visibility) + '</code></td><td><code>' +
-          LinkifyPascalText(RoutineSigStr(RS)) + '</code></td></tr>');
+          LinkifyPascalText(RoutineSigStr(RS)) + '</code></td><td>' +
+          FormatDocHtmlCell(FUnits[AUIdx].Iface, 'method', ATitleName, RS.Name, RS.ResolvedEmitName) + '</td></tr>');
       end
     else
       for K := 0 to AMethods.Count - 1 do
       begin
         M := TMethodDecl(AMethods.Items[K]);
         SB.AppendLine('<tr><td><code>' + VisLabel(M.Visibility) + '</code></td><td><code>' +
-          LinkifyPascalText(MethodDeclStr(M)) + '</code></td></tr>');
+          LinkifyPascalText(MethodDeclStr(M)) + '</code></td><td>' +
+          FormatDocHtmlCell(FUnits[AUIdx].Iface, 'method', ATitleName, M.Name, M.ResolvedEmitName) + '</td></tr>');
       end;
     SB.AppendLine('</tbody></table>');
   end;
@@ -1760,12 +1844,13 @@ begin
   SB.AppendLine('</div>');
 end;
 
-procedure THtmlDocGenerator.EmitUnitPage(AUIdx: Int);
+function THtmlDocGenerator.BuildUnitPageHtml(AUIdx: Int): string;
 var
   SB, SimpleSB: TStringBuilder;
   Ifc: TUnitInterface;
   I, J, U2, TargetU: Int;
-  UsedByHtml, UsesHtml, HierSvg, ValStr, EnStr, ParStr: string;
+  UsedByHtml, UsesHtml, HierSvg, ValStr, EnStr, ParStr, UnitDoc: string;
+  UnitLn: Int;
   CE: TConstEntry;
   VE: TVarEntry;
   TE: TTypeEntry;
@@ -1782,6 +1867,7 @@ var
   GB: TGenericBody;
   HasSimple: Boolean;
 begin
+  Result := '';
   Ifc := FUnits[AUIdx].Iface;
   SB := TStringBuilder.Create();
   try
@@ -1790,11 +1876,18 @@ begin
     SB.AppendLine('<p class="muted"><a href="' + FLibs[FUnits[AUIdx].LibIdx].PageFile + '">' +
       EscHtml(FLibs[FUnits[AUIdx].LibIdx].Name) + '</a> &raquo; unit <strong>' + EscHtml(Ifc.Name) + '</strong></p>');
     SB.AppendLine('<h1>unit <code>' + EscHtml(Ifc.Name) + '</code></h1>');
-    SB.AppendLine('<p><span class="badge">Target: ' + EscHtml(Ifc.Target) + '</span>' +
+    UnitDoc := '<p><span class="badge">Target: ' + EscHtml(Ifc.Target) + '</span>' +
       '<span class="badge">Types: ' + IntToStr(Ifc.Types.Count) + '</span>' +
       '<span class="badge">Consts: ' + IntToStr(Ifc.Consts.Count) + '</span>' +
       '<span class="badge">Vars: ' + IntToStr(Ifc.Vars.Count) + '</span>' +
-      '<span class="badge">Routines: ' + IntToStr(Ifc.Routines.Count) + '</span></p>');
+      '<span class="badge">Routines: ' + IntToStr(Ifc.Routines.Count) + '</span>';
+    if Ifc.SourceFile <> '' then
+      UnitDoc := UnitDoc + '<span class="badge">Source: ' + EscHtml(ExtractFileName(Ifc.SourceFile)) + '</span>';
+    UnitDoc := UnitDoc + '</p>';
+    SB.AppendLine(UnitDoc);
+    UnitDoc := LookupDocTextLine(Ifc, 'unit', '', Ifc.Name, '', UnitLn);
+    if UnitDoc <> '' then
+      SB.AppendLine('<div class="card"><p>' + EscHtml(UnitDoc) + '</p></div>');
 
     UsesHtml := '';
     for I := 0 to Ifc.UsedUnits.Count - 1 do
@@ -1834,14 +1927,15 @@ begin
     if Ifc.Consts.Count > 0 then
     begin
       SB.AppendLine('<h2 id="consts">Constants</h2>');
-      SB.AppendLine('<table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>');
+      SB.AppendLine('<table><thead><tr><th>Name</th><th>Value</th><th>Description</th></tr></thead><tbody>');
       for I := 0 to Ifc.Consts.Count - 1 do
       begin
         CE := TConstEntry(Ifc.Consts.Items[I]);
         if CE.Decl.IsString then ValStr := '''' + CE.Decl.StrVal + ''''
         else if CE.Decl.IsFloat then ValStr := CE.Decl.StrVal
         else ValStr := IntToStr(CE.Decl.IntVal);
-        SB.AppendLine('<tr><td><code>' + EscHtml(CE.Decl.Name) + '</code></td><td><code>' + EscHtml(ValStr) + '</code></td></tr>');
+        SB.AppendLine('<tr><td><code>' + EscHtml(CE.Decl.Name) + '</code></td><td><code>' + EscHtml(ValStr) + '</code></td><td>' +
+          FormatDocHtmlCell(Ifc, 'const', '', CE.Decl.Name, CE.Decl.ResolvedEmitName) + '</td></tr>');
       end;
       SB.AppendLine('</tbody></table>');
     end;
@@ -1849,11 +1943,12 @@ begin
     if Ifc.Vars.Count > 0 then
     begin
       SB.AppendLine('<h2 id="vars">Global Variables</h2>');
-      SB.AppendLine('<table><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>');
+      SB.AppendLine('<table><thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead><tbody>');
       for I := 0 to Ifc.Vars.Count - 1 do
       begin
         VE := TVarEntry(Ifc.Vars.Items[I]);
-        SB.AppendLine('<tr><td><code>' + EscHtml(VE.Name) + '</code></td><td>' + FormatTypeLink(VE.TypeRef.TypeName) + '</td></tr>');
+        SB.AppendLine('<tr><td><code>' + EscHtml(VE.Name) + '</code></td><td>' + FormatTypeLink(VE.TypeRef.TypeName) + '</td><td>' +
+          FormatDocHtmlCell(Ifc, 'var', '', VE.Name, '') + '</td></tr>');
       end;
       SB.AppendLine('</tbody></table>');
     end;
@@ -1961,12 +2056,13 @@ begin
     if Ifc.Routines.Count > 0 then
     begin
       SB.AppendLine('<h2 id="routines">Procedures &amp; Functions</h2>');
-      SB.AppendLine('<table><thead><tr><th>Name</th><th>Declaration</th></tr></thead><tbody>');
+      SB.AppendLine('<table><thead><tr><th>Name</th><th>Declaration</th><th>Description</th></tr></thead><tbody>');
       for I := 0 to Ifc.Routines.Count - 1 do
       begin
         RS := TRoutineSig(Ifc.Routines.Items[I]);
         SB.AppendLine('<tr id="rtn-' + Slugify(RS.Name) + '"><td><code>' + EscHtml(RS.Name) + '</code></td><td><code>' +
-          LinkifyPascalText(RoutineSigStr(RS)) + '</code></td></tr>');
+          LinkifyPascalText(RoutineSigStr(RS)) + '</code></td><td>' +
+          FormatDocHtmlCell(Ifc, 'routine', '', RS.Name, RS.ResolvedEmitName) + '</td></tr>');
       end;
       SB.AppendLine('</tbody></table>');
     end;
@@ -1982,10 +2078,15 @@ begin
     end;
 
     AppendFooter(SB);
-    WriteOutFile(FUnits[AUIdx].PageFile, SB.ToString());
+    Result := SB.ToString();
   finally
     SB.Free();
   end;
+end;
+
+procedure THtmlDocGenerator.EmitUnitPage(AUIdx: Int);
+begin
+  WriteOutFile(FUnits[AUIdx].PageFile, BuildUnitPageHtml(AUIdx));
 end;
 
 procedure THtmlDocGenerator.EmitErrorsHtml();
@@ -2120,6 +2221,25 @@ begin
   ATotalBytes := FTotalBytes;
 end;
 
+function THtmlDocGenerator.RenderUnit(const AArchives: THtmlArchiveArray;
+  const AUnitName: string): string;
+var
+  CleanUnit: string;
+  UIdx: Int;
+begin
+  Result := '';
+  FOutDir := '';
+  CleanUnit := Trim(AUnitName);
+  if (Length(CleanUnit) > 0) and (UInt8(CleanUnit[Length(CleanUnit) - 1]) = Ord(':')) then
+    CleanUnit := Copy(CleanUnit, 0, Length(CleanUnit) - 1);
+  if CleanUnit = '' then Exit('');
+  FUnitFilter := CleanUnit;
+  CollectModel(AArchives);
+  UIdx := FindUnitIndex(CleanUnit);
+  if UIdx >= 0 then
+    Result := BuildUnitPageHtml(UIdx);
+end;
+
 procedure ExportHtmlDocsSite(const AArchives: THtmlArchiveArray;
   const AOutDir, AUnitFilter: string;
   out AFilesWritten: Int; out ATotalBytes: Int64);
@@ -2129,6 +2249,19 @@ begin
   Gen := THtmlDocGenerator.Create();
   try
     Gen.Run(AArchives, AOutDir, AUnitFilter, AFilesWritten, ATotalBytes);
+  finally
+    Gen.Free();
+  end;
+end;
+
+function RenderSingleUnitHtml(const AArchives: THtmlArchiveArray;
+  const AUnitName: string): string;
+var
+  Gen: THtmlDocGenerator;
+begin
+  Gen := THtmlDocGenerator.Create();
+  try
+    Result := Gen.RenderUnit(AArchives, AUnitName);
   finally
     Gen.Free();
   end;

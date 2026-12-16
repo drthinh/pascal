@@ -1458,7 +1458,7 @@ end;
   the units that use it back; the caller exports its own artefact. }
 procedure AnalyseUnitsInPhases(ASemantic: TSemanticAnalyser; ALoader: TUnitLoader;
   AUnits: TObjectList; ATop: TUnit; AUnitIfaces: TObjectList;
-  AStubs: TObjectList; const AEmitIfaceDir: string);
+  AStubs: TObjectList; const AEmitIfaceDir: string; AIncludeDocs: Boolean = False);
 var
   All:       TObjectList;
   IntfDone:  TList<Boolean>;
@@ -1537,7 +1537,7 @@ begin
     begin
       I := IntfOrder[K];
       U := TUnit(All.Items[I]);
-      Iface := ExportUnitInterface(U, Built, ASemantic.GetSymbolTable());
+      Iface := ExportUnitInterface(U, Built, ASemantic.GetSymbolTable(), AIncludeDocs);
       if U = ATop then
         TopIface := Iface
       else
@@ -1768,7 +1768,8 @@ begin
     CfgRtlSrc := Opts.RTLSrcDir;
     CfgRtlCache := Opts.RTLCacheDir;
     CfgRtlLib := Opts.RTLLibDir;
-    LoadConfigPaths(ConfigPaths, CfgRtlSrc, CfgRtlCache, CfgRtlLib, CfgLibs);
+    DbgLibDir := '';
+    LoadConfigPaths(ConfigPaths, CfgRtlSrc, CfgRtlCache, CfgRtlLib, DbgLibDir, CfgLibs);
     if Opts.RTLSrcDir = '' then
       Opts.RTLSrcDir := CfgRtlSrc;
     if Opts.RTLCacheDir = '' then
@@ -1777,7 +1778,10 @@ begin
       Opts.RTLLibDir := CfgRtlLib;
     if (Opts.DebugMode or Opts.OPDFEnabled) and (not ExplicitRtlLib) then
     begin
-      DbgLibDir := ExpandFileName(ExtractFilePath(ExpandFileName(ParamStr(0))) + '..\lib-debug');
+      if DbgLibDir = '' then
+        DbgLibDir := ExpandFileName(ExtractFilePath(ExpandFileName(ParamStr(0))) + '..\lib-debug')
+      else
+        DbgLibDir := ExpandFileName(DbgLibDir);
       if FileExists(DbgLibDir + '\librtl.a') then
       begin
         Opts.RTLLibDir := DbgLibDir;
@@ -2106,10 +2110,10 @@ begin
             PhaseStubs := TObjectList.Create(True);
             if IsUnitMode then
               AnalyseUnitsInPhases(Semantic, Loader, Units, TopUnit,
-                UnitIfaces, PhaseStubs, EmitIfaceDir)
+                UnitIfaces, PhaseStubs, EmitIfaceDir, DebugMode or OPDFEnabled)
             else
               AnalyseUnitsInPhases(Semantic, Loader, Units, nil,
-                UnitIfaces, PhaseStubs, EmitIfaceDir);
+                UnitIfaces, PhaseStubs, EmitIfaceDir, DebugMode or OPDFEnabled);
             TopAnalysed := IsUnitMode;
           end;
           PhaseList.Free();
@@ -2122,7 +2126,8 @@ begin
               so cross-unit type references resolve to qualified names. }
             UnitIfaces.Add(ExportUnitInterface(TUnit(Units.Items[I]),
                                                UnitIfaces,
-                                               Semantic.GetSymbolTable()));
+                                               Semantic.GetSymbolTable(),
+                                               DebugMode or OPDFEnabled));
             { Record which units this one monomorphised a generic from, so an
               incremental rebuild can spot a generic BODY edit — which leaves
               the declaring unit's interface, and so its hash, unchanged
@@ -2176,11 +2181,13 @@ begin
         { A check writes nothing. }
         if not CheckOnly then
           WriteUnitInterfaceToFile(
-            ExportUnitInterface(TopUnit, UnitIfaces, Semantic.GetSymbolTable()),
+            ExportUnitInterface(TopUnit, UnitIfaces, Semantic.GetSymbolTable(),
+              DebugMode or OPDFEnabled),
             TopIfacePath);
         if EmitIfaceDir <> '' then
           WriteUnitInterfaceToFile(
-            ExportUnitInterface(TopUnit, UnitIfaces, Semantic.GetSymbolTable()),
+            ExportUnitInterface(TopUnit, UnitIfaces, Semantic.GetSymbolTable(),
+              DebugMode or OPDFEnabled),
             IncludeTrailingPathDelimiter(EmitIfaceDir) +
               LowerCase(TopUnit.Name) + '.bif');
       end

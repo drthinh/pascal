@@ -763,8 +763,13 @@ begin
     end;
   end;
 
-  Result.Value := TypeInfo.Name + '(@$' + IntToHex(InstancePtr, 16) +
-                  ') { ' + FieldOutput + ' }';
+  if SameText(TypeInfo.Name, 'TStringList') or (Pos('TList', TypeInfo.Name) >= 0) or
+     SameText(TypeInfo.Name, 'TMemDataset') then
+    Result.Value := TypeInfo.Name + '(@$' + IntToHex(InstancePtr, 16) +
+                    ') [' + FieldOutput + ']'
+  else
+    Result.Value := TypeInfo.Name + '(@$' + IntToHex(InstancePtr, 16) +
+                    ') { ' + FieldOutput + ' }';
   Result.IsValid := True;
 end;
 

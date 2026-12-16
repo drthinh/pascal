@@ -14,8 +14,10 @@
 
 ## Unit `ui2d.charts`
 
-- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 8 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2
+- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 8 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2 | **Source**: `ui2d.charts.pas`
 - **Uses**: `SysUtils,Math,gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d,ui.theme`
+
+> 2DUI Charts — Hardware-Accelerated Direct2D Data Visualization Controls Components: TLineChart, TBarChart, TPieChart (Pie & Donut), TGaugeControl, TSparkline
 
 ### Cây kế thừa Class
 ```text
@@ -31,7 +33,7 @@ TD2DPaintBox
   `-- TSparkline
 ```
 
-#### record `TChartSeries`
+#### record `TChartSeries` *(line 20)*
 
 ```pascal
   TChartSeries = record
@@ -42,7 +44,7 @@ TD2DPaintBox
   end;
 ```
 
-#### class `TLineChart`
+#### class `TLineChart` *(line 27)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -79,27 +81,27 @@ TD2DPaintBox
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Title` | `string` | `read / write` |
-| `ShowGrid` | `Boolean` | `read / write` |
-| `ShowLegend` | `Boolean` | `read / write` |
-| `ShowPoints` | `Boolean` | `read / write` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Title` | `string` | `read / write` |  |
+| `ShowGrid` | `Boolean` | `read / write` |  |
+| `ShowLegend` | `Boolean` | `read / write` |  |
+| `ShowPoints` | `Boolean` | `read / write` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ClearSeries();` |
-| `public` | `function AddSeries(const AName: string; AColor: TColor; const AValues: array of Float64; AFillArea: Boolean = <default>): Int32;` |
-| `public` | `procedure SetLabels(const ALabels: array of string);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L42)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L44)* |
+| `public` | `procedure Destroy(); override;` | *(L45)* |
+| `public` | `procedure ClearSeries();` | *(L46)* |
+| `public` | `function AddSeries(const AName: string; AColor: TColor; const AValues: array of Float64; AFillArea: Boolean = <default>): Int32;` | *(L47)* |
+| `public` | `procedure SetLabels(const ALabels: array of string);` | *(L49)* |
 
 **Mẫu sử dụng (`TLineChart`):**
 ```pascal
@@ -117,7 +119,7 @@ begin
 end.
 ```
 
-#### record `TBarItem`
+#### record `TBarItem` *(line 62)*
 
 ```pascal
   TBarItem = record
@@ -127,7 +129,7 @@ end.
   end;
 ```
 
-#### class `TBarChart`
+#### class `TBarChart` *(line 68)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -162,26 +164,26 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Title` | `string` | `read / write` |
-| `ShowGrid` | `Boolean` | `read / write` |
-| `ShowValues` | `Boolean` | `read / write` |
-| `DefaultColor` | `TColor` | `read / write` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Title` | `string` | `read / write` |  |
+| `ShowGrid` | `Boolean` | `read / write` |  |
+| `ShowValues` | `Boolean` | `read / write` |  |
+| `DefaultColor` | `TColor` | `read / write` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Clear();` |
-| `public` | `function AddBar(const ALabel: string; AValue: Float64; AColor: TColor = <default>): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L82)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L84)* |
+| `public` | `procedure Destroy(); override;` | *(L85)* |
+| `public` | `procedure Clear();` | *(L86)* |
+| `public` | `function AddBar(const ALabel: string; AValue: Float64; AColor: TColor = <default>): Int32;` | *(L87)* |
 
 **Mẫu sử dụng (`TBarChart`):**
 ```pascal
@@ -199,7 +201,7 @@ begin
 end.
 ```
 
-#### record `TPieSlice`
+#### record `TPieSlice` *(line 100)*
 
 ```pascal
   TPieSlice = record
@@ -209,7 +211,7 @@ end.
   end;
 ```
 
-#### class `TPieChart`
+#### class `TPieChart` *(line 106)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -242,25 +244,25 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Title` | `string` | `read / write` |
-| `DonutRatio` | `Float32` | `read / write` |
-| `CenterText` | `string` | `read / write` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Title` | `string` | `read / write` |  |
+| `DonutRatio` | `Float32` | `read / write` |  |
+| `CenterText` | `string` | `read / write` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure Clear();` |
-| `public` | `function AddSlice(const ALabel: string; AValue: Float64; AColor: TColor): Int32;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L119)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L121)* |
+| `public` | `procedure Destroy(); override;` | *(L122)* |
+| `public` | `procedure Clear();` | *(L123)* |
+| `public` | `function AddSlice(const ALabel: string; AValue: Float64; AColor: TColor): Int32;` | *(L124)* |
 
 **Mẫu sử dụng (`TPieChart`):**
 ```pascal
@@ -278,7 +280,7 @@ begin
 end.
 ```
 
-#### class `TGaugeControl`
+#### class `TGaugeControl` *(line 136)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -319,29 +321,29 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Title` | `string` | `read / write` |
-| `UnitText` | `string` | `read / write` |
-| `MinVal` | `Float64` | `read / write` |
-| `MaxVal` | `Float64` | `read / write` |
-| `Value` | `Float64` | `read / write` |
-| `AccentColor` | `TColor` | `read / write` |
-| `WarnThreshold` | `Float64` | `read / write` |
-| `DangerThreshold` | `Float64` | `read / write` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `Title` | `string` | `read / write` |  |
+| `UnitText` | `string` | `read / write` |  |
+| `MinVal` | `Float64` | `read / write` |  |
+| `MaxVal` | `Float64` | `read / write` |  |
+| `Value` | `Float64` | `read / write` |  |
+| `AccentColor` | `TColor` | `read / write` |  |
+| `WarnThreshold` | `Float64` | `read / write` |  |
+| `DangerThreshold` | `Float64` | `read / write` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetValue(AValue: Float64);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetValue(AValue: Float64);` | *(L152)* |
+| `protected` | `procedure DoPaint(); override;` | *(L154)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L156)* |
+| `public` | `procedure Destroy(); override;` | *(L157)* |
 
 **Mẫu sử dụng (`TGaugeControl`):**
 ```pascal
@@ -358,7 +360,7 @@ begin
 end.
 ```
 
-#### class `TSparkline`
+#### class `TSparkline` *(line 174)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -391,25 +393,25 @@ end.
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `LineColor` | `TColor` | `read / write` |
-| `FillColor` | `TColor` | `read / write` |
-| `MaxPoints` | `Int32` | `read / write` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `LineColor` | `TColor` | `read / write` |  |
+| `FillColor` | `TColor` | `read / write` |  |
+| `MaxPoints` | `Int32` | `read / write` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `protected` | `procedure DoPaint(); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure SetValues(const AVals: array of Float64);` |
-| `public` | `procedure PushValue(AVal: Float64);` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `protected` | `procedure DoPaint(); override;` | *(L187)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L189)* |
+| `public` | `procedure Destroy(); override;` | *(L190)* |
+| `public` | `procedure SetValues(const AVals: array of Float64);` | *(L191)* |
+| `public` | `procedure PushValue(AVal: Float64);` | *(L192)* |
 
 **Mẫu sử dụng (`TSparkline`):**
 ```pascal
@@ -428,17 +430,19 @@ end.
 ```
 
 ### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `procedure Ui2DBeginCardFrame(ACtrl: TWinControl; D: TD2DCanvas; const Th: TUiTheme; W: Float32; H: Float32; AOuterBg: TColor; ASurfaceClr: TColor; ACornerRadius: Float32; AShowShadow: Boolean; out APad: Float32; out ALeft: Float32; out ATop: Float32; out ARight: Float32; out ABottom: Float32);` | `Ui2DBeginCardFrame(AACtrl, AD, ATh, 1.0, 1.0, AAOuterBg, AASurfaceClr, 1.0, True, OutAPad, OutALeft, OutATop, OutARight, OutABottom);` |
-| `procedure Ui2DEndCardFrame(D: TD2DCanvas; const Th: TUiTheme; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ABorderClr: TColor; ACornerRadius: Float32; AShowBorder: Boolean);` | `Ui2DEndCardFrame(AD, ATh, 1.0, 1.0, 1.0, 1.0, AABorderClr, 1.0, True);` |
+| Khai báo | Mẫu gọi nhanh | Mô tả |
+|---|---|---|
+| `procedure Ui2DBeginCardFrame(ACtrl: TWinControl; D: TD2DCanvas; const Th: TUiTheme; W: Float32; H: Float32; AOuterBg: TColor; ASurfaceClr: TColor; ACornerRadius: Float32; AShowShadow: Boolean; out APad: Float32; out ALeft: Float32; out ATop: Float32; out ARight: Float32; out ABottom: Float32);` | `Ui2DBeginCardFrame(AACtrl, AD, ATh, 1.0, 1.0, AAOuterBg, AASurfaceClr, 1.0, True, OutAPad, OutALeft, OutATop, OutARight, OutABottom);` | *(L204)* |
+| `procedure Ui2DEndCardFrame(D: TD2DCanvas; const Th: TUiTheme; ALeft: Float32; ATop: Float32; ARight: Float32; ABottom: Float32; ABorderClr: TColor; ACornerRadius: Float32; AShowBorder: Boolean);` | `Ui2DEndCardFrame(AD, ATh, 1.0, 1.0, 1.0, 1.0, AABorderClr, 1.0, True);` | *(L209)* |
 
 ---
 
 ## Unit `ui2d.scene`
 
-- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Archive / Object**: `lib2dui.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0 | **Source**: `ui2d.scene.pas`
 - **Uses**: `SysUtils,gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d,ui.theme,ui2d.charts`
+
+> 2DUI Interactive Scene — Pan/Zoom Direct2D Canvas with Retained Shape Nodes & Hit-Testing
 
 ### Cây kế thừa Class
 ```text
@@ -453,7 +457,7 @@ type
   TSceneNodeEvent = procedure(Sender: TObject; ANodeIndex: Int32) of object;
 ```
 
-#### record `TSceneNode`
+#### record `TSceneNode` *(line 21)*
 
 ```pascal
   TSceneNode = record
@@ -474,7 +478,7 @@ type
   end;
 ```
 
-#### class `TCanvas2DScene`
+#### class `TCanvas2DScene` *(line 40)*
 
 - **Kế thừa**: `TD2DPaintBox`
 
@@ -534,43 +538,43 @@ type
   end;
 ```
 
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `PanX` | `Float32` | `read / write` |
-| `PanY` | `Float32` | `read / write` |
-| `Zoom` | `Float32` | `read / write` |
-| `ShowGrid` | `Boolean` | `read / write` |
-| `SelectedIndex` | `Int32` | `read` |
-| `OuterBackgroundColor` | `TColor` | `read / write` |
-| `SurfaceColor` | `TColor` | `read / write` |
-| `BorderColor` | `TColor` | `read / write` |
-| `CornerRadius` | `Float32` | `read / write` |
-| `ShowBorder` | `Boolean` | `read / write` |
-| `ShowShadow` | `Boolean` | `read / write` |
-| `OnNodeClick` | `TSceneNodeEvent` | `read / write` |
+| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |
+|---|---|---|---|
+| `PanX` | `Float32` | `read / write` |  |
+| `PanY` | `Float32` | `read / write` |  |
+| `Zoom` | `Float32` | `read / write` |  |
+| `ShowGrid` | `Boolean` | `read / write` |  |
+| `SelectedIndex` | `Int32` | `read` |  |
+| `OuterBackgroundColor` | `TColor` | `read / write` |  |
+| `SurfaceColor` | `TColor` | `read / write` |  |
+| `BorderColor` | `TColor` | `read / write` |  |
+| `CornerRadius` | `Float32` | `read / write` |  |
+| `ShowBorder` | `Boolean` | `read / write` |  |
+| `ShowShadow` | `Boolean` | `read / write` |  |
+| `OnNodeClick` | `TSceneNodeEvent` | `read / write` |  |
 
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `procedure SetZoom(AValue: Float32);` |
-| `private` | `procedure SetShowGrid(AValue: Boolean);` |
-| `protected` | `procedure DoPaint(); override;` |
-| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` |
-| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` |
-| `public` | `constructor Create(AOwner: TComponent); override;` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `procedure ClearNodes();` |
-| `public` | `function NodeCount(): Int32;` |
-| `public` | `function AddRect(AX: Float32; AY: Float32; AW: Float32; AH: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` |
-| `public` | `function AddRoundRect(AX: Float32; AY: Float32; AW: Float32; AH: Float32; ARadius: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` |
-| `public` | `function AddEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` |
-| `public` | `function AddLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; AStroke: TColor; AWidth: Float32 = <default>): Int32;` |
-| `public` | `function AddText(AX: Float32; AY: Float32; AW: Float32; AH: Float32; const AText: string; AColor: TColor): Int32;` |
-| `public` | `function HitTest(AScreenX: Int32; AScreenY: Int32): Int32;` |
-| `public` | `procedure SelectNode(AIndex: Int32);` |
-| `public` | `procedure ZoomBy(AFactor: Float32);` |
-| `public` | `procedure ResetView();` |
+| Phạm vi | Phương thức | Mô tả |
+|---|---|---|
+| `private` | `procedure SetZoom(AValue: Float32);` | *(L61)* |
+| `private` | `procedure SetShowGrid(AValue: Boolean);` | *(L62)* |
+| `protected` | `procedure DoPaint(); override;` | *(L64)* |
+| `protected` | `procedure DoMouseDown(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L65)* |
+| `protected` | `procedure DoMouseMove(AX: Int32; AY: Int32); override;` | *(L66)* |
+| `protected` | `procedure DoMouseUp(AButton: TMouseButton; AX: Int32; AY: Int32); override;` | *(L67)* |
+| `protected` | `procedure DoMouseWheel(ADelta: Int32; AX: Int32; AY: Int32); override;` | *(L68)* |
+| `public` | `constructor Create(AOwner: TComponent); override;` | *(L70)* |
+| `public` | `procedure Destroy(); override;` | *(L71)* |
+| `public` | `procedure ClearNodes();` | *(L72)* |
+| `public` | `function NodeCount(): Int32;` | *(L73)* |
+| `public` | `function AddRect(AX: Float32; AY: Float32; AW: Float32; AH: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` | *(L74)* |
+| `public` | `function AddRoundRect(AX: Float32; AY: Float32; AW: Float32; AH: Float32; ARadius: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` | *(L76)* |
+| `public` | `function AddEllipse(ACx: Float32; ACy: Float32; ARx: Float32; ARy: Float32; AFill: TColor; AStroke: TColor; const ALabel: string = <default>; ATag: Int64 = <default>): Int32;` | *(L78)* |
+| `public` | `function AddLine(AX1: Float32; AY1: Float32; AX2: Float32; AY2: Float32; AStroke: TColor; AWidth: Float32 = <default>): Int32;` | *(L80)* |
+| `public` | `function AddText(AX: Float32; AY: Float32; AW: Float32; AH: Float32; const AText: string; AColor: TColor): Int32;` | *(L82)* |
+| `public` | `function HitTest(AScreenX: Int32; AScreenY: Int32): Int32;` | *(L83)* |
+| `public` | `procedure SelectNode(AIndex: Int32);` | *(L84)* |
+| `public` | `procedure ZoomBy(AFactor: Float32);` | *(L85)* |
+| `public` | `procedure ResetView();` | *(L86)* |
 
 **Mẫu sử dụng (`TCanvas2DScene`):**
 ```pascal

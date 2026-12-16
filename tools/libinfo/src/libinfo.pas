@@ -41,6 +41,67 @@ begin
   Result := IncludeTrailingPathDelimiter(ExtractFilePath(P));
 end;
 
+function ReplaceSlashesWin(const S: string): string;
+var
+  I: Int;
+begin
+  Result := '';
+  for I := 0 to Length(S) - 1 do
+    if UInt8(S[I]) = Ord('/') then Result := Result + '\'
+    else Result := Result + Copy(S, I, 1);
+end;
+
+function ResolveCfgRelPath(const ABinDir, AVal: string): string;
+var
+  V: string;
+begin
+  V := Trim(AVal);
+  if V = '' then Exit('');
+  if (Pos(':', V) >= 0) or (Copy(V, 0, 2) = '\\') or (UInt8(V[0]) = Ord('/')) then
+    Result := ExpandFileName(ReplaceSlashesWin(V))
+  else
+    Result := ExpandFileName(IncludeTrailingPathDelimiter(ABinDir) + ReplaceSlashesWin(V));
+end;
+
+function ReadSdkCfgValue(const AKey, AFallbackRel: string): string;
+var
+  BinDir, CfgPath, Line, K, V: string;
+  SL: TStringList;
+  I, P: Int;
+begin
+  Result := '';
+  BinDir := GetSelfDir();
+  CfgPath := BinDir + 'blaise.cfg';
+  if FileExists(CfgPath) then
+  begin
+    SL := TStringList.Create();
+    try
+      SL.LoadFromFile(CfgPath);
+      for I := 0 to SL.Count - 1 do
+      begin
+        Line := Trim(SL.Strings[I]);
+        if (Line = '') or (UInt8(Line[0]) = Ord('#')) then Continue;
+        P := Pos('=', Line);
+        if P <= 0 then Continue;
+        K := LowerCase(Trim(Copy(Line, 0, P)));
+        if K = LowerCase(AKey) then
+        begin
+          V := Trim(Copy(Line, P + 1, Length(Line) - (P + 1)));
+          if V <> '' then
+          begin
+            Result := ResolveCfgRelPath(BinDir, V);
+            Exit;
+          end;
+        end;
+      end;
+    finally
+      SL.Free();
+    end;
+  end;
+  if AFallbackRel <> '' then
+    Result := ExpandFileName(BinDir + AFallbackRel);
+end;
+
 function ReadBytesFile(const APath: string): string;
 var
   FS: TFileInputStream;
@@ -135,6 +196,107 @@ begin
   for I := 0 to ACount - 1 do
     if AEntries[I].Iface <> nil then
       AEntries[I].Iface.Free();
+end;
+
+function FindDocFor(AIfc: TUnitInterface; const AKind, AOwner, ASym,
+  AEmitName: string): TDocEntry;
+begin
+  if AIfc = nil then Exit(nil);
+  Result := AIfc.FindDoc(AKind, AOwner, ASym, AEmitName);
+end;
+
+function FormatDocInlineComment(D: TDocEntry): string;
+var
+  Txt: string;
+begin
+  Result := '';
+  if D = nil then Exit;
+  Txt := Trim(D.DocText);
+  if (Txt <> '') and (D.Line > 0) then
+    Result := '{ ' + Txt + ' (line ' + IntToStr(D.Line) + ') }'
+  else if Txt <> '' then
+    Result := '{ ' + Txt + ' }'
+  else if D.Line > 0 then
+    Result := '{ line ' + IntToStr(D.Line) + ' }';
+end;
+
+function FormatDocCellMd(D: TDocEntry): string;
+begin
+  Result := '';
+  if D = nil then Exit;
+  Result := Trim(D.DocText);
+  if D.Line > 0 then
+  begin
+    if Result <> '' then Result := Result + ' *(L' + IntToStr(D.Line) + ')*'
+    else Result := '*(L' + IntToStr(D.Line) + ')*';
+  end;
+end;
+
+procedure CopyDocsIfEmpty(ADst, ASrc: TUnitInterface);
+var
+  I: Int;
+  SrcD, CopyD: TDocEntry;
+begin
+  if (ADst = nil) or (ASrc = nil) then Exit;
+  if (ADst.SourceFile = '') and (ASrc.SourceFile <> '') then
+    ADst.SourceFile := ASrc.SourceFile;
+  if (ADst.Docs.Count > 0) or (ASrc.Docs = nil) or (ASrc.Docs.Count = 0) then Exit;
+  for I := 0 to ASrc.Docs.Count - 1 do
+  begin
+    SrcD := TDocEntry(ASrc.Docs.Items[I]);
+    CopyD := TDocEntry.Create();
+    CopyD.Kind := SrcD.Kind;
+    CopyD.OwnerName := SrcD.OwnerName;
+    CopyD.SymbolName := SrcD.SymbolName;
+    CopyD.EmitName := SrcD.EmitName;
+    CopyD.Line := SrcD.Line;
+    CopyD.DocText := SrcD.DocText;
+    ADst.AddDoc(CopyD);
+  end;
+end;
+
+procedure OverlayDebugDocsForArchive(const ADbgArchivePath: string;
+  var AEntries: TUnitEntryArray; ACount: Int);
+var
+  DbgEntries: TUnitEntryArray;
+  DbgCnt, I, J: Int;
+begin
+  if (ACount <= 0) or (not FileExists(ADbgArchivePath)) then Exit;
+  DbgCnt := LoadUnitsFromPath(ADbgArchivePath, DbgEntries);
+  try
+    for I := 0 to ACount - 1 do
+    begin
+      if (AEntries[I].Iface = nil) or (AEntries[I].Iface.Docs.Count > 0) then Continue;
+      for J := 0 to DbgCnt - 1 do
+      begin
+        if (DbgEntries[J].Iface <> nil) and
+           SameText(AEntries[I].Iface.Name, DbgEntries[J].Iface.Name) then
+        begin
+          CopyDocsIfEmpty(AEntries[I].Iface, DbgEntries[J].Iface);
+          Break;
+        end;
+      end;
+    end;
+  finally
+    FreeUnitEntries(DbgEntries, DbgCnt);
+  end;
+end;
+
+procedure OverlayDebugDocs(var AArchives: TArchiveDataArray; const ADebugLibDir: string);
+var
+  DbgDir, DbgFile: string;
+  I: Int;
+begin
+  DbgDir := ADebugLibDir;
+  if DbgDir = '' then
+    DbgDir := ReadSdkCfgValue('debug-lib', '..\lib-debug');
+  if not DirectoryExists(DbgDir) then Exit;
+  for I := 0 to Length(AArchives) - 1 do
+  begin
+    DbgFile := IncludeTrailingPathDelimiter(DbgDir) + AArchives[I].FileName;
+    if FileExists(DbgFile) then
+      OverlayDebugDocsForArchive(DbgFile, AArchives[I].Entries, AArchives[I].Count);
+  end;
 end;
 
 function FormatParams(AParams: TObjectList): string;
@@ -596,11 +758,19 @@ var
   GT: TGenericTypeDef;
   GR: TGenericRecordDef;
   GI: TGenericInterfaceDef;
-  EnStr, ParStr: string;
+  EnStr, ParStr, DocLine: string;
+  DEnt: TDocEntry;
 begin
   WriteLn('unit ', AIfc.Name, ';');
-  WriteLn('{ Target: ', AIfc.Target, ' | Init=', AIfc.HasInitialization,
-          ' | Fini=', AIfc.HasFinalization, ' }');
+  DEnt := FindDocFor(AIfc, 'unit', '', AIfc.Name, '');
+  if (DEnt <> nil) and (DEnt.DocText <> '') then
+    WriteLn('{ ', DEnt.DocText, ' }');
+  if AIfc.SourceFile <> '' then
+    WriteLn('{ Source: ', ExtractFileName(AIfc.SourceFile), ' | Target: ', AIfc.Target,
+            ' | Init=', AIfc.HasInitialization, ' | Fini=', AIfc.HasFinalization, ' }')
+  else
+    WriteLn('{ Target: ', AIfc.Target, ' | Init=', AIfc.HasInitialization,
+            ' | Fini=', AIfc.HasFinalization, ' }');
   if AIfc.UsedUnits.Count > 0 then
     WriteLn('uses ', AIfc.UsedUnits.CommaText, ';');
   if AIfc.LinkLibs.Count > 0 then
@@ -615,6 +785,8 @@ begin
     for I := 0 to AIfc.Consts.Count - 1 do
     begin
       CE := TConstEntry(AIfc.Consts.Items[I]);
+      DocLine := FormatDocInlineComment(FindDocFor(AIfc, 'const', '', CE.Decl.Name, CE.Decl.ResolvedEmitName));
+      if DocLine <> '' then WriteLn('  ', DocLine);
       if CE.Decl.IsString then
         WriteLn('  ', CE.Decl.Name, ' = ''', CE.Decl.StrVal, ''';')
       else if CE.Decl.IsFloat then
@@ -631,6 +803,8 @@ begin
     for I := 0 to AIfc.Types.Count - 1 do
     begin
       TE := TTypeEntry(AIfc.Types.Items[I]);
+      DocLine := FormatDocInlineComment(FindDocFor(AIfc, 'type', '', TE.Name, ''));
+      if DocLine <> '' then WriteLn('  ', DocLine);
       if TE.Def = nil then
         WriteLn('  ', TE.Name, ';')
       else if TE.Def is TTypeAliasDef then
@@ -724,6 +898,8 @@ begin
     for I := 0 to AIfc.Vars.Count - 1 do
     begin
       VE := TVarEntry(AIfc.Vars.Items[I]);
+      DocLine := FormatDocInlineComment(FindDocFor(AIfc, 'var', '', VE.Name, ''));
+      if DocLine <> '' then WriteLn('  ', DocLine);
       WriteLn('  ', VE.Name, ': ', VE.TypeRef.TypeName, ';');
     end;
   end;
@@ -734,6 +910,8 @@ begin
     for I := 0 to AIfc.Routines.Count - 1 do
     begin
       RS := TRoutineSig(AIfc.Routines.Items[I]);
+      DocLine := FormatDocInlineComment(FindDocFor(AIfc, 'routine', '', RS.Name, RS.ResolvedEmitName));
+      if DocLine <> '' then WriteLn(DocLine);
       WriteLn(FormatRoutineSig(RS));
     end;
   end;
@@ -779,10 +957,21 @@ var
     const AParent: string; AImpls: TStringList; AFields, AMethods, AProps, ASigs: TObjectList);
   var
     K: Int;
+    TypeDoc, MemDoc: TDocEntry;
+    DescCell: string;
   begin
     if AIsClass then KindLabel := 'class' else KindLabel := 'record';
-    SB.AppendLine('#### ' + KindLabel + ' `' + ATitleName + ATypeParams + '`');
+    TypeDoc := FindDocFor(AIfc, 'type', '', ATitleName, '');
+    if (TypeDoc <> nil) and (TypeDoc.Line > 0) then
+      SB.AppendLine('#### ' + KindLabel + ' `' + ATitleName + ATypeParams + '` *(line ' + IntToStr(TypeDoc.Line) + ')*')
+    else
+      SB.AppendLine('#### ' + KindLabel + ' `' + ATitleName + ATypeParams + '`');
     SB.AppendLine('');
+    if (TypeDoc <> nil) and (TypeDoc.DocText <> '') then
+    begin
+      SB.AppendLine('> ' + EscMd(TypeDoc.DocText));
+      SB.AppendLine('');
+    end;
     if AIsClass then
     begin
       if AParent <> '' then
@@ -805,8 +994,8 @@ var
 
     if (AProps <> nil) and (AProps.Count > 0) then
     begin
-      SB.AppendLine('| Thuộc tính | Kiểu | Quyền (Read / Write) |');
-      SB.AppendLine('|---|---|---|');
+      SB.AppendLine('| Thuộc tính | Kiểu | Quyền (Read / Write) | Mô tả |');
+      SB.AppendLine('|---|---|---|---|');
       for K := 0 to AProps.Count - 1 do
       begin
         P := TPropertyDecl(AProps.Items[K]);
@@ -816,26 +1005,32 @@ var
         begin
           if RWStr <> '' then RWStr := RWStr + ' / write' else RWStr := 'write';
         end;
-        SB.AppendLine('| `' + EscMd(P.Name) + '` | `' + EscMd(P.TypeName) + '` | `' + RWStr + '` |');
+        MemDoc := FindDocFor(AIfc, 'prop', ATitleName, P.Name, '');
+        DescCell := EscMd(FormatDocCellMd(MemDoc));
+        SB.AppendLine('| `' + EscMd(P.Name) + '` | `' + EscMd(P.TypeName) + '` | `' + RWStr + '` | ' + DescCell + ' |');
       end;
       SB.AppendLine('');
     end;
 
     if ((ASigs <> nil) and (ASigs.Count > 0)) or ((AMethods <> nil) and (AMethods.Count > 0)) then
     begin
-      SB.AppendLine('| Phạm vi | Phương thức |');
-      SB.AppendLine('|---|---|');
+      SB.AppendLine('| Phạm vi | Phương thức | Mô tả |');
+      SB.AppendLine('|---|---|---|');
       if (ASigs <> nil) and (ASigs.Count > 0) then
         for K := 0 to ASigs.Count - 1 do
         begin
           RS := TRoutineSig(ASigs.Items[K]);
-          SB.AppendLine('| `' + VisPrefix(RS.Visibility) + '` | `' + EscMd(FormatRoutineSig(RS)) + '` |');
+          MemDoc := FindDocFor(AIfc, 'method', ATitleName, RS.Name, RS.ResolvedEmitName);
+          DescCell := EscMd(FormatDocCellMd(MemDoc));
+          SB.AppendLine('| `' + VisPrefix(RS.Visibility) + '` | `' + EscMd(FormatRoutineSig(RS)) + '` | ' + DescCell + ' |');
         end
       else
         for K := 0 to AMethods.Count - 1 do
         begin
           M := TMethodDecl(AMethods.Items[K]);
-          SB.AppendLine('| `' + VisPrefix(M.Visibility) + '` | `' + EscMd(FormatMethodDecl(M)) + '` |');
+          MemDoc := FindDocFor(AIfc, 'method', ATitleName, M.Name, M.ResolvedEmitName);
+          DescCell := EscMd(FormatDocCellMd(MemDoc));
+          SB.AppendLine('| `' + VisPrefix(M.Visibility) + '` | `' + EscMd(FormatMethodDecl(M)) + '` | ' + DescCell + ' |');
         end;
       SB.AppendLine('');
     end;
@@ -868,11 +1063,22 @@ begin
     SB.Append(' | **Consts**: ' + IntToStr(AIfc.Consts.Count));
     SB.Append(' | **Vars**: ' + IntToStr(AIfc.Vars.Count));
     SB.Append(' | **Routines**: ' + IntToStr(AIfc.Routines.Count));
+    if AIfc.SourceFile <> '' then
+      SB.Append(' | **Source**: `' + EscMd(ExtractFileName(AIfc.SourceFile)) + '`');
     SB.AppendLine('');
     if AIfc.UsedUnits.Count > 0 then
       SB.AppendLine('- **Uses**: `' + AIfc.UsedUnits.CommaText + '`');
     if AIfc.LinkLibs.Count > 0 then
       SB.AppendLine('- **External Libs**: `' + AIfc.LinkLibs.CommaText + '`');
+    if FindDocFor(AIfc, 'unit', '', AIfc.Name, '') <> nil then
+    begin
+      ValStr := Trim(FindDocFor(AIfc, 'unit', '', AIfc.Name, '').DocText);
+      if ValStr <> '' then
+      begin
+        SB.AppendLine('');
+        SB.AppendLine('> ' + EscMd(ValStr));
+      end;
+    end;
     SB.AppendLine('');
 
     BuildClassTreeLines(AIfc, TreeLines);
@@ -889,15 +1095,16 @@ begin
     if AIfc.Consts.Count > 0 then
     begin
       SB.AppendLine('### Hằng số (`const`)');
-      SB.AppendLine('| Tên | Giá trị |');
-      SB.AppendLine('|---|---|');
+      SB.AppendLine('| Tên | Giá trị | Mô tả |');
+      SB.AppendLine('|---|---|---|');
       for I := 0 to AIfc.Consts.Count - 1 do
       begin
         CE := TConstEntry(AIfc.Consts.Items[I]);
         if CE.Decl.IsString then ValStr := '''' + CE.Decl.StrVal + ''''
         else if CE.Decl.IsFloat then ValStr := CE.Decl.StrVal
         else ValStr := IntToStr(CE.Decl.IntVal);
-        SB.AppendLine('| `' + EscMd(CE.Decl.Name) + '` | `' + EscMd(ValStr) + '` |');
+        SB.AppendLine('| `' + EscMd(CE.Decl.Name) + '` | `' + EscMd(ValStr) + '` | ' +
+          EscMd(FormatDocCellMd(FindDocFor(AIfc, 'const', '', CE.Decl.Name, CE.Decl.ResolvedEmitName))) + ' |');
       end;
       SB.AppendLine('');
     end;
@@ -905,12 +1112,13 @@ begin
     if AIfc.Vars.Count > 0 then
     begin
       SB.AppendLine('### Biến toàn cục (`var`)');
-      SB.AppendLine('| Tên | Kiểu |');
-      SB.AppendLine('|---|---|');
+      SB.AppendLine('| Tên | Kiểu | Mô tả |');
+      SB.AppendLine('|---|---|---|');
       for I := 0 to AIfc.Vars.Count - 1 do
       begin
         VE := TVarEntry(AIfc.Vars.Items[I]);
-        SB.AppendLine('| `' + EscMd(VE.Name) + '` | `' + EscMd(VE.TypeRef.TypeName) + '` |');
+        SB.AppendLine('| `' + EscMd(VE.Name) + '` | `' + EscMd(VE.TypeRef.TypeName) + '` | ' +
+          EscMd(FormatDocCellMd(FindDocFor(AIfc, 'var', '', VE.Name, ''))) + ' |');
       end;
       SB.AppendLine('');
     end;
@@ -1029,13 +1237,14 @@ begin
     if (AIfc.Routines.Count > 0) or (AIfc.GenericBodies.Count > 0) then
     begin
       SB.AppendLine('### Hàm & Thủ tục (`routines`)');
-      SB.AppendLine('| Khai báo | Mẫu gọi nhanh |');
-      SB.AppendLine('|---|---|');
+      SB.AppendLine('| Khai báo | Mẫu gọi nhanh | Mô tả |');
+      SB.AppendLine('|---|---|---|');
       for I := 0 to AIfc.Routines.Count - 1 do
       begin
         RS := TRoutineSig(AIfc.Routines.Items[I]);
         SigStr := FormatRoutineSig(RS);
-        SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(RS)) + '` |');
+        SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(RS)) + '` | ' +
+          EscMd(FormatDocCellMd(FindDocFor(AIfc, 'routine', '', RS.Name, RS.ResolvedEmitName))) + ' |');
       end;
       for I := 0 to AIfc.GenericBodies.Count - 1 do
       begin
@@ -1043,7 +1252,8 @@ begin
         if (not GB.IsType) and (GB.RoutineSig <> nil) then
         begin
           SigStr := FormatRoutineSig(GB.RoutineSig);
-          SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(GB.RoutineSig)) + '` |');
+          SB.AppendLine('| `' + EscMd(SigStr) + '` | `' + EscMd(FormatRoutineCallSample(GB.RoutineSig)) + '` | ' +
+            EscMd(FormatDocCellMd(FindDocFor(AIfc, 'routine', '', GB.RoutineSig.Name, GB.RoutineSig.ResolvedEmitName))) + ' |');
         end;
       end;
       SB.AppendLine('');
@@ -1127,6 +1337,13 @@ begin
 
         SB.AppendLine('------------------------------------------------------------------------------');
         SB.AppendLine('UNIT: ' + Ifc.Name + '   [' + AArchives[I].FileName + ' | Target: ' + Ifc.Target + ']');
+        if Ifc.SourceFile <> '' then
+          SB.AppendLine('SOURCE: ' + ExtractFileName(Ifc.SourceFile));
+        if FindDocFor(Ifc, 'unit', '', Ifc.Name, '') <> nil then
+        begin
+          ValStr := Trim(FindDocFor(Ifc, 'unit', '', Ifc.Name, '').DocText);
+          if ValStr <> '' then SB.AppendLine('DESC: ' + ValStr);
+        end;
         if Ifc.UsedUnits.Count > 0 then
           SB.AppendLine('USES: ' + Ifc.UsedUnits.CommaText);
         SB.AppendLine('------------------------------------------------------------------------------');
@@ -1214,6 +1431,8 @@ begin
           for K := 0 to Ifc.Routines.Count - 1 do
           begin
             RS := TRoutineSig(Ifc.Routines.Items[K]);
+            ValStr := FormatDocInlineComment(FindDocFor(Ifc, 'routine', '', RS.Name, RS.ResolvedEmitName));
+            if ValStr <> '' then SB.AppendLine('  ' + ValStr);
             SB.AppendLine('  ' + FormatRoutineSig(RS));
             SB.AppendLine('    -> Mau goi: ' + FormatRoutineCallSample(RS));
           end;
@@ -1227,8 +1446,42 @@ begin
   end;
 end;
 
+function UnitHtmlFileName(const AUnitName: string): string;
+var
+  LowS, Slug: string;
+  I: Int;
+  Ch: UInt8;
+begin
+  LowS := LowerCase(Trim(AUnitName));
+  Slug := '';
+  for I := 0 to Length(LowS) - 1 do
+  begin
+    Ch := UInt8(LowS[I]);
+    if ((Ch >= Ord('a')) and (Ch <= Ord('z'))) or ((Ch >= Ord('0')) and (Ch <= Ord('9'))) then
+      Slug := Slug + Chr(Ch)
+    else
+      Slug := Slug + '_';
+  end;
+  Result := 'unit_' + Slug + '.html';
+end;
+
+function SanitizeTsvField(const S: string): string;
+var
+  I: Int;
+  Ch: UInt8;
+begin
+  Result := '';
+  for I := 0 to Length(S) - 1 do
+  begin
+    Ch := UInt8(S[I]);
+    if (Ch = 9) or (Ch = 10) or (Ch = 13) then Result := Result + ' '
+    else Result := Result + Chr(Ch);
+  end;
+  Result := Trim(Result);
+end;
+
 procedure SearchInEntry(const AArchiveName: string; AIfc: TUnitInterface; const AKwLower: string;
-  var AHits: Int);
+  var AHits: Int; ATsvMode: Boolean = False);
 var
   I: Int;
   CE: TConstEntry;
@@ -1238,6 +1491,29 @@ var
   Cl: TClassTypeDef;
   Rc: TRecordTypeDef;
   GT: TGenericTypeDef;
+  HtmlPg: string;
+
+  procedure EmitTsvRow(const AKind, ASym, ASig: string);
+  begin
+    WriteLn(SanitizeTsvField(AArchiveName) + #9 + SanitizeTsvField(AIfc.Name) + #9 +
+      SanitizeTsvField(AKind) + #9 + SanitizeTsvField(ASym) + #9 +
+      SanitizeTsvField(ASig) + #9 + HtmlPg);
+    Inc(AHits);
+  end;
+
+  procedure PrintDocSnippet(const AKind, AOwner, ASym, AEmitName: string);
+  var
+    D: TDocEntry;
+    S: string;
+  begin
+    if ATsvMode then Exit;
+    D := FindDocFor(AIfc, AKind, AOwner, ASym, AEmitName);
+    if D = nil then Exit;
+    S := Trim(D.DocText);
+    if Length(S) > 110 then S := Copy(S, 0, 107) + '...';
+    if (S <> '') or (D.Line > 0) then
+      WriteLn('    { ', S, ' [line ', D.Line, '] }');
+  end;
 
   procedure CheckMethodsProps(const OwnerN: string; AMethods, AProps, ASigs: TObjectList);
   var
@@ -1253,8 +1529,13 @@ var
         SS := TRoutineSig(ASigs.Items[K]);
         if Pos(AKwLower, LowerCase(SS.Name)) >= 0 then
         begin
-          WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatRoutineSig(SS));
-          Inc(AHits);
+          if ATsvMode then EmitTsvRow('method', OwnerN + '.' + SS.Name, FormatRoutineSig(SS))
+          else
+          begin
+            WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatRoutineSig(SS));
+            PrintDocSnippet('method', OwnerN, SS.Name, SS.ResolvedEmitName);
+            Inc(AHits);
+          end;
         end;
       end;
     end
@@ -1264,8 +1545,13 @@ var
         MM := TMethodDecl(AMethods.Items[K]);
         if Pos(AKwLower, LowerCase(MM.Name)) >= 0 then
         begin
-          WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatMethodDecl(MM));
-          Inc(AHits);
+          if ATsvMode then EmitTsvRow('method', OwnerN + '.' + MM.Name, FormatMethodDecl(MM))
+          else
+          begin
+            WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatMethodDecl(MM));
+            PrintDocSnippet('method', OwnerN, MM.Name, MM.ResolvedEmitName);
+            Inc(AHits);
+          end;
         end;
       end;
     if AProps <> nil then
@@ -1274,25 +1560,40 @@ var
         PP := TPropertyDecl(AProps.Items[K]);
         if Pos(AKwLower, LowerCase(PP.Name)) >= 0 then
         begin
-          WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatPropDecl(PP));
-          Inc(AHits);
+          if ATsvMode then EmitTsvRow('prop', OwnerN + '.' + PP.Name, FormatPropDecl(PP))
+          else
+          begin
+            WriteLn('[', AArchiveName, '] ', AIfc.Name, '.', OwnerN, ': ', FormatPropDecl(PP));
+            PrintDocSnippet('prop', OwnerN, PP.Name, '');
+            Inc(AHits);
+          end;
         end;
       end;
   end;
 
 begin
+  HtmlPg := UnitHtmlFileName(AIfc.Name);
   if Pos(AKwLower, LowerCase(AIfc.Name)) >= 0 then
   begin
-    WriteLn('[', AArchiveName, '] unit ', AIfc.Name);
-    Inc(AHits);
+    if ATsvMode then EmitTsvRow('unit', AIfc.Name, 'unit ' + AIfc.Name)
+    else
+    begin
+      WriteLn('[', AArchiveName, '] unit ', AIfc.Name);
+      PrintDocSnippet('unit', '', AIfc.Name, '');
+      Inc(AHits);
+    end;
   end;
   for I := 0 to AIfc.Consts.Count - 1 do
   begin
     CE := TConstEntry(AIfc.Consts.Items[I]);
     if Pos(AKwLower, LowerCase(CE.Decl.Name)) >= 0 then
     begin
-      WriteLn('[', AArchiveName, '] ', AIfc.Name, ' const ', CE.Decl.Name);
-      Inc(AHits);
+      if ATsvMode then EmitTsvRow('const', CE.Decl.Name, 'const ' + CE.Decl.Name)
+      else
+      begin
+        WriteLn('[', AArchiveName, '] ', AIfc.Name, ' const ', CE.Decl.Name);
+        Inc(AHits);
+      end;
     end;
   end;
   for I := 0 to AIfc.Vars.Count - 1 do
@@ -1300,8 +1601,12 @@ begin
     VE := TVarEntry(AIfc.Vars.Items[I]);
     if Pos(AKwLower, LowerCase(VE.Name)) >= 0 then
     begin
-      WriteLn('[', AArchiveName, '] ', AIfc.Name, ' var ', VE.Name, ': ', VE.TypeRef.TypeName);
-      Inc(AHits);
+      if ATsvMode then EmitTsvRow('var', VE.Name, VE.Name + ': ' + VE.TypeRef.TypeName)
+      else
+      begin
+        WriteLn('[', AArchiveName, '] ', AIfc.Name, ' var ', VE.Name, ': ', VE.TypeRef.TypeName);
+        Inc(AHits);
+      end;
     end;
   end;
   for I := 0 to AIfc.Types.Count - 1 do
@@ -1309,8 +1614,12 @@ begin
     TE := TTypeEntry(AIfc.Types.Items[I]);
     if Pos(AKwLower, LowerCase(TE.Name)) >= 0 then
     begin
-      WriteLn('[', AArchiveName, '] ', AIfc.Name, ' type ', TE.Name);
-      Inc(AHits);
+      if ATsvMode then EmitTsvRow('type', TE.Name, 'type ' + TE.Name)
+      else
+      begin
+        WriteLn('[', AArchiveName, '] ', AIfc.Name, ' type ', TE.Name);
+        Inc(AHits);
+      end;
     end;
     if TE.Def is TClassTypeDef then
     begin
@@ -1335,20 +1644,59 @@ begin
     RS := TRoutineSig(AIfc.Routines.Items[I]);
     if Pos(AKwLower, LowerCase(RS.Name)) >= 0 then
     begin
-      WriteLn('[', AArchiveName, '] ', AIfc.Name, ': ', FormatRoutineSig(RS));
-      Inc(AHits);
+      if ATsvMode then EmitTsvRow('routine', RS.Name, FormatRoutineSig(RS))
+      else
+      begin
+        WriteLn('[', AArchiveName, '] ', AIfc.Name, ': ', FormatRoutineSig(RS));
+        Inc(AHits);
+      end;
     end;
   end;
 end;
 
 procedure CollectLibFiles(AFiles: TStringList);
 var
-  LibDir: string;
+  LibDir, BinDir, CfgPath, Line, K, V, P: string;
   DirEntries: TList<TDirEntry>;
   Ent: TDirEntry;
-  I: Int;
+  CfgLines: TStringList;
+  I, EqPos, J: Int;
+  Dup: Boolean;
 begin
-  LibDir := ExpandFileName(GetSelfDir() + '..\lib');
+  BinDir := GetSelfDir();
+  CfgPath := BinDir + 'blaise.cfg';
+  if FileExists(CfgPath) then
+  begin
+    CfgLines := TStringList.Create();
+    try
+      CfgLines.LoadFromFile(CfgPath);
+      for I := 0 to CfgLines.Count - 1 do
+      begin
+        Line := Trim(CfgLines.Strings[I]);
+        if (Line = '') or (UInt8(Line[0]) = Ord('#')) then Continue;
+        EqPos := Pos('=', Line);
+        if EqPos <= 0 then Continue;
+        K := LowerCase(Trim(Copy(Line, 0, EqPos)));
+        V := Trim(Copy(Line, EqPos + 1, Length(Line) - (EqPos + 1)));
+        if (K = 'lib') and (V <> '') then
+        begin
+          P := ResolveCfgRelPath(BinDir, V);
+          if FileExists(P) then
+          begin
+            Dup := False;
+            for J := 0 to AFiles.Count - 1 do
+              if SameText(AFiles.Strings[J], P) then begin Dup := True; Break; end;
+            if not Dup then AFiles.Add(P);
+          end;
+        end;
+      end;
+    finally
+      CfgLines.Free();
+    end;
+    if AFiles.Count > 0 then Exit;
+  end;
+
+  LibDir := ReadSdkCfgValue('rtl-lib', '..\lib');
   if not DirectoryExists(LibDir) then Exit;
   try
     DirEntries := ListDirectory(LibDir);
@@ -1437,7 +1785,9 @@ begin
   WriteLn('Usage:');
   WriteLn('  libinfo <file.a|file.o>                  List all units and item counts');
   WriteLn('  libinfo <file.a|file.o> <UnitName>       Print Pascal interface declarations');
-  WriteLn('  libinfo --search <kw> [file.a ...]       Search symbols (auto-scans ..\lib\*.a if omitted)');
+  WriteLn('  libinfo --search <kw> [file.a ...]       Search symbols (uses blaise.cfg lib= / ..\lib)');
+  WriteLn('  libinfo --search-tsv <kw> [file.a ...]   Machine-readable TSV search (Archive Unit Kind Sym Sig HtmlPage)');
+  WriteLn('  libinfo --doc-html <Unit> [file.a ...]   Render single unit Javadoc HTML to stdout (with lib-debug docs)');
   WriteLn('  libinfo --export-md <out.md|->    [--all | file.a ...] [--unit <Name>]');
   WriteLn('  libinfo --export-txt <out.txt|->  [--all | file.a ...] [--unit <Name>]');
   WriteLn('  libinfo --export-html <out_dir>   [--all | file.a ...] [--debug-lib-dir <dir>] [--unit <Name>]');
@@ -1448,7 +1798,7 @@ begin
 end;
 
 var
-  ModeSearch, ModeExportMd, ModeExportTxt, ModeExportHtml, ModeExportErrors, ScanAll: Boolean;
+  ModeSearch, ModeSearchTsv, ModeDocHtml, ModeExportMd, ModeExportTxt, ModeExportHtml, ModeExportErrors, ScanAll: Boolean;
   ModeExplain, ModeListErrors: Boolean;
   Keyword, ExplainQuery, UnitFilter, ExportOut, DebugLibDir, RelLibDir, Arg: string;
   Files: TStringList;
@@ -1482,6 +1832,8 @@ begin
   Files := TStringList.Create();
   try
     ModeSearch := False;
+    ModeSearchTsv := False;
+    ModeDocHtml := False;
     ModeExportMd := False;
     ModeExportTxt := False;
     ModeExportHtml := False;
@@ -1502,6 +1854,17 @@ begin
       begin
         ModeSearch := True;
         if I < ParamCount() then begin Inc(I); Keyword := ParamStr(I); end;
+      end
+      else if Arg = '--search-tsv' then
+      begin
+        ModeSearch := True;
+        ModeSearchTsv := True;
+        if I < ParamCount() then begin Inc(I); Keyword := ParamStr(I); end;
+      end
+      else if Arg = '--doc-html' then
+      begin
+        ModeDocHtml := True;
+        if I < ParamCount() then begin Inc(I); UnitFilter := ParamStr(I); end;
       end
       else if (Arg = '--explain') or (Arg = '-e') then
       begin
@@ -1545,7 +1908,7 @@ begin
       end
       else if Arg = '--all' then
         ScanAll := True
-      else if ModeSearch or ModeExportMd or ModeExportTxt or ModeExportHtml then
+      else if ModeSearch or ModeDocHtml or ModeExportMd or ModeExportTxt or ModeExportHtml then
         Files.Add(Arg)
       else if Files.Count = 0 then
         Files.Add(Arg)
@@ -1607,16 +1970,19 @@ begin
       Halt(1);
     end;
 
-    if ((ModeSearch or ModeExportMd or ModeExportTxt or ModeExportHtml) and (Files.Count = 0)) or ScanAll then
+    if ((ModeSearch or ModeDocHtml or ModeExportMd or ModeExportTxt or ModeExportHtml or (UnitFilter <> '')) and (Files.Count = 0)) or ScanAll then
       if Files.Count = 0 then CollectLibFiles(Files);
 
     if Files.Count = 0 then
     begin
-      WriteLn(StdErr, 'libinfo error: no .a or .o files specified or found in ..\lib');
+      WriteLn(StdErr, 'libinfo error: no .a or .o files specified or found via blaise.cfg / ..\lib');
       Halt(1);
     end;
 
-    if ModeExportMd or ModeExportTxt or ModeExportHtml then
+    if (Length(UnitFilter) > 0) and (UInt8(UnitFilter[Length(UnitFilter) - 1]) = Ord(':')) then
+      UnitFilter := Copy(UnitFilter, 0, Length(UnitFilter) - 1);
+
+    if ModeExportMd or ModeExportTxt or ModeExportHtml or ModeDocHtml then
     begin
       SetLength(Archives, 0);
       for I := 0 to Files.Count - 1 do
@@ -1635,11 +2001,13 @@ begin
           FreeUnitEntries(Entries, Cnt);
       end;
 
-      if ModeExportHtml then
+      OverlayDebugDocs(Archives, DebugLibDir);
+
+      if ModeExportHtml or ModeDocHtml then
       begin
-        RelLibDir := ExpandFileName(GetSelfDir() + '..\lib');
+        RelLibDir := ReadSdkCfgValue('rtl-lib', '..\lib');
         if DebugLibDir = '' then
-          DebugLibDir := ExpandFileName(GetSelfDir() + '..\lib-debug');
+          DebugLibDir := ReadSdkCfgValue('debug-lib', '..\lib-debug');
         SetLength(HtmlArchives, Length(Archives));
         for I := 0 to Length(Archives) - 1 do
         begin
@@ -1655,8 +2023,21 @@ begin
           end;
         end;
         try
-          ExportHtmlDocsSite(HtmlArchives, ExportOut, UnitFilter, HtmlFiles, HtmlBytes);
-          WriteLn('libinfo: exported ', HtmlFiles, ' HTML/asset files (', HtmlBytes, ' bytes) -> ', ExportOut);
+          if ModeDocHtml then
+          begin
+            DocText := RenderSingleUnitHtml(HtmlArchives, UnitFilter);
+            if DocText = '' then
+            begin
+              WriteLn(StdErr, 'libinfo error: unit ''', UnitFilter, ''' not found for --doc-html');
+              Halt(1);
+            end;
+            WriteLn(DocText);
+          end
+          else
+          begin
+            ExportHtmlDocsSite(HtmlArchives, ExportOut, UnitFilter, HtmlFiles, HtmlBytes);
+            WriteLn('libinfo: exported ', HtmlFiles, ' HTML/asset files (', HtmlBytes, ' bytes) -> ', ExportOut);
+          end;
         finally
           for I := 0 to Length(Archives) - 1 do
             FreeUnitEntries(Archives[I].Entries, Archives[I].Count);
@@ -1689,20 +2070,57 @@ begin
 
     if ModeSearch then
     begin
+      if DebugLibDir = '' then
+        DebugLibDir := ReadSdkCfgValue('debug-lib', '..\lib-debug');
       Hits := 0;
       for I := 0 to Files.Count - 1 do
       begin
         if not FileExists(Files.Strings[I]) then Continue;
         Cnt := LoadUnitsFromPath(Files.Strings[I], Entries);
+        OverlayDebugDocsForArchive(IncludeTrailingPathDelimiter(DebugLibDir) + ExtractFileName(Files.Strings[I]),
+          Entries, Cnt);
         try
           for J := 0 to Cnt - 1 do
             SearchInEntry(ExtractFileName(Files.Strings[I]), Entries[J].Iface,
-              LowerCase(Keyword), Hits);
+              LowerCase(Keyword), Hits, ModeSearchTsv);
         finally
           FreeUnitEntries(Entries, Cnt);
         end;
       end;
-      WriteLn('Found ', Hits, ' match(es) for ''', Keyword, '''.');
+      if not ModeSearchTsv then
+        WriteLn('Found ', Hits, ' match(es) for ''', Keyword, '''.');
+      Halt(0);
+    end;
+
+    if UnitFilter <> '' then
+    begin
+      if DebugLibDir = '' then
+        DebugLibDir := ReadSdkCfgValue('debug-lib', '..\lib-debug');
+      FoundUnit := False;
+      for I := 0 to Files.Count - 1 do
+      begin
+        if not FileExists(Files.Strings[I]) then Continue;
+        Cnt := LoadUnitsFromPath(Files.Strings[I], Entries);
+        OverlayDebugDocsForArchive(IncludeTrailingPathDelimiter(DebugLibDir) + ExtractFileName(Files.Strings[I]),
+          Entries, Cnt);
+        try
+          for J := 0 to Cnt - 1 do
+            if SameText(Entries[J].Iface.Name, UnitFilter) then
+            begin
+              DumpUnitDecl(Entries[J].Iface);
+              FoundUnit := True;
+              Break;
+            end;
+        finally
+          FreeUnitEntries(Entries, Cnt);
+        end;
+        if FoundUnit then Break;
+      end;
+      if not FoundUnit then
+      begin
+        WriteLn(StdErr, 'libinfo error: unit ''', UnitFilter, ''' not found in specified libraries');
+        Halt(1);
+      end;
       Halt(0);
     end;
 
@@ -1712,35 +2130,20 @@ begin
       Halt(1);
     end;
 
+    if DebugLibDir = '' then
+      DebugLibDir := ReadSdkCfgValue('debug-lib', '..\lib-debug');
     Cnt := LoadUnitsFromPath(Files.Strings[0], Entries);
+    OverlayDebugDocsForArchive(IncludeTrailingPathDelimiter(DebugLibDir) + ExtractFileName(Files.Strings[0]),
+      Entries, Cnt);
     try
-      if UnitFilter <> '' then
-      begin
-        FoundUnit := False;
-        for J := 0 to Cnt - 1 do
-          if SameText(Entries[J].Iface.Name, UnitFilter) then
-          begin
-            DumpUnitDecl(Entries[J].Iface);
-            FoundUnit := True;
-            Break;
-          end;
-        if not FoundUnit then
-        begin
-          WriteLn(StdErr, 'libinfo error: unit ''', UnitFilter, ''' not found in ', Files.Strings[0]);
-          Halt(1);
-        end;
-      end
-      else
-      begin
-        WriteLn('Archive/Object: ', Files.Strings[0], ' (', Cnt, ' unit(s))');
-        for J := 0 to Cnt - 1 do
-          WriteLn('  ', Entries[J].Iface.Name,
-            '  [types=', Entries[J].Iface.Types.Count,
-            ', consts=', Entries[J].Iface.Consts.Count,
-            ', vars=', Entries[J].Iface.Vars.Count,
-            ', routines=', Entries[J].Iface.Routines.Count,
-            ', generics=', Entries[J].Iface.GenericBodies.Count, ']');
-      end;
+      WriteLn('Archive/Object: ', Files.Strings[0], ' (', Cnt, ' unit(s))');
+      for J := 0 to Cnt - 1 do
+        WriteLn('  ', Entries[J].Iface.Name,
+          '  [types=', Entries[J].Iface.Types.Count,
+          ', consts=', Entries[J].Iface.Consts.Count,
+          ', vars=', Entries[J].Iface.Vars.Count,
+          ', routines=', Entries[J].Iface.Routines.Count,
+          ', generics=', Entries[J].Iface.GenericBodies.Count, ']');
     finally
       FreeUnitEntries(Entries, Cnt);
     end;

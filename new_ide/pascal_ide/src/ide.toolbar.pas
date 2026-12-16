@@ -49,7 +49,12 @@ type
     icFormat,
     icDocs,
     icSettings,
-    icAbout
+    icAbout,
+    icInsertSym,
+    icAddUses,
+    icDocHome,
+    icDocBack,
+    icDocExt
   );
 
   TIdeToolItem = record
@@ -128,7 +133,7 @@ implementation
 constructor TIdeToolBar.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Height := 34;
+  Height := 38;
   Width := 880;
   DoubleBuffered := True;
   CustomPaint := True;
@@ -289,7 +294,7 @@ begin
   for I := 0 to Length(FItems) - 1 do
   begin
     if FItems[I].Icon = icSep then BW := 8
-    else BW := 26;
+    else BW := 30;
     FItems[I].DrawW := BW;
     if X + BW > CW - 4 then
       NeedOverflow := True;
@@ -351,7 +356,7 @@ function TIdeToolBar.IconResIdForKind(AIcon: TToolIconKind): Int32;
 begin
   case AIcon of
     icNewProj:    Result := ICO_NEW_PROJ;
-    icOpenProj:   Result := ICO_OPEN_PROJ;
+    icOpenProj:   Result := ICO_OPEN_PROJ_ALT;
     icNewFile:    Result := ICO_NEW_FILE;
     icOpenFile:   Result := ICO_OPEN_FILE;
     icSave:       Result := ICO_SAVE;
@@ -365,7 +370,7 @@ begin
     icCheck:      Result := ICO_CHECK;
     icBuild:      Result := ICO_BUILD;
     icRun:        Result := ICO_RUN;
-    icContinue:   Result := ICO_RUN;
+    icContinue:   Result := ICO_CONTINUE;
     icTest:       Result := ICO_TEST;
     icDebug:      Result := ICO_DEBUG;
     icPause:      Result := ICO_PAUSE;
@@ -375,12 +380,17 @@ begin
     icStop:       Result := ICO_STOP;
     icToggleForm: Result := ICO_TOGGLE_FORM;
     icGoDef:      Result := ICO_GODEF;
-    icUsages:     Result := ICO_USAGES;
-    icProjOpts:   Result := ICO_PROJ_OPTS;
+    icUsages:     Result := ICO_USAGES_ALT;
+    icProjOpts:   Result := ICO_PROJ_OPTS_ALT;
     icFormat:     Result := ICO_FORMAT;
     icDocs:       Result := ICO_DOCS;
     icSettings:   Result := ICO_SETTINGS;
     icAbout:      Result := ICO_ABOUT;
+    icInsertSym:  Result := ICO_INSERT_SYM;
+    icAddUses:    Result := ICO_ADD_USES;
+    icDocHome:    Result := ICO_DOC_HOME;
+    icDocBack:    Result := ICO_DOC_BACK;
+    icDocExt:     Result := ICO_DOC_EXT;
   else
     Result := 0;
   end;
@@ -389,7 +399,7 @@ end;
 procedure TIdeToolBar.DoPaint;
 var
   C: TCanvas;
-  CW, CH, I, BX, BW, IX, IY, ResId: Int32;
+  CW, CH, I, BX, BW, IX, IY, ResId, IconSz: Int32;
   HovBg, HovBd, PressBg, LineCol, SepCol: UInt32;
 begin
   C := Self.Canvas;
@@ -442,20 +452,14 @@ begin
       if Int32(I) = FPressedIdx then C.Brush.Color := PressBg
       else C.Brush.Color := HovBg;
       C.Pen.Color := HovBd;
-      C.RoundRect(BX, 4, BX + BW, CH - 4, 3, 3);
+      C.RoundRect(BX, 3, BX + BW, CH - 3, 4, 4);
     end;
 
     ResId := IconResIdForKind(FItems[I].Icon);
-    IX := BX + (BW - 16) div 2;
-    IY := (CH - 16) div 2;
-    DrawIdeIcon(C.Handle, ResId, IX, IY, 16, FItems[I].Enabled);
-
-    if not FItems[I].Enabled then
-    begin
-      C.Pen.Color := SepCol;
-      C.MoveTo(BX + 4, CH - 5);
-      C.LineTo(BX + BW - 4, CH - 5);
-    end;
+    IconSz := 20;
+    IX := BX + (BW - IconSz) div 2;
+    IY := (CH - IconSz) div 2;
+    DrawIdeIcon(C.Handle, ResId, ScaleValue(IX), ScaleValue(IY), ScaleValue(IconSz), FItems[I].Enabled);
   end;
 
   if FOverflowVisible then
@@ -677,7 +681,7 @@ begin
   TxtX := 8;
   if FIconResId > 0 then
   begin
-    DrawIdeIcon(C.Handle, FIconResId, 6, (CH - 16) div 2, 16, True);
+    DrawIdeIcon(C.Handle, FIconResId, ScaleValue(6), ScaleValue((CH - 16) div 2), ScaleValue(16), True);
     TxtX := 26;
   end;
 

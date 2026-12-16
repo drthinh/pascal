@@ -26,14 +26,11 @@ begin
     if AKey = 'app_title' then Exit('Blaise Pascal IDE (Windows x64)');
     if AKey = 'menu_file' then Exit('&Tệp');
     if AKey = 'menu_edit' then Exit('&Sửa');
-    if AKey = 'menu_nav' then Exit('Đ&iều hướng');
-    if AKey = 'menu_build' then Exit('&Biên dịch');
-    if AKey = 'menu_debug' then Exit('&Gỡ lỗi');
+    if AKey = 'menu_search' then Exit('Tìm &kiếm');
     if AKey = 'menu_view' then Exit('&Hiển thị');
-    if AKey = 'menu_refactor' then Exit('&Tái cấu trúc');
-    if AKey = 'menu_comp' then Exit('Thà&nh phần');
+    if AKey = 'menu_build' then Exit('&Dự án');
+    if AKey = 'menu_debug' then Exit('&Gỡ lỗi');
     if AKey = 'menu_tools' then Exit('&Công cụ');
-    if AKey = 'menu_settings' then Exit('Cài đặ&t');
     if AKey = 'menu_help' then Exit('T&rợ giúp');
 
     if AKey = 'mi_new_proj' then Exit('Tạo dự án mới (Wizard)...'#9'Ctrl+Shift+N');
@@ -69,11 +66,15 @@ begin
     if AKey = 'mi_check' then Exit('Kiểm tra cú pháp & Style (--check --lint)'#9'F7');
     if AKey = 'mi_format' then Exit('Chuẩn hóa định dạng mã nguồn (pasfmt)');
     if AKey = 'mi_build' then Exit('Biên dịch dự án'#9'Ctrl+F9');
+    if AKey = 'mi_build_all_modes' then Exit('Biên dịch mọi chế độ (--all-modes)');
+    if AKey = 'mi_emit_manifest' then Exit('Xuất JSON Compile Database (pbuild manifest)');
     if AKey = 'mi_run' then Exit('Chạy chương trình'#9'F9');
     if AKey = 'mi_test' then Exit('Chạy kiểm thử (pbuild test)');
     if AKey = 'mi_frm2pas' then Exit('Sinh mã .frm -> .pas (frm2pas)');
     if AKey = 'mi_create_ini' then Exit('Tạo project.ini cho thư mục hiện tại');
     if AKey = 'mi_proj_opts' then Exit('Cấu hình Dự án Trực quan (Project Options / pbuild)...');
+    if AKey = 'mi_dbg_arc' then Exit('Kiểm tra ARC / Heap (@arc)');
+    if AKey = 'mi_toggle_api' then Exit('Mở SDK API Browser');
 
     if AKey = 'mi_dbg_start' then Exit('Bắt đầu / Tiếp tục gỡ lỗi'#9'F5');
     if AKey = 'mi_dbg_pause' then Exit('Tạm dừng'#9'F6');
@@ -152,7 +153,7 @@ begin
     if AKey = 'mi_explain_err' then Exit('Giải thích mã lỗi (libinfo --explain)'#9'F1');
     if AKey = 'mi_layout_def' then Exit('Bố cục: Mặc định (Default)');
     if AKey = 'mi_layout_dbg' then Exit('Bố cục: Gỡ lỗi (Debug)');
-    if AKey = 'mi_layout_des' then Exit('Bố cục: Thiết kế Form (Design)');
+    if AKey = 'mi_layout_api' then Exit('Bố cục: API & Tài liệu (API & Docs)');
 
     if AKey = 'col_severity' then Exit('Mức độ');
     if AKey = 'col_file' then Exit('Tệp');
@@ -166,9 +167,27 @@ begin
     if AKey = 'col_comp' then Exit('Thành phần');
     if AKey = 'col_prop' then Exit('Lớp / Kích thước');
 
-    if AKey = 'btn_find_files' then Exit('Tìm file');
+    if AKey = 'btn_find_files' then Exit('Tìm');
     if AKey = 'btn_query' then Exit('Tra cứu');
+    if AKey = 'btn_insert_sym' then Exit('Chèn biểu tượng');
+    if AKey = 'tb_insert_sym_h' then Exit('Chèn định danh đang chọn vào vị trí con trỏ');
+    if AKey = 'btn_add_uses' then Exit('Thêm + uses');
+    if AKey = 'tb_add_uses_h' then Exit('Thêm unit đang chọn vào mệnh đề uses của tệp hiện tại');
+    if AKey = 'tb_doc_home' then Exit('Trang chủ Docs');
+    if AKey = 'tb_doc_home_h' then Exit('Mở trang chủ tài liệu SDK (index.html)');
+    if AKey = 'tb_doc_back' then Exit('Quay lại Docs');
+    if AKey = 'tb_doc_back_h' then Exit('Quay lại trang tài liệu trước');
+    if AKey = 'tb_doc_ext' then Exit('Mở trình duyệt');
+    if AKey = 'tb_doc_ext_h' then Exit('Mở tài liệu Javadoc HTML đầy đủ trong trình duyệt web');
+    if AKey = 'tab_api_code' then Exit('Mã Pascal');
+    if AKey = 'tab_api_html' then Exit('Tài liệu HTML');
+    if AKey = 'mi_docs_home' then Exit('Tài liệu SDK HTML (index.html)');
+    if AKey = 'mi_docs_errors' then Exit('Danh mục lỗi & LINT HTML (errors.html)');
+    if AKey = 'mi_docs_debug' then Exit('Hướng dẫn Gỡ lỗi & lib-debug HTML (debug.html)');
+    if AKey = 'mi_docs_delphi' then Exit('Chuyển đổi Delphi 7/2010 HTML (delphi.html)');
+    if AKey = 'api_detail_empty' then Exit('(Chọn một mục API ở trên để xem khai báo đầy đủ & doc comment từ lib-debug)');
     if AKey = 'btn_eval' then Exit('Tính');
+    if AKey = 'tb_dbg_arc' then Exit('@arc');
     if AKey = 'btn_guide' then Exit('?');
     if AKey = 'btn_frm2pas' then Exit('Sinh mã .pas (frm2pas)');
     if AKey = 'lbl_ready' then Exit('Sẵn sàng');
@@ -187,14 +206,11 @@ begin
   if AKey = 'app_title' then Exit('Blaise Pascal IDE (Windows x64)');
   if AKey = 'menu_file' then Exit('&File');
   if AKey = 'menu_edit' then Exit('&Edit');
-  if AKey = 'menu_nav' then Exit('&Navigate');
-  if AKey = 'menu_build' then Exit('&Project');
-  if AKey = 'menu_debug' then Exit('&Run');
+  if AKey = 'menu_search' then Exit('&Search');
   if AKey = 'menu_view' then Exit('&View');
-  if AKey = 'menu_refactor' then Exit('R&efactor');
-  if AKey = 'menu_comp' then Exit('&Component');
+  if AKey = 'menu_build' then Exit('&Project');
+  if AKey = 'menu_debug' then Exit('&Debug');
   if AKey = 'menu_tools' then Exit('&Tools');
-  if AKey = 'menu_settings' then Exit('&Options');
   if AKey = 'menu_help' then Exit('&Help');
 
   if AKey = 'mi_new_proj' then Exit('New Project (Wizard)...'#9'Ctrl+Shift+N');
@@ -230,11 +246,15 @@ begin
   if AKey = 'mi_check' then Exit('Check Syntax & Style (--check --lint)'#9'F7');
   if AKey = 'mi_format' then Exit('Format Source Code (pasfmt)');
   if AKey = 'mi_build' then Exit('Build Project'#9'Ctrl+F9');
+  if AKey = 'mi_build_all_modes' then Exit('Build All Modes (--all-modes)');
+  if AKey = 'mi_emit_manifest' then Exit('Emit JSON Compile Database (pbuild manifest)');
   if AKey = 'mi_run' then Exit('Run Program'#9'F9');
   if AKey = 'mi_test' then Exit('Run Tests (pbuild test)');
   if AKey = 'mi_frm2pas' then Exit('Compile .frm -> .pas (frm2pas)');
   if AKey = 'mi_create_ini' then Exit('Create project.ini in Current Folder');
   if AKey = 'mi_proj_opts' then Exit('Project Options (Visual pbuild GUI)...');
+  if AKey = 'mi_dbg_arc' then Exit('Inspect ARC / Heap (@arc)');
+  if AKey = 'mi_toggle_api' then Exit('Show SDK API Browser');
 
   if AKey = 'mi_dbg_start' then Exit('Start / Continue Debugging'#9'F5');
   if AKey = 'mi_dbg_pause' then Exit('Pause Target'#9'F6');
@@ -311,7 +331,7 @@ begin
   if AKey = 'mi_explain_err' then Exit('Explain Selected Error (libinfo)'#9'F1');
   if AKey = 'mi_layout_def' then Exit('Desktop: Default');
   if AKey = 'mi_layout_dbg' then Exit('Desktop: Debug');
-  if AKey = 'mi_layout_des' then Exit('Desktop: Design');
+  if AKey = 'mi_layout_api' then Exit('Desktop: API & Docs');
 
   if AKey = 'col_severity' then Exit('Severity');
   if AKey = 'col_file' then Exit('File');
@@ -325,9 +345,27 @@ begin
   if AKey = 'col_comp' then Exit('Component');
   if AKey = 'col_prop' then Exit('Class / Bounds');
 
-  if AKey = 'btn_find_files' then Exit('Find Files');
-  if AKey = 'btn_query' then Exit('Query');
+  if AKey = 'btn_find_files' then Exit('Find');
+  if AKey = 'btn_query' then Exit('Search');
+  if AKey = 'btn_insert_sym' then Exit('Insert Symbol');
+  if AKey = 'tb_insert_sym_h' then Exit('Insert selected symbol at editor caret');
+  if AKey = 'btn_add_uses' then Exit('+ uses');
+  if AKey = 'tb_add_uses_h' then Exit('Add selected unit to current Pascal uses clause');
+  if AKey = 'tb_doc_home' then Exit('Docs Home');
+  if AKey = 'tb_doc_home_h' then Exit('Open SDK Javadoc overview (index.html)');
+  if AKey = 'tb_doc_back' then Exit('Docs Back');
+  if AKey = 'tb_doc_back_h' then Exit('Navigate back to previous documentation page');
+  if AKey = 'tb_doc_ext' then Exit('Open Browser');
+  if AKey = 'tb_doc_ext_h' then Exit('Open full Javadoc HTML documentation in web browser');
+  if AKey = 'tab_api_code' then Exit('Pascal Code');
+  if AKey = 'tab_api_html' then Exit('HTML Docs');
+  if AKey = 'mi_docs_home' then Exit('SDK HTML Docs Overview (index.html)');
+  if AKey = 'mi_docs_errors' then Exit('Error & LINT HTML Catalog (errors.html)');
+  if AKey = 'mi_docs_debug' then Exit('Debugging & lib-debug HTML Guide (debug.html)');
+  if AKey = 'mi_docs_delphi' then Exit('Delphi 7/2010 Migration HTML Guide (delphi.html)');
+  if AKey = 'api_detail_empty' then Exit('(Select an API entry above to inspect declarations & lib-debug doc comments)');
   if AKey = 'btn_eval' then Exit('Eval');
+  if AKey = 'tb_dbg_arc' then Exit('@arc');
   if AKey = 'btn_guide' then Exit('?');
   if AKey = 'btn_frm2pas' then Exit('Generate .pas (frm2pas)');
   if AKey = 'lbl_ready' then Exit('Ready');

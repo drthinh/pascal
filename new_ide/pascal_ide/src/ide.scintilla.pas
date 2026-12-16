@@ -152,6 +152,7 @@ const
   SCI_SETKEYWORDS             = 4005;
   SCI_SETILEXER               = 4033;
   SCI_GETLINEENDPOSITION      = 2136;
+  SCI_SETREADONLY             = 2171;
 
   SCFIND_MATCHCASE            = 4;
   SC_MOD_INSERTTEXT           = 1;
@@ -259,6 +260,8 @@ type
     function GetThemeName(): string;
     procedure SetLexerLanguage(const ALang: string);
     procedure LoadText(const AText: string);
+    procedure LoadReadOnlyText(const AText: string);
+    procedure SetReadOnly(AValue: Boolean);
     function GetText(): string;
     function GetLength(): Int32;
     function IsModified(): Boolean;
@@ -777,6 +780,20 @@ begin
   SciStr(SCI_SETTEXT, 0, AText);
   Sci(SCI_EMPTYUNDOBUFFER, 0, 0);
   Sci(SCI_SETSAVEPOINT, 0, 0);
+end;
+
+procedure TScintilla.SetReadOnly(AValue: Boolean);
+begin
+  if HandleNeeded() = nil then Exit;
+  if AValue then Sci(SCI_SETREADONLY, 1, 0)
+  else Sci(SCI_SETREADONLY, 0, 0);
+end;
+
+procedure TScintilla.LoadReadOnlyText(const AText: string);
+begin
+  Sci(SCI_SETREADONLY, 0, 0);
+  LoadText(AText);
+  Sci(SCI_SETREADONLY, 1, 0);
 end;
 
 function TScintilla.GetText(): string;

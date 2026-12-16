@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$Full,
     [switch]$SkipUpstream,
     [switch]$SkipCompiler
@@ -134,24 +134,64 @@ $badLint = "$work\bad_lint.pas"
 $badLintSrc = @'
 unit bad_lint;
 interface
-uses Classes, SysUtils, ClassicPascalTypes;
+uses Classes, SysUtils, ClassicPascalTypes, Classes;
+const
+  BadConstName = 7;
 type
+  TBoolPtr = ^Boolean;
   TNotifyEv = procedure(Sender: TObject) of object;
   badWidget = class
+  public
+    ExposedVal: Int32;
+    {$LINT OFF LINT-004}
+    SuppressedPub: Int32;
+    {$LINT ON LINT-004}
   private
     FOwner: TStringList;
     FRadius: Int32;
     FOnChange: TNotifyEv;
+    FTween: TObject;
     LegacyInt: Integer;
   public
-    ExposedVal: Int32;
     destructor Destroy; override;
     procedure DoPaint;
+    procedure ProcessWork(badParam: Int32);
     property Radius: Int32 read FRadius write FRadius;
     property ChangeEvent: TNotifyEv read FOnChange write FOnChange;
   end;
 implementation
-procedure badWidget.DoPaint; begin end;
+type
+  TDummyD2D = class
+  public
+    function BeginPaint: Boolean;
+    procedure EndPaint;
+  end;
+function TDummyD2D.BeginPaint: Boolean; begin Result := True; end;
+procedure TDummyD2D.EndPaint; begin end;
+procedure badWidget.DoPaint;
+var
+  D: TDummyD2D;
+begin
+  D := TDummyD2D.Create();
+  try
+    if D.BeginPaint() then ExposedVal := 1;
+  finally
+    D.EndPaint();
+  end;
+end;
+procedure badWidget.ProcessWork(badParam: Int32);
+var
+  I: Int;
+  S: string;
+  Arr: array of Int32;
+  Tmp: TStringList;
+begin
+  S := 'abc';
+  for I := 1 to Length(S) do
+    SetLength(Arr, Length(Arr) + 1);
+  Tmp := TStringList.Create();
+  ExposedVal := Tmp.Count + badParam;
+end;
 destructor badWidget.Destroy;
 begin
   ExposedVal := 0;
@@ -167,24 +207,28 @@ $consoleLintOut = (& $pascal --check --lint --lint-out $lintTxt --source $badLin
 $rcConsole = $LASTEXITCODE
 $jsonLintOut = (& $pascal --check --lint --diagnostics=json --lint-out $lintJson --source $badLint --unit-cache $uDbg 2>&1 | Out-String)
 $rcJson = $LASTEXITCODE
+$disLintOut = (& $pascal --check --lint --lint-disable=LINT-004 --source $badLint --unit-cache $uDbg 2>&1 | Out-String)
+$rcDis = $LASTEXITCODE
 & $pascal --check --lint-strict --source $badLint --unit-cache $uDbg 2>$null | Out-Null
 $rcStrict = $LASTEXITCODE
 $ErrorActionPreference = 'Stop'
 
-if ($rcConsole -ne 0 -or $rcJson -ne 0) { throw "pascal --lint non-strict exited non-zero" }
+if ($rcConsole -ne 0 -or $rcJson -ne 0 -or $rcDis -ne 0) { throw "pascal --lint non-strict exited non-zero" }
 if ($rcStrict -eq 0) { throw "pascal --lint-strict should fail on violations" }
 if (-not (Test-Path $lintTxt) -or -not (Test-Path $lintJson)) { throw "--lint-out report files missing" }
 $repTxt = Get-Content -Raw $lintTxt
 $repJson = Get-Content -Raw $lintJson
-foreach ($code in @('LINT-001', 'LINT-003', 'LINT-004', 'LINT-005', 'LINT-006', 'LINT-007')) {
+foreach ($code in @('LINT-001', 'LINT-003', 'LINT-004', 'LINT-005', 'LINT-006', 'LINT-007', 'LINT-009', 'LINT-010', 'LINT-011', 'LINT-012', 'LINT-013', 'LINT-014', 'LINT-015')) {
     if (-not $consoleLintOut.Contains($code)) { throw "Console lint output missing $code" }
     if (-not $repTxt.Contains($code)) { throw "Text lint report missing $code" }
     if (-not $jsonLintOut.Contains($code) -or -not $repJson.Contains($code)) { throw "JSON lint output missing $code" }
 }
-Write-Host "[PASS] AST lint (--lint console + --lint-out txt/json + --lint-strict) verified"
+if ($consoleLintOut.Contains('SuppressedPub')) { throw "LINT OFF pragma did not suppress SuppressedPub" }
+if ($disLintOut.Contains('[LINT-004]')) { throw "--lint-disable=LINT-004 did not disable LINT-004" }
+Write-Host "[PASS] AST lint (LINT-001..015 + pragmas + --lint-disable + --lint-out + --lint-strict) verified"
 
-Write-Host "`n=== 7. Wave 1 & libdb --debug 0-leak Verification ==="
-foreach ($tsrc in @('test_gui_wave1_ext.pas', 'test_db.pas')) {
+Write-Host "`n=== 7. Wave 1, libdb & Extended stdlib --debug 0-leak Verification ==="
+foreach ($tsrc in @('test_gui_wave1_ext.pas', 'test_db.pas', 'test_stdlib_ext.pas')) {
     $tpath = Join-Path $PSScriptRoot $tsrc
     $texe = "$work\$([System.IO.Path]::GetFileNameWithoutExtension($tsrc))_dbg.exe"
     & $pascal -O0 --debug --source $tpath --output $texe --unit-cache $uDbg
@@ -193,7 +237,210 @@ foreach ($tsrc in @('test_gui_wave1_ext.pas', 'test_db.pas')) {
     Write-Host $tout.Trim()
     if ($LASTEXITCODE -ne 0 -or $tout.Contains('leak')) { throw "$tsrc --debug failed or leaked!" }
 }
-Write-Host "[PASS] Wave 1 GUI + libdb --debug: 0 leaks"
+Write-Host "[PASS] Wave 1 GUI + libdb + Extended stdlib --debug: 0 leaks"
+
+Write-Host "`n=== 8. libinfo --explain & pbuild Rich project.ini / Incremental Cache ==="
+$libinfo = Join-Path $binDir 'libinfo.exe'
+$pbuild  = Join-Path $binDir 'pbuild.exe'
+$expOut = (& $libinfo --explain LINT-006 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $expOut.Contains('inherited Destroy'))) { throw "libinfo --explain LINT-006 failed" }
+$listOut = (& $libinfo --list-errors 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $listOut.Contains('LINT-015'))) { throw "libinfo --list-errors failed" }
+
+$pbProj = "$work\pb_rich"
+New-Item -ItemType Directory -Force "$pbProj\assets" | Out-Null
+[System.IO.File]::WriteAllText("$pbProj\assets\hello.txt", 'Data có dấu cách', [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText("$pbProj\extra.rc", "101 RCDATA `"assets/hello.txt`"`n", [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText("$pbProj\main.pas", @'
+program PbRichDemo;
+begin
+  {$IFDEF PROF_OK}
+  WriteLn('PBUILD_RICH_OK');
+  {$ELSE}
+  WriteLn('MISSING_PROF');
+  {$ENDIF}
+end.
+'@, [System.Text.UTF8Encoding]::new($false))
+[System.IO.File]::WriteAllText("$pbProj\project.ini", @'
+[project]
+name=PbRichDemo
+type=console
+main=main.pas
+output=bin\pb_rich.exe
+mode=release
+rc=extra.rc
+
+[metadata]
+version=2.3.4.5
+author=Nguyễn Đức Thịnh
+company=Blaise Team
+description=Ứng dụng thử nghiệm có dấu cách
+copyright=Copyright (c) 2026 Blaise
+
+[hooks]
+copy-assets=assets\hello.txt
+post-build=echo HOOK:${MODE}:${NAME}:"${BIN_DIR}":"${OUTPUT}">"${OUT_DIR}\hook_check.txt"
+
+[fmt]
+mode=off
+
+[lint]
+mode=off
+
+[profile.release]
+define=PROF_OK
+'@, [System.Text.UTF8Encoding]::new($false))
+
+$pbOut1 = (& $pbuild build "$pbProj\project.ini" 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0) { throw "pbuild build #1 failed: $pbOut1" }
+if (-not (Test-Path "$pbProj\bin\pb_rich.exe") -or -not (Test-Path "$pbProj\bin\hello.txt")) { throw "pbuild copy-assets or binary missing" }
+if (-not (Test-Path "$pbProj\.pbuild-cache\release\auto_version.res") -or -not (Test-Path "$pbProj\.pbuild-cache\release\rc_0_extra.res")) {
+    throw "pbuild cached .res files missing"
+}
+if (-not $pbOut1.Contains('Building PbRichDemo (release)')) {
+    throw "Section [fmt]/[lint] mode= clobbered [project] mode=release: $pbOut1"
+}
+$hookTxt = (Get-Content -Raw "$pbProj\bin\hook_check.txt").Trim()
+if (-not $hookTxt.Contains('HOOK:release:PbRichDemo:') -or -not $hookTxt.Contains('pb_rich.exe')) {
+    throw "Hook variable expansion failed: $hookTxt"
+}
+$relSizeBeforeDbg = (Get-Item "$pbProj\bin\pb_rich.exe").Length
+$pbDbgSep = (& $pbuild build --debug "$pbProj\project.ini" 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0) { throw "pbuild build --debug failed: $pbDbgSep" }
+if (-not (Test-Path "$pbProj\bin\pb_rich_dbg.exe")) { throw "Expected separate *_dbg.exe output when --debug is passed" }
+if ((Get-Item "$pbProj\bin\pb_rich.exe").Length -ne $relSizeBeforeDbg) {
+    throw "Debug build overwrote release output pb_rich.exe!"
+}
+$pbRun = (& "$pbProj\bin\pb_rich.exe" 2>&1 | Out-String).Trim()
+if ($pbRun -ne 'PBUILD_RICH_OK') { throw "Profile define failed: $pbRun" }
+$stamp1 = Get-Content -Raw "$pbProj\.pbuild-cache\release\build.stamp"
+$pbOut2 = (& $pbuild build "$pbProj\project.ini" 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $pbOut2.Contains('Up-to-date'))) { throw "Expected Up-to-date on rebuild: $pbOut2" }
+
+# Change define= in project.ini and make sure stamp invalidates automatically without --force
+[System.IO.File]::WriteAllText("$pbProj\project.ini", ((Get-Content -Raw "$pbProj\project.ini") -replace 'define=PROF_OK', 'define=PROF_OK;EXTRA_SYM'), [System.Text.UTF8Encoding]::new($false))
+$pbOut3 = (& $pbuild build "$pbProj\project.ini" 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $pbOut3.Contains('Up-to-date')) { throw "Stamp should invalidate when define= changes: $pbOut3" }
+$stamp2 = Get-Content -Raw "$pbProj\.pbuild-cache\release\build.stamp"
+if ($stamp1 -eq $stamp2) { throw "Config fingerprint did not change on define= update" }
+Write-Host "[PASS] libinfo --explain & pbuild rich project.ini + cached .rc/VERSIONINFO + hash stamp verified"
+
+Write-Host "`n=== 9. Debug SDK (lib-debug\*.a), pbuild guide/explain, Docs & Examples 31-36 ==="
+$sdkRootDir = Split-Path -Parent $binDir
+$libDebugDir = Join-Path $sdkRootDir 'lib-debug'
+if (-not (Test-Path $libDebugDir)) { throw "lib-debug directory missing: $libDebugDir" }
+$expectedLibs = @('librtl_start.a', 'librtl_start_min.a', 'librtl.a', 'libstdlib.a', 'libnet_mail.a', 'libgui.a', 'libcoreui.a', 'libflatui.a', 'lib2dui.a', 'libdb.a', 'libdelphi.a')
+foreach ($libName in $expectedLibs) {
+    if (-not (Test-Path (Join-Path $libDebugDir $libName))) {
+        throw "Missing debug library: $libDebugDir\$libName"
+    }
+}
+$zipFile = Join-Path (Split-Path -Parent $sdkRootDir) 'pascal-win64.zip'
+if (Test-Path $zipFile) {
+    $zipChk = (& python -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); bad = [n for n in z.namelist() if 'lib-debug' in n]; assert not bad, bad; print('ZIP_NO_DEBUG_OK')" $zipFile 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or ($zipChk -ne 'ZIP_NO_DEBUG_OK')) {
+        throw "pascal-win64.zip unexpectedly contains lib-debug or check failed: $zipChk"
+    }
+}
+
+$expD2d = (& $pbuild explain LINT-010 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $expD2d.Contains('BeginPaint'))) {
+    throw "pbuild explain LINT-010 failed: $expD2d"
+}
+$guideOut = (& $pbuild guide 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $guideOut.Contains('project.ini'))) {
+    throw "pbuild guide failed: $guideOut"
+}
+$scaffoldDir = "$work\scaffold_cli"
+$scafOut = (& $pbuild init-console $scaffoldDir 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $scafOut.Contains('pbuild build')) -or (-not (Test-Path "$scaffoldDir\project.ini"))) {
+    throw "pbuild init-console quickstart check failed: $scafOut"
+}
+
+$dbgDiagPas = "$work\dbg_diag_probe.pas"
+$dbgDiagExe = "$work\dbg_diag_probe.exe"
+[System.IO.File]::WriteAllText($dbgDiagPas, @'
+program DbgDiagProbe;
+uses SysUtils, db.core, db.mem;
+var
+  DS: TMemDataset;
+begin
+  DS := TMemDataset.Create(nil);
+  try
+    DS.AddField('id', ftInteger);
+    DS.Open();
+    try
+      WriteLn(DS.FieldByName('no_such_col').AsString);
+      Halt(2);
+    except
+      on E: Exception do
+      begin
+        if (Pos('libinfo --explain EDatabaseError', E.Message) < 0) or (Pos('available=[id]', E.Message) < 0) then
+        begin
+          WriteLn('MISSING_DEBUG_HINT: ', E.Message);
+          Halt(3);
+        end;
+        WriteLn('DEBUG_LIBDB_HINT_OK');
+      end;
+    end;
+  finally
+    DS.Free();
+  end;
+end.
+'@, [System.Text.UTF8Encoding]::new($false))
+& $pascal -O0 --debug --source $dbgDiagPas --output $dbgDiagExe --unit-cache $uDbg | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "dbg_diag_probe --debug compile failed" }
+$diagOut = (& $dbgDiagExe 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or (-not $diagOut.Contains('DEBUG_LIBDB_HINT_OK')) -or $diagOut.Contains('leak')) {
+    throw "dbg_diag_probe failed or leaked (auto lib-debug check): $diagOut"
+}
+
+$examplesRoot = Join-Path $sdkRootDir 'examples'
+$opdfDump = Join-Path $binDir 'opdf_dump.exe'
+foreach ($exName in @('30_libdb_contacts_manager', '31_stdlib_config_cli_log', '32_sync_async_concurrency', '33_gui_net_http_monitor', '34_gui_file_zip_sqlite_studio', '35_debug_workflow_showcase', '36_delphi_compat_app')) {
+    $exProj = Join-Path $examplesRoot "$exName\project.ini"
+    if (-not (Test-Path $exProj)) { throw "Example missing: $exProj" }
+
+    $pbRelOut = (& $pbuild build $exProj 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "pbuild build failed for ${exName}: $pbRelOut" }
+    if ($exName -ne '35_debug_workflow_showcase') {
+        $relBin = Get-ChildItem (Join-Path $examplesRoot "$exName\bin") -Filter '*.exe' | Where-Object { $_.Name -notlike '*_dbg.exe' } | Select-Object -First 1
+        if ($null -eq $relBin) { throw "Missing release binary for $exName" }
+        if ($relBin.Length -ge 1572864) { throw "Release binary too large ($($relBin.Length) B) for $exName" }
+        $relOpdf = (& $opdfDump $relBin.FullName 2>&1 | Out-String)
+        if ($relOpdf.Contains('Section size:')) { throw "Non-debug release binary unexpectedly has .opdf section: $exName" }
+    }
+
+    $pbDbgOut = (& $pbuild debug $exProj 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { throw "pbuild debug failed for ${exName}: $pbDbgOut" }
+    if ($exName -eq '35_debug_workflow_showcase') {
+        $dbgBin = Get-ChildItem (Join-Path $examplesRoot "$exName\bin") -Filter '*.exe' | Select-Object -First 1
+    } else {
+        $dbgBin = Get-ChildItem (Join-Path $examplesRoot "$exName\bin") -Filter '*_dbg.exe' | Select-Object -First 1
+    }
+    if ($null -eq $dbgBin) { throw "Missing debug binary for $exName" }
+    $exOut = (& $dbgBin.FullName --test 2>&1 | Out-String)
+    Write-Host $exOut.Trim()
+    if ($LASTEXITCODE -ne 0 -or $exOut.Contains('leak')) {
+        throw "Example $exName --debug --test failed or leaked: $exOut"
+    }
+    if ($exName -eq '35_debug_workflow_showcase') {
+        $opdfOut = (& $opdfDump -v $dbgBin.FullName 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or (-not $opdfOut.Contains('ComputeInvoiceTotal'))) {
+            throw "opdf_dump missing ComputeInvoiceTotal in 35_debug_workflow_showcase"
+        }
+    } else {
+        Remove-Item -Force $dbgBin.FullName -ErrorAction SilentlyContinue
+    }
+}
+$docsRoot = Join-Path $sdkRootDir 'docs'
+foreach ($docFile in @('html\index.html', 'html\errors.html', 'html\debug.html', 'html\delphi.html', 'api\libdelphi.md', 'api\libdb.md', 'api\ERROR_CATALOG.md')) {
+    $dp = Join-Path $docsRoot $docFile
+    if (-not (Test-Path $dp) -or ((Get-Item $dp).Length -eq 0)) {
+        throw "Missing or empty regenerated doc: $dp"
+    }
+}
+Write-Host "[PASS] Debug SDK (11 lib-debug\*.a), docs (errors/debug/delphi/api), opdf_dump, and Examples 30-36 OK"
 
 Remove-Item -Recurse -Force $work
 Write-Host "`n[tests] ALL LANGUAGE, STRESS, GUI & BENCHMARK SUITES PASSED!"

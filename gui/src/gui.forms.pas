@@ -20,6 +20,9 @@ type
   TFormPosition = (poDesigned, poScreenCenter, poMainFormCenter, poDesktopCenter);
   TFormBorderStyle = (bsSizeable, bsDialog);
   TFormWindowState = (wsNormal, wsMinimized, wsMaximized);
+  TPosition = TFormPosition;
+  TBorderStyle = TFormBorderStyle;
+  TWindowState = TFormWindowState;
   TFormStyle = (fsNormal, fsStayOnTop);
   TDropFilesEvent = gui.controls.TDropFilesEvent;
   TDpiChangedEvent = procedure(Sender: TObject; ANewDpi: UInt32) of object;

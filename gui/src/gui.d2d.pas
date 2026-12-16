@@ -122,8 +122,10 @@ type
     FLastH: UInt32;
     FLastDpi: UInt32;
     FDrawing: Boolean;
-    FTextCache: array[0..15] of TDWriteCacheEntry;
+    FTextCache: array[0..31] of TDWriteCacheEntry;
     FTextCacheCursor: Int32;
+    FLastBrushColor: TD2DColor;
+    FHasBrushColor: Boolean;
     function EnsureTarget(AHwnd: Pointer; ADpi: UInt32; APixW, APixH: UInt32): Boolean;
     function PrepareBrush(const AColor: TD2DColor): Pointer;
     function GetStrokeStyle(ADash: TD2DDashStyle): Pointer;
@@ -613,8 +615,9 @@ begin
   FLastH := 0;
   FLastDpi := 96;
   FDrawing := False;
+  FHasBrushColor := False;
   FTextCacheCursor := 0;
-  for I := 0 to 15 do
+  for I := 0 to 31 do
     FTextCache[I].Fmt := nil;
 end;
 
@@ -635,13 +638,14 @@ begin
   FLastW := 0;
   FLastH := 0;
   FDrawing := False;
+  FHasBrushColor := False;
 end;
 
 procedure TD2DCanvas.ClearTextFormatCache;
 var
   I: Int32;
 begin
-  for I := 0 to 15 do
+  for I := 0 to 31 do
   begin
     SafeReleaseCom(FTextCache[I].Fmt);
     FTextCache[I].FontName := '';
@@ -760,13 +764,20 @@ begin
     if (Hr < 0) or (FSolidBrush = nil) then
     begin
       FSolidBrush := nil;
+      FHasBrushColor := False;
       Exit(nil);
     end;
+    FLastBrushColor := C;
+    FHasBrushColor := True;
   end
-  else
+  else if (not FHasBrushColor) or
+          (FLastBrushColor.R <> C.R) or (FLastBrushColor.G <> C.G) or
+          (FLastBrushColor.B <> C.B) or (FLastBrushColor.A <> C.A) then
   begin
     FnSet := TID2D1SetColorFn(ComSlot(FSolidBrush, 8));
     FnSet(FSolidBrush, @C);
+    FLastBrushColor := C;
+    FHasBrushColor := True;
   end;
   Result := FSolidBrush;
 end;
@@ -814,7 +825,7 @@ var
 begin
   if GDWriteFactory = nil then Exit(nil);
 
-  for I := 0 to 15 do
+  for I := 0 to 31 do
   begin
     if (FTextCache[I].Fmt <> nil) and
        (FTextCache[I].Bold = ABold) and
@@ -862,7 +873,7 @@ begin
   FnSetU(Fmt, WrapVal);
 
   SlotIdx := FTextCacheCursor;
-  FTextCacheCursor := (FTextCacheCursor + 1) and 15;
+  FTextCacheCursor := (FTextCacheCursor + 1) and 31;
   SafeReleaseCom(FTextCache[SlotIdx].Fmt);
   FTextCache[SlotIdx].Fmt := Fmt;
   FTextCache[SlotIdx].FontName := AFontName;
@@ -904,7 +915,14 @@ var
   FnClear: TID2D1ClearFn;
   C: TD2DColor;
 begin
-  if not FDrawing or (FRenderTarget = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then
+  begin
+    {$IFDEF DEBUG}
+    if not FDrawing then
+      WriteLn(StdErr, '[DEBUG gui.d2d] D2D call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   C := AColor;
   FnClear := TID2D1ClearFn(ComSlot(FRenderTarget, 47));
   FnClear(FRenderTarget, @C);
@@ -915,7 +933,14 @@ var
   R: TD2DRect;
   FnPush: TID2D1PushClipFn;
 begin
-  if not FDrawing or (FRenderTarget = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then
+  begin
+    {$IFDEF DEBUG}
+    if not FDrawing then
+      WriteLn(StdErr, '[DEBUG gui.d2d] D2D call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   R := MakeRectF(ALeft, ATop, ARight, ABottom);
   FnPush := TID2D1PushClipFn(ComSlot(FRenderTarget, 45));
   FnPush(FRenderTarget, @R, 0);
@@ -925,7 +950,14 @@ procedure TD2DCanvas.PopClip;
 var
   FnPop: TID2D1PopClipFn;
 begin
-  if not FDrawing or (FRenderTarget = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then
+  begin
+    {$IFDEF DEBUG}
+    if not FDrawing then
+      WriteLn(StdErr, '[DEBUG gui.d2d] D2D call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   FnPop := TID2D1PopClipFn(ComSlot(FRenderTarget, 46));
   FnPop(FRenderTarget);
 end;
@@ -936,7 +968,13 @@ var
   R: TD2DRect;
   Fn: TID2D1FillGeomFn;
 begin
-  if not FDrawing then Exit;
+  if not FDrawing then
+  begin
+    {$IFDEF DEBUG}
+    WriteLn(StdErr, '[DEBUG gui.d2d.FillRect] Draw call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   Brush := PrepareBrush(AColor);
   if Brush = nil then Exit;
   R := MakeRectF(ALeft, ATop, ARight, ABottom);
@@ -1146,7 +1184,14 @@ var
   FnFill: TID2D1FillGeomFn;
   Hr: Int32;
 begin
-  if not FDrawing or (FRenderTarget = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then
+  begin
+    {$IFDEF DEBUG}
+    if not FDrawing then
+      WriteLn(StdErr, '[DEBUG gui.d2d] D2D call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   Stops[0].Position := 0.0;
   Stops[0].Color := AStartColor;
   Stops[1].Position := 1.0;
@@ -1196,7 +1241,14 @@ var
   FnDraw: TID2D1DrawTextFn;
   R: TD2DRect;
 begin
-  if not FDrawing or (FRenderTarget = nil) then Exit;
+  if not FDrawing or (FRenderTarget = nil) then
+  begin
+    {$IFDEF DEBUG}
+    if not FDrawing then
+      WriteLn(StdErr, '[DEBUG gui.d2d] D2D call outside BeginPaint/EndPaint (hint: libinfo --explain LINT-010)');
+    {$ENDIF}
+    Exit;
+  end;
   if Length(AText) = 0 then Exit;
   Brush := PrepareBrush(AColor);
   if Brush = nil then Exit;

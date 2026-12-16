@@ -12,6 +12,7 @@ uses
   SysUtils,
   gui.win32,
   gui.forms,
+  ui.theme,
   ide.proc,
   ide.i18n,
   ide.settings,
@@ -94,6 +95,7 @@ begin
     MainForm := nil;
     Application := nil;
     Screen := nil;
+    ReleaseUiThemeManager();
     Arg := '';
     Ext := '';
     CandIni := '';
@@ -128,6 +130,7 @@ begin
     MainForm := nil;
     Application := nil;
     Screen := nil;
+    ReleaseUiThemeManager();
     Arg := '';
     Ext := '';
     CandIni := '';

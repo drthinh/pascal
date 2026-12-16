@@ -92,6 +92,7 @@ type
     IsVirtual:    Boolean;       { virtual method that allocates a new
                                    vtable slot }
     IsOverride:   Boolean;       { override that replaces a parent slot }
+    IsAbstract:   Boolean;       { abstract virtual method — no concrete symbol emitted }
     IsConstructor: Boolean;      { declared `constructor` (not inferred from
                                    the name) }
     IsStatic:     Boolean;       { static (class-level) method — takes no

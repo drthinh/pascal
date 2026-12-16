@@ -404,17 +404,17 @@ begin
     end;
   else
     begin
-      { etLight (Default) }
+      { etLight (Delphi 2010 Crisp Light) }
       Result.Bg := RGB(255, 255, 255);
-      Result.Fg := RGB(30, 41, 59);
-      Result.GutterBg := RGB(243, 244, 246);
-      Result.GutterFg := RGB(100, 116, 139);
-      Result.CaretLineBg := RGB(239, 246, 255);
+      Result.Fg := RGB(0, 0, 0);
+      Result.GutterBg := RGB(242, 244, 248);
+      Result.GutterFg := RGB(110, 127, 150);
+      Result.CaretLineBg := RGB(255, 255, 230);
       Result.CaretFg := RGB(15, 23, 42);
       Result.SelBg := RGB(191, 219, 254);
-      Result.KwFg := RGB(0, 0, 220);
+      Result.KwFg := RGB(0, 0, 128);
       Result.CommentFg := RGB(0, 128, 0);
-      Result.StringFg := RGB(163, 21, 21);
+      Result.StringFg := RGB(0, 0, 255);
       Result.NumberFg := RGB(9, 134, 88);
       Result.PreprocFg := RGB(124, 58, 237);
       Result.OpFg := RGB(71, 85, 105);

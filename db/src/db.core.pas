@@ -11,6 +11,8 @@ uses
   gui.classes;
 
 type
+  EDatabaseError = class(Exception);
+
   TFieldType = (
     ftString,
     ftInteger,
@@ -298,7 +300,7 @@ procedure TField.SetAsString(const AValue: string);
 begin
   if FDataSet = nil then Exit;
   if FReadOnly then
-    raise Exception.Create('Field "' + FFieldName + '" is read-only');
+    raise EDatabaseError.Create('Field "' + FFieldName + '" is read-only');
   FDataSet.SetFieldValue(FIndex, AValue);
 end;
 
@@ -372,7 +374,7 @@ procedure TField.Clear;
 begin
   if FDataSet = nil then Exit;
   if FReadOnly then
-    raise Exception.Create('Field "' + FFieldName + '" is read-only');
+    raise EDatabaseError.Create('Field "' + FFieldName + '" is read-only');
   FDataSet.SetFieldNull(FIndex, True);
 end;
 
@@ -661,12 +663,27 @@ end;
 procedure TDataSet.CheckActive;
 begin
   if FState = dsInactive then
-    raise Exception.Create('DataSet is not active');
+  begin
+    {$IFDEF DEBUG}
+    raise EDatabaseError.Create('DataSet is not active [db.core.TDataSet.CheckActive] ' +
+      '(call Open() first; hint: libinfo --explain EDatabaseError)');
+    {$ELSE}
+    raise EDatabaseError.Create('DataSet is not active');
+    {$ENDIF}
+  end;
 end;
 
 procedure TDataSet.CheckCanModify;
 begin
-  CheckActive();
+  if FState = dsInactive then
+  begin
+    {$IFDEF DEBUG}
+    raise EDatabaseError.Create('Cannot modify inactive DataSet [db.core.TDataSet.CheckCanModify] ' +
+      '(call Open() before Edit/Append; hint: libinfo --explain EDatabaseError)');
+    {$ELSE}
+    raise EDatabaseError.Create('DataSet is not active');
+    {$ENDIF}
+  end;
 end;
 
 procedure TDataSet.DataEvent(AEvent: TDataEvent; AFieldIndex: Int32);
@@ -1053,10 +1070,28 @@ end;
 function TDataSet.FieldByName(const AName: string): TField;
 var
   Idx: Int32;
+  {$IFDEF DEBUG}
+  Avail: string;
+  J: Int;
+  {$ENDIF}
 begin
   Idx := FieldIndexOf(AName);
   if Idx < 0 then
-    raise Exception.Create('Field "' + AName + '" not found');
+  begin
+    {$IFDEF DEBUG}
+    Avail := '';
+    for J := 0 to Length(FFields) - 1 do
+      if FFields[J] <> nil then
+      begin
+        if Avail <> '' then Avail := Avail + ', ';
+        Avail := Avail + FFields[J].FieldName;
+      end;
+    raise EDatabaseError.Create('Field "' + AName + '" not found [db.core.TDataSet.FieldByName] ' +
+      '(available=[' + Avail + ']; hint: libinfo --explain EDatabaseError)');
+    {$ELSE}
+    raise EDatabaseError.Create('Field "' + AName + '" not found');
+    {$ENDIF}
+  end;
   Result := FFields[Idx];
 end;
 

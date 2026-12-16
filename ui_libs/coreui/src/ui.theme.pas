@@ -93,6 +93,8 @@ function GetThemePreset(AKind: TUiThemeKind): TUiTheme;
 function UiThemeManager(): TUiThemeManager;
 function UiCurrentTheme(): TUiTheme;
 procedure ReleaseUiThemeManager();
+procedure UiSubscribeControl(ACtrl: TWinControl);
+procedure UiUnsubscribeControl(ACtrl: TWinControl);
 
 function UiBlendColor(AC1, AC2: TColor; AT: Float32): TColor;
 function UiDarkenColor(AC: TColor; AAmount: Float32): TColor;
@@ -609,6 +611,19 @@ begin
     GThemeManager.Free();
     GThemeManager := nil;
   end;
+end;
+
+procedure UiSubscribeControl(ACtrl: TWinControl);
+begin
+  if GThemeManager = nil then
+    GThemeManager := TUiThemeManager.Create();
+  GThemeManager.SubscribeControl(ACtrl);
+end;
+
+procedure UiUnsubscribeControl(ACtrl: TWinControl);
+begin
+  if GThemeManager <> nil then
+    GThemeManager.UnsubscribeControl(ACtrl);
 end;
 
 end.

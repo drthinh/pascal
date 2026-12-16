@@ -222,6 +222,7 @@ type
     procedure SetLabelWidth(AValue: Int32);
     procedure SetRowGap(AValue: Int32);
     procedure SetColGap(AValue: Int32);
+    procedure SetPaddingEdges(const AValue: TUiEdges);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
@@ -233,7 +234,7 @@ type
     property LabelWidth: Int32 read FLabelWidth write SetLabelWidth;
     property RowGap: Int32 read FRowGap write SetRowGap;
     property ColGap: Int32 read FColGap write SetColGap;
-    property Padding: TUiEdges read FEdges write FEdges;
+    property Padding: TUiEdges read FEdges write SetPaddingEdges;
   end;
 
   { 7. Proportional Split Layout }
@@ -1488,6 +1489,12 @@ end;
 procedure TUiFormLayout.SetPadding(AAll: Int32);
 begin
   FEdges := UiEdges(AAll);
+  Realign();
+end;
+
+procedure TUiFormLayout.SetPaddingEdges(const AValue: TUiEdges);
+begin
+  FEdges := AValue;
   Realign();
 end;
 

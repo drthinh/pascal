@@ -32,9 +32,13 @@ type
     Name: string;
     MainFile: string;
     OutputFile: string;
+    DebugOutputFile: string;
+    DebugScript: string;
     ProjType: string;
     Optimize: string;
     Mode: string;
+    Modes: TStringArray;
+    TestMode: string;
     IconFile: string;
     ManifestFile: string;
     FrmFiles: TStringArray;
@@ -44,7 +48,20 @@ type
     Libs: TStringArray;
     Defines: TStringArray;
     Deps: TStringArray;
+    RunArgs: TStringArray;
     TestArgs: TStringArray;
+    Version: string;
+    Author: string;
+    Description: string;
+    License: string;
+    FmtMode: string;
+    LintMode: string;
+    LintDisable: string;
+    MaxRoutineLines: Int;
+    CopyAssets: TStringArray;
+    PreBuildCmd: string;
+    PostBuildCmd: string;
+    ExtraSections: string;
   end;
 
 procedure InitDefaultFullProjectCfg(const ABaseDir: string; out ACfg: TFullProjectCfg);
@@ -135,9 +152,13 @@ begin
   ACfg.Name := AppName;
   ACfg.MainFile := 'main.pas';
   ACfg.OutputFile := 'bin\' + AppName + '.exe';
+  ACfg.DebugOutputFile := '';
+  ACfg.DebugScript := '';
   ACfg.ProjType := 'gui';
   ACfg.Optimize := 'size';
   ACfg.Mode := 'minimal';
+  SetLength(ACfg.Modes, 0);
+  ACfg.TestMode := '';
   ACfg.IconFile := '';
   ACfg.ManifestFile := '';
   SetLength(ACfg.FrmFiles, 0);
@@ -147,36 +168,100 @@ begin
   SetLength(ACfg.Libs, 0);
   SetLength(ACfg.Defines, 0);
   SetLength(ACfg.Deps, 0);
+  SetLength(ACfg.RunArgs, 0);
   SetLength(ACfg.TestArgs, 0);
+  ACfg.Version := '0.1.0';
+  ACfg.Author := '';
+  ACfg.Description := '';
+  ACfg.License := '';
+  ACfg.FmtMode := '';
+  ACfg.LintMode := '';
+  ACfg.LintDisable := '';
+  ACfg.MaxRoutineLines := 100;
+  SetLength(ACfg.CopyAssets, 0);
+  ACfg.PreBuildCmd := '';
+  ACfg.PostBuildCmd := '';
+  ACfg.ExtraSections := '';
 end;
 
 function LoadFullProjectCfg(const AIniPath: string; out ACfg: TFullProjectCfg): Boolean;
 var
-  Txt, Line, Key, Val: string;
+  Txt, Line, Key, Val, CurSec: string;
   Lines: TStringArray;
   I, EqP: Int;
+  LVal: Int32;
 begin
   InitDefaultFullProjectCfg(ExtractFileDir(NormalizeBackslashes(AIniPath)), ACfg);
   ACfg.IniPath := NormalizeBackslashes(AIniPath);
   if not ReadFileUtf8(ACfg.IniPath, Txt) then Exit(False);
 
+  CurSec := '';
   SplitLines(Txt, Lines);
   for I := 0 to Length(Lines) - 1 do
   begin
     Line := Trim(Lines[I]);
-    if (Line = '') or (Line[0] = '#') or (Line[0] = ';') then Continue;
+    if Line = '' then Continue;
+    if (Line[0] = '#') or (Line[0] = ';') then Continue;
+    if (Line[0] = '[') and (Line[Length(Line) - 1] = ']') then
+    begin
+      CurSec := LowerAsciiStr(Trim(Copy(Line, 1, Length(Line) - 2)));
+      if (CurSec <> '') and (CurSec <> 'project') and (CurSec <> 'metadata') and
+         (CurSec <> 'compiler') and (CurSec <> 'build') and (CurSec <> 'fmt') and
+         (CurSec <> 'lint') and (CurSec <> 'hooks') then
+      begin
+        if ACfg.ExtraSections <> '' then ACfg.ExtraSections := ACfg.ExtraSections + #10;
+        ACfg.ExtraSections := ACfg.ExtraSections + Line;
+      end;
+      Continue;
+    end;
+    if (CurSec <> '') and (CurSec <> 'project') and (CurSec <> 'metadata') and
+       (CurSec <> 'compiler') and (CurSec <> 'build') and (CurSec <> 'fmt') and
+       (CurSec <> 'lint') and (CurSec <> 'hooks') then
+    begin
+      if ACfg.ExtraSections <> '' then ACfg.ExtraSections := ACfg.ExtraSections + #10;
+      ACfg.ExtraSections := ACfg.ExtraSections + Line;
+      Continue;
+    end;
     EqP := Pos('=', Line);
     if EqP <= 0 then Continue;
     Key := LowerAsciiStr(Trim(Copy(Line, 0, EqP)));
     Val := Trim(Copy(Line, EqP + 1, Length(Line) - EqP - 1));
-    if Key = 'name' then ACfg.Name := Val
+    if (CurSec = 'fmt') and (Key = 'mode') then
+      ACfg.FmtMode := LowerAsciiStr(Val)
+    else if (CurSec = 'lint') and (Key = 'mode') then
+      ACfg.LintMode := LowerAsciiStr(Val)
+    else if (CurSec = 'lint') and ((Key = 'disable') or (Key = 'lint-disable')) then
+      ACfg.LintDisable := Val
+    else if (CurSec = 'lint') and ((Key = 'max-lines') or (Key = 'max-routine-lines') or (Key = 'lint-max-lines')) then
+    begin
+      if TryStrToInt(Val, LVal) and (LVal > 0) then ACfg.MaxRoutineLines := LVal;
+    end
+    else if Key = 'name' then ACfg.Name := Val
     else if Key = 'main' then ACfg.MainFile := Val
     else if Key = 'output' then ACfg.OutputFile := Val
+    else if Key = 'debug-output' then ACfg.DebugOutputFile := Val
+    else if Key = 'debug-script' then ACfg.DebugScript := Val
     else if Key = 'type' then ACfg.ProjType := LowerAsciiStr(Val)
     else if Key = 'optimize' then ACfg.Optimize := LowerAsciiStr(Val)
     else if Key = 'mode' then ACfg.Mode := LowerAsciiStr(Val)
+    else if Key = 'modes' then AppendSplitList(ACfg.Modes, Val)
+    else if Key = 'test-mode' then ACfg.TestMode := LowerAsciiStr(Val)
     else if Key = 'icon' then ACfg.IconFile := Val
     else if Key = 'manifest' then ACfg.ManifestFile := Val
+    else if Key = 'version' then ACfg.Version := Val
+    else if Key = 'author' then ACfg.Author := Val
+    else if (Key = 'description') or (Key = 'desc') then ACfg.Description := Val
+    else if Key = 'license' then ACfg.License := Val
+    else if (Key = 'fmt') or (Key = 'fmt-mode') or (Key = 'fmt.mode') then ACfg.FmtMode := LowerAsciiStr(Val)
+    else if (Key = 'lint') or (Key = 'lint-mode') or (Key = 'lint.mode') then ACfg.LintMode := LowerAsciiStr(Val)
+    else if (Key = 'lint-disable') or (Key = 'lint.disable') then ACfg.LintDisable := Val
+    else if (Key = 'lint-max-lines') or (Key = 'max-routine-lines') or (Key = 'max-lines') then
+    begin
+      if TryStrToInt(Val, LVal) and (LVal > 0) then ACfg.MaxRoutineLines := LVal;
+    end
+    else if Key = 'copy-assets' then AppendSplitList(ACfg.CopyAssets, Val)
+    else if (Key = 'pre-build') or (Key = 'hooks.pre-build') then ACfg.PreBuildCmd := Val
+    else if (Key = 'post-build') or (Key = 'hooks.post-build') then ACfg.PostBuildCmd := Val
     else if (Key = 'form') or (Key = 'frm') then AppendSplitList(ACfg.FrmFiles, Val)
     else if Key = 'rc' then AppendSplitList(ACfg.RcFiles, Val)
     else if Key = 'res' then AppendSplitList(ACfg.ResFiles, Val)
@@ -184,6 +269,7 @@ begin
     else if Key = 'lib' then AppendSplitList(ACfg.Libs, Val)
     else if (Key = 'define') or (Key = 'defines') then AppendSplitList(ACfg.Defines, Val)
     else if Key = 'deps' then AppendSplitList(ACfg.Deps, Val)
+    else if Key = 'run-args' then AppendSplitList(ACfg.RunArgs, Val)
     else if Key = 'test-args' then AppendSplitList(ACfg.TestArgs, Val);
   end;
   Result := True;
@@ -191,14 +277,19 @@ end;
 
 function FormatProjectIniText(const ACfg: TFullProjectCfg): string;
 var
-  S: string;
+  S, Extra: string;
 begin
   S := '# Object Pascal Project Configuration (pbuild / Pascal Windows x64)' + #10;
+  S := S + '[project]' + #10;
   if Trim(ACfg.Name) <> '' then S := S + 'name=' + Trim(ACfg.Name) + #10;
   if Trim(ACfg.MainFile) <> '' then S := S + 'main=' + Trim(ACfg.MainFile) + #10;
   if Trim(ACfg.OutputFile) <> '' then S := S + 'output=' + Trim(ACfg.OutputFile) + #10;
+  if Trim(ACfg.DebugOutputFile) <> '' then S := S + 'debug-output=' + Trim(ACfg.DebugOutputFile) + #10;
+  if Trim(ACfg.DebugScript) <> '' then S := S + 'debug-script=' + Trim(ACfg.DebugScript) + #10;
   if Trim(ACfg.ProjType) <> '' then S := S + 'type=' + Trim(ACfg.ProjType) + #10;
   if Trim(ACfg.Mode) <> '' then S := S + 'mode=' + Trim(ACfg.Mode) + #10;
+  if Length(ACfg.Modes) > 0 then S := S + 'modes=' + JoinSemi(ACfg.Modes) + #10;
+  if Trim(ACfg.TestMode) <> '' then S := S + 'test-mode=' + Trim(ACfg.TestMode) + #10;
   if Trim(ACfg.Optimize) <> '' then S := S + 'optimize=' + Trim(ACfg.Optimize) + #10;
   if Trim(ACfg.IconFile) <> '' then S := S + 'icon=' + Trim(ACfg.IconFile) + #10;
   if Trim(ACfg.ManifestFile) <> '' then S := S + 'manifest=' + Trim(ACfg.ManifestFile) + #10;
@@ -209,7 +300,44 @@ begin
   if Length(ACfg.Libs) > 0 then S := S + 'lib=' + JoinSemi(ACfg.Libs) + #10;
   if Length(ACfg.Defines) > 0 then S := S + 'define=' + JoinSemi(ACfg.Defines) + #10;
   if Length(ACfg.Deps) > 0 then S := S + 'deps=' + JoinSemi(ACfg.Deps) + #10;
+  if Length(ACfg.RunArgs) > 0 then S := S + 'run-args=' + JoinSemi(ACfg.RunArgs) + #10;
   if Length(ACfg.TestArgs) > 0 then S := S + 'test-args=' + JoinSemi(ACfg.TestArgs) + #10;
+  if Length(ACfg.CopyAssets) > 0 then S := S + 'copy-assets=' + JoinSemi(ACfg.CopyAssets) + #10;
+
+  if (Trim(ACfg.Version) <> '') or (Trim(ACfg.Author) <> '') or
+     (Trim(ACfg.Description) <> '') or (Trim(ACfg.License) <> '') then
+  begin
+    S := S + #10 + '[metadata]' + #10;
+    if Trim(ACfg.Version) <> '' then S := S + 'version=' + Trim(ACfg.Version) + #10;
+    if Trim(ACfg.Author) <> '' then S := S + 'author=' + Trim(ACfg.Author) + #10;
+    if Trim(ACfg.Description) <> '' then S := S + 'description=' + Trim(ACfg.Description) + #10;
+    if Trim(ACfg.License) <> '' then S := S + 'license=' + Trim(ACfg.License) + #10;
+  end;
+
+  if Trim(ACfg.FmtMode) <> '' then
+  begin
+    S := S + #10 + '[fmt]' + #10;
+    S := S + 'mode=' + Trim(ACfg.FmtMode) + #10;
+  end;
+
+  if (Trim(ACfg.LintMode) <> '') or (Trim(ACfg.LintDisable) <> '') or (ACfg.MaxRoutineLines > 0) then
+  begin
+    S := S + #10 + '[lint]' + #10;
+    if Trim(ACfg.LintMode) <> '' then S := S + 'mode=' + Trim(ACfg.LintMode) + #10;
+    if Trim(ACfg.LintDisable) <> '' then S := S + 'disable=' + Trim(ACfg.LintDisable) + #10;
+    if ACfg.MaxRoutineLines > 0 then S := S + 'max-lines=' + IntToStr(ACfg.MaxRoutineLines) + #10;
+  end;
+
+  if (Trim(ACfg.PreBuildCmd) <> '') or (Trim(ACfg.PostBuildCmd) <> '') then
+  begin
+    S := S + #10 + '[hooks]' + #10;
+    if Trim(ACfg.PreBuildCmd) <> '' then S := S + 'pre-build=' + Trim(ACfg.PreBuildCmd) + #10;
+    if Trim(ACfg.PostBuildCmd) <> '' then S := S + 'post-build=' + Trim(ACfg.PostBuildCmd) + #10;
+  end;
+
+  Extra := Trim(ACfg.ExtraSections);
+  if Extra <> '' then
+    S := S + #10 + Extra + #10;
   Result := S;
 end;
 
@@ -245,6 +373,12 @@ type
     BtnUpAdd, BtnUpDel: TButton;
     BtnLibAdd, BtnLibDel: TButton;
     BtnDepAdd, BtnDepDel, BtnDepUp, BtnDepDown: TButton;
+
+    EdtVersion, EdtAuthor, EdtDesc, EdtLicense: TEdit;
+    CmbFmt, CmbLint: TComboBox;
+    EdtLintDisable, EdtMaxLines, EdtCopyAssets: TEdit;
+    EdtPreBuild, EdtPostBuild: TEdit;
+    ExtraSectionsCache: string;
 
     MemPreview: TMemo;
     BtnRefreshPreview: TButton;
@@ -376,6 +510,8 @@ begin
 end;
 
 procedure TProjOptsHelper.GatherToCfg(var ACfg: TFullProjectCfg);
+var
+  LMax: Int32;
 begin
   ACfg.IniPath := IniPath;
   ACfg.BaseDir := BaseDir;
@@ -397,6 +533,33 @@ begin
   ACfg.Deps := ListBoxToArray(LbDeps);
   SetLength(ACfg.TestArgs, 0);
   AppendSplitList(ACfg.TestArgs, EdtTestArgs.Text);
+  if EdtVersion <> nil then ACfg.Version := Trim(EdtVersion.Text);
+  if EdtAuthor <> nil then ACfg.Author := Trim(EdtAuthor.Text);
+  if EdtDesc <> nil then ACfg.Description := Trim(EdtDesc.Text);
+  if EdtLicense <> nil then ACfg.License := Trim(EdtLicense.Text);
+  if CmbFmt <> nil then
+  begin
+    if CmbFmt.ItemIndex >= 1 then ACfg.FmtMode := CmbFmt.Items.Strings[CmbFmt.ItemIndex]
+    else ACfg.FmtMode := '';
+  end;
+  if CmbLint <> nil then
+  begin
+    if CmbLint.ItemIndex >= 1 then ACfg.LintMode := CmbLint.Items.Strings[CmbLint.ItemIndex]
+    else ACfg.LintMode := '';
+  end;
+  if EdtLintDisable <> nil then ACfg.LintDisable := Trim(EdtLintDisable.Text);
+  if EdtMaxLines <> nil then
+  begin
+    if TryStrToInt(Trim(EdtMaxLines.Text), LMax) and (LMax > 0) then
+      ACfg.MaxRoutineLines := LMax
+    else
+      ACfg.MaxRoutineLines := 100;
+  end;
+  SetLength(ACfg.CopyAssets, 0);
+  if EdtCopyAssets <> nil then AppendSplitList(ACfg.CopyAssets, EdtCopyAssets.Text);
+  if EdtPreBuild <> nil then ACfg.PreBuildCmd := Trim(EdtPreBuild.Text);
+  if EdtPostBuild <> nil then ACfg.PostBuildCmd := Trim(EdtPostBuild.Text);
+  ACfg.ExtraSections := ExtraSectionsCache;
 end;
 
 procedure TProjOptsHelper.RefreshPreview(Sender: TObject);
@@ -410,7 +573,7 @@ end;
 
 procedure TProjOptsHelper.HandleTabChange(Sender: TObject);
 begin
-  if (Tabs <> nil) and (Tabs.ActivePageIndex = 3) then
+  if (Tabs <> nil) and (Tabs.ActivePageIndex = 4) then
     RefreshPreview(Self);
 end;
 
@@ -511,12 +674,86 @@ begin
   Result.Caption := ACap;
 end;
 
+procedure BuildMetaHooksTab(APage: TTabSheet; H: TProjOptsHelper;
+  const ACfg: TFullProjectCfg; Vi: Boolean);
+var
+  Idx: Int32;
+  DefStr: string;
+begin
+  if Vi then DefStr := '(mặc định)' else DefStr := '(default)';
+
+  if Vi then MakeLbl(APage, 14, 16, 130, 'Phiên bản (version):')
+  else MakeLbl(APage, 14, 16, 130, 'Version:');
+  H.EdtVersion := TEdit.Create(APage); H.EdtVersion.Parent := APage;
+  H.EdtVersion.SetBounds(150, 14, 160, 24); H.EdtVersion.Text := ACfg.Version;
+
+  if Vi then MakeLbl(APage, 330, 16, 110, 'Tác giả (author):')
+  else MakeLbl(APage, 330, 16, 110, 'Author:');
+  H.EdtAuthor := TEdit.Create(APage); H.EdtAuthor.Parent := APage;
+  H.EdtAuthor.SetBounds(446, 14, 192, 24); H.EdtAuthor.Text := ACfg.Author;
+
+  if Vi then MakeLbl(APage, 14, 52, 130, 'Mô tả (description):')
+  else MakeLbl(APage, 14, 52, 130, 'Description:');
+  H.EdtDesc := TEdit.Create(APage); H.EdtDesc.Parent := APage;
+  H.EdtDesc.SetBounds(150, 50, 488, 24); H.EdtDesc.Text := ACfg.Description;
+
+  if Vi then MakeLbl(APage, 14, 88, 130, 'Giấy phép (license):')
+  else MakeLbl(APage, 14, 88, 130, 'License:');
+  H.EdtLicense := TEdit.Create(APage); H.EdtLicense.Parent := APage;
+  H.EdtLicense.SetBounds(150, 86, 160, 24); H.EdtLicense.Text := ACfg.License;
+
+  if Vi then MakeLbl(APage, 330, 88, 110, 'Sao chép assets:')
+  else MakeLbl(APage, 330, 88, 110, 'copy-assets (;):');
+  H.EdtCopyAssets := TEdit.Create(APage); H.EdtCopyAssets.Parent := APage;
+  H.EdtCopyAssets.SetBounds(446, 86, 192, 24); H.EdtCopyAssets.Text := JoinSemi(ACfg.CopyAssets);
+
+  if Vi then MakeLbl(APage, 14, 132, 130, 'Định dạng (fmt):')
+  else MakeLbl(APage, 14, 132, 130, 'Format mode (fmt):');
+  H.CmbFmt := TComboBox.Create(APage); H.CmbFmt.Parent := APage;
+  H.CmbFmt.Style := csDropDownList; H.CmbFmt.SetBounds(150, 130, 160, 24);
+  H.CmbFmt.Items.Add(DefStr); H.CmbFmt.Items.Add('off');
+  H.CmbFmt.Items.Add('check'); H.CmbFmt.Items.Add('fix');
+  Idx := FindComboIndex(H.CmbFmt, ACfg.FmtMode);
+  if Idx >= 0 then H.CmbFmt.ItemIndex := Idx else H.CmbFmt.ItemIndex := 0;
+
+  if Vi then MakeLbl(APage, 330, 132, 110, 'Kiểm tra (lint):')
+  else MakeLbl(APage, 330, 132, 110, 'Lint mode:');
+  H.CmbLint := TComboBox.Create(APage); H.CmbLint.Parent := APage;
+  H.CmbLint.Style := csDropDownList; H.CmbLint.SetBounds(446, 130, 192, 24);
+  H.CmbLint.Items.Add(DefStr); H.CmbLint.Items.Add('off');
+  H.CmbLint.Items.Add('on'); H.CmbLint.Items.Add('strict');
+  Idx := FindComboIndex(H.CmbLint, ACfg.LintMode);
+  if Idx >= 0 then H.CmbLint.ItemIndex := Idx else H.CmbLint.ItemIndex := 0;
+
+  if Vi then MakeLbl(APage, 14, 168, 130, 'Tắt rule (lint-disable):')
+  else MakeLbl(APage, 14, 168, 130, 'Disable rules:');
+  H.EdtLintDisable := TEdit.Create(APage); H.EdtLintDisable.Parent := APage;
+  H.EdtLintDisable.SetBounds(150, 166, 260, 24); H.EdtLintDisable.Text := ACfg.LintDisable;
+
+  if Vi then MakeLbl(APage, 424, 168, 120, 'Số dòng tối đa/hàm:')
+  else MakeLbl(APage, 424, 168, 120, 'Max routine lines:');
+  H.EdtMaxLines := TEdit.Create(APage); H.EdtMaxLines.Parent := APage;
+  H.EdtMaxLines.SetBounds(548, 166, 90, 24);
+  if ACfg.MaxRoutineLines > 0 then H.EdtMaxLines.Text := IntToStr(ACfg.MaxRoutineLines)
+  else H.EdtMaxLines.Text := '100';
+
+  if Vi then MakeLbl(APage, 14, 212, 130, 'Lệnh pre-build:')
+  else MakeLbl(APage, 14, 212, 130, 'Pre-build hook:');
+  H.EdtPreBuild := TEdit.Create(APage); H.EdtPreBuild.Parent := APage;
+  H.EdtPreBuild.SetBounds(150, 210, 488, 24); H.EdtPreBuild.Text := ACfg.PreBuildCmd;
+
+  if Vi then MakeLbl(APage, 14, 248, 130, 'Lệnh post-build:')
+  else MakeLbl(APage, 14, 248, 130, 'Post-build hook:');
+  H.EdtPostBuild := TEdit.Create(APage); H.EdtPostBuild.Parent := APage;
+  H.EdtPostBuild.SetBounds(150, 246, 488, 24); H.EdtPostBuild.Text := ACfg.PostBuildCmd;
+end;
+
 function ShowProjectOptionsDialog(AOwner: TWinControl; ALang: TIdeLang;
   var ACfg: TFullProjectCfg): Boolean;
 var
   Dlg: TForm;
   H: TProjOptsHelper;
-  P0, P1, P2, P3: TTabSheet;
+  P0, P1, P2, P3, P4: TTabSheet;
   BtnOk, BtnCancel: TBitBtn;
   Vi: Boolean;
   Idx: Int32;
@@ -528,6 +765,7 @@ begin
   H.Lang := ALang;
   H.BaseDir := ACfg.BaseDir;
   H.IniPath := ACfg.IniPath;
+  H.ExtraSectionsCache := ACfg.ExtraSections;
   try
     Dlg.BorderStyle := bsDialog;
     Dlg.Position := poMainFormCenter;
@@ -691,15 +929,20 @@ begin
     H.BtnDepAdd.Caption := '+ Dep'; H.BtnDepDel.Caption := '-';
     H.BtnDepUp.Caption := '^'; H.BtnDepDown.Caption := 'v';
 
-    { Tab 4: Preview project.ini }
-    if Vi then P3 := H.Tabs.AddPage('Xem trước project.ini')
-    else P3 := H.Tabs.AddPage('Preview project.ini');
-    H.MemPreview := TMemo.Create(P3); H.MemPreview.Parent := P3;
+    { Tab 4: Metadata, Style, Lint & Hooks }
+    if Vi then P3 := H.Tabs.AddPage('Thông tin, Style & Hooks')
+    else P3 := H.Tabs.AddPage('Metadata, Style & Hooks');
+    BuildMetaHooksTab(P3, H, ACfg, Vi);
+
+    { Tab 5: Preview project.ini }
+    if Vi then P4 := H.Tabs.AddPage('Xem trước project.ini')
+    else P4 := H.Tabs.AddPage('Preview project.ini');
+    H.MemPreview := TMemo.Create(P4); H.MemPreview.Parent := P4;
     H.MemPreview.SetBounds(12, 12, 628, 326);
     H.MemPreview.ReadOnly := True;
     H.MemPreview.Font.Name := 'Consolas';
     H.MemPreview.Font.Size := 10;
-    H.BtnRefreshPreview := TButton.Create(P3); H.BtnRefreshPreview.Parent := P3;
+    H.BtnRefreshPreview := TButton.Create(P4); H.BtnRefreshPreview.Parent := P4;
     H.BtnRefreshPreview.SetBounds(12, 346, 150, 26);
     if Vi then H.BtnRefreshPreview.Caption := 'Cập nhật xem trước' else H.BtnRefreshPreview.Caption := 'Refresh Preview';
 

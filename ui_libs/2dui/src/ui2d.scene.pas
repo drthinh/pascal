@@ -119,13 +119,13 @@ begin
   FShowBorder := True;
   FShowShadow := True;
   SetLength(FNodes, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TCanvas2DScene.Destroy;
 begin
   FOnNodeClick := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

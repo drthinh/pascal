@@ -464,6 +464,7 @@ begin
   Result.ResolvedEmitName := ASrc.ResolvedEmitName;
   Result.IsVirtual    := ASrc.IsVirtual;
   Result.IsOverride   := ASrc.IsOverride;
+  Result.IsAbstract   := ASrc.IsAbstract;
   { Carry static-ness so a cross-unit TypeName.StaticMethod() call resolves —
     VTableSlot alone cannot distinguish a static method from a final
     non-virtual instance method (both are -1). }

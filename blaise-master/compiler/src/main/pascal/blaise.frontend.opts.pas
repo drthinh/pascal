@@ -66,6 +66,8 @@ type
     Lint: Boolean;
     LintStrict: Boolean;
     LintOutFile: string;
+    LintDisable: string;
+    LintMaxLines: Int;
     { --diagnostics=json: errors and warnings as JSON objects, one per line
       on stdout, for IDEs. }
     DiagnosticsJson: Boolean;

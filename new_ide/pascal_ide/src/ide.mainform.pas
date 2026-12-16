@@ -26,8 +26,12 @@ uses
   gui.grids,
   gui.forms,
   gui.shell,
+  ui.theme,
+  flat.base,
+  flat.controls,
   ide.proc,
   ide.i18n,
+  ide.icons,
   ide.settings,
   ide.scintilla,
   ide.toolbar,
@@ -35,7 +39,9 @@ uses
   ide.dap,
   ide.frmpreview,
   ide.projopts,
-  ide.dialogs;
+  ide.dialogs,
+  ide.structure,
+  ide.palette;
 
 type
   TEditorTab = record
@@ -66,6 +72,13 @@ type
     FSearchFiles: array of string;
     FSearchLines: array of Int32;
     FApiSymbols: array of string;
+    FStructNodes: array of Pointer;
+    FStructLines: array of Int32;
+    FPalNodes: array of Pointer;
+    FPalClasses: array of string;
+    FPalPrefixes: array of string;
+    FBpFiles: array of string;
+    FBpLines: array of Int32;
 
     FDap: TDapClient;
     FDebugExePath: string;
@@ -81,36 +94,56 @@ type
     FTopPanel: TPanel;
     FTopRightPanel: TPanel;
     FToolBar: TIdeToolBar;
+    FTreeImages: TImageList;
+    FLayoutCombo: TComboBox;
     FModeCombo: TComboBox;
+    FStatusBadge: TFlatBadge;
     FQuickFindEdit: TEdit;
     FBtnQuickFind: TButton;
     FStatusBar: TStatusBar;
 
+    { Left Dock (Delphi 2010: Structure + Object Inspector) }
     FLeftPanel: TPanel;
     FLeftSplitter: TSplitter;
-    FLeftTabs: TPageControl;
+    FStructurePanel: TPanel;
+    FLeftInnerSplit: TSplitter;
+    FStructureHdr: TIdeDockHeader;
+    FStructureTree: TTreeView;
+    FInspectorPanel: TPanel;
+    FInspectorHdr: TIdeDockHeader;
+    FFrmSelectBar: TPanel;
+    FLblPropDesc: TLabel;
+    FInspectorTabs: TPageControl;
+
+    { Right Dock (Delphi 2010: Project Manager/SDK API + Tool Palette) }
+    FRightPanel: TPanel;
+    FRightSplitter: TSplitter;
+    FRightTopPanel: TPanel;
+    FProjectHdr: TIdeDockHeader;
+    FRightInnerSplit: TSplitter;
+    FRightMgrTabs: TPageControl;
     FProjectTree: TTreeView;
     FApiTopPanel: TPanel;
     FApiQueryEdit: TEdit;
     FApiSearchBtn: TButton;
     FApiLv: TListView;
+    FPalettePanel: TPanel;
+    FPaletteTopPanel: TPanel;
+    FPaletteHdr: TIdeDockHeader;
+    FPaletteFilterEdit: TEdit;
+    FPaletteTree: TTreeView;
 
-    FRightPanel: TPanel;
-    FRightSplitter: TSplitter;
-    FRightTabs: TPageControl;
-    FDebugTopPanel: TPanel;
-    FLblDbgState: TLabel;
-    FBtnDbgRun: TButton;
-    FBtnDbgPause: TButton;
-    FBtnDbgStep: TButton;
-    FBtnDbgIn: TButton;
-    FBtnDbgOut: TButton;
-    FBtnDbgStop: TButton;
-    FBtnDbgGuide: TButton;
-    FEvalEdit: TEdit;
-    FBtnEval: TButton;
-    FStackLv: TListView;
-    FVarsEditor: TValueListEditor;
+    { Center Dock (Code / Design / Split) }
+    FCenterPanel: TPanel;
+    FDesignBar: TPanel;
+    FBtnViewCode: TFlatButton;
+    FBtnViewDesign: TFlatButton;
+    FBtnViewSplit: TFlatButton;
+    FBtnToggleFormUnit: TFlatButton;
+    FBuildProgress: TFlatProgressBar;
+    FDesignViewMode: Int32; { 0=Code, 1=Design, 2=Split }
+
+    { Object Inspector Controls }
     FFrmTopPanel: TPanel;
     FFrmCompCombo: TComboBox;
     FBtnFrmDel: TButton;
@@ -130,14 +163,36 @@ type
     FBtnFrmApply: TButton;
     FBtnFrm2Pas: TButton;
     FFrmPropsEditor: TValueListEditor;
+    FFrmEventsEditor: TValueListEditor;
     FFrmSyncing: Boolean;
 
+    { Bottom Dock (Messages / Errors & Lint / Find / Call Stack & Locals / Breakpoints) }
     FBottomPanel: TPanel;
     FBottomSplitter: TSplitter;
+    FBottomHdr: TIdeDockHeader;
     FBottomTabs: TPageControl;
     FOutputMemo: TMemo;
+    FProblemsTopPanel: TPanel;
+    FBtnExplain: TFlatButton;
     FProblemsLv: TListView;
     FSearchLv: TListView;
+    FDebugTopPanel: TPanel;
+    FLblDbgState: TLabel;
+    FBtnDbgRun: TButton;
+    FBtnDbgPause: TButton;
+    FBtnDbgStep: TButton;
+    FBtnDbgIn: TButton;
+    FBtnDbgOut: TButton;
+    FBtnDbgStop: TButton;
+    FBtnDbgGuide: TButton;
+    FEvalEdit: TEdit;
+    FBtnEval: TFlatButton;
+    FDebugSplit: TSplitter;
+    FStackLv: TListView;
+    FVarsEditor: TValueListEditor;
+    FBpTopPanel: TPanel;
+    FBtnBpClear: TFlatButton;
+    FBpLv: TListView;
 
     FEditorTabs: TPageControl;
     FIdleTimer: TTimer;
@@ -167,6 +222,11 @@ type
     procedure RunDiagnosticsForTab(AIdx: Int32);
     procedure PopulateProblemsFromDiags(const ADiags: TDiagList);
     procedure PopulateSearchResults(const AMatches: TSearchMatchList);
+    procedure RefreshStructureTree(AIdx: Int32);
+    procedure PopulatePaletteTree(const AFilter: string);
+    procedure RefreshBreakpointsList;
+    procedure ApplyDesktopLayout(APreset: Int32);
+    procedure SetDesignViewMode(AMode: Int32);
     procedure SyncDapBreakpoints;
     function HasAnyBreakpoints(): Boolean;
     procedure UpdateDebuggerViews;
@@ -209,6 +269,23 @@ type
     procedure HandleApiDblClick(Sender: TObject);
     procedure HandleStackDblClick(Sender: TObject);
     procedure HandleModeChanged(Sender: TObject);
+    procedure HandleLayoutChanged(Sender: TObject);
+    procedure HandleStructureDblClick(Sender: TObject);
+    procedure HandlePaletteFilterChange(Sender: TObject);
+    procedure HandlePaletteDblClick(Sender: TObject);
+    procedure HandleEventDblClick(Sender: TObject);
+    procedure HandleBpDblClick(Sender: TObject);
+    procedure ActViewCodeMode(Sender: TObject);
+    procedure ActViewDesignMode(Sender: TObject);
+    procedure ActViewSplitMode(Sender: TObject);
+    procedure ActToggleFormUnit(Sender: TObject);
+    procedure ActViewUnits(Sender: TObject);
+    procedure ActViewForms(Sender: TObject);
+    procedure ActExplainProblem(Sender: TObject);
+    procedure ActBpClearAll(Sender: TObject);
+    procedure ActLayoutDefault(Sender: TObject);
+    procedure ActLayoutDebug(Sender: TObject);
+    procedure ActLayoutDesign(Sender: TObject);
     procedure HandleRecentClick(Sender: TObject);
 
     { Menu / Toolbar Actions }
@@ -283,6 +360,8 @@ type
 implementation
 
 const
+  VK_F1_KEY    = $70;
+  VK_F2_KEY    = $71;
   VK_F5_KEY    = $74;
   VK_F6_KEY    = $75;
   VK_F7_KEY    = $76;
@@ -308,9 +387,10 @@ end;
 constructor TMainIdeForm.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
-  Width := 1360;
-  Height := 860;
+  Width := 1380;
+  Height := 840;
   Position := poScreenCenter;
+  Color := RGB(230, 236, 245);
   KeyPreview := True;
   FTabSeq := 0;
   FLastExecFile := '';
@@ -319,6 +399,7 @@ begin
   FCurrentDebugLoc := '';
   FLastFindText := '';
   FLastProblemCount := 0;
+  FDesignViewMode := 2;
 
   FSettingsPath := DefaultSettingsIniPath();
   LoadIdeSettings(FSettingsPath, FSettings);
@@ -330,11 +411,15 @@ begin
   FDap := TDapClient.Create();
   FDap.OnPump := @Self.HandleUiPump;
 
+  InitIdeIcons();
+  FTreeImages := BuildTreeImageList(Self);
+
   EnsureScintillaDllsLoaded();
   BuildLayout();
   BuildMenus();
   BuildToolbar();
   ApplyLocalization();
+  ApplySettingsToEditors();
   UpdateDebugUiState();
 
   FIdleTimer := TTimer.Create(Self);
@@ -401,9 +486,29 @@ begin
   if FBtnFrmAddPnl <> nil then FBtnFrmAddPnl.OnClick := nil;
   if FBtnFrmAddList <> nil then FBtnFrmAddList.OnClick := nil;
   if FBtnFrmApply <> nil then FBtnFrmApply.OnClick := nil;
+  if FLayoutCombo <> nil then FLayoutCombo.OnChange := nil;
+  if FModeCombo <> nil then FModeCombo.OnChange := nil;
+  if FStructureTree <> nil then FStructureTree.OnDblClick := nil;
+  if FPaletteFilterEdit <> nil then FPaletteFilterEdit.OnChange := nil;
+  if FPaletteTree <> nil then FPaletteTree.OnDblClick := nil;
+  if FFrmEventsEditor <> nil then FFrmEventsEditor.OnDblClick := nil;
+  if FBtnExplain <> nil then FBtnExplain.OnClick := nil;
+  if FBtnBpClear <> nil then FBtnBpClear.OnClick := nil;
+  if FBpLv <> nil then FBpLv.OnDblClick := nil;
+  if FBtnViewCode <> nil then FBtnViewCode.OnClick := nil;
+  if FBtnViewDesign <> nil then FBtnViewDesign.OnClick := nil;
+  if FBtnViewSplit <> nil then FBtnViewSplit.OnClick := nil;
+  if FBtnToggleFormUnit <> nil then FBtnToggleFormUnit.OnClick := nil;
   SetLength(FTabs, 0);
   SetLength(FTreeNodes, 0);
   SetLength(FTreePaths, 0);
+  SetLength(FStructNodes, 0);
+  SetLength(FStructLines, 0);
+  SetLength(FPalNodes, 0);
+  SetLength(FPalClasses, 0);
+  SetLength(FPalPrefixes, 0);
+  SetLength(FBpFiles, 0);
+  SetLength(FBpLines, 0);
   SetLength(FProblemFiles, 0);
   SetLength(FProblemLines, 0);
   SetLength(FProblemCols, 0);
@@ -412,13 +517,21 @@ begin
   SetLength(FApiSymbols, 0);
   SetLength(FProject.UnitPaths, 0);
   SetLength(FSettings.RecentProjects, 0);
+  if FTreeImages <> nil then
+  begin
+    if FStructureTree <> nil then FStructureTree.Images := nil;
+    if FProjectTree <> nil then FProjectTree.Images := nil;
+    if FPaletteTree <> nil then FPaletteTree.Images := nil;
+    FTreeImages := nil;
+  end;
+  FreeIdeIcons();
   inherited Destroy();
 end;
 
 procedure TMainIdeForm.BuildMenus;
 var
   NewMenu, OldMenu: TMainMenu;
-  MFile, MRecent, MEdit, MNav, MBuild, MDebug, MSettings, MHelp, SubItem: TMenuItem;
+  MFile, MRecent, MEdit, MView, MRef, MBuild, MDebug, MComp, MTools, MHelp, SubItem: TMenuItem;
   L: TIdeLang;
   I: Int32;
 begin
@@ -463,28 +576,33 @@ begin
   MEdit.AddItem(Tr(L, 'mi_replace'), @Self.ActReplace);
   MEdit.AddItem(Tr(L, 'mi_find_files'), @Self.ActFindInFiles);
   MEdit.AddItem(Tr(L, 'mi_goto_line'), @Self.ActGotoLine);
-  MEdit.AddSeparator();
-  MEdit.AddItem(Tr(L, 'mi_format'), @Self.ActFormatSource);
 
-  MNav := NewMenu.AddMenu(Tr(L, 'menu_nav'));
-  MNav.AddItem(Tr(L, 'mi_goto_def'), @Self.ActGotoDefinition);
-  MNav.AddItem(Tr(L, 'mi_find_usages'), @Self.ActFindUsages);
-  MNav.AddItem(Tr(L, 'mi_autocomplete'), @Self.ActAutoComplete);
-  MNav.AddItem(Tr(L, 'mi_search_api'), @Self.ActSearchApi);
-  MNav.AddItem(Tr(L, 'mi_export_api'), @Self.ActExportApiDocs);
-  MNav.AddItem(Tr(L, 'mi_export_api_html'), @Self.ActExportApiHtml);
+  MView := NewMenu.AddMenu(Tr(L, 'menu_view'));
+  MView.AddItem(Tr(L, 'mi_toggle_form_unit'), @Self.ActToggleFormUnit);
+  MView.AddItem(Tr(L, 'mi_view_units'), @Self.ActViewUnits);
+  MView.AddItem(Tr(L, 'mi_view_forms'), @Self.ActViewForms);
+  MView.AddSeparator();
+  MView.AddItem(Tr(L, 'mi_layout_def'), @Self.ActLayoutDefault);
+  MView.AddItem(Tr(L, 'mi_layout_dbg'), @Self.ActLayoutDebug);
+  MView.AddItem(Tr(L, 'mi_layout_des'), @Self.ActLayoutDesign);
+
+  MRef := NewMenu.AddMenu(Tr(L, 'menu_refactor'));
+  MRef.AddItem(Tr(L, 'mi_goto_def'), @Self.ActGotoDefinition);
+  MRef.AddItem(Tr(L, 'mi_find_usages'), @Self.ActFindUsages);
+  MRef.AddItem(Tr(L, 'mi_autocomplete'), @Self.ActAutoComplete);
+  MRef.AddSeparator();
+  MRef.AddItem(Tr(L, 'mi_format'), @Self.ActFormatSource);
+  MRef.AddItem(Tr(L, 'mi_check'), @Self.ActCheckSyntax);
 
   MBuild := NewMenu.AddMenu(Tr(L, 'menu_build'));
-  MBuild.AddItem(Tr(L, 'mi_check'), @Self.ActCheckSyntax);
   MBuild.AddItem(Tr(L, 'mi_build'), @Self.ActBuildProject);
-  MBuild.AddItem(Tr(L, 'mi_run'), @Self.ActRunProject);
   MBuild.AddItem(Tr(L, 'mi_test'), @Self.ActTestProject);
   MBuild.AddSeparator();
   MBuild.AddItem(Tr(L, 'mi_proj_opts'), @Self.ActProjectOptions);
-  MBuild.AddItem(Tr(L, 'mi_frm2pas'), @Self.ActFrm2Pas);
   MBuild.AddItem(Tr(L, 'mi_create_ini'), @Self.ActCreateIniHere);
 
   MDebug := NewMenu.AddMenu(Tr(L, 'menu_debug'));
+  MDebug.AddItem(Tr(L, 'mi_run'), @Self.ActRunProject);
   MDebug.AddItem(Tr(L, 'mi_dbg_start'), @Self.ActDebugStartOrContinue);
   MDebug.AddItem(Tr(L, 'mi_dbg_pause'), @Self.ActDebugPause);
   MDebug.AddItem(Tr(L, 'mi_dbg_stop'), @Self.ActDebugStop);
@@ -495,24 +613,30 @@ begin
   MDebug.AddSeparator();
   MDebug.AddItem(Tr(L, 'mi_dbg_bp'), @Self.ActDebugToggleBreakpoint);
   MDebug.AddItem(Tr(L, 'mi_dbg_eval'), @Self.ActDebugEval);
-  MDebug.AddSeparator();
-  MDebug.AddItem(Tr(L, 'mi_dbg_guide'), @Self.ActDebugGuide);
 
-  MSettings := NewMenu.AddMenu(Tr(L, 'menu_settings'));
-  MSettings.AddItem(Tr(L, 'mi_settings'), @Self.ActSettingsDialog);
-  MSettings.AddSeparator();
-  SubItem := MSettings.AddItem(Tr(L, 'mi_theme_light'), @Self.ActThemeLight);
+  MComp := NewMenu.AddMenu(Tr(L, 'menu_comp'));
+  MComp.AddItem(Tr(L, 'mi_frm2pas'), @Self.ActFrm2Pas);
+
+  MTools := NewMenu.AddMenu(Tr(L, 'menu_tools'));
+  MTools.AddItem(Tr(L, 'mi_explain_err'), @Self.ActExplainProblem);
+  MTools.AddItem(Tr(L, 'mi_search_api'), @Self.ActSearchApi);
+  MTools.AddItem(Tr(L, 'mi_export_api'), @Self.ActExportApiDocs);
+  MTools.AddItem(Tr(L, 'mi_export_api_html'), @Self.ActExportApiHtml);
+  MTools.AddSeparator();
+  MTools.AddItem(Tr(L, 'mi_settings'), @Self.ActSettingsDialog);
+  MTools.AddSeparator();
+  SubItem := MTools.AddItem(Tr(L, 'mi_theme_light'), @Self.ActThemeLight);
   SubItem.Checked := (FSettings.Theme = etLight);
-  SubItem := MSettings.AddItem(Tr(L, 'mi_theme_dark'), @Self.ActThemeDark);
+  SubItem := MTools.AddItem(Tr(L, 'mi_theme_dark'), @Self.ActThemeDark);
   SubItem.Checked := (FSettings.Theme = etDark);
-  SubItem := MSettings.AddItem(Tr(L, 'mi_theme_blue'), @Self.ActThemeBlue);
+  SubItem := MTools.AddItem(Tr(L, 'mi_theme_blue'), @Self.ActThemeBlue);
   SubItem.Checked := (FSettings.Theme = etClassicBlue);
-  SubItem := MSettings.AddItem(Tr(L, 'mi_theme_solar'), @Self.ActThemeSolar);
+  SubItem := MTools.AddItem(Tr(L, 'mi_theme_solar'), @Self.ActThemeSolar);
   SubItem.Checked := (FSettings.Theme = etSolarized);
-  MSettings.AddSeparator();
-  SubItem := MSettings.AddItem(Tr(L, 'mi_lang_vi'), @Self.ActLangVi);
+  MTools.AddSeparator();
+  SubItem := MTools.AddItem(Tr(L, 'mi_lang_vi'), @Self.ActLangVi);
   SubItem.Checked := (FSettings.Lang = langVi);
-  SubItem := MSettings.AddItem(Tr(L, 'mi_lang_en'), @Self.ActLangEn);
+  SubItem := MTools.AddItem(Tr(L, 'mi_lang_en'), @Self.ActLangEn);
   SubItem.Checked := (FSettings.Lang = langEn);
 
   MHelp := NewMenu.AddMenu(Tr(L, 'menu_help'));
@@ -534,8 +658,17 @@ begin
   FToolBar.ClearItems();
   FToolBar.AddItem('new_proj', icNewProj, Tr(L, 'tb_new_proj'), Tr(L, 'tb_new_proj_h'), @Self.ActNewProjectWizard);
   FToolBar.AddItem('open_proj', icOpenProj, Tr(L, 'tb_open_proj'), Tr(L, 'tb_open_proj_h'), @Self.ActOpenProject);
+  FToolBar.AddItem('new_file', icNewFile, Tr(L, 'mi_new_file'), 'Ctrl+N', @Self.ActNewFile);
   FToolBar.AddItem('open_file', icOpenFile, Tr(L, 'tb_open_file'), Tr(L, 'tb_open_file_h'), @Self.ActOpenFile);
   FToolBar.AddItem('save', icSave, Tr(L, 'tb_save'), Tr(L, 'tb_save_h'), @Self.ActSaveFile);
+  FToolBar.AddItem('save_all', icSaveAll, Tr(L, 'mi_save_all'), 'Save all tabs', @Self.ActSaveAll);
+  FToolBar.AddSeparator();
+  FToolBar.AddItem('undo', icUndo, Tr(L, 'mi_undo'), 'Ctrl+Z', @Self.ActUndo);
+  FToolBar.AddItem('redo', icRedo, Tr(L, 'mi_redo'), 'Ctrl+Y', @Self.ActRedo);
+  FToolBar.AddItem('cut', icCut, Tr(L, 'mi_cut'), 'Ctrl+X', @Self.ActCut);
+  FToolBar.AddItem('copy', icCopy, Tr(L, 'mi_copy'), 'Ctrl+C', @Self.ActCopy);
+  FToolBar.AddItem('paste', icPaste, Tr(L, 'mi_paste'), 'Ctrl+V', @Self.ActPaste);
+  FToolBar.AddItem('find', icFind, Tr(L, 'mi_find'), 'Ctrl+F', @Self.ActFind);
   FToolBar.AddSeparator();
   FToolBar.AddItem('check', icCheck, Tr(L, 'tb_check'), Tr(L, 'tb_check_h'), @Self.ActCheckSyntax);
   FToolBar.AddItem('build', icBuild, Tr(L, 'tb_build'), Tr(L, 'tb_build_h'), @Self.ActBuildProject);
@@ -549,9 +682,14 @@ begin
   FToolBar.AddItem('dbg_out', icStepOut, Tr(L, 'tb_dbg_out'), Tr(L, 'tb_dbg_out_h'), @Self.ActDebugStepOut);
   FToolBar.AddItem('dbg_stop', icStop, Tr(L, 'tb_dbg_stop'), Tr(L, 'tb_dbg_stop_h'), @Self.ActDebugStop);
   FToolBar.AddSeparator();
+  FToolBar.AddItem('toggle_form', icToggleForm, Tr(L, 'btn_toggle_fu'), 'F12', @Self.ActToggleFormUnit);
   FToolBar.AddItem('godef', icGoDef, Tr(L, 'tb_godef'), Tr(L, 'tb_godef_h'), @Self.ActGotoDefinition);
   FToolBar.AddItem('usages', icUsages, Tr(L, 'tb_usages'), Tr(L, 'tb_usages_h'), @Self.ActFindUsages);
+  FToolBar.AddItem('proj_opts', icProjOpts, Tr(L, 'mi_proj_opts'), 'project.ini options', @Self.ActProjectOptions);
+  FToolBar.AddItem('format', icFormat, Tr(L, 'mi_format'), 'pasfmt + style check', @Self.ActFormatSource);
+  FToolBar.AddItem('docs', icDocs, Tr(L, 'mi_export_api_html'), 'libinfo HTML docs', @Self.ActExportApiHtml);
   FToolBar.AddItem('settings', icSettings, Tr(L, 'tb_settings'), Tr(L, 'tb_settings_h'), @Self.ActSettingsDialog);
+  FToolBar.AddItem('about', icAbout, Tr(L, 'mi_about'), 'About Blaise Pascal IDE', @Self.ActAbout);
   UpdateDebugUiState();
 end;
 
@@ -559,34 +697,56 @@ procedure TMainIdeForm.BuildLayout;
 var
   Sheet: TTabSheet;
 begin
-  { Top Toolbar + Right Strip (Mode + Quick Find) }
+  { 1. Top Toolbar + Desktop Layout + Build Config + Status Badge + Quick Find }
   FTopPanel := TPanel.Create(Self);
   FTopPanel.Parent := Self;
   FTopPanel.Align := alTop;
   FTopPanel.Height := 34;
+  FTopPanel.Color := RGB(243, 246, 251);
 
   FTopRightPanel := TPanel.Create(Self);
   FTopRightPanel.Parent := FTopPanel;
   FTopRightPanel.Align := alRight;
-  FTopRightPanel.Width := 346;
+  FTopRightPanel.Width := 368;
+  FTopRightPanel.Color := RGB(243, 246, 251);
+
+  FLayoutCombo := TComboBox.Create(Self);
+  FLayoutCombo.Parent := FTopRightPanel;
+  FLayoutCombo.Style := csDropDownList;
+  FLayoutCombo.SetBounds(4, 5, 84, 24);
+  FLayoutCombo.Items.Add('Default');
+  FLayoutCombo.Items.Add('Debug');
+  FLayoutCombo.Items.Add('Design');
+  FLayoutCombo.ItemIndex := 0;
+  FLayoutCombo.OnChange := @Self.HandleLayoutChanged;
 
   FModeCombo := TComboBox.Create(Self);
   FModeCombo.Parent := FTopRightPanel;
   FModeCombo.Style := csDropDownList;
-  FModeCombo.SetBounds(4, 5, 86, 24);
+  FModeCombo.SetBounds(92, 5, 76, 24);
   FModeCombo.Items.Add('minimal');
   FModeCombo.Items.Add('debug');
   FModeCombo.Items.Add('fast');
+  FModeCombo.Items.Add('release');
+  FModeCombo.Items.Add('tiny');
+  FModeCombo.Items.Add('all');
   FModeCombo.ItemIndex := 0;
   FModeCombo.OnChange := @Self.HandleModeChanged;
 
+  FStatusBadge := TFlatBadge.Create(Self);
+  FStatusBadge.Parent := FTopRightPanel;
+  FStatusBadge.SetBounds(172, 6, 60, 22);
+  FStatusBadge.Caption := 'Ready';
+  FStatusBadge.Variant := fvSubtle;
+  FStatusBadge.Radius := 4;
+
   FQuickFindEdit := TEdit.Create(Self);
   FQuickFindEdit.Parent := FTopRightPanel;
-  FQuickFindEdit.SetBounds(96, 5, 152, 24);
+  FQuickFindEdit.SetBounds(236, 5, 82, 24);
 
   FBtnQuickFind := TButton.Create(Self);
   FBtnQuickFind.Parent := FTopRightPanel;
-  FBtnQuickFind.SetBounds(254, 5, 84, 24);
+  FBtnQuickFind.SetBounds(322, 5, 42, 24);
   FBtnQuickFind.OnClick := @Self.ActFindInFiles;
 
   FToolBar := TIdeToolBar.Create(Self);
@@ -594,19 +754,26 @@ begin
   FToolBar.Align := alClient;
   FToolBar.OnHoverHint := @Self.HandleToolbarHoverHint;
 
-  { StatusBar MUST be added BEFORE FBottomPanel so BottomSplitter targets FBottomPanel }
+  { 2. StatusBar BEFORE Bottom Dock }
   FStatusBar := TStatusBar.Create(Self);
   FStatusBar.Parent := Self;
   FStatusBar.Align := alBottom;
   FStatusBar.Height := 24;
-  FStatusBar.SetPanels([150, 310, 460, -1]);
+  FStatusBar.SetPanels([150, 310, 480, -1]);
   FStatusBar.SetPanelText(0, 'Ln 1, Col 1');
 
-  { Bottom Dock (Output / Problems / Usages) }
+  { 3. Bottom Dock (155px Delphi Messages / Errors & Lint / Find / Call Stack & Locals / Breakpoints) }
   FBottomPanel := TPanel.Create(Self);
   FBottomPanel.Parent := Self;
   FBottomPanel.Align := alBottom;
-  FBottomPanel.Height := 200;
+  FBottomPanel.Height := 155;
+  FBottomPanel.Color := RGB(255, 255, 255);
+
+  FBottomHdr := TIdeDockHeader.Create(Self);
+  FBottomHdr.Parent := FBottomPanel;
+  FBottomHdr.Align := alTop;
+  FBottomHdr.IconResId := ICO_HDR_MSG;
+  FBottomHdr.Caption := 'Messages';
 
   FBottomSplitter := TSplitter.Create(Self);
   FBottomSplitter.Parent := Self;
@@ -617,7 +784,7 @@ begin
   FBottomTabs.Parent := FBottomPanel;
   FBottomTabs.Align := alClient;
 
-  Sheet := FBottomTabs.AddPage('Output');
+  Sheet := FBottomTabs.AddPage('Messages');
   FOutputMemo := TMemo.Create(Self);
   FOutputMemo.Parent := Sheet;
   FOutputMemo.Align := alClient;
@@ -626,7 +793,21 @@ begin
   FOutputMemo.Font.Name := 'Consolas';
   FOutputMemo.Font.Size := 9;
 
-  Sheet := FBottomTabs.AddPage('Problems (0)');
+  Sheet := FBottomTabs.AddPage('Errors & Lint (0)');
+  FProblemsTopPanel := TPanel.Create(Self);
+  FProblemsTopPanel.Parent := Sheet;
+  FProblemsTopPanel.Align := alTop;
+  FProblemsTopPanel.Height := 28;
+  FProblemsTopPanel.Color := RGB(243, 246, 251);
+
+  FBtnExplain := TFlatButton.Create(Self);
+  FBtnExplain.Parent := FProblemsTopPanel;
+  FBtnExplain.SetBounds(4, 2, 130, 23);
+  FBtnExplain.Variant := fvOutline;
+  FBtnExplain.Radius := 4;
+  FBtnExplain.Caption := 'Explain (F1)';
+  FBtnExplain.OnClick := @Self.ActExplainProblem;
+
   FProblemsLv := TListView.Create(Self);
   FProblemsLv.Parent := Sheet;
   FProblemsLv.Align := alClient;
@@ -638,7 +819,7 @@ begin
   FProblemsLv.AddColumn(3, 'Message', 650);
   FProblemsLv.OnDblClick := @Self.HandleProblemsDblClick;
 
-  Sheet := FBottomTabs.AddPage('Search');
+  Sheet := FBottomTabs.AddPage('Find Results');
   FSearchLv := TListView.Create(Self);
   FSearchLv.Parent := Sheet;
   FSearchLv.Align := alClient;
@@ -649,228 +830,234 @@ begin
   FSearchLv.AddColumn(2, 'Match', 680);
   FSearchLv.OnDblClick := @Self.HandleSearchDblClick;
 
-  { Left Dock (Project Explorer + SDK API Browser) }
+  Sheet := FBottomTabs.AddPage('Debug: Call Stack & Locals');
+  FDebugTopPanel := TPanel.Create(Self);
+  FDebugTopPanel.Parent := Sheet;
+  FDebugTopPanel.Align := alTop;
+  FDebugTopPanel.Height := 32;
+  FDebugTopPanel.Color := RGB(243, 246, 251);
+
+  FBtnDbgRun := TButton.Create(Self);
+  FBtnDbgRun.Parent := FDebugTopPanel;
+  FBtnDbgRun.SetBounds(4, 4, 48, 24);
+  FBtnDbgRun.OnClick := @Self.ActDebugStartOrContinue;
+
+  FBtnDbgPause := TButton.Create(Self);
+  FBtnDbgPause.Parent := FDebugTopPanel;
+  FBtnDbgPause.SetBounds(56, 4, 52, 24);
+  FBtnDbgPause.OnClick := @Self.ActDebugPause;
+
+  FBtnDbgStep := TButton.Create(Self);
+  FBtnDbgStep.Parent := FDebugTopPanel;
+  FBtnDbgStep.SetBounds(112, 4, 54, 24);
+  FBtnDbgStep.OnClick := @Self.ActDebugStepOver;
+
+  FBtnDbgIn := TButton.Create(Self);
+  FBtnDbgIn.Parent := FDebugTopPanel;
+  FBtnDbgIn.SetBounds(170, 4, 50, 24);
+  FBtnDbgIn.OnClick := @Self.ActDebugStepInto;
+
+  FBtnDbgOut := TButton.Create(Self);
+  FBtnDbgOut.Parent := FDebugTopPanel;
+  FBtnDbgOut.SetBounds(224, 4, 46, 24);
+  FBtnDbgOut.OnClick := @Self.ActDebugStepOut;
+
+  FBtnDbgStop := TButton.Create(Self);
+  FBtnDbgStop.Parent := FDebugTopPanel;
+  FBtnDbgStop.SetBounds(274, 4, 48, 24);
+  FBtnDbgStop.OnClick := @Self.ActDebugStop;
+
+  FBtnDbgGuide := TButton.Create(Self);
+  FBtnDbgGuide.Parent := FDebugTopPanel;
+  FBtnDbgGuide.SetBounds(326, 4, 24, 24);
+  FBtnDbgGuide.OnClick := @Self.ActDebugGuide;
+
+  FEvalEdit := TEdit.Create(Self);
+  FEvalEdit.Parent := FDebugTopPanel;
+  FEvalEdit.SetBounds(358, 4, 180, 24);
+
+  FBtnEval := TFlatButton.Create(Self);
+  FBtnEval.Parent := FDebugTopPanel;
+  FBtnEval.SetBounds(542, 4, 62, 24);
+  FBtnEval.Variant := fvPrimary;
+  FBtnEval.Radius := 4;
+  FBtnEval.OnClick := @Self.ActDebugEval;
+
+  FLblDbgState := TLabel.Create(Self);
+  FLblDbgState.Parent := FDebugTopPanel;
+  FLblDbgState.SetBounds(612, 7, 380, 20);
+  FLblDbgState.Font.Size := 8;
+  FLblDbgState.Font.Color := RGB(30, 64, 175);
+
+  FStackLv := TListView.Create(Self);
+  FStackLv.Parent := Sheet;
+  FStackLv.Align := alLeft;
+  FStackLv.Width := 380;
+  FStackLv.RowSelect := True;
+  FStackLv.GridLines := True;
+  FStackLv.AddColumn(0, '#', 34);
+  FStackLv.AddColumn(1, 'Function', 150);
+  FStackLv.AddColumn(2, 'Location', 180);
+  FStackLv.OnDblClick := @Self.HandleStackDblClick;
+
+  FDebugSplit := TSplitter.Create(Self);
+  FDebugSplit.Parent := Sheet;
+  FDebugSplit.Align := alLeft;
+  FDebugSplit.Width := 5;
+
+  FVarsEditor := TValueListEditor.Create(Self);
+  FVarsEditor.Parent := Sheet;
+  FVarsEditor.Align := alClient;
+
+  Sheet := FBottomTabs.AddPage('Debug: Breakpoints');
+  FBpTopPanel := TPanel.Create(Self);
+  FBpTopPanel.Parent := Sheet;
+  FBpTopPanel.Align := alTop;
+  FBpTopPanel.Height := 28;
+  FBpTopPanel.Color := RGB(243, 246, 251);
+
+  FBtnBpClear := TFlatButton.Create(Self);
+  FBtnBpClear.Parent := FBpTopPanel;
+  FBtnBpClear.SetBounds(4, 2, 130, 23);
+  FBtnBpClear.Variant := fvOutline;
+  FBtnBpClear.Radius := 4;
+  FBtnBpClear.Caption := 'Clear All';
+  FBtnBpClear.OnClick := @Self.ActBpClearAll;
+
+  FBpLv := TListView.Create(Self);
+  FBpLv.Parent := Sheet;
+  FBpLv.Align := alClient;
+  FBpLv.RowSelect := True;
+  FBpLv.GridLines := True;
+  FBpLv.AddColumn(0, 'File', 360);
+  FBpLv.AddColumn(1, 'Line', 80);
+  FBpLv.AddColumn(2, 'State', 140);
+  FBpLv.OnDblClick := @Self.HandleBpDblClick;
+
+  { 4. Left Dock (240px Delphi 2010: Structure + Object Inspector) }
   FLeftPanel := TPanel.Create(Self);
   FLeftPanel.Parent := Self;
   FLeftPanel.Align := alLeft;
   FLeftPanel.Width := 240;
+  FLeftPanel.Color := RGB(255, 255, 255);
 
   FLeftSplitter := TSplitter.Create(Self);
   FLeftSplitter.Parent := Self;
   FLeftSplitter.Align := alLeft;
   FLeftSplitter.Width := 5;
 
-  FLeftTabs := TPageControl.Create(Self);
-  FLeftTabs.Parent := FLeftPanel;
-  FLeftTabs.Align := alClient;
+  FStructurePanel := TPanel.Create(Self);
+  FStructurePanel.Parent := FLeftPanel;
+  FStructurePanel.Align := alTop;
+  FStructurePanel.Height := 230;
+  FStructurePanel.Color := RGB(255, 255, 255);
 
-  Sheet := FLeftTabs.AddPage('Project');
-  FProjectTree := TTreeView.Create(Self);
-  FProjectTree.Parent := Sheet;
-  FProjectTree.Align := alClient;
-  FProjectTree.OnDblClick := @Self.HandleTreeDblClick;
+  FStructureHdr := TIdeDockHeader.Create(Self);
+  FStructureHdr.Parent := FStructurePanel;
+  FStructureHdr.Align := alTop;
+  FStructureHdr.IconResId := ICO_HDR_STRUCT;
+  FStructureHdr.Caption := 'Structure';
 
-  Sheet := FLeftTabs.AddPage('SDK API');
-  FApiTopPanel := TPanel.Create(Self);
-  FApiTopPanel.Parent := Sheet;
-  FApiTopPanel.Align := alTop;
-  FApiTopPanel.Height := 30;
+  FStructureTree := TTreeView.Create(Self);
+  FStructureTree.Parent := FStructurePanel;
+  FStructureTree.Align := alClient;
+  FStructureTree.Images := FTreeImages;
+  FStructureTree.OnDblClick := @Self.HandleStructureDblClick;
 
-  FApiQueryEdit := TEdit.Create(Self);
-  FApiQueryEdit.Parent := FApiTopPanel;
-  FApiQueryEdit.SetBounds(4, 3, 146, 24);
-  FApiQueryEdit.Text := 'TListView';
+  FLeftInnerSplit := TSplitter.Create(Self);
+  FLeftInnerSplit.Parent := FLeftPanel;
+  FLeftInnerSplit.Align := alTop;
+  FLeftInnerSplit.Height := 5;
 
-  FApiSearchBtn := TButton.Create(Self);
-  FApiSearchBtn.Parent := FApiTopPanel;
-  FApiSearchBtn.SetBounds(154, 3, 72, 24);
-  FApiSearchBtn.OnClick := @Self.ActSearchApi;
+  FInspectorPanel := TPanel.Create(Self);
+  FInspectorPanel.Parent := FLeftPanel;
+  FInspectorPanel.Align := alClient;
+  FInspectorPanel.Color := RGB(255, 255, 255);
 
-  FApiLv := TListView.Create(Self);
-  FApiLv.Parent := Sheet;
-  FApiLv.Align := alClient;
-  FApiLv.RowSelect := True;
-  FApiLv.GridLines := True;
-  FApiLv.AddColumn(0, 'Lib', 60);
-  FApiLv.AddColumn(1, 'Unit', 92);
-  FApiLv.AddColumn(2, 'Kind', 58);
-  FApiLv.AddColumn(3, 'Symbol', 160);
-  FApiLv.OnDblClick := @Self.HandleApiDblClick;
+  FInspectorHdr := TIdeDockHeader.Create(Self);
+  FInspectorHdr.Parent := FInspectorPanel;
+  FInspectorHdr.Align := alTop;
+  FInspectorHdr.IconResId := ICO_HDR_INSP;
+  FInspectorHdr.Caption := 'Object Inspector';
 
-  { Right Dock (Debugger + .frm Inspector) }
-  FRightPanel := TPanel.Create(Self);
-  FRightPanel.Parent := Self;
-  FRightPanel.Align := alRight;
-  FRightPanel.Width := 288;
-
-  FRightSplitter := TSplitter.Create(Self);
-  FRightSplitter.Parent := Self;
-  FRightSplitter.Align := alRight;
-  FRightSplitter.Width := 5;
-
-  FRightTabs := TPageControl.Create(Self);
-  FRightTabs.Parent := FRightPanel;
-  FRightTabs.Align := alClient;
-
-  Sheet := FRightTabs.AddPage('Debugger');
-  FDebugTopPanel := TPanel.Create(Self);
-  FDebugTopPanel.Parent := Sheet;
-  FDebugTopPanel.Align := alTop;
-  FDebugTopPanel.Height := 104;
-
-  FLblDbgState := TLabel.Create(Self);
-  FLblDbgState.Parent := FDebugTopPanel;
-  FLblDbgState.SetBounds(4, 3, 272, 36);
-  FLblDbgState.Font.Size := 8;
-  FLblDbgState.Font.Color := RGB(30, 64, 175);
-
-  FBtnDbgRun := TButton.Create(Self);
-  FBtnDbgRun.Parent := FDebugTopPanel;
-  FBtnDbgRun.SetBounds(4, 42, 42, 24);
-  FBtnDbgRun.OnClick := @Self.ActDebugStartOrContinue;
-
-  FBtnDbgPause := TButton.Create(Self);
-  FBtnDbgPause.Parent := FDebugTopPanel;
-  FBtnDbgPause.SetBounds(48, 42, 44, 24);
-  FBtnDbgPause.OnClick := @Self.ActDebugPause;
-
-  FBtnDbgStep := TButton.Create(Self);
-  FBtnDbgStep.Parent := FDebugTopPanel;
-  FBtnDbgStep.SetBounds(94, 42, 42, 24);
-  FBtnDbgStep.OnClick := @Self.ActDebugStepOver;
-
-  FBtnDbgIn := TButton.Create(Self);
-  FBtnDbgIn.Parent := FDebugTopPanel;
-  FBtnDbgIn.SetBounds(138, 42, 40, 24);
-  FBtnDbgIn.OnClick := @Self.ActDebugStepInto;
-
-  FBtnDbgOut := TButton.Create(Self);
-  FBtnDbgOut.Parent := FDebugTopPanel;
-  FBtnDbgOut.SetBounds(180, 42, 38, 24);
-  FBtnDbgOut.OnClick := @Self.ActDebugStepOut;
-
-  FBtnDbgStop := TButton.Create(Self);
-  FBtnDbgStop.Parent := FDebugTopPanel;
-  FBtnDbgStop.SetBounds(220, 42, 38, 24);
-  FBtnDbgStop.OnClick := @Self.ActDebugStop;
-
-  FBtnDbgGuide := TButton.Create(Self);
-  FBtnDbgGuide.Parent := FDebugTopPanel;
-  FBtnDbgGuide.SetBounds(260, 42, 22, 24);
-  FBtnDbgGuide.OnClick := @Self.ActDebugGuide;
-
-  FEvalEdit := TEdit.Create(Self);
-  FEvalEdit.Parent := FDebugTopPanel;
-  FEvalEdit.SetBounds(4, 72, 206, 23);
-
-  FBtnEval := TButton.Create(Self);
-  FBtnEval.Parent := FDebugTopPanel;
-  FBtnEval.SetBounds(214, 72, 68, 23);
-  FBtnEval.OnClick := @Self.ActDebugEval;
-
-  FStackLv := TListView.Create(Self);
-  FStackLv.Parent := Sheet;
-  FStackLv.Align := alTop;
-  FStackLv.Height := 142;
-  FStackLv.RowSelect := True;
-  FStackLv.GridLines := True;
-  FStackLv.AddColumn(0, '#', 34);
-  FStackLv.AddColumn(1, 'Function', 120);
-  FStackLv.AddColumn(2, 'Location', 120);
-  FStackLv.OnDblClick := @Self.HandleStackDblClick;
-
-  FVarsEditor := TValueListEditor.Create(Self);
-  FVarsEditor.Parent := Sheet;
-  FVarsEditor.Align := alClient;
-
-  Sheet := FRightTabs.AddPage('Form (.frm)');
-  FFrmTopPanel := TPanel.Create(Self);
-  FFrmTopPanel.Parent := Sheet;
-  FFrmTopPanel.Align := alTop;
-  FFrmTopPanel.Height := 146;
+  FFrmSelectBar := TPanel.Create(Self);
+  FFrmSelectBar.Parent := FInspectorPanel;
+  FFrmSelectBar.Align := alTop;
+  FFrmSelectBar.Height := 30;
+  FFrmSelectBar.Color := RGB(243, 246, 251);
 
   FFrmCompCombo := TComboBox.Create(Self);
-  FFrmCompCombo.Parent := FFrmTopPanel;
+  FFrmCompCombo.Parent := FFrmSelectBar;
   FFrmCompCombo.DropDownStyle := csDropDownList;
-  FFrmCompCombo.SetBounds(4, 4, 224, 24);
+  FFrmCompCombo.SetBounds(4, 3, 144, 24);
   FFrmCompCombo.OnChange := @Self.HandleFrmCompComboChange;
 
   FBtnFrmDel := TButton.Create(Self);
-  FBtnFrmDel.Parent := FFrmTopPanel;
-  FBtnFrmDel.SetBounds(232, 4, 48, 24);
+  FBtnFrmDel.Parent := FFrmSelectBar;
+  FBtnFrmDel.SetBounds(152, 3, 32, 24);
   FBtnFrmDel.Caption := 'Del';
   FBtnFrmDel.OnClick := @Self.ActFrmDeleteComp;
 
+  FBtnFrm2Pas := TButton.Create(Self);
+  FBtnFrm2Pas.Parent := FFrmSelectBar;
+  FBtnFrm2Pas.SetBounds(186, 3, 50, 24);
+  FBtnFrm2Pas.OnClick := @Self.ActFrm2Pas;
+
+  FFrmTopPanel := TPanel.Create(Self);
+  FFrmTopPanel.Parent := FInspectorPanel;
+  FFrmTopPanel.Align := alTop;
+  FFrmTopPanel.Height := 82;
+  FFrmTopPanel.Color := RGB(248, 250, 252);
+  FFrmTopPanel.Visible := False;
+
   FBtnFrmAddBtn := TButton.Create(Self);
   FBtnFrmAddBtn.Parent := FFrmTopPanel;
-  FBtnFrmAddBtn.SetBounds(4, 32, 44, 24);
+  FBtnFrmAddBtn.SetBounds(4, 3, 36, 22);
   FBtnFrmAddBtn.Caption := '+Btn';
   FBtnFrmAddBtn.OnClick := @Self.ActFrmAddBtn;
 
   FBtnFrmAddLbl := TButton.Create(Self);
   FBtnFrmAddLbl.Parent := FFrmTopPanel;
-  FBtnFrmAddLbl.SetBounds(50, 32, 44, 24);
+  FBtnFrmAddLbl.SetBounds(42, 3, 36, 22);
   FBtnFrmAddLbl.Caption := '+Lbl';
   FBtnFrmAddLbl.OnClick := @Self.ActFrmAddLbl;
 
   FBtnFrmAddEdit := TButton.Create(Self);
   FBtnFrmAddEdit.Parent := FFrmTopPanel;
-  FBtnFrmAddEdit.SetBounds(96, 32, 44, 24);
-  FBtnFrmAddEdit.Caption := '+Edit';
+  FBtnFrmAddEdit.SetBounds(80, 3, 38, 22);
+  FBtnFrmAddEdit.Caption := '+Edt';
   FBtnFrmAddEdit.OnClick := @Self.ActFrmAddEdit;
 
   FBtnFrmAddChk := TButton.Create(Self);
   FBtnFrmAddChk.Parent := FFrmTopPanel;
-  FBtnFrmAddChk.SetBounds(142, 32, 44, 24);
+  FBtnFrmAddChk.SetBounds(120, 3, 38, 22);
   FBtnFrmAddChk.Caption := '+Chk';
   FBtnFrmAddChk.OnClick := @Self.ActFrmAddChk;
 
   FBtnFrmAddPnl := TButton.Create(Self);
   FBtnFrmAddPnl.Parent := FFrmTopPanel;
-  FBtnFrmAddPnl.SetBounds(188, 32, 44, 24);
+  FBtnFrmAddPnl.SetBounds(160, 3, 38, 22);
   FBtnFrmAddPnl.Caption := '+Pnl';
   FBtnFrmAddPnl.OnClick := @Self.ActFrmAddPnl;
 
   FBtnFrmAddList := TButton.Create(Self);
   FBtnFrmAddList.Parent := FFrmTopPanel;
-  FBtnFrmAddList.SetBounds(234, 32, 46, 24);
-  FBtnFrmAddList.Caption := '+List';
+  FBtnFrmAddList.SetBounds(200, 3, 36, 22);
+  FBtnFrmAddList.Caption := '+Lv';
   FBtnFrmAddList.OnClick := @Self.ActFrmAddList;
 
   FFrmPropName := TEdit.Create(Self);
   FFrmPropName.Parent := FFrmTopPanel;
-  FFrmPropName.SetBounds(4, 62, 128, 22);
+  FFrmPropName.SetBounds(4, 29, 86, 22);
 
   FFrmPropCaption := TEdit.Create(Self);
   FFrmPropCaption.Parent := FFrmTopPanel;
-  FFrmPropCaption.SetBounds(136, 62, 144, 22);
-
-  FFrmPropLeft := TEdit.Create(Self);
-  FFrmPropLeft.Parent := FFrmTopPanel;
-  FFrmPropLeft.SetBounds(4, 88, 52, 22);
-
-  FFrmPropTop := TEdit.Create(Self);
-  FFrmPropTop.Parent := FFrmTopPanel;
-  FFrmPropTop.SetBounds(58, 88, 52, 22);
-
-  FFrmPropW := TEdit.Create(Self);
-  FFrmPropW.Parent := FFrmTopPanel;
-  FFrmPropW.SetBounds(112, 88, 52, 22);
-
-  FFrmPropH := TEdit.Create(Self);
-  FFrmPropH.Parent := FFrmTopPanel;
-  FFrmPropH.SetBounds(166, 88, 52, 22);
-
-  FBtnFrmApply := TButton.Create(Self);
-  FBtnFrmApply.Parent := FFrmTopPanel;
-  FBtnFrmApply.SetBounds(222, 88, 58, 22);
-  FBtnFrmApply.Caption := 'Apply';
-  FBtnFrmApply.OnClick := @Self.ActFrmApplyProps;
+  FFrmPropCaption.SetBounds(94, 29, 86, 22);
 
   FFrmAlignCombo := TComboBox.Create(Self);
   FFrmAlignCombo.Parent := FFrmTopPanel;
   FFrmAlignCombo.DropDownStyle := csDropDownList;
-  FFrmAlignCombo.SetBounds(4, 114, 118, 24);
+  FFrmAlignCombo.SetBounds(184, 28, 52, 23);
   FFrmAlignCombo.Items.Add('alNone');
   FFrmAlignCombo.Items.Add('alTop');
   FFrmAlignCombo.Items.Add('alBottom');
@@ -879,18 +1066,213 @@ begin
   FFrmAlignCombo.Items.Add('alClient');
   FFrmAlignCombo.ItemIndex := 0;
 
-  FBtnFrm2Pas := TButton.Create(Self);
-  FBtnFrm2Pas.Parent := FFrmTopPanel;
-  FBtnFrm2Pas.SetBounds(126, 114, 154, 24);
-  FBtnFrm2Pas.OnClick := @Self.ActFrm2Pas;
+  FFrmPropLeft := TEdit.Create(Self);
+  FFrmPropLeft.Parent := FFrmTopPanel;
+  FFrmPropLeft.SetBounds(4, 55, 44, 22);
 
+  FFrmPropTop := TEdit.Create(Self);
+  FFrmPropTop.Parent := FFrmTopPanel;
+  FFrmPropTop.SetBounds(50, 55, 44, 22);
+
+  FFrmPropW := TEdit.Create(Self);
+  FFrmPropW.Parent := FFrmTopPanel;
+  FFrmPropW.SetBounds(96, 55, 44, 22);
+
+  FFrmPropH := TEdit.Create(Self);
+  FFrmPropH.Parent := FFrmTopPanel;
+  FFrmPropH.SetBounds(142, 55, 44, 22);
+
+  FBtnFrmApply := TButton.Create(Self);
+  FBtnFrmApply.Parent := FFrmTopPanel;
+  FBtnFrmApply.SetBounds(190, 55, 46, 22);
+  FBtnFrmApply.Caption := 'Apply';
+  FBtnFrmApply.OnClick := @Self.ActFrmApplyProps;
+
+  FLblPropDesc := TLabel.Create(Self);
+  FLblPropDesc.Parent := FInspectorPanel;
+  FLblPropDesc.Align := alBottom;
+  FLblPropDesc.Height := 22;
+  FLblPropDesc.Color := RGB(243, 246, 251);
+  FLblPropDesc.Font.Size := 8;
+  FLblPropDesc.Font.Color := RGB(51, 65, 85);
+  FLblPropDesc.Caption := ' Inspector ready';
+
+  FInspectorTabs := TPageControl.Create(Self);
+  FInspectorTabs.Parent := FInspectorPanel;
+  FInspectorTabs.Align := alClient;
+
+  Sheet := FInspectorTabs.AddPage('Properties');
   FFrmPropsEditor := TValueListEditor.Create(Self);
   FFrmPropsEditor.Parent := Sheet;
   FFrmPropsEditor.Align := alClient;
 
-  { Center Editor Tabs }
+  Sheet := FInspectorTabs.AddPage('Events');
+  FFrmEventsEditor := TValueListEditor.Create(Self);
+  FFrmEventsEditor.Parent := Sheet;
+  FFrmEventsEditor.Align := alClient;
+  FFrmEventsEditor.InsertRow('OnClick', '');
+  FFrmEventsEditor.InsertRow('OnChange', '');
+  FFrmEventsEditor.InsertRow('OnCreate', '');
+  FFrmEventsEditor.InsertRow('OnResize', '');
+  FFrmEventsEditor.InsertRow('OnDblClick', '');
+  FFrmEventsEditor.InsertRow('OnKeyDown', '');
+  FFrmEventsEditor.OnDblClick := @Self.HandleEventDblClick;
+
+  { 5. Right Dock (256px Delphi 2010: Project Manager/SDK API + Tool Palette) }
+  FRightPanel := TPanel.Create(Self);
+  FRightPanel.Parent := Self;
+  FRightPanel.Align := alRight;
+  FRightPanel.Width := 256;
+  FRightPanel.Color := RGB(255, 255, 255);
+
+  FRightSplitter := TSplitter.Create(Self);
+  FRightSplitter.Parent := Self;
+  FRightSplitter.Align := alRight;
+  FRightSplitter.Width := 5;
+
+  FRightTopPanel := TPanel.Create(Self);
+  FRightTopPanel.Parent := FRightPanel;
+  FRightTopPanel.Align := alTop;
+  FRightTopPanel.Height := 275;
+  FRightTopPanel.Color := RGB(255, 255, 255);
+
+  FProjectHdr := TIdeDockHeader.Create(Self);
+  FProjectHdr.Parent := FRightTopPanel;
+  FProjectHdr.Align := alTop;
+  FProjectHdr.IconResId := ICO_HDR_PROJ;
+  FProjectHdr.Caption := 'Project Manager';
+
+  FRightMgrTabs := TPageControl.Create(Self);
+  FRightMgrTabs.Parent := FRightTopPanel;
+  FRightMgrTabs.Align := alClient;
+
+  Sheet := FRightMgrTabs.AddPage('Project');
+  FProjectTree := TTreeView.Create(Self);
+  FProjectTree.Parent := Sheet;
+  FProjectTree.Align := alClient;
+  FProjectTree.Images := FTreeImages;
+  FProjectTree.OnDblClick := @Self.HandleTreeDblClick;
+
+  Sheet := FRightMgrTabs.AddPage('SDK API');
+  FApiTopPanel := TPanel.Create(Self);
+  FApiTopPanel.Parent := Sheet;
+  FApiTopPanel.Align := alTop;
+  FApiTopPanel.Height := 30;
+  FApiTopPanel.Color := RGB(243, 246, 251);
+
+  FApiQueryEdit := TEdit.Create(Self);
+  FApiQueryEdit.Parent := FApiTopPanel;
+  FApiQueryEdit.SetBounds(4, 3, 166, 24);
+  FApiQueryEdit.Text := 'TListView';
+
+  FApiSearchBtn := TButton.Create(Self);
+  FApiSearchBtn.Parent := FApiTopPanel;
+  FApiSearchBtn.SetBounds(174, 3, 72, 24);
+  FApiSearchBtn.OnClick := @Self.ActSearchApi;
+
+  FApiLv := TListView.Create(Self);
+  FApiLv.Parent := Sheet;
+  FApiLv.Align := alClient;
+  FApiLv.RowSelect := True;
+  FApiLv.GridLines := True;
+  FApiLv.AddColumn(0, 'Lib', 64);
+  FApiLv.AddColumn(1, 'Unit', 92);
+  FApiLv.AddColumn(2, 'Kind', 58);
+  FApiLv.AddColumn(3, 'Symbol', 160);
+  FApiLv.OnDblClick := @Self.HandleApiDblClick;
+
+  FRightInnerSplit := TSplitter.Create(Self);
+  FRightInnerSplit.Parent := FRightPanel;
+  FRightInnerSplit.Align := alTop;
+  FRightInnerSplit.Height := 5;
+
+  FPalettePanel := TPanel.Create(Self);
+  FPalettePanel.Parent := FRightPanel;
+  FPalettePanel.Align := alClient;
+  FPalettePanel.Color := RGB(255, 255, 255);
+
+  FPaletteHdr := TIdeDockHeader.Create(Self);
+  FPaletteHdr.Parent := FPalettePanel;
+  FPaletteHdr.Align := alTop;
+  FPaletteHdr.IconResId := ICO_HDR_PAL;
+  FPaletteHdr.Caption := 'Tool Palette';
+
+  FPaletteTopPanel := TPanel.Create(Self);
+  FPaletteTopPanel.Parent := FPalettePanel;
+  FPaletteTopPanel.Align := alTop;
+  FPaletteTopPanel.Height := 28;
+  FPaletteTopPanel.Color := RGB(243, 246, 251);
+
+  FPaletteFilterEdit := TEdit.Create(Self);
+  FPaletteFilterEdit.Parent := FPaletteTopPanel;
+  FPaletteFilterEdit.SetBounds(4, 3, 244, 22);
+  FPaletteFilterEdit.TextHint := 'Search Tool Palette...';
+  FPaletteFilterEdit.OnChange := @Self.HandlePaletteFilterChange;
+
+  FPaletteTree := TTreeView.Create(Self);
+  FPaletteTree.Parent := FPalettePanel;
+  FPaletteTree.Align := alClient;
+  FPaletteTree.Images := FTreeImages;
+  FPaletteTree.OnDblClick := @Self.HandlePaletteDblClick;
+  PopulatePaletteTree('');
+
+  { 6. Center Dock (Code / Design / Split Workspace + FlatUI Segmented Bar & Progress) }
+  FCenterPanel := TPanel.Create(Self);
+  FCenterPanel.Parent := Self;
+  FCenterPanel.Align := alClient;
+  FCenterPanel.Color := RGB(255, 255, 255);
+
+  FDesignBar := TPanel.Create(Self);
+  FDesignBar.Parent := FCenterPanel;
+  FDesignBar.Align := alBottom;
+  FDesignBar.Height := 28;
+  FDesignBar.Color := RGB(234, 240, 248);
+
+  FBtnViewCode := TFlatButton.Create(Self);
+  FBtnViewCode.Parent := FDesignBar;
+  FBtnViewCode.SetBounds(6, 3, 68, 22);
+  FBtnViewCode.Variant := fvOutline;
+  FBtnViewCode.Radius := 4;
+  FBtnViewCode.Caption := 'Code';
+  FBtnViewCode.OnClick := @Self.ActViewCodeMode;
+
+  FBtnViewDesign := TFlatButton.Create(Self);
+  FBtnViewDesign.Parent := FDesignBar;
+  FBtnViewDesign.SetBounds(78, 3, 68, 22);
+  FBtnViewDesign.Variant := fvOutline;
+  FBtnViewDesign.Radius := 4;
+  FBtnViewDesign.Caption := 'Design';
+  FBtnViewDesign.OnClick := @Self.ActViewDesignMode;
+
+  FBtnViewSplit := TFlatButton.Create(Self);
+  FBtnViewSplit.Parent := FDesignBar;
+  FBtnViewSplit.SetBounds(150, 3, 68, 22);
+  FBtnViewSplit.Variant := fvPrimary;
+  FBtnViewSplit.Radius := 4;
+  FBtnViewSplit.Caption := 'Split';
+  FBtnViewSplit.OnClick := @Self.ActViewSplitMode;
+
+  FBtnToggleFormUnit := TFlatButton.Create(Self);
+  FBtnToggleFormUnit.Parent := FDesignBar;
+  FBtnToggleFormUnit.SetBounds(226, 3, 134, 22);
+  FBtnToggleFormUnit.Variant := fvSubtle;
+  FBtnToggleFormUnit.Radius := 4;
+  FBtnToggleFormUnit.Caption := 'Form / Unit (F12)';
+  FBtnToggleFormUnit.OnClick := @Self.ActToggleFormUnit;
+
+  FBuildProgress := TFlatProgressBar.Create(Self);
+  FBuildProgress.Parent := FDesignBar;
+  FBuildProgress.Align := alRight;
+  FBuildProgress.Width := 136;
+  FBuildProgress.Min := 0;
+  FBuildProgress.Max := 100;
+  FBuildProgress.Position := 0;
+  FBuildProgress.Variant := fvPrimary;
+  FBuildProgress.Radius := 4;
+  FBuildProgress.ShowPercent := False;
+
   FEditorTabs := TPageControl.Create(Self);
-  FEditorTabs.Parent := Self;
+  FEditorTabs.Parent := FCenterPanel;
   FEditorTabs.Align := alClient;
   FEditorTabs.OnChange := @Self.HandleEditorTabChanged;
 end;
@@ -911,40 +1293,50 @@ begin
   FBtnEval.Caption := Tr(L, 'btn_eval');
   FBtnDbgGuide.Caption := Tr(L, 'btn_guide');
   FBtnFrm2Pas.Caption := Tr(L, 'btn_frm2pas');
+  if FBtnExplain <> nil then FBtnExplain.Caption := Tr(L, 'btn_explain');
+  if FStructureHdr <> nil then FStructureHdr.Caption := Tr(L, 'tab_structure');
+  if FInspectorHdr <> nil then FInspectorHdr.Caption := Tr(L, 'tab_form');
+  if FProjectHdr <> nil then FProjectHdr.Caption := Tr(L, 'tab_project');
+  if FPaletteHdr <> nil then FPaletteHdr.Caption := Tr(L, 'tab_palette');
+  if FBottomHdr <> nil then FBottomHdr.Caption := Tr(L, 'tab_output');
 
   if L = langVi then
   begin
-    FBtnDbgRun.Caption := 'F5';
+    FBtnDbgRun.Caption := 'F9';
     FBtnDbgPause.Caption := 'Dừng';
-    FBtnDbgStep.Caption := 'Qua';
-    FBtnDbgIn.Caption := 'Vào';
-    FBtnDbgOut.Caption := 'Ra';
+    FBtnDbgStep.Caption := 'F8 Qua';
+    FBtnDbgIn.Caption := 'F7 Vào';
+    FBtnDbgOut.Caption := 'Sh+F8';
     FBtnDbgStop.Caption := 'Ngắt';
   end
   else
   begin
-    FBtnDbgRun.Caption := 'F5';
+    FBtnDbgRun.Caption := 'F9';
     FBtnDbgPause.Caption := 'Pause';
-    FBtnDbgStep.Caption := 'Over';
-    FBtnDbgIn.Caption := 'Into';
-    FBtnDbgOut.Caption := 'Out';
-    FBtnDbgStop.Caption := 'Stop';
+    FBtnDbgStep.Caption := 'F8 Over';
+    FBtnDbgIn.Caption := 'F7 Into';
+    FBtnDbgOut.Caption := 'Sh+F8';
+    FBtnDbgStop.Caption := 'Reset';
   end;
 
   Sh := FBottomTabs.GetPage(0); if Sh <> nil then Sh.Caption := Tr(L, 'tab_output');
   Sh := FBottomTabs.GetPage(1); if Sh <> nil then Sh.Caption := Tr(L, 'tab_problems') + ' (' + IntToStr(FLastProblemCount) + ')';
   Sh := FBottomTabs.GetPage(2); if Sh <> nil then Sh.Caption := Tr(L, 'tab_search');
+  Sh := FBottomTabs.GetPage(3); if Sh <> nil then Sh.Caption := Tr(L, 'tab_debugger');
+  Sh := FBottomTabs.GetPage(4); if Sh <> nil then Sh.Caption := Tr(L, 'tab_breakpoints');
 
-  Sh := FLeftTabs.GetPage(0); if Sh <> nil then Sh.Caption := Tr(L, 'tab_project');
-  Sh := FLeftTabs.GetPage(1); if Sh <> nil then Sh.Caption := Tr(L, 'tab_api');
+  Sh := FRightMgrTabs.GetPage(0); if Sh <> nil then Sh.Caption := Tr(L, 'tab_project');
+  Sh := FRightMgrTabs.GetPage(1); if Sh <> nil then Sh.Caption := Tr(L, 'tab_api');
 
-  Sh := FRightTabs.GetPage(0); if Sh <> nil then Sh.Caption := Tr(L, 'tab_debugger');
-  Sh := FRightTabs.GetPage(1); if Sh <> nil then Sh.Caption := Tr(L, 'tab_form');
+  Sh := FInspectorTabs.GetPage(0); if Sh <> nil then Sh.Caption := Tr(L, 'tab_props');
+  Sh := FInspectorTabs.GetPage(1); if Sh <> nil then Sh.Caption := Tr(L, 'tab_events');
 
   FVarsEditor.KeyTitle := Tr(L, 'col_var');
   FVarsEditor.ValueTitle := Tr(L, 'col_val');
   FFrmPropsEditor.KeyTitle := Tr(L, 'col_comp');
   FFrmPropsEditor.ValueTitle := Tr(L, 'col_prop');
+  FFrmEventsEditor.KeyTitle := 'Event';
+  FFrmEventsEditor.ValueTitle := 'Handler';
 
   FStatusBar.SetPanelText(2, Tr(L, 'lbl_mode') + ': ' + GetBuildMode() + ' | ' + ThemeToStr(FSettings.Theme));
   BuildToolbar();
@@ -963,7 +1355,37 @@ end;
 procedure TMainIdeForm.ApplySettingsToEditors;
 var
   I: Int32;
+  IsDark: Boolean;
 begin
+  IsDark := (FSettings.Theme = etDark);
+  if IsDark then
+    UiThemeManager().ApplyPreset(utDark)
+  else
+    UiThemeManager().ApplyPreset(utLight);
+
+  if FToolBar <> nil then FToolBar.DarkMode := IsDark;
+  if FStructureHdr <> nil then FStructureHdr.DarkMode := IsDark;
+  if FInspectorHdr <> nil then FInspectorHdr.DarkMode := IsDark;
+  if FProjectHdr <> nil then FProjectHdr.DarkMode := IsDark;
+  if FPaletteHdr <> nil then FPaletteHdr.DarkMode := IsDark;
+  if FBottomHdr <> nil then FBottomHdr.DarkMode := IsDark;
+  if IsDark then
+  begin
+    Color := RGB(30, 34, 42);
+    if FTopPanel <> nil then FTopPanel.Color := RGB(37, 42, 52);
+    if FTopRightPanel <> nil then FTopRightPanel.Color := RGB(37, 42, 52);
+    if FDesignBar <> nil then FDesignBar.Color := RGB(37, 42, 52);
+    if FLblPropDesc <> nil then begin FLblPropDesc.Color := RGB(37, 42, 52); FLblPropDesc.Font.Color := RGB(203, 213, 225); end;
+  end
+  else
+  begin
+    Color := RGB(230, 236, 245);
+    if FTopPanel <> nil then FTopPanel.Color := RGB(243, 246, 251);
+    if FTopRightPanel <> nil then FTopRightPanel.Color := RGB(243, 246, 251);
+    if FDesignBar <> nil then FDesignBar.Color := RGB(234, 240, 248);
+    if FLblPropDesc <> nil then begin FLblPropDesc.Color := RGB(243, 246, 251); FLblPropDesc.Font.Color := RGB(51, 65, 85); end;
+  end;
+
   for I := 0 to Length(FTabs) - 1 do
     if FTabs[I].Editor <> nil then
       FTabs[I].Editor.ApplySettings(FSettings);
@@ -1111,7 +1533,7 @@ end;
 procedure TMainIdeForm.PopulateDirTree(AParentNode: Pointer; const ADir: string; ADepth: Int32);
 var
   Entries: TDirEntryList;
-  I, K: Int32;
+  I, K, ImgIdx: Int32;
   ChildNode: Pointer;
   Ext, LowName: string;
 begin
@@ -1124,7 +1546,7 @@ begin
     for I := 0 to Length(Entries) - 1 do
       if (not Entries[I].IsDir) and (LowerAsciiStr(Entries[I].Name) = 'project.ini') then
       begin
-        ChildNode := FProjectTree.AddChild(AParentNode, 'project.ini [Project]');
+        ChildNode := FProjectTree.AddChildImage(AParentNode, 'project.ini [Project]', IMG_INI);
         K := Length(FTreeNodes);
         SetLength(FTreeNodes, K + 1);
         SetLength(FTreePaths, K + 1);
@@ -1140,7 +1562,7 @@ begin
       LowName := LowerAsciiStr(Entries[I].Name);
       if (LowName = '.git') or (LowName = 'build') or (LowName = 'bin') or (LowName = '.pbuild-cache') then
         Continue;
-      ChildNode := FProjectTree.AddChild(AParentNode, '[' + Entries[I].Name + ']');
+      ChildNode := FProjectTree.AddChildImage(AParentNode, Entries[I].Name, IMG_FOLDER);
       K := Length(FTreeNodes);
       SetLength(FTreeNodes, K + 1);
       SetLength(FTreePaths, K + 1);
@@ -1157,7 +1579,11 @@ begin
       Ext := ExtractFileExtLower(Entries[I].Name);
       if IsSupportedProjectFileExt(Ext) then
       begin
-        ChildNode := FProjectTree.AddChild(AParentNode, Entries[I].Name);
+        if Ext = '.frm' then ImgIdx := IMG_FORM
+        else if (Ext = '.ini') or (Ext = '.rc') or (Ext = '.json') then ImgIdx := IMG_INI
+        else if (Ext = '.pas') or (Ext = '.pp') or (Ext = '.dpr') or (Ext = '.lpr') then ImgIdx := IMG_PAS
+        else ImgIdx := IMG_PAS;
+        ChildNode := FProjectTree.AddChildImage(AParentNode, Entries[I].Name, ImgIdx);
         K := Length(FTreeNodes);
         SetLength(FTreeNodes, K + 1);
         SetLength(FTreePaths, K + 1);
@@ -1179,7 +1605,7 @@ begin
   if not FProject.Valid then Exit;
   RootLabel := FProject.Name;
   if RootLabel = '' then RootLabel := ExtractFileNameOnly(FProject.BaseDir);
-  RootNode := FProjectTree.AddChild(nil, RootLabel + ' (' + FProject.ProjType + ')');
+  RootNode := FProjectTree.AddChildImage(nil, RootLabel + ' (' + FProject.ProjType + ')', IMG_EXE);
   PopulateDirTree(RootNode, FProject.BaseDir, 0);
   FProjectTree.Expand(RootNode);
 end;
@@ -1203,6 +1629,10 @@ begin
     FModeCombo.ItemIndex := 1
   else if FProject.Mode = 'fast' then
     FModeCombo.ItemIndex := 2
+  else if FProject.Mode = 'release' then
+    FModeCombo.ItemIndex := 3
+  else if FProject.Mode = 'tiny' then
+    FModeCombo.ItemIndex := 4
   else
     FModeCombo.ItemIndex := 0;
   FStatusBar.SetPanelText(2, Tr(FSettings.Lang, 'lbl_mode') + ': ' + GetBuildMode() + ' | ' + ThemeToStr(FSettings.Theme));
@@ -1249,6 +1679,13 @@ begin
       FEditorTabs.ActivePageIndex := Existing;
       if FTabs[Existing].Editor <> nil then
         FTabs[Existing].Editor.SetFocus();
+      if FFrmTopPanel <> nil then
+        FFrmTopPanel.Visible := FTabs[Existing].IsFrm;
+      if FLblPropDesc <> nil then
+        FLblPropDesc.Caption := ' ' + FTabs[Existing].Title + ' (' + FTabs[Existing].LexerName + ')';
+      if FInspectorPanel <> nil then
+        FInspectorPanel.Realign();
+      RefreshStructureTree(Existing);
       UpdateStatusCaret();
       Exit(Existing);
     end;
@@ -1318,11 +1755,19 @@ begin
   begin
     FTabs[Idx].Preview.LoadFromText(Text);
     RefreshFrmInspector(Idx);
-    FRightTabs.ActivePageIndex := 1;
   end;
 
   FEditorTabs.ActivePageIndex := Idx;
-  Sci.SetFocus();
+  SetDesignViewMode(FDesignViewMode);
+  if FFrmTopPanel <> nil then
+    FFrmTopPanel.Visible := FTabs[Idx].IsFrm;
+  if FLblPropDesc <> nil then
+    FLblPropDesc.Caption := ' ' + FTabs[Idx].Title + ' (' + FTabs[Idx].LexerName + ')';
+  if FInspectorPanel <> nil then
+    FInspectorPanel.Realign();
+  RefreshStructureTree(Idx);
+  if FTabs[Idx].Editor.Visible then
+    Sci.SetFocus();
   UpdateStatusCaret();
   Result := Idx;
 end;
@@ -1367,6 +1812,8 @@ begin
     FTabs[AIdx].Preview.LoadFromText(Txt);
     RefreshFrmInspector(AIdx);
   end;
+  RefreshStructureTree(AIdx);
+  RefreshBreakpointsList();
   SetStatusReady('Saved: ' + FTabs[AIdx].Title);
   Result := True;
 end;
@@ -1503,7 +1950,7 @@ begin
   if NewNodeIdx >= 0 then
   begin
     SyncFrmPreviewToEditor(Idx);
-    FRightTabs.ActivePageIndex := 1;
+    RefreshStructureTree(Idx);
     SetStatusReady('Added ' + FTabs[Idx].Preview.GetNode(NewNodeIdx).Name + ': ' + AClassName);
   end;
 end;
@@ -1512,6 +1959,9 @@ function TMainIdeForm.GetBuildMode(): string;
 begin
   if (FModeCombo <> nil) and (FModeCombo.ItemIndex = 1) then Exit('debug');
   if (FModeCombo <> nil) and (FModeCombo.ItemIndex = 2) then Exit('fast');
+  if (FModeCombo <> nil) and (FModeCombo.ItemIndex = 3) then Exit('release');
+  if (FModeCombo <> nil) and (FModeCombo.ItemIndex = 4) then Exit('tiny');
+  if (FModeCombo <> nil) and (FModeCombo.ItemIndex = 5) then Exit('all');
   Result := 'minimal';
 end;
 
@@ -1602,6 +2052,245 @@ begin
   finally
     FSearchLv.EndUpdate();
   end;
+end;
+
+procedure TMainIdeForm.RefreshStructureTree(AIdx: Int32);
+var
+  Items: TStructList;
+  I, K, ParentDepth, ImgIdx: Int32;
+  CatNode, NodeH: Pointer;
+  LastCat: string;
+  StackNodes: array of Pointer;
+  StackDepths: array of Int32;
+  Src: string;
+begin
+  if FStructureTree = nil then Exit;
+  FStructureTree.Clear();
+  SetLength(FStructNodes, 0);
+  SetLength(FStructLines, 0);
+  if (AIdx < 0) or (AIdx >= Length(FTabs)) or (FTabs[AIdx].Editor = nil) then Exit;
+  Src := FTabs[AIdx].Editor.GetText();
+  if FTabs[AIdx].IsFrm then
+  begin
+    ParseFrmStructure(Src, Items);
+    SetLength(StackNodes, 0);
+    SetLength(StackDepths, 0);
+    for I := 0 to Int32(Length(Items)) - 1 do
+    begin
+      while (Length(StackDepths) > 0) and (StackDepths[Length(StackDepths) - 1] >= Items[I].Depth) do
+      begin
+        SetLength(StackDepths, Length(StackDepths) - 1);
+        SetLength(StackNodes, Length(StackNodes) - 1);
+      end;
+      if Length(StackNodes) > 0 then
+        CatNode := StackNodes[Length(StackNodes) - 1]
+      else
+        CatNode := nil;
+      if Items[I].Depth = 0 then ImgIdx := IMG_FORM
+      else ImgIdx := IMG_CONTROL;
+      NodeH := FStructureTree.AddChildImage(CatNode, Items[I].Title, ImgIdx);
+      if CatNode <> nil then FStructureTree.Expand(CatNode);
+      K := Int32(Length(FStructNodes));
+      SetLength(FStructNodes, K + 1);
+      SetLength(FStructLines, K + 1);
+      FStructNodes[K] := NodeH;
+      FStructLines[K] := Items[I].Line1;
+
+      ParentDepth := Int32(Length(StackNodes));
+      SetLength(StackNodes, ParentDepth + 1);
+      SetLength(StackDepths, ParentDepth + 1);
+      StackNodes[ParentDepth] := NodeH;
+      StackDepths[ParentDepth] := Items[I].Depth;
+    end;
+    SetLength(StackNodes, 0);
+    SetLength(StackDepths, 0);
+    Exit;
+  end;
+
+  ParsePasStructure(Src, Items);
+  LastCat := '';
+  CatNode := nil;
+  for I := 0 to Int32(Length(Items)) - 1 do
+  begin
+    if Items[I].Depth = 0 then
+    begin
+      NodeH := FStructureTree.AddChildImage(nil, Items[I].Title, IMG_CLASS);
+      CatNode := NodeH;
+      LastCat := Items[I].Category;
+    end
+    else
+    begin
+      if (CatNode = nil) or (LastCat <> Items[I].Category) then
+      begin
+        CatNode := FStructureTree.AddChildImage(nil, Items[I].Category, IMG_FOLDER);
+        LastCat := Items[I].Category;
+      end;
+      if (Items[I].Category = 'Uses') or (Items[I].Category = 'Fields') or (Items[I].Category = 'Types') then
+        ImgIdx := IMG_FIELD
+      else
+        ImgIdx := IMG_METHOD;
+      NodeH := FStructureTree.AddChildImage(CatNode, Items[I].Title, ImgIdx);
+      FStructureTree.Expand(CatNode);
+    end;
+    K := Int32(Length(FStructNodes));
+    SetLength(FStructNodes, K + 1);
+    SetLength(FStructLines, K + 1);
+    FStructNodes[K] := NodeH;
+    FStructLines[K] := Items[I].Line1;
+  end;
+end;
+
+procedure TMainIdeForm.PopulatePaletteTree(const AFilter: string);
+var
+  Items: TPaletteList;
+  I, K: Int32;
+  LastCat: string;
+  CatNode, LeafNode: Pointer;
+begin
+  if FPaletteTree = nil then Exit;
+  FPaletteTree.Clear();
+  SetLength(FPalNodes, 0);
+  SetLength(FPalClasses, 0);
+  SetLength(FPalPrefixes, 0);
+  FilterPalette(AFilter, Items);
+  LastCat := '';
+  CatNode := nil;
+  for I := 0 to Int32(Length(Items)) - 1 do
+  begin
+    if Items[I].Category <> LastCat then
+    begin
+      CatNode := FPaletteTree.AddChildImage(nil, Items[I].Category, IMG_FOLDER);
+      LastCat := Items[I].Category;
+    end;
+    LeafNode := FPaletteTree.AddChildImage(CatNode, Items[I].ClassName + '  -  ' + Items[I].Hint, IMG_CONTROL);
+    if (Trim(AFilter) <> '') or (LastCat = 'Standard') or (LastCat = 'Data Controls') then
+      FPaletteTree.Expand(CatNode);
+    K := Int32(Length(FPalNodes));
+    SetLength(FPalNodes, K + 1);
+    SetLength(FPalClasses, K + 1);
+    SetLength(FPalPrefixes, K + 1);
+    FPalNodes[K] := LeafNode;
+    FPalClasses[K] := Items[I].ClassName;
+    FPalPrefixes[K] := Items[I].Prefix;
+  end;
+end;
+
+procedure TMainIdeForm.RefreshBreakpointsList;
+var
+  I, J, K, Row: Int32;
+  Lines: TInt32Array;
+begin
+  if FBpLv = nil then Exit;
+  FBpLv.BeginUpdate();
+  try
+    FBpLv.Clear();
+    SetLength(FBpFiles, 0);
+    SetLength(FBpLines, 0);
+    for I := 0 to Int32(Length(FTabs)) - 1 do
+    begin
+      if (FTabs[I].Editor <> nil) and (FTabs[I].FilePath <> '') then
+      begin
+        Lines := FTabs[I].Editor.GetBreakpointLines();
+        for J := 0 to Int32(Length(Lines)) - 1 do
+        begin
+          K := Int32(Length(FBpFiles));
+          SetLength(FBpFiles, K + 1);
+          SetLength(FBpLines, K + 1);
+          FBpFiles[K] := FTabs[I].FilePath;
+          FBpLines[K] := Lines[J];
+          Row := FBpLv.AddRow(ExtractFileNameOnly(FTabs[I].FilePath));
+          FBpLv.SetSubItem(Row, 1, IntToStr(Lines[J]));
+          FBpLv.SetSubItem(Row, 2, 'Enabled');
+        end;
+      end;
+    end;
+  finally
+    FBpLv.EndUpdate();
+  end;
+end;
+
+procedure TMainIdeForm.SetDesignViewMode(AMode: Int32);
+var
+  Idx: Int32;
+begin
+  if (AMode < 0) or (AMode > 2) then AMode := 2;
+  FDesignViewMode := AMode;
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (Idx >= Int32(Length(FTabs))) then Exit;
+  if FTabs[Idx].Preview = nil then
+  begin
+    if FTabs[Idx].Editor <> nil then
+    begin
+      FTabs[Idx].Editor.Visible := True;
+      FTabs[Idx].Editor.Align := alClient;
+    end;
+    Exit;
+  end;
+  if AMode = 0 then
+  begin
+    FTabs[Idx].Preview.Visible := False;
+    if FTabs[Idx].FrmSplit <> nil then FTabs[Idx].FrmSplit.Visible := False;
+    if FTabs[Idx].Editor <> nil then
+    begin
+      FTabs[Idx].Editor.Visible := True;
+      FTabs[Idx].Editor.Align := alClient;
+    end;
+  end
+  else if AMode = 1 then
+  begin
+    if FTabs[Idx].Editor <> nil then FTabs[Idx].Editor.Visible := False;
+    if FTabs[Idx].FrmSplit <> nil then FTabs[Idx].FrmSplit.Visible := False;
+    FTabs[Idx].Preview.Visible := True;
+    FTabs[Idx].Preview.Align := alClient;
+  end
+  else
+  begin
+    if FTabs[Idx].Editor <> nil then
+    begin
+      FTabs[Idx].Editor.Visible := True;
+      FTabs[Idx].Editor.Align := alClient;
+    end;
+    if FTabs[Idx].FrmSplit <> nil then FTabs[Idx].FrmSplit.Visible := True;
+    FTabs[Idx].Preview.Visible := True;
+    FTabs[Idx].Preview.Align := alRight;
+    FTabs[Idx].Preview.Width := 380;
+  end;
+  if FBtnViewCode <> nil then
+    if AMode = 0 then FBtnViewCode.Variant := fvPrimary else FBtnViewCode.Variant := fvOutline;
+  if FBtnViewDesign <> nil then
+    if AMode = 1 then FBtnViewDesign.Variant := fvPrimary else FBtnViewDesign.Variant := fvOutline;
+  if FBtnViewSplit <> nil then
+    if AMode = 2 then FBtnViewSplit.Variant := fvPrimary else FBtnViewSplit.Variant := fvOutline;
+  if FTabs[Idx].Sheet <> nil then FTabs[Idx].Sheet.Realign();
+end;
+
+procedure TMainIdeForm.ApplyDesktopLayout(APreset: Int32);
+begin
+  if APreset = 1 then
+  begin
+    if FLayoutCombo <> nil then FLayoutCombo.ItemIndex := 1;
+    FLeftPanel.Width := 215;
+    FRightPanel.Width := 230;
+    FBottomPanel.Height := 240;
+    FBottomTabs.ActivePageIndex := 3;
+  end
+  else if APreset = 2 then
+  begin
+    if FLayoutCombo <> nil then FLayoutCombo.ItemIndex := 2;
+    FLeftPanel.Width := 268;
+    FRightPanel.Width := 272;
+    FBottomPanel.Height := 135;
+    SetDesignViewMode(2);
+  end
+  else
+  begin
+    if FLayoutCombo <> nil then FLayoutCombo.ItemIndex := 0;
+    FLeftPanel.Width := 240;
+    FRightPanel.Width := 256;
+    FBottomPanel.Height := 155;
+    FBottomTabs.ActivePageIndex := 0;
+  end;
+  Realign();
 end;
 
 procedure TMainIdeForm.RunDiagnosticsForTab(AIdx: Int32);
@@ -1713,6 +2402,8 @@ begin
 
   if EnsureProjectLoaded() then
   begin
+    if FStatusBadge <> nil then begin FStatusBadge.Caption := 'Build'; FStatusBadge.Variant := fvWarning; end;
+    if FBuildProgress <> nil then begin FBuildProgress.Position := 35; FBuildProgress.Variant := fvPrimary; end;
     LogLine('=== pbuild ' + AAction + ' [' + UseMode + ']: ' + FProject.Name + ' ===');
     if FSettings.Lang = langVi then
       LogLine('  Mục tiêu: windows-x86_64 | Loại: ' + FProject.ProjType + ' | Cờ: ' + FlagsStr)
@@ -1731,7 +2422,18 @@ begin
       ExitCode, Int64(GetTickCount64() - T0), Diags);
     LogLine(Summary);
     PopulateProblemsFromDiags(Diags);
-    if ExitCode <> 0 then FBottomTabs.ActivePageIndex := 1;
+    if FBuildProgress <> nil then FBuildProgress.Position := 100;
+    if ExitCode <> 0 then
+    begin
+      FBottomTabs.ActivePageIndex := 1;
+      if FStatusBadge <> nil then begin FStatusBadge.Caption := 'Error'; FStatusBadge.Variant := fvDanger; end;
+      if FBuildProgress <> nil then FBuildProgress.Variant := fvDanger;
+    end
+    else
+    begin
+      if FStatusBadge <> nil then begin FStatusBadge.Caption := 'OK'; FStatusBadge.Variant := fvSuccess; end;
+      if FBuildProgress <> nil then FBuildProgress.Variant := fvSuccess;
+    end;
     SetStatusReady(Summary);
     Exit;
   end;
@@ -1951,26 +2653,39 @@ begin
     if Key = Ord('H') then begin ActReplace(Sender); Key := 0; Exit; end;
     if Key = Ord('G') then begin ActGotoLine(Sender); Key := 0; Exit; end;
     if Key = VK_SPACE_KEY then begin ActAutoComplete(Sender); Key := 0; Exit; end;
+    if Key = VK_F2_KEY then begin ActDebugStop(Sender); Key := 0; Exit; end;
     if Key = VK_F9_KEY then begin ActBuildProject(Sender); Key := 0; Exit; end;
+    if Key = VK_F12_KEY then begin ActViewUnits(Sender); Key := 0; Exit; end;
   end;
+  if Key = VK_F1_KEY then begin ActExplainProblem(Sender); Key := 0; Exit; end;
+  if Key = VK_F5_KEY then begin ActDebugToggleBreakpoint(Sender); Key := 0; Exit; end;
   if Key = VK_F6_KEY then begin ActDebugPause(Sender); Key := 0; Exit; end;
-  if Key = VK_F7_KEY then begin ActCheckSyntax(Sender); Key := 0; Exit; end;
-  if Key = VK_F9_KEY then begin ActRunProject(Sender); Key := 0; Exit; end;
-  if Key = VK_F8_KEY then begin ActDebugToggleBreakpoint(Sender); Key := 0; Exit; end;
+  if Key = VK_F7_KEY then
+  begin
+    if (FDap <> nil) and FDap.IsActive() and FDap.IsPaused() then ActDebugStepInto(Sender)
+    else ActCheckSyntax(Sender);
+    Key := 0; Exit;
+  end;
+  if Key = VK_F8_KEY then
+  begin
+    if ssShift in Shift then ActDebugStepOut(Sender) else ActDebugStepOver(Sender);
+    Key := 0; Exit;
+  end;
+  if Key = VK_F9_KEY then
+  begin
+    if HasAnyBreakpoints() or (GetBuildMode() = 'debug') then ActDebugStartOrContinue(Sender)
+    else ActRunProject(Sender);
+    Key := 0; Exit;
+  end;
   if Key = VK_F10_KEY then begin ActDebugStepOver(Sender); Key := 0; Exit; end;
   if Key = VK_F11_KEY then
   begin
     if ssShift in Shift then ActDebugStepOut(Sender) else ActDebugStepInto(Sender);
     Key := 0; Exit;
   end;
-  if Key = VK_F5_KEY then
-  begin
-    if ssShift in Shift then ActDebugStop(Sender) else ActDebugStartOrContinue(Sender);
-    Key := 0; Exit;
-  end;
   if Key = VK_F12_KEY then
   begin
-    if ssShift in Shift then ActFindUsages(Sender) else ActGotoDefinition(Sender);
+    if ssShift in Shift then ActViewForms(Sender) else ActToggleFormUnit(Sender);
     Key := 0; Exit;
   end;
 end;
@@ -2063,10 +2778,15 @@ begin
   Idx := CurrentTabIndex();
   if (Idx >= 0) and (Idx < Length(FTabs)) then
   begin
+    if FFrmTopPanel <> nil then
+      FFrmTopPanel.Visible := FTabs[Idx].IsFrm;
+    if FLblPropDesc <> nil then
+      FLblPropDesc.Caption := ' ' + FTabs[Idx].Title + ' (' + FTabs[Idx].LexerName + ')';
+    RefreshStructureTree(Idx);
     if FTabs[Idx].IsFrm then
     begin
       RefreshFrmInspector(Idx);
-      FRightTabs.ActivePageIndex := 1;
+      SetDesignViewMode(FDesignViewMode);
     end
     else
       PopulateProblemsFromDiags(FTabs[Idx].Diags);
@@ -2117,6 +2837,7 @@ begin
     OnNow := Sci.ToggleBreakpoint(ALine1Based);
     if OnNow then SetStatusReady('Breakpoint ON @ line ' + IntToStr(ALine1Based))
     else SetStatusReady('Breakpoint OFF @ line ' + IntToStr(ALine1Based));
+    RefreshBreakpointsList();
     SyncDapBreakpoints();
   end;
 end;
@@ -2151,7 +2872,7 @@ begin
     FFrmSyncing := False;
   end;
   SetStatusReady(Node.Name + ': ' + Node.ClassName);
-  FRightTabs.ActivePageIndex := 1;
+  if FInspectorTabs <> nil then FInspectorTabs.ActivePageIndex := 0;
 end;
 
 procedure TMainIdeForm.HandleFrmNodesChanged(Sender: TObject);
@@ -2303,6 +3024,223 @@ procedure TMainIdeForm.HandleModeChanged(Sender: TObject);
 begin
   FStatusBar.SetPanelText(2, Tr(FSettings.Lang, 'lbl_mode') + ': ' + GetBuildMode() + ' | ' + ThemeToStr(FSettings.Theme));
 end;
+
+procedure TMainIdeForm.HandleLayoutChanged(Sender: TObject);
+begin
+  if FLayoutCombo <> nil then
+    ApplyDesktopLayout(FLayoutCombo.ItemIndex);
+end;
+
+procedure TMainIdeForm.HandleStructureDblClick(Sender: TObject);
+var
+  Sel: Pointer;
+  I, Idx: Int32;
+begin
+  if FStructureTree = nil then Exit;
+  Sel := FStructureTree.Selected;
+  if Sel = nil then Exit;
+  Idx := CurrentTabIndex();
+  if (Idx < 0) or (FTabs[Idx].Editor = nil) then Exit;
+  for I := 0 to Int32(Length(FStructNodes)) - 1 do
+    if (FStructNodes[I] = Sel) and (FStructLines[I] > 0) then
+    begin
+      FTabs[Idx].Editor.GotoLineCol(FStructLines[I], 1);
+      if FTabs[Idx].Editor.Visible then FTabs[Idx].Editor.SetFocus();
+      UpdateStatusCaret();
+      Exit;
+    end;
+end;
+
+procedure TMainIdeForm.HandlePaletteFilterChange(Sender: TObject);
+begin
+  if FPaletteFilterEdit <> nil then
+    PopulatePaletteTree(FPaletteFilterEdit.Text);
+end;
+
+procedure TMainIdeForm.HandlePaletteDblClick(Sender: TObject);
+var
+  Sel: Pointer;
+  I: Int32;
+begin
+  if FPaletteTree = nil then Exit;
+  Sel := FPaletteTree.Selected;
+  if Sel = nil then Exit;
+  for I := 0 to Int32(Length(FPalNodes)) - 1 do
+    if FPalNodes[I] = Sel then
+    begin
+      AddFrmComponent(FPalClasses[I], FPalPrefixes[I]);
+      Exit;
+    end;
+end;
+
+procedure TMainIdeForm.HandleEventDblClick(Sender: TObject);
+var
+  Idx, Row, PasIdx: Int32;
+  EvtName, CompName, HandlerName, PasPath, SrcTxt, SigLine: string;
+begin
+  Idx := CurrentTabIndex();
+  if (FFrmEventsEditor = nil) or (Idx < 0) then Exit;
+  Row := FFrmEventsEditor.Row;
+  if Row < 1 then Exit;
+  EvtName := FFrmEventsEditor.GetCell(0, Row);
+  if EvtName = '' then Exit;
+  CompName := Trim(FFrmPropName.Text);
+  if CompName = '' then CompName := 'Form';
+  if Copy(EvtName, 0, 2) = 'On' then
+    HandlerName := CompName + Copy(EvtName, 2, Length(EvtName) - 2)
+  else
+    HandlerName := CompName + EvtName;
+  FFrmEventsEditor.SetCell(1, Row, HandlerName);
+
+  PasPath := FTabs[Idx].FilePath;
+  if LowerCase(ExtractFileExtLower(PasPath)) = '.frm' then
+    PasPath := Copy(PasPath, 0, Length(PasPath) - 4) + '.pas';
+  if (PasPath <> '') and FileExistsW(PasPath) then
+  begin
+    PasIdx := OpenFileInTab(PasPath);
+    if (PasIdx >= 0) and (FTabs[PasIdx].Editor <> nil) then
+    begin
+      SrcTxt := FTabs[PasIdx].Editor.GetText();
+      if not FTabs[PasIdx].Editor.FindAndSelect(HandlerName, False, True) then
+      begin
+        SigLine := #10 + '{ Event handler: ' + HandlerName + '(Sender: TObject); }' + #10 +
+          'procedure ' + HandlerName + '(Sender: TObject);' + #10 +
+          'begin' + #10 + '  // TODO: ' + CompName + '.' + EvtName + #10 + 'end;' + #10;
+        if Pos('begin', SrcTxt) >= 0 then
+          SetStatusReady('Added ' + HandlerName + ' stub comment (open ' + ExtractFileNameOnly(PasPath) + ')')
+        else
+          FTabs[PasIdx].Editor.LoadText(SrcTxt + SigLine);
+        FTabs[PasIdx].Editor.FindAndSelect(HandlerName, False, True);
+      end;
+      FTabs[PasIdx].Editor.SetFocus();
+      RefreshStructureTree(PasIdx);
+    end;
+  end;
+end;
+
+procedure TMainIdeForm.HandleBpDblClick(Sender: TObject);
+var
+  R: Int32;
+begin
+  if FBpLv = nil then Exit;
+  R := FBpLv.SelectedIndex;
+  if (R < 0) or (R >= Int32(Length(FBpFiles))) then Exit;
+  OpenLocationAndSelect(FBpFiles[R], FBpLines[R], 1);
+end;
+
+procedure TMainIdeForm.ActViewCodeMode(Sender: TObject); begin SetDesignViewMode(0); end;
+procedure TMainIdeForm.ActViewDesignMode(Sender: TObject); begin SetDesignViewMode(1); end;
+procedure TMainIdeForm.ActViewSplitMode(Sender: TObject); begin SetDesignViewMode(2); end;
+
+procedure TMainIdeForm.ActToggleFormUnit(Sender: TObject);
+var
+  Idx: Int32;
+  CurPath, Companion: string;
+begin
+  Idx := CurrentTabIndex();
+  if Idx < 0 then Exit;
+  CurPath := FTabs[Idx].FilePath;
+  if CurPath = '' then
+  begin
+    if FTabs[Idx].IsFrm then
+    begin
+      if FDesignViewMode = 0 then SetDesignViewMode(1) else SetDesignViewMode(0);
+    end;
+    Exit;
+  end;
+  if FTabs[Idx].IsFrm then
+  begin
+    Companion := Copy(CurPath, 0, Length(CurPath) - 4) + '.pas';
+    if FileExistsW(Companion) then OpenFileInTab(Companion)
+    else if FDesignViewMode = 0 then SetDesignViewMode(1) else SetDesignViewMode(0);
+  end
+  else
+  begin
+    Companion := Copy(CurPath, 0, Length(CurPath) - 4) + '.frm';
+    if FileExistsW(Companion) then OpenFileInTab(Companion)
+    else SetStatusReady('No companion .frm for ' + FTabs[Idx].Title);
+  end;
+end;
+
+procedure TMainIdeForm.ActViewUnits(Sender: TObject);
+var
+  I, StartIdx, NextIdx: Int32;
+begin
+  if Length(FTabs) = 0 then Exit;
+  StartIdx := CurrentTabIndex();
+  for I := 1 to Int32(Length(FTabs)) do
+  begin
+    NextIdx := (StartIdx + I) mod Int32(Length(FTabs));
+    if not FTabs[NextIdx].IsFrm then
+    begin
+      FEditorTabs.ActivePageIndex := NextIdx;
+      Exit;
+    end;
+  end;
+end;
+
+procedure TMainIdeForm.ActViewForms(Sender: TObject);
+var
+  I, StartIdx, NextIdx: Int32;
+begin
+  if Length(FTabs) = 0 then Exit;
+  StartIdx := CurrentTabIndex();
+  for I := 1 to Int32(Length(FTabs)) do
+  begin
+    NextIdx := (StartIdx + I) mod Int32(Length(FTabs));
+    if FTabs[NextIdx].IsFrm then
+    begin
+      FEditorTabs.ActivePageIndex := NextIdx;
+      Exit;
+    end;
+  end;
+end;
+
+procedure TMainIdeForm.ActExplainProblem(Sender: TObject);
+var
+  Idx, SelRow: Int32;
+  Code, ExplainTxt, MsgRaw: string;
+begin
+  Code := 'LINT-001';
+  SelRow := -1;
+  if FProblemsLv <> nil then SelRow := FProblemsLv.SelectedIndex;
+  Idx := CurrentTabIndex();
+  if (SelRow >= 0) and (Idx >= 0) and (SelRow < Int32(Length(FTabs[Idx].Diags))) then
+  begin
+    MsgRaw := FTabs[Idx].Diags[SelRow].Message + ' ' + FTabs[Idx].Diags[SelRow].Kind;
+    Code := ExtractExplainCode(MsgRaw);
+  end;
+  if not InputQuery('libinfo --explain', 'Error / Lint Code:', Code) then Exit;
+  if ExplainDiagnosticCode(FSdk, Code, ExplainTxt) then
+  begin
+    LogLine('=== libinfo --explain ' + Code + ' ===');
+    LogMultiLine(ExplainTxt);
+    FBottomTabs.ActivePageIndex := 0;
+    SetStatusReady('Explained: ' + Code);
+  end
+  else
+    SetStatusReady('Explain code not found: ' + Code);
+end;
+
+procedure TMainIdeForm.ActBpClearAll(Sender: TObject);
+var
+  I, J: Int32;
+  Lines: TInt32Array;
+begin
+  for I := 0 to Int32(Length(FTabs)) - 1 do
+    if FTabs[I].Editor <> nil then
+    begin
+      Lines := FTabs[I].Editor.GetBreakpointLines();
+      for J := 0 to Int32(Length(Lines)) - 1 do
+        FTabs[I].Editor.ToggleBreakpoint(Lines[J]);
+    end;
+  RefreshBreakpointsList();
+  SyncDapBreakpoints();
+end;
+
+procedure TMainIdeForm.ActLayoutDefault(Sender: TObject); begin ApplyDesktopLayout(0); end;
+procedure TMainIdeForm.ActLayoutDebug(Sender: TObject); begin ApplyDesktopLayout(1); end;
+procedure TMainIdeForm.ActLayoutDesign(Sender: TObject); begin ApplyDesktopLayout(2); end;
 
 procedure TMainIdeForm.HandleRecentClick(Sender: TObject);
 var
@@ -2667,7 +3605,7 @@ var
 begin
   Q := Trim(FApiQueryEdit.Text);
   if Q = '' then Exit;
-  FLeftTabs.ActivePageIndex := 1;
+  FRightMgrTabs.ActivePageIndex := 1;
   QueryLibInfo(FSdk, Q, Res);
   FApiLv.BeginUpdate();
   try
@@ -2895,13 +3833,14 @@ begin
   end;
   ActSaveAll(Self);
   FBottomTabs.ActivePageIndex := 0;
+  ExePath := GetDebugOutputExe(FProject);
   T0 := GetTickCount64();
   LogLine('=== Debug build (--debug-opdf): ' + FProject.Name + ' ===');
   LogLine('  Target: windows-x86_64 | Flags: ' + DescribeBuildFlags('debug'));
-  LogLine('  Main: ' + FProject.MainFile + ' -> ' + FProject.OutputFile);
+  LogLine('  Main: ' + FProject.MainFile + ' -> ' + ExePath);
   RunPbuildYield(FSdk, 'build', FProject.IniPath, 'debug', @Self.HandleCompilerYield, OutLog, Diags, ExitCode);
   LogMultiLine(OutLog);
-  Summary := FormatBuildSummary(FSettings.Lang, 'build(debug)', FProject.OutputFile,
+  Summary := FormatBuildSummary(FSettings.Lang, 'build(debug)', ExePath,
     ExitCode, Int64(GetTickCount64() - T0), Diags);
   LogLine(Summary);
   PopulateProblemsFromDiags(Diags);
@@ -2912,7 +3851,6 @@ begin
     Exit;
   end;
 
-  ExePath := FProject.OutputFile;
   if not FileExistsW(ExePath) then
   begin
     LogLine('Debug binary not found: ' + ExePath);
@@ -2922,7 +3860,8 @@ begin
   FDebugExePath := ExePath;
   FCurrentDebugLoc := '';
   FCurrentDebugFrameId := 0;
-  FRightTabs.ActivePageIndex := 0;
+  ApplyDesktopLayout(1);
+  FBottomTabs.ActivePageIndex := 3;
   HasBps := HasAnyBreakpoints();
   if FDap.StartSession(FSdk.PdrDapExe, ExePath, FProject.BaseDir, not HasBps) then
   begin
@@ -3213,13 +4152,13 @@ begin
 
   { Test EN/VI bilingual switch + Toolbar overflow calculation + TSplitter target }
   ApplyLanguage(langEn);
-  if FLeftTabs.GetPage(0).Caption <> 'Project' then
+  if FRightMgrTabs.GetPage(0).Caption <> 'Project' then
   begin
     WriteLn('[FAIL] English localization');
     Exit(False);
   end;
   ApplyLanguage(langVi);
-  if FLeftTabs.GetPage(0).Caption <> 'Dự án' then
+  if FRightMgrTabs.GetPage(0).Caption <> 'Dự án' then
   begin
     WriteLn('[FAIL] Vietnamese localization');
     Exit(False);
@@ -3323,7 +4262,7 @@ begin
     WriteLn('[FAIL] pbuild debug failed: ', OutLog);
     Exit(False);
   end;
-  if not FDap.StartSession(FSdk.PdrDapExe, FProject.OutputFile, ExtractFileDir(CreatedIni), False) then
+  if not FDap.StartSession(FSdk.PdrDapExe, GetDebugOutputExe(FProject), ExtractFileDir(CreatedIni), False) then
   begin
     WriteLn('[FAIL] TDapClient StartSession: ', FDap.LastError);
     Exit(False);
@@ -3522,6 +4461,16 @@ begin
   { Phase 5: Project Options round-trip + UI Libs QueryLibInfo + libinfo --export-md }
   LoadFullProjectCfg(CreatedIni, FullCfg);
   FullCfg.IconFile := 'app.ico';
+  FullCfg.Version := '2.1.0.0';
+  FullCfg.Author := 'Nguyễn Đức Thịnh';
+  FullCfg.Description := 'Ứng dụng thử nghiệm có dấu cách';
+  FullCfg.FmtMode := 'check';
+  FullCfg.LintMode := 'on';
+  FullCfg.LintDisable := 'LINT-004';
+  FullCfg.MaxRoutineLines := 200;
+  SetLength(FullCfg.CopyAssets, 1);
+  FullCfg.CopyAssets[0] := 'assets\hello.txt';
+  FullCfg.ExtraSections := '[profile.release]' + #10 + 'define=PROD_OK' + #10;
   SetLength(FullCfg.Deps, 2);
   FullCfg.Deps[0] := '..\lib_core';
   FullCfg.Deps[1] := '..\lib_ui';
@@ -3535,7 +4484,12 @@ begin
   if (not LoadFullProjectCfg(CreatedIni, ReloadCfg)) or
      (Length(ReloadCfg.Deps) <> 2) or (ReloadCfg.Deps[0] <> '..\lib_core') or
      (ReloadCfg.Deps[1] <> '..\lib_ui') or (Length(ReloadCfg.FrmFiles) <> 1) or
-     (ReloadCfg.IconFile <> 'app.ico') then
+     (ReloadCfg.IconFile <> 'app.ico') or
+     (ReloadCfg.Version <> '2.1.0.0') or
+     (ReloadCfg.Description <> 'Ứng dụng thử nghiệm có dấu cách') or
+     (ReloadCfg.LintMode <> 'on') or (ReloadCfg.LintDisable <> 'LINT-004') or
+     (ReloadCfg.MaxRoutineLines <> 200) or (Length(ReloadCfg.CopyAssets) <> 1) or
+     (Pos('PROD_OK', ReloadCfg.ExtraSections) < 0) then
   begin
     WriteLn('[FAIL] Phase 5: FullProjectCfg round-trip mismatch');
     Exit(False);
@@ -3594,6 +4548,88 @@ begin
   end;
   DeleteFilePath(DocMdPath);
   WriteLn('[PASS] Phase 5b: IDE pasfmt + --check --lint diagnostics (', Diags[0].Kind, ')');
+
+  { Phase 6: Delphi 7/2010 Layout, Structure Parser, Tool Palette, F12 Form/Unit, Explain }
+  PopulatePaletteTree('Grid');
+  if Length(FPalNodes) = 0 then
+  begin
+    WriteLn('[FAIL] Phase 6: Tool Palette filter "Grid" returned 0 items');
+    Exit(False);
+  end;
+  PopulatePaletteTree('');
+  if Length(FPalNodes) < 35 then
+  begin
+    WriteLn('[FAIL] Phase 6: Full Tool Palette expected >= 35 components, got ', Length(FPalNodes));
+    Exit(False);
+  end;
+  DocTxt := BuildComponentFrmSnippet('TDBGrid', 'Grid1', 12, 48);
+  if Pos('object Grid1: TDBGrid', DocTxt) < 0 then
+  begin
+    WriteLn('[FAIL] Phase 6: BuildComponentFrmSnippet invalid');
+    Exit(False);
+  end;
+
+  TabIdx := OpenFileInTab(MainPas);
+  if (TabIdx < 0) or (Length(FStructNodes) = 0) then
+  begin
+    WriteLn('[FAIL] Phase 6: Structure parser returned 0 items for main.pas');
+    Exit(False);
+  end;
+  WriteFileUtf8(PathJoin(ExtractFileDir(MainPas), 'main.frm'),
+    'object MainForm: TForm' + #10 +
+    '  Width = 400' + #10 +
+    '  Height = 300' + #10 +
+    'end' + #10);
+  ActToggleFormUnit(Self);
+  if not FTabs[CurrentTabIndex()].IsFrm then
+  begin
+    WriteLn('[FAIL] Phase 6: ActToggleFormUnit did not switch main.pas -> main.frm');
+    Exit(False);
+  end;
+  if Length(FStructNodes) = 0 then
+  begin
+    WriteLn('[FAIL] Phase 6: Structure parser returned 0 items for main.frm');
+    Exit(False);
+  end;
+  ActToggleFormUnit(Self);
+  if FTabs[CurrentTabIndex()].IsFrm then
+  begin
+    WriteLn('[FAIL] Phase 6: ActToggleFormUnit did not switch main.frm -> main.pas');
+    Exit(False);
+  end;
+  CloseTab(FindTabByPath(PathJoin(ExtractFileDir(MainPas), 'main.frm')));
+
+  ApplyDesktopLayout(1);
+  if FBottomTabs.ActivePageIndex <> 3 then
+  begin
+    WriteLn('[FAIL] Phase 6: Debug Desktop Layout did not focus Call Stack tab');
+    Exit(False);
+  end;
+  ApplyDesktopLayout(2);
+  ApplyDesktopLayout(0);
+
+  if (not ExplainDiagnosticCode(FSdk, 'LINT-006', OutLog)) or (Pos('inherited Destroy', OutLog) < 0) then
+  begin
+    WriteLn('[FAIL] Phase 6: ExplainDiagnosticCode LINT-006 failed');
+    Exit(False);
+  end;
+  if IdeIconLoadedCount() < 30 then
+  begin
+    WriteLn('[FAIL] Phase 6: IdeIconLoadedCount expected >= 30, got ', IdeIconLoadedCount());
+    Exit(False);
+  end;
+  if (FTreeImages = nil) or (FTreeImages.Count() < 10) then
+  begin
+    WriteLn('[FAIL] Phase 6: FTreeImages expected >= 10 icons');
+    Exit(False);
+  end;
+  if (FToolBar <> nil) and (FToolBar.OverflowCount() > 0) then
+  begin
+    WriteLn('[FAIL] Phase 6: FToolBar overflow=', FToolBar.OverflowCount(), ' expected 0 at default width');
+    Exit(False);
+  end;
+  WriteLn('[PASS] Phase 6: Delphi 2010 Structure + Palette (', Length(FPalNodes),
+    ') + Icons (', IdeIconLoadedCount(), ') + Overflow=0 + F12 Form/Unit + Presets + Explain(F1)');
 end;
 
 end.

@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error &amp; Lint Catalog — Blaise Pascal Win64 SDK Docs</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <a href="index.html" class="brand-logo">Pascal SDK API</a>
+    <span class="brand-badge">libinfo 1.3.0 &bull; Win64</span>
+  </div>
+  <nav class="topnav">
+    <a href="index.html">Overview</a>
+    <a href="hierarchy.html">Class Hierarchy</a>
+    <a href="index-all.html">Symbol Index (A–Z)</a>
+    <a class="active" href="errors.html">Error Catalog (37)</a>
+    <a href="debug.html">Debug Guide</a>
+    <a href="delphi.html">Delphi 7/2010</a>
+  </nav>
+  <div class="top-actions">
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="Search classes, units, routines... (/)" autocomplete="off">
+      <div id="searchDrop" class="search-drop" hidden></div>
+    </div>
+    <button id="themeBtn" type="button" class="btn-icon" title="Toggle Dark/Light Theme">&#9789; Theme</button>
+  </div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sb-filter-wrap"><input id="sbFilter" type="search" placeholder="Filter units..."></div>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#0f766e"></span><a href="lib_librtl_a.html">librtl.a</a> <span class="cnt">23</span></summary>
+    <ul class="sb-units">
+      <li data-u="rtl.platform"><a href="unit_rtl_platform.html">rtl.platform</a></li>
+      <li data-u="runtime.atomic"><a href="unit_runtime_atomic.html">runtime.atomic</a></li>
+      <li data-u="runtime.setjmp"><a href="unit_runtime_setjmp.html">runtime.setjmp</a></li>
+      <li data-u="runtime.utf8"><a href="unit_runtime_utf8.html">runtime.utf8</a></li>
+      <li data-u="runtime.mem"><a href="unit_runtime_mem.html">runtime.mem</a></li>
+      <li data-u="runtime.str"><a href="unit_runtime_str.html">runtime.str</a></li>
+      <li data-u="runtime.set"><a href="unit_runtime_set.html">runtime.set</a></li>
+      <li data-u="runtime.arc"><a href="unit_runtime_arc.html">runtime.arc</a></li>
+      <li data-u="runtime.weak"><a href="unit_runtime_weak.html">runtime.weak</a></li>
+      <li data-u="runtime.float"><a href="unit_runtime_float.html">runtime.float</a></li>
+      <li data-u="runtime.math"><a href="unit_runtime_math.html">runtime.math</a></li>
+      <li data-u="runtime.thread"><a href="unit_runtime_thread.html">runtime.thread</a></li>
+      <li data-u="runtime.exc"><a href="unit_runtime_exc.html">runtime.exc</a></li>
+      <li data-u="runtime.errno.windows"><a href="unit_runtime_errno_windows.html">runtime.errno.windows</a></li>
+      <li data-u="rtl.platform.layout.windows"><a href="unit_rtl_platform_layout_windows.html">rtl.platform.layout.windows</a></li>
+      <li data-u="rtl.platform.windows"><a href="unit_rtl_platform_windows.html">rtl.platform.windows</a></li>
+      <li data-u="rtl.platform.abi"><a href="unit_rtl_platform_abi.html">rtl.platform.abi</a></li>
+      <li data-u="rtl.platform.watch.windows"><a href="unit_rtl_platform_watch_windows.html">rtl.platform.watch.windows</a></li>
+      <li data-u="runtime.syscall.windows"><a href="unit_runtime_syscall_windows.html">runtime.syscall.windows</a></li>
+      <li data-u="runtime.net.windows"><a href="unit_runtime_net_windows.html">runtime.net.windows</a></li>
+      <li data-u="runtime.civil"><a href="unit_runtime_civil.html">runtime.civil</a></li>
+      <li data-u="runtime.cstub"><a href="unit_runtime_cstub.html">runtime.cstub</a></li>
+      <li data-u="runtime.thread.windows"><a href="unit_runtime_thread_windows.html">runtime.thread.windows</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#2563eb"></span><a href="lib_libstdlib_a.html">libstdlib.a</a> <span class="cnt">75</span></summary>
+    <ul class="sb-units">
+      <li data-u="async.deque"><a href="unit_async_deque.html">async.deque</a></li>
+      <li data-u="async.fibers.context"><a href="unit_async_fibers_context.html">async.fibers.context</a></li>
+      <li data-u="async.fibers"><a href="unit_async_fibers.html">async.fibers</a></li>
+      <li data-u="async.io"><a href="unit_async_io.html">async.io</a></li>
+      <li data-u="async.reactor"><a href="unit_async_reactor.html">async.reactor</a></li>
+      <li data-u="async.reactor.poll"><a href="unit_async_reactor_poll.html">async.reactor.poll</a></li>
+      <li data-u="async.sync"><a href="unit_async_sync.html">async.sync</a></li>
+      <li data-u="blaise.testing"><a href="unit_blaise_testing.html">blaise.testing</a></li>
+      <li data-u="blaise.testing.runner.text"><a href="unit_blaise_testing_runner_text.html">blaise.testing.runner.text</a></li>
+      <li data-u="classes"><a href="unit_classes.html">Classes</a></li>
+      <li data-u="classicpascaltypes"><a href="unit_classicpascaltypes.html">ClassicPascalTypes</a></li>
+      <li data-u="cli.args"><a href="unit_cli_args.html">CLI.Args</a></li>
+      <li data-u="compression.checksums"><a href="unit_compression_checksums.html">Compression.Checksums</a></li>
+      <li data-u="compression.deflate"><a href="unit_compression_deflate.html">Compression.Deflate</a></li>
+      <li data-u="compression.gzip"><a href="unit_compression_gzip.html">Compression.Gzip</a></li>
+      <li data-u="compression.zip"><a href="unit_compression_zip.html">Compression.Zip</a></li>
+      <li data-u="config.env"><a href="unit_config_env.html">Config.Env</a></li>
+      <li data-u="config.ini"><a href="unit_config_ini.html">Config.Ini</a></li>
+      <li data-u="contnrs"><a href="unit_contnrs.html">Contnrs</a></li>
+      <li data-u="data.binary"><a href="unit_data_binary.html">Data.Binary</a></li>
+      <li data-u="data.csv"><a href="unit_data_csv.html">Data.Csv</a></li>
+      <li data-u="data.sqlite"><a href="unit_data_sqlite.html">Data.Sqlite</a></li>
+      <li data-u="dateutils"><a href="unit_dateutils.html">DateUtils</a></li>
+      <li data-u="encoding.base64"><a href="unit_encoding_base64.html">Encoding.Base64</a></li>
+      <li data-u="encoding.hex"><a href="unit_encoding_hex.html">Encoding.Hex</a></li>
+      <li data-u="encoding.url"><a href="unit_encoding_url.html">Encoding.Url</a></li>
+      <li data-u="encoding.utf16"><a href="unit_encoding_utf16.html">Encoding.Utf16</a></li>
+      <li data-u="functional"><a href="unit_functional.html">Functional</a></li>
+      <li data-u="generics.collections"><a href="unit_generics_collections.html">Generics.Collections</a></li>
+      <li data-u="generics.defaults"><a href="unit_generics_defaults.html">Generics.Defaults</a></li>
+      <li data-u="io.files"><a href="unit_io_files.html">IO.Files</a></li>
+      <li data-u="io.process"><a href="unit_io_process.html">IO.Process</a></li>
+      <li data-u="io.watch"><a href="unit_io_watch.html">IO.Watch</a></li>
+      <li data-u="json.parser"><a href="unit_json_parser.html">Json.Parser</a></li>
+      <li data-u="json.reader"><a href="unit_json_reader.html">Json.Reader</a></li>
+      <li data-u="json.types"><a href="unit_json_types.html">Json.Types</a></li>
+      <li data-u="json.writer"><a href="unit_json_writer.html">Json.Writer</a></li>
+      <li data-u="log.logger"><a href="unit_log_logger.html">Log.Logger</a></li>
+      <li data-u="math"><a href="unit_math.html">Math</a></li>
+      <li data-u="net.http.client"><a href="unit_net_http_client.html">Net.Http.Client</a></li>
+      <li data-u="net.http.server"><a href="unit_net_http_server.html">Net.Http.Server</a></li>
+      <li data-u="net.sockets"><a href="unit_net_sockets.html">Net.Sockets</a></li>
+      <li data-u="net.tcp"><a href="unit_net_tcp.html">Net.Tcp</a></li>
+      <li data-u="net.tls.provider"><a href="unit_net_tls_provider.html">Net.Tls.Provider</a></li>
+      <li data-u="net.tls.schannel"><a href="unit_net_tls_schannel.html">Net.Tls.SChannel</a></li>
+      <li data-u="net.tls"><a href="unit_net_tls.html">Net.Tls</a></li>
+      <li data-u="net.http.client.tls"><a href="unit_net_http_client_tls.html">Net.Http.Client.Tls</a></li>
+      <li data-u="net.uri"><a href="unit_net_uri.html">Net.Uri</a></li>
+      <li data-u="net.websocket.client"><a href="unit_net_websocket_client.html">Net.WebSocket.Client</a></li>
+      <li data-u="net.websocket.server"><a href="unit_net_websocket_server.html">Net.WebSocket.Server</a></li>
+      <li data-u="net.websockets"><a href="unit_net_websockets.html">Net.WebSockets</a></li>
+      <li data-u="numerics.decimal"><a href="unit_numerics_decimal.html">Numerics.Decimal</a></li>
+      <li data-u="numerics.money"><a href="unit_numerics_money.html">Numerics.Money</a></li>
+      <li data-u="platform.info"><a href="unit_platform_info.html">Platform.Info</a></li>
+      <li data-u="process"><a href="unit_process.html">Process</a></li>
+      <li data-u="security.crypto"><a href="unit_security_crypto.html">Security.Crypto</a></li>
+      <li data-u="streams"><a href="unit_streams.html">Streams</a></li>
+      <li data-u="strutils"><a href="unit_strutils.html">StrUtils</a></li>
+      <li data-u="sync.threadpool"><a href="unit_sync_threadpool.html">Sync.ThreadPool</a></li>
+      <li data-u="sysutils"><a href="unit_sysutils.html">SysUtils</a></li>
+      <li data-u="text.html"><a href="unit_text_html.html">Text.Html</a></li>
+      <li data-u="text.regex"><a href="unit_text_regex.html">Text.Regex</a></li>
+      <li data-u="text.template"><a href="unit_text_template.html">Text.Template</a></li>
+      <li data-u="time.stopwatch"><a href="unit_time_stopwatch.html">Time.Stopwatch</a></li>
+      <li data-u="toml.parser"><a href="unit_toml_parser.html">Toml.Parser</a></li>
+      <li data-u="toml.reader"><a href="unit_toml_reader.html">Toml.Reader</a></li>
+      <li data-u="toml.types"><a href="unit_toml_types.html">Toml.Types</a></li>
+      <li data-u="toml.writer"><a href="unit_toml_writer.html">Toml.Writer</a></li>
+      <li data-u="uuid"><a href="unit_uuid.html">Uuid</a></li>
+      <li data-u="win32.paths"><a href="unit_win32_paths.html">Win32.Paths</a></li>
+      <li data-u="win32.registry"><a href="unit_win32_registry.html">Win32.Registry</a></li>
+      <li data-u="xml.parser"><a href="unit_xml_parser.html">Xml.Parser</a></li>
+      <li data-u="xml.reader"><a href="unit_xml_reader.html">Xml.Reader</a></li>
+      <li data-u="xml.types"><a href="unit_xml_types.html">Xml.Types</a></li>
+      <li data-u="xml.writer"><a href="unit_xml_writer.html">Xml.Writer</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#0891b2"></span><a href="lib_libnet_mail_a.html">libnet_mail.a</a> <span class="cnt">8</span></summary>
+    <ul class="sb-units">
+      <li data-u="net.ftp"><a href="unit_net_ftp.html">Net.Ftp</a></li>
+      <li data-u="net.ftp.server"><a href="unit_net_ftp_server.html">Net.Ftp.Server</a></li>
+      <li data-u="net.imap"><a href="unit_net_imap.html">Net.Imap</a></li>
+      <li data-u="net.mail.reply"><a href="unit_net_mail_reply.html">Net.Mail.Reply</a></li>
+      <li data-u="net.nntp"><a href="unit_net_nntp.html">Net.Nntp</a></li>
+      <li data-u="net.nntp.server"><a href="unit_net_nntp_server.html">Net.Nntp.Server</a></li>
+      <li data-u="net.pop3"><a href="unit_net_pop3.html">Net.Pop3</a></li>
+      <li data-u="net.smtp"><a href="unit_net_smtp.html">Net.Smtp</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#d97706"></span><a href="lib_libgui_a.html">libgui.a</a> <span class="cnt">21</span></summary>
+    <ul class="sb-units">
+      <li data-u="gui.win32"><a href="unit_gui_win32.html">gui.win32</a></li>
+      <li data-u="gui.classes"><a href="unit_gui_classes.html">gui.classes</a></li>
+      <li data-u="gui.graphics"><a href="unit_gui_graphics.html">gui.graphics</a></li>
+      <li data-u="gui.controls"><a href="unit_gui_controls.html">gui.controls</a></li>
+      <li data-u="gui.menus"><a href="unit_gui_menus.html">gui.menus</a></li>
+      <li data-u="gui.stdctrls"><a href="unit_gui_stdctrls.html">gui.stdctrls</a></li>
+      <li data-u="gui.buttons"><a href="unit_gui_buttons.html">gui.buttons</a></li>
+      <li data-u="gui.extctrls"><a href="unit_gui_extctrls.html">gui.extctrls</a></li>
+      <li data-u="gui.actnlist"><a href="unit_gui_actnlist.html">gui.actnlist</a></li>
+      <li data-u="gui.grids"><a href="unit_gui_grids.html">gui.grids</a></li>
+      <li data-u="gui.comctrls"><a href="unit_gui_comctrls.html">gui.comctrls</a></li>
+      <li data-u="gui.forms"><a href="unit_gui_forms.html">gui.forms</a></li>
+      <li data-u="gui.dialogs"><a href="unit_gui_dialogs.html">gui.dialogs</a></li>
+      <li data-u="gui.printers"><a href="unit_gui_printers.html">gui.printers</a></li>
+      <li data-u="gui.inifiles"><a href="unit_gui_inifiles.html">gui.inifiles</a></li>
+      <li data-u="gui.registry"><a href="unit_gui_registry.html">gui.registry</a></li>
+      <li data-u="gui.shell"><a href="unit_gui_shell.html">gui.shell</a></li>
+      <li data-u="gui.mask"><a href="unit_gui_mask.html">gui.mask</a></li>
+      <li data-u="gui.validation"><a href="unit_gui_validation.html">gui.validation</a></li>
+      <li data-u="gui"><a href="unit_gui.html">gui</a></li>
+      <li data-u="gui.d2d"><a href="unit_gui_d2d.html">gui.d2d</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#7c3aed"></span><a href="lib_libcoreui_a.html">libcoreui.a</a> <span class="cnt">4</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui.theme"><a href="unit_ui_theme.html">ui.theme</a></li>
+      <li data-u="ui.layout"><a href="unit_ui_layout.html">ui.layout</a></li>
+      <li data-u="ui.animate"><a href="unit_ui_animate.html">ui.animate</a></li>
+      <li data-u="ui.widgets"><a href="unit_ui_widgets.html">ui.widgets</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#0078d4"></span><a href="lib_libflatui_a.html">libflatui.a</a> <span class="cnt">7</span></summary>
+    <ul class="sb-units">
+      <li data-u="flat.base"><a href="unit_flat_base.html">flat.base</a></li>
+      <li data-u="flat.controls"><a href="unit_flat_controls.html">flat.controls</a></li>
+      <li data-u="flat.nav"><a href="unit_flat_nav.html">flat.nav</a></li>
+      <li data-u="flat.ribbon"><a href="unit_flat_ribbon.html">flat.ribbon</a></li>
+      <li data-u="flat.inputs"><a href="unit_flat_inputs.html">flat.inputs</a></li>
+      <li data-u="flat.overlays"><a href="unit_flat_overlays.html">flat.overlays</a></li>
+      <li data-u="flat.lists"><a href="unit_flat_lists.html">flat.lists</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#db2777"></span><a href="lib_lib2dui_a.html">lib2dui.a</a> <span class="cnt">2</span></summary>
+    <ul class="sb-units">
+      <li data-u="ui2d.charts"><a href="unit_ui2d_charts.html">ui2d.charts</a></li>
+      <li data-u="ui2d.scene"><a href="unit_ui2d_scene.html">ui2d.scene</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#059669"></span><a href="lib_libdb_a.html">libdb.a</a> <span class="cnt">5</span></summary>
+    <ul class="sb-units">
+      <li data-u="db.core"><a href="unit_db_core.html">db.core</a></li>
+      <li data-u="db.mem"><a href="unit_db_mem.html">db.mem</a></li>
+      <li data-u="db.sqlite"><a href="unit_db_sqlite.html">db.sqlite</a></li>
+      <li data-u="db.controls"><a href="unit_db_controls.html">db.controls</a></li>
+      <li data-u="db"><a href="unit_db.html">db</a></li>
+    </ul>
+  </details>
+  <details class="sb-pkg" open>
+    <summary><span class="dot" style="background:#4f46e5"></span><a href="lib_libdelphi_a.html">libdelphi.a</a> <span class="cnt">43</span></summary>
+    <ul class="sb-units">
+      <li data-u="windows"><a href="unit_windows.html">Windows</a></li>
+      <li data-u="types"><a href="unit_types.html">Types</a></li>
+      <li data-u="uitypes"><a href="unit_uitypes.html">UITypes</a></li>
+      <li data-u="graphics"><a href="unit_graphics.html">Graphics</a></li>
+      <li data-u="controls"><a href="unit_controls.html">Controls</a></li>
+      <li data-u="stdctrls"><a href="unit_stdctrls.html">StdCtrls</a></li>
+      <li data-u="buttons"><a href="unit_buttons.html">Buttons</a></li>
+      <li data-u="menus"><a href="unit_menus.html">Menus</a></li>
+      <li data-u="actnlist"><a href="unit_actnlist.html">ActnList</a></li>
+      <li data-u="mask"><a href="unit_mask.html">Mask</a></li>
+      <li data-u="printers"><a href="unit_printers.html">Printers</a></li>
+      <li data-u="inifiles"><a href="unit_inifiles.html">IniFiles</a></li>
+      <li data-u="registry"><a href="unit_registry.html">Registry</a></li>
+      <li data-u="shellapi"><a href="unit_shellapi.html">ShellAPI</a></li>
+      <li data-u="extctrls"><a href="unit_extctrls.html">ExtCtrls</a></li>
+      <li data-u="comctrls"><a href="unit_comctrls.html">ComCtrls</a></li>
+      <li data-u="grids"><a href="unit_grids.html">Grids</a></li>
+      <li data-u="forms"><a href="unit_forms.html">Forms</a></li>
+      <li data-u="dialogs"><a href="unit_dialogs.html">Dialogs</a></li>
+      <li data-u="data.db"><a href="unit_data_db.html">Data.DB</a></li>
+      <li data-u="dbctrls"><a href="unit_dbctrls.html">DBCtrls</a></li>
+      <li data-u="dbgrids"><a href="unit_dbgrids.html">DBGrids</a></li>
+      <li data-u="winapi.windows"><a href="unit_winapi_windows.html">Winapi.Windows</a></li>
+      <li data-u="system.types"><a href="unit_system_types.html">System.Types</a></li>
+      <li data-u="system.uitypes"><a href="unit_system_uitypes.html">System.UITypes</a></li>
+      <li data-u="vcl.graphics"><a href="unit_vcl_graphics.html">Vcl.Graphics</a></li>
+      <li data-u="vcl.controls"><a href="unit_vcl_controls.html">Vcl.Controls</a></li>
+      <li data-u="vcl.stdctrls"><a href="unit_vcl_stdctrls.html">Vcl.StdCtrls</a></li>
+      <li data-u="vcl.buttons"><a href="unit_vcl_buttons.html">Vcl.Buttons</a></li>
+      <li data-u="vcl.menus"><a href="unit_vcl_menus.html">Vcl.Menus</a></li>
+      <li data-u="vcl.actnlist"><a href="unit_vcl_actnlist.html">Vcl.ActnList</a></li>
+      <li data-u="vcl.mask"><a href="unit_vcl_mask.html">Vcl.Mask</a></li>
+      <li data-u="vcl.printers"><a href="unit_vcl_printers.html">Vcl.Printers</a></li>
+      <li data-u="system.inifiles"><a href="unit_system_inifiles.html">System.IniFiles</a></li>
+      <li data-u="system.win.registry"><a href="unit_system_win_registry.html">System.Win.Registry</a></li>
+      <li data-u="winapi.shellapi"><a href="unit_winapi_shellapi.html">Winapi.ShellAPI</a></li>
+      <li data-u="vcl.extctrls"><a href="unit_vcl_extctrls.html">Vcl.ExtCtrls</a></li>
+      <li data-u="vcl.comctrls"><a href="unit_vcl_comctrls.html">Vcl.ComCtrls</a></li>
+      <li data-u="vcl.grids"><a href="unit_vcl_grids.html">Vcl.Grids</a></li>
+      <li data-u="vcl.forms"><a href="unit_vcl_forms.html">Vcl.Forms</a></li>
+      <li data-u="vcl.dialogs"><a href="unit_vcl_dialogs.html">Vcl.Dialogs</a></li>
+      <li data-u="vcl.dbctrls"><a href="unit_vcl_dbctrls.html">Vcl.DBCtrls</a></li>
+      <li data-u="vcl.dbgrids"><a href="unit_vcl_dbgrids.html">Vcl.DBGrids</a></li>
+    </ul>
+  </details>
+</aside>
+<main class="content">
+<h1>Compiler, Runtime, ARC &amp; Style Diagnostics (37 Codes)</h1>
+<p class="muted">Tra cứu trực tiếp nguyên nhân, mẹo debug với <code>lib-debug\</code> và ví dụ Đúng/Sai. Từ dòng lệnh: <code>libinfo --explain &lt;CODE&gt;</code> hoặc trong <code>pascal_ide.exe</code> bấm <strong>F1</strong>.</p>
+<div class="card"><input id="errFilter" type="search" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px" placeholder="Filter by code, category or keyword (e.g. LINT-006, EDatabaseError, ARC)..."></div>
+<div class="card err-card" id="err-lint_001" data-q="lint-001 style / type system sử dụng kiểu delphi/tp cũ thay cho kiểu chuẩn blaise kiểu cũ dễ gây nhầm độ rộng bit trên x64 hoặc phụ thuộc vào unit tương thích classicpascaltypes.">
+<h3><span class="badge badge-kind">Style / Type System</span> <code>LINT-001</code> &mdash; Sử dụng kiểu Delphi/TP cũ thay cho kiểu chuẩn Blaise</h3>
+<p><strong>Where:</strong> Biến, trường class/record, tham số hoặc kiểu trả về dùng Integer/Cardinal/Double/AnsiString</p>
+<p><strong>Cause:</strong> Kiểu cũ dễ gây nhầm độ rộng bit trên x64 hoặc phụ thuộc vào unit tương thích ClassicPascalTypes.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra dòng/cột ở cảnh báo; tìm trong cả unit xem có đang dùng `uses ClassicPascalTypes` không.</p>
+<p><strong>Fix:</strong> Thay bằng Int (mảng/kích thước), Int32 (GUI/số đếm), Int64, UInt32, Float64, Boolean, string.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;var Count: Integer; Rate: Double; Text: AnsiString;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;var Count: Int32; Rate: Float64; Text: string;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ESemanticError, LINT-013</p>
+</div>
+<div class="card err-card" id="err-lint_002" data-q="lint-002 architecture / layering đảo tầng phụ thuộc giữa các unit sdk tầng thấp hơn gọi ngược lên tầng cao (gui.* &lt; ui.* &lt; db.* &lt; flat.*/ui2d.*) gây phình app tối giản và vòng phụ thuộc.">
+<h3><span class="badge badge-kind">Architecture / Layering</span> <code>LINT-002</code> &mdash; Đảo tầng phụ thuộc giữa các unit SDK</h3>
+<p><strong>Where:</strong> Mệnh đề uses ở interface hoặc implementation của gui.*, ui.*, db.*</p>
+<p><strong>Cause:</strong> Tầng thấp hơn gọi ngược lên tầng cao (gui.* &lt; ui.* &lt; db.* &lt; flat.*/ui2d.*) gây phình app tối giản và vòng phụ thuộc.</p>
+<p><strong>Debug Tip:</strong> Chạy `pbuild graph` để xem thứ tự phụ thuộc giữa các unit/project.</p>
+<p><strong>Fix:</strong> Tách kiểu dữ liệu dùng chung xuống tầng nền (như flat.base, gui.classes) thay vì kéo tầng cao xuống.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;unit gui.panel; uses flat.controls;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;unit flat.panel; uses gui.controls, ui.theme;</code></pre></div>
+<p class="muted"><strong>See also:</strong> IFACE_MISMATCH, OWNER_VS_PARENT</p>
+</div>
+<div class="card err-card" id="err-lint_003" data-q="lint-003 style / naming sai quy ước tiền tố định danh (t / e / i / f / on) đặt tên thiếu tiền tố khiến khó phân biệt vai trò hoặc linter không nhận ra trường fon* cần dọn trong destroy.">
+<h3><span class="badge badge-kind">Style / Naming</span> <code>LINT-003</code> &mdash; Sai quy ước tiền tố định danh (T / E / I / F / On)</h3>
+<p><strong>Where:</strong> Khai báo class, record, enum, interface, field private/protected hoặc property sự kiện</p>
+<p><strong>Cause:</strong> Đặt tên thiếu tiền tố khiến khó phân biệt vai trò hoặc linter không nhận ra trường FOn* cần dọn trong Destroy.</p>
+<p><strong>Debug Tip:</strong> Bật --check --lint trong IDE để gạch vàng đúng tên biểu tượng sai quy ước.</p>
+<p><strong>Fix:</strong> Class/Record/Enum dùng T*, Exception dùng E*, Interface dùng I*, field nội bộ dùng F*, event property dùng On*.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;widget = class private count: Int32; public property ClickEvt: TNotifyEvent; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;TWidget = class private FCount: Int32; FOnClick: TNotifyEvent; public property OnClick: TNotifyEvent read FOnClick write FOnClick; end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-006, LINT-009</p>
+</div>
+<div class="card err-card" id="err-lint_004" data-q="lint-004 encapsulation public instance field trên class có method/property truy cập trực tiếp trường public bỏ qua setter validation/invalidate/realign và phá vỡ tính đóng gói.">
+<h3><span class="badge badge-kind">Encapsulation</span> <code>LINT-004</code> &mdash; Public instance field trên class có method/property</h3>
+<p><strong>Where:</strong> Khai báo field ở vùng public/published của class nghiệp vụ hoặc control</p>
+<p><strong>Cause:</strong> Truy cập trực tiếp trường public bỏ qua setter validation/Invalidate/Realign và phá vỡ tính đóng gói.</p>
+<p><strong>Debug Tip:</strong> Nếu là form class sinh bởi frm2pas hoặc app container cố tình public controls, dùng {$LINT OFF LINT-004}.</p>
+<p><strong>Fix:</strong> Đưa field vào private (F*) và bọc qua property read/write; hoặc thêm pragma tắt cục bộ có chủ đích.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;TCard = class public Title: string; procedure DoPaint; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;TCard = class private FTitle: string; procedure SetTitle(const AV: string); public property Title: string read FTitle write SetTitle; end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-007</p>
+</div>
+<div class="card err-card" id="err-lint_005" data-q="lint-005 memory / arc cycle trường tham chiếu ngược thiếu thuộc tính [weak] blaise dùng arc (không có gc quét chu trình): hai đối tượng giữ strong ref qua lại sẽ rò rỉ bộ nhớ vĩnh viễn.">
+<h3><span class="badge badge-kind">Memory / ARC Cycle</span> <code>LINT-005</code> &mdash; Trường tham chiếu ngược thiếu thuộc tính [Weak]</h3>
+<p><strong>Where:</strong> Field dạng FOwner*, FParent*, FHost*, FGrid, FNav, FControl, FDataSource, FDataSet</p>
+<p><strong>Cause:</strong> Blaise dùng ARC (không có GC quét chu trình): hai đối tượng giữ strong ref qua lại sẽ rò rỉ bộ nhớ vĩnh viễn.</p>
+<p><strong>Debug Tip:</strong> Build và chạy test với `pascal --debug` hoặc `pbuild test --debug`; tìm cụm `memory leak(s)` ở stdout.</p>
+<p><strong>Fix:</strong> Gắn `[Weak]` trước trường tham chiếu ngược về parent/owner/data source và gán `nil` trong Destroy.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;private FParentCtrl: TWinControl; FDataSource: TDataSource;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;private [Weak] FParentCtrl: TWinControl; [Weak] FDataSource: TDataSource;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ARC_CYCLE, MEM_LEAK, LINT-006</p>
+</div>
+<div class="card err-card" id="err-lint_006" data-q="lint-006 memory / destructor destroy thiếu inherited destroy() hoặc quên fon* := nil quên `inherited destroy()` bỏ sót dọn tài nguyên lớp cha; quên `fon* := nil` giữ closure bắt ngược `self` tạo chu trình arc.">
+<h3><span class="badge badge-kind">Memory / Destructor</span> <code>LINT-006</code> &mdash; Destroy thiếu inherited Destroy() hoặc quên FOn* := nil</h3>
+<p><strong>Where:</strong> Thân `destructor Destroy; override;` của các lớp con</p>
+<p><strong>Cause:</strong> Quên `inherited Destroy()` bỏ sót dọn tài nguyên lớp cha; quên `FOn* := nil` giữ closure bắt ngược `Self` tạo chu trình ARC.</p>
+<p><strong>Debug Tip:</strong> Chạy `pascal --debug`: nếu thấy `leak` ở TMethod/Closure/TForm, kiểm tra tất cả `FOn*` trong Destroy.</p>
+<p><strong>Fix:</strong> Luôn gán mọi trường `FOn* := nil`, giải phóng/Stop đối tượng con, rồi kết thúc bằng `inherited Destroy()`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;destructor TMyBtn.Destroy; begin FBuf := nil; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;destructor TMyBtn.Destroy; begin FOnClick := nil; FBuf := nil; inherited Destroy(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> MEM_LEAK, LINT-005, LINT-011</p>
+</div>
+<div class="card err-card" id="err-lint_007" data-q="lint-007 gui / property setter property trực quan/layout ghi thẳng vào field f* ghi trực tiếp `write f*` bỏ qua kiểm tra biên và không gọi `invalidate()` hoặc `realign()`, làm ui không cập nhật.">
+<h3><span class="badge badge-kind">GUI / Property Setter</span> <code>LINT-007</code> &mdash; Property trực quan/layout ghi thẳng vào field F*</h3>
+<p><strong>Where:</strong> Property Radius, Padding, Gap*, Variant, Icon, Caption, Color, Checked, Position, Title, Subtitle</p>
+<p><strong>Cause:</strong> Ghi trực tiếp `write F*` bỏ qua kiểm tra biên và không gọi `Invalidate()` hoặc `Realign()`, làm UI không cập nhật.</p>
+<p><strong>Debug Tip:</strong> Khi đổi property lúc chạy mà control không vẽ lại cho tới khi resize cửa sổ, chính là lỗi thiếu setter.</p>
+<p><strong>Fix:</strong> Đổi thành `write Set*`, kiểm tra giá trị mới (clamp &gt;= 0) và gọi `Invalidate()` / `Realign()`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;property Radius: Int32 read FRadius write FRadius;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;property Radius: Int32 read FRadius write SetRadius;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LAYOUT_CLIP, LINT-004</p>
+</div>
+<div class="card err-card" id="err-lint_008" data-q="lint-008 maintainability hàm/thủ tục vượt ngưỡng độ dài thân (mặc định 180 dòng) hàm quá dài làm tăng độ phức tạp vòng lặp, khó đặt breakpoint và dễ lọt bug ở nhánh phụ.">
+<h3><span class="badge badge-kind">Maintainability</span> <code>LINT-008</code> &mdash; Hàm/thủ tục vượt ngưỡng độ dài thân (mặc định 180 dòng)</h3>
+<p><strong>Where:</strong> Phân hệ có BuildLayout, WndProc, parser hoặc hàm xử lý gom nhiều trách nhiệm</p>
+<p><strong>Cause:</strong> Hàm quá dài làm tăng độ phức tạp vòng lặp, khó đặt breakpoint và dễ lọt bug ở nhánh phụ.</p>
+<p><strong>Debug Tip:</strong> Có thể nới ngưỡng tạm cho file sinh tự động bằng `--lint-max-lines 250` hoặc `max-routine-lines=` trong project.ini.</p>
+<p><strong>Fix:</strong> Tách từng giai đoạn thành private helper nhỏ, mỗi hàm xử lý một công việc rõ ràng.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;procedure BuildScreen; begin { 320 dòng tạo toàn bộ form } end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;procedure BuildTopBar; ... procedure BuildGrid; ... procedure BuildScreen; begin BuildTopBar(); BuildGrid(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-014</p>
+</div>
+<div class="card err-card" id="err-lint_009" data-q="lint-009 style / naming details tham số thiếu a*, hằng toàn unit thiếu upper_snake_case hoặc pointer thiếu p* không đồng bộ tiền tố làm code thiếu nhất quán với bộ sdk chuẩn (`gui`, `ui`, `flat`, `db`).">
+<h3><span class="badge badge-kind">Style / Naming Details</span> <code>LINT-009</code> &mdash; Tham số thiếu A*, hằng toàn unit thiếu UPPER_SNAKE_CASE hoặc pointer thiếu P*</h3>
+<p><strong>Where:</strong> Khai báo parameter của routine, const cấp unit/program hoặc type alias `^T`</p>
+<p><strong>Cause:</strong> Không đồng bộ tiền tố làm code thiếu nhất quán với bộ SDK chuẩn (`gui`, `ui`, `flat`, `db`).</p>
+<p><strong>Debug Tip:</strong> Ngoại lệ: `Sender: TObject` và hàm `external` C API được miễn kiểm tra tiền tố `A`.</p>
+<p><strong>Fix:</strong> Dùng `A*` cho tham số, `UPPER_SNAKE_CASE` cho hằng &gt;= 3 ký tự, và `P*` cho pointer type.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;type TItemPtr = ^TItem; const MaxItems = 64; procedure SetVal(val: Int32);</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;type PItemPtr = ^TItem; const MAX_ITEMS = 64; procedure SetVal(AVal: Int32);</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-003</p>
+</div>
+<div class="card err-card" id="err-lint_010" data-q="lint-010 gui / direct2d safety gọi beginpaint bên trong try hoặc thiếu endpaint trong finally nếu `beginpaint` trả `false` mà nằm trong `try`, khối `finally` vẫn gọi `endpaint` sai trạng thái; bản `lib-debug` sẽ cảnh báo cả khi vẽ ngoài `beginpaint`.">
+<h3><span class="badge badge-kind">GUI / Direct2D Safety</span> <code>LINT-010</code> &mdash; Gọi BeginPaint bên trong try hoặc thiếu EndPaint trong finally</h3>
+<p><strong>Where:</strong> Phương thức `DoPaint` hoặc hàm vẽ dùng `TD2DCanvas` (`gui.d2d`)</p>
+<p><strong>Cause:</strong> Nếu `BeginPaint` trả `False` mà nằm trong `try`, khối `finally` vẫn gọi `EndPaint` sai trạng thái; bản `lib-debug` sẽ cảnh báo cả khi vẽ ngoài `BeginPaint`.</p>
+<p><strong>Debug Tip:</strong> Build `--debug` để `lib-debug` (`gui.d2d`) in `[DEBUG gui.d2d]` ngay khi có lệnh vẽ gọi ngoài cặp BeginPaint/EndPaint.</p>
+<p><strong>Fix:</strong> Luôn kiểm tra `if (D = nil) or (not D.BeginPaint(...)) then Exit;` TRƯỚC `try`, rồi đặt `D.EndPaint();` trong `finally`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;try if D.BeginPaint(Handle, Dpi, W, H) then D.Clear(Bg); finally D.EndPaint(); end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if (D = nil) or (not D.BeginPaint(Handle, Dpi, W, H)) then Exit; try D.Clear(Bg); finally D.EndPaint(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> D2D_RECREATE</p>
+</div>
+<div class="card err-card" id="err-lint_011" data-q="lint-011 gui / observer lifecycle class có subscribecontrol / ftween nhưng destroy không hủy đăng ký/dừng animation sau khi control bị free, theme manager hoặc timer tick vẫn gọi callback vào vùng nhớ đã giải phóng gây crash.">
+<h3><span class="badge badge-kind">GUI / Observer Lifecycle</span> <code>LINT-011</code> &mdash; Class có SubscribeControl / FTween nhưng Destroy không hủy đăng ký/dừng animation</h3>
+<p><strong>Where:</strong> Class custom widget dùng `UiThemeManager()` hoặc `TUiTween` (`ui.theme`, `ui.animate`)</p>
+<p><strong>Cause:</strong> Sau khi control bị Free, theme manager hoặc timer tick vẫn gọi callback vào vùng nhớ đã giải phóng gây crash.</p>
+<p><strong>Debug Tip:</strong> Chạy test đổi theme Dark &lt;-&gt; Light liên tục và đóng cửa sổ khi tween đang chạy dưới `--debug`.</p>
+<p><strong>Fix:</strong> Trong `Destroy`: gọi `UiThemeManager().UnsubscribeControl(Self)`, `FTween.Stop()` và `FTween.OnStep := nil`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;constructor Create; begin UiThemeManager().SubscribeControl(Self); end; { không Destroy }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;destructor Destroy; begin UiThemeManager().UnsubscribeControl(Self); inherited Destroy(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-006, MEM_LEAK</p>
+</div>
+<div class="card err-card" id="err-lint_012" data-q="lint-012 performance / memory gọi setlength(arr, length(arr) + 1) lặp liên tục trong vòng lặp mỗi lần tăng 1 phần tử có thể sao chép toàn bộ mảng, biến thao tác đọc n dòng thành o(n^2) và áp lực heap lớn.">
+<h3><span class="badge badge-kind">Performance / Memory</span> <code>LINT-012</code> &mdash; Gọi SetLength(Arr, Length(Arr) + 1) lặp liên tục trong vòng lặp</h3>
+<p><strong>Where:</strong> Vòng lặp `for` / `while` / `repeat` nạp dữ liệu, parse hoặc vẽ</p>
+<p><strong>Cause:</strong> Mỗi lần tăng 1 phần tử có thể sao chép toàn bộ mảng, biến thao tác đọc N dòng thành O(N^2) và áp lực heap lớn.</p>
+<p><strong>Debug Tip:</strong> So sánh thời gian chạy dưới `Time.Stopwatch` trước và sau khi preallocate / nhân đôi `Cap := Cap * 2`.</p>
+<p><strong>Fix:</strong> Biết trước số lượng thì `SetLength(Arr, Total)` 1 lần; chưa biết thì tăng gấp đôi dung lượng `Cap` rồi cắt đúng cuối vòng lặp.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;while NextRow do begin SetLength(Rows, Length(Rows) + 1); Rows[High(Rows)] := R; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if Cnt &gt;= Cap then begin Cap := Cap * 2; SetLength(Rows, Cap); end; ... SetLength(Rows, Cnt);</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-008</p>
+</div>
+<div class="card err-card" id="err-lint_013" data-q="lint-013 correctness / 0-based string vòng lặp `1 to length(s)` hoặc truy cập `s[length(s)]` trên string 0-based khác delphi 1-based, blaise dùng chuỗi 0-based utf-8 nên lặp từ `1` bỏ sót ký tự đầu `s[0]` và `s[length(s)]` đọc trỏ null/vượt biên.">
+<h3><span class="badge badge-kind">Correctness / 0-based String</span> <code>LINT-013</code> &mdash; Vòng lặp `1 to Length(S)` hoặc truy cập `S[Length(S)]` trên string 0-based</h3>
+<p><strong>Where:</strong> Mọi hàm xử lý chuỗi Blaise (`string` đánh chỉ số `0 .. Length(S) - 1`)</p>
+<p><strong>Cause:</strong> Khác Delphi 1-based, Blaise dùng chuỗi 0-based UTF-8 nên lặp từ `1` bỏ sót ký tự đầu `S[0]` và `S[Length(S)]` đọc trỏ null/vượt biên.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra xem string có đang thiếu byte đầu hoặc trả về rác ở byte cuối hay không.</p>
+<p><strong>Fix:</strong> Luôn viết `for I := 0 to Length(S) - 1 do` và `Copy(S, Start0, Count)`; nhớ `Pos(...)` trả `-1` khi không thấy.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;for I := 1 to Length(S) do ProcessByte(S[I]);</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;for I := 0 to Length(S) - 1 do ProcessByte(S[I]);</code></pre></div>
+<p class="muted"><strong>See also:</strong> ERangeError, LINT-001</p>
+</div>
+<div class="card err-card" id="err-lint_014" data-q="lint-014 resource hygiene khởi tạo `.create(...)` cục bộ mà hàm không có khối `try..finally` khi ngoại lệ xảy ra giữa chừng, handle tệp/socket/db có thể chưa kịp đóng ngay ở điểm lỗi.">
+<h3><span class="badge badge-kind">Resource Hygiene</span> <code>LINT-014</code> &mdash; Khởi tạo `.Create(...)` cục bộ mà hàm không có khối `try..finally`</h3>
+<p><strong>Where:</strong> Tạo `TFileInputStream`, `TFileOutputStream`, `TMemDataset`, `TSqliteDb`, `TProcess`, `TStringList` cục bộ</p>
+<p><strong>Cause:</strong> Khi ngoại lệ xảy ra giữa chừng, handle tệp/socket/DB có thể chưa kịp đóng ngay ở điểm lỗi.</p>
+<p><strong>Debug Tip:</strong> Nếu đối tượng được trả về cho caller qua `Result := Obj` hoặc lưu vào field, linter sẽ tự bỏ qua.</p>
+<p><strong>Fix:</strong> Đặt ngay `try ... finally Obj.Free(); end;` (với stream gọi thêm `.Close()`).</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;FS := TFileOutputStream.Create(Path); FS.Write(Buf, N); FS.Free();</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;FS := TFileOutputStream.Create(Path); try FS.Write(Buf, N); finally FS.Close(); FS.Free(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> EInOutError, MEM_LEAK</p>
+</div>
+<div class="card err-card" id="err-lint_015" data-q="lint-015 structure / hygiene trùng unit trong `uses` hoặc khai báo member đảo thứ tự visibility trùng unit giữa `interface` và `implementation`, hoặc trộn lẫn tầm vực làm mã khó đọc và dễ nhầm quyền truy cập.">
+<h3><span class="badge badge-kind">Structure / Hygiene</span> <code>LINT-015</code> &mdash; Trùng unit trong `uses` hoặc khai báo member đảo thứ tự visibility</h3>
+<p><strong>Where:</strong> Đầu unit (`uses`) hoặc thân `class` (đảo `public` lên trước `private`/`protected`)</p>
+<p><strong>Cause:</strong> Trùng unit giữa `interface` và `implementation`, hoặc trộn lẫn tầm vực làm mã khó đọc và dễ nhầm quyền truy cập.</p>
+<p><strong>Debug Tip:</strong> Sửa cảnh báo đầu tiên từ trên xuống; giữ 1 danh sách `private -&gt; protected -&gt; public -&gt; published`.</p>
+<p><strong>Fix:</strong> Loại bỏ tên unit trùng trong `uses` và gom trường/method theo đúng thứ tự tầm vực chuẩn.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;TBox = class public A: Int32; private FVal: Int32; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;TBox = class private FVal: Int32; public property A: Int32 read FVal; end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-002</p>
+</div>
+<div class="card err-card" id="err-eparseerror" data-q="eparseerror compiler / syntax lỗi cú pháp trình biên dịch pascal (parser) thiếu `;`, thiếu `end`, viết `class function` thay vì `static function`, hoặc đặt `{` `}` trong comment `{ ... }` (không lồng được).">
+<h3><span class="badge badge-kind">Compiler / Syntax</span> <code>EParseError</code> &mdash; Lỗi cú pháp trình biên dịch Pascal (Parser)</h3>
+<p><strong>Where:</strong> Pha đọc/phân tích cú pháp trước khi kiểm tra kiểu</p>
+<p><strong>Cause:</strong> Thiếu `;`, thiếu `end`, viết `class function` thay vì `static function`, hoặc đặt `{` `}` trong comment `{ ... }` (không lồng được).</p>
+<p><strong>Debug Tip:</strong> Kiểm tra dòng ngay TRƯỚC vị trí dòng/cột compiler báo; dùng `(* ... *)` cho comment chứa dấu ngoặc nhọn.</p>
+<p><strong>Fix:</strong> Sửa dấu câu/từ khóa theo đúng chuẩn Object Pascal / Blaise.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;{ Demo {{key}} } class function TApp.Build(): TApp;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;(* Demo {{key}} *) static function TApp.Build(): TApp;</code></pre></div>
+<p class="muted"><strong>See also:</strong> STATIC_METHOD, ESemanticError</p>
+</div>
+<div class="card err-card" id="err-esemanticerror" data-q="esemanticerror compiler / semantic lỗi tên biểu tượng, kiểu dữ liệu hoặc chữ ký hàm (semantic) chưa thêm unit cần thiết vào `uses`, sai kiểu tham số, hoặc dùng `integer` mà chưa đổi sang `int32` (hay chưa `uses classicpascaltypes`).">
+<h3><span class="badge badge-kind">Compiler / Semantic</span> <code>ESemanticError</code> &mdash; Lỗi tên biểu tượng, kiểu dữ liệu hoặc chữ ký hàm (Semantic)</h3>
+<p><strong>Where:</strong> Pha kiểm tra kiểu và độ khả kiến (`private`/`protected`/`public`)</p>
+<p><strong>Cause:</strong> Chưa thêm unit cần thiết vào `uses`, sai kiểu tham số, hoặc dùng `Integer` mà chưa đổi sang `Int32` (hay chưa `uses ClassicPascalTypes`).</p>
+<p><strong>Debug Tip:</strong> Dùng `libinfo --search &lt;TênSymbol&gt;` hoặc `pascal_ide` (Ctrl+Space / problems panel) để xem đúng unit &amp; signature.</p>
+<p><strong>Fix:</strong> Bổ sung đúng unit vào `uses` hoặc sửa kiểu biến/tham số khớp khai báo trong `.a`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;var X: Integer; SL: TStringList; { thiếu ClassicPascalTypes / Classes }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;uses Classes; var X: Int32; SL: TStringList;</code></pre></div>
+<p class="muted"><strong>See also:</strong> UNIT_NOT_FOUND, LINT-001</p>
+</div>
+<div class="card err-card" id="err-unit_not_found" data-q="unit_not_found compiler / search path không tìm thấy unit hoặc chưa có đường dẫn tìm kiếm (`--unit-path`) unit nằm ở thư mục con (`src\`, thư viện khác) chưa khai báo trong `unit-path=` hoặc dùng `blaise.cfg` sai vị trí.">
+<h3><span class="badge badge-kind">Compiler / Search Path</span> <code>UNIT_NOT_FOUND</code> &mdash; Không tìm thấy unit hoặc chưa có đường dẫn tìm kiếm (`--unit-path`)</h3>
+<p><strong>Where:</strong> Pha nạp dependency trước khi biên dịch</p>
+<p><strong>Cause:</strong> Unit nằm ở thư mục con (`src\`, thư viện khác) chưa khai báo trong `unit-path=` hoặc dùng `blaise.cfg` sai vị trí.</p>
+<p><strong>Debug Tip:</strong> Chạy `pascal --print-unit-paths` hoặc `pbuild graph` để kiểm tra toàn bộ thư mục đang tìm.</p>
+<p><strong>Fix:</strong> Thêm `unit-path=src; ..\common` trong `project.ini`, hoặc truyền `--unit-path` khi gọi `pascal.exe`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;pascal --source src\main.pas { trong đó src\ dùng thư mục deps\ nhưng không truyền --unit-path }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;unit-path=src; deps  trong project.ini rồi chạy `pbuild build`</code></pre></div>
+<p class="muted"><strong>See also:</strong> IFACE_MISMATCH, DUPLICATE_LABEL</p>
+</div>
+<div class="card err-card" id="err-iface_mismatch" data-q="iface_mismatch build / unit cache sai lệch chữ ký `.o` / `.a` với bản `pascal.exe` hiện tại bạn vừa nâng cấp/sửa `pascal.exe` nhưng `.pbuild-cache` hoặc file `.a` vẫn giữ mã máy/hash biên dịch từ bản `pascal.exe` cũ.">
+<h3><span class="badge badge-kind">Build / Unit Cache</span> <code>IFACE_MISMATCH</code> &mdash; Sai lệch chữ ký `.o` / `.a` với bản `pascal.exe` hiện tại</h3>
+<p><strong>Where:</strong> Đọc `.blaise.iface` từ `.pbuild-cache` hoặc `lib\*.a`</p>
+<p><strong>Cause:</strong> Bạn vừa nâng cấp/sửa `pascal.exe` nhưng `.pbuild-cache` hoặc file `.a` vẫn giữ mã máy/hash biên dịch từ bản `pascal.exe` cũ.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra xem `pascal.exe` có bị chỉnh sửa sau khi build `lib\*.a` hay `.pbuild-cache` còn file cũ không.</p>
+<p><strong>Fix:</strong> Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Biên dịch lại compiler xong chạy thẳng `pbuild build` với .pbuild-cache cũ</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;win64\build-release.ps1 -&gt; pbuild rebuild</code></pre></div>
+<p class="muted"><strong>See also:</strong> UNIT_NOT_FOUND</p>
+</div>
+<div class="card err-card" id="err-static_method" data-q="static_method blaise language rule dùng `class function/procedure/var` thay cho `static` blaise giữ từ khóa `class` cho `class operator`, còn method/field/property cấp lớp phải dùng `static`.">
+<h3><span class="badge badge-kind">Blaise Language Rule</span> <code>STATIC_METHOD</code> &mdash; Dùng `class function/procedure/var` thay cho `static`</h3>
+<p><strong>Where:</strong> Khai báo method/field gắn với bản thân class (không nhận Self)</p>
+<p><strong>Cause:</strong> Blaise giữ từ khóa `class` cho `class operator`, còn method/field/property cấp lớp phải dùng `static`.</p>
+<p><strong>Debug Tip:</strong> Thường báo lỗi parse ngay từ chữ `class function` hoặc `class procedure`.</p>
+<p><strong>Fix:</strong> Đổi `class function` / `class procedure` thành `static function` / `static procedure`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;class function CreateDefault: TConfig;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;static function CreateDefault: TConfig;</code></pre></div>
+<p class="muted"><strong>See also:</strong> EParseError</p>
+</div>
+<div class="card err-card" id="err-pointer_temp_array" data-q="pointer_temp_array blaise memory safety gọi `pointer(funcreturningdynarray())` trên giá trị tạm kết quả mảng động từ hàm được giải phóng ở cuối biểu thức; lấy `pointer(...)` trực tiếp sẽ trỏ tới vùng nhớ vừa giải phóng.">
+<h3><span class="badge badge-kind">Blaise Memory Safety</span> <code>POINTER_TEMP_ARRAY</code> &mdash; Gọi `Pointer(FuncReturningDynArray())` trên giá trị tạm</h3>
+<p><strong>Where:</strong> Ép kiểu `Pointer(...)` khi gọi Win32 API (ví dụ `CopyFileW`, `Utf8ToWide`)</p>
+<p><strong>Cause:</strong> Kết quả mảng động từ hàm được giải phóng ở cuối biểu thức; lấy `Pointer(...)` trực tiếp sẽ trỏ tới vùng nhớ vừa giải phóng.</p>
+<p><strong>Debug Tip:</strong> Trình biên dịch chặn ngay ở bước semantic bằng thông báo rõ dòng/cột.</p>
+<p><strong>Fix:</strong> Gán kết quả mảng động vào biến cục bộ trước rồi mới truyền `Pointer(VarBuf)`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;CopyFileW(Pointer(Utf8ToWide(Src)), Pointer(Utf8ToWide(Dst)), 0);</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;WSrc := Utf8ToWide(Src); WDst := Utf8ToWide(Dst); CopyFileW(Pointer(WSrc), Pointer(WDst), 0);</code></pre></div>
+<p class="muted"><strong>See also:</strong> ESemanticError</p>
+</div>
+<div class="card err-card" id="err-duplicate_label" data-q="duplicate_label assembler / unit structure trùng nhãn hàm/symbol trong nội bộ asm hoặc định nghĩa trùng tên khai báo 2 hàm không đánh dấu `overload` trùng tên nhau trong cùng unit/class, hoặc lỡ dán 2 thân hàm giống nhau.">
+<h3><span class="badge badge-kind">Assembler / Unit Structure</span> <code>DUPLICATE_LABEL</code> &mdash; Trùng nhãn hàm/symbol trong nội bộ asm hoặc định nghĩa trùng tên</h3>
+<p><strong>Where:</strong> Pha assemble nội bộ (`Internal assembler error: duplicate label`)</p>
+<p><strong>Cause:</strong> Khai báo 2 hàm không đánh dấu `overload` trùng tên nhau trong cùng unit/class, hoặc lỡ dán 2 thân hàm giống nhau.</p>
+<p><strong>Debug Tip:</strong> Tìm tên hàm xuất hiện sau `duplicate label:` trong file `.pas` tương ứng.</p>
+<p><strong>Fix:</strong> Xóa thân hàm bị lặp hoặc thêm directive `overload;` khi nạp chồng khác tham số.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;function Foo(A: Int32): Int32; begin end; function Foo(A: Int32): Int32; begin end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;function Foo(A: Int32): Int32; overload; ... function Foo(const S: string): Int32; overload;</code></pre></div>
+<p class="muted"><strong>See also:</strong> EParseError</p>
+</div>
+<div class="card err-card" id="err-link_undef" data-q="link_undef linker / imports thiếu symbol khi link (`undefined symbol`) một class method đã khai báo ở phần class nhưng quên viết thân ở `implementation`, hoặc unit cần `.a`/`.dll` chưa có trong `lib=` / `blaise.cfg`.">
+<h3><span class="badge badge-kind">Linker / Imports</span> <code>LINK_UNDEF</code> &mdash; Thiếu symbol khi link (`undefined symbol`)</h3>
+<p><strong>Where:</strong> Pha link ELF/PE cuối cùng</p>
+<p><strong>Cause:</strong> Một class method đã khai báo ở phần class nhưng quên viết thân ở `implementation`, hoặc unit cần `.a`/`.dll` chưa có trong `lib=` / `blaise.cfg`.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra tên symbol bị thiếu: `TenClass_TenMethod` là thiếu thân method; `_imp_*` là sai tên hàm DLL external.</p>
+<p><strong>Fix:</strong> Viết đủ phần thân ở `implementation` hoặc bổ sung `--lib` / tên DLL đúng chính tả Win32 (`kernel32`, `ws2_32`, `advapi32`).</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;TApp = class procedure Run; end; { quên viết procedure TApp.Run; }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;procedure TApp.Run; begin end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> IFACE_MISMATCH, ESqliteError</p>
+</div>
+<div class="card err-card" id="err-erangeerror" data-q="erangeerror runtime / bounds truy cập vượt biên mảng hoặc chuỗi nhầm chỉ số 1-based trên chuỗi/mảng động 0-based của blaise hoặc quên kiểm tra mảng rỗng trước khi lấy `arr[0]`.">
+<h3><span class="badge badge-kind">Runtime / Bounds</span> <code>ERangeError</code> &mdash; Truy cập vượt biên mảng hoặc chuỗi</h3>
+<p><strong>Where:</strong> Mọi phép lấy chỉ số `Arr[I]` / `S[I]` khi chỉ số `&lt; 0` hoặc `&gt;= Length(...)`</p>
+<p><strong>Cause:</strong> Nhầm chỉ số 1-based trên chuỗi/mảng động 0-based của Blaise hoặc quên kiểm tra mảng rỗng trước khi lấy `Arr[0]`.</p>
+<p><strong>Debug Tip:</strong> Build bằng `pbuild debug` (dùng `lib-debug\`) và đặt breakpoint ở `pdr` để xem đúng giá trị biến đếm lúc văng exception.</p>
+<p><strong>Fix:</strong> Kiểm tra `(I &gt;= 0) and (I &lt; Length(Arr))` trước khi đọc/ghi.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Result := Items[Count];</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if (Idx &gt;= 0) and (Idx &lt; Length(Items)) then Result := Items[Idx];</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-013, EAccessViolation</p>
+</div>
+<div class="card err-card" id="err-edivbyzero" data-q="edivbyzero runtime / arithmetic chia cho 0 (nguyên `div`/`mod` hoặc số thực `/`) chia trước khi kiểm tra số phần tử / kích thước chiều rộng/cao màn hình (khi control vừa tạo chưa có kích thước `clientwidth = 0`).">
+<h3><span class="badge badge-kind">Runtime / Arithmetic</span> <code>EDivByZero</code> &mdash; Chia cho 0 (nguyên `div`/`mod` hoặc số thực `/`)</h3>
+<p><strong>Where:</strong> Phép chia layout (`AvailW div ColCount`), tính tỷ lệ phần trăm, benchmark</p>
+<p><strong>Cause:</strong> Chia trước khi kiểm tra số phần tử / kích thước chiều rộng/cao màn hình (khi control vừa tạo chưa có kích thước `ClientWidth = 0`).</p>
+<p><strong>Debug Tip:</strong> Đặc biệt hay gặp trong `Realign` hoặc `DoPaint` lúc cửa sổ bị minimize (`Width = 0`, `Height = 0`).</p>
+<p><strong>Fix:</strong> Luôn chặn `if Cols &lt;= 0 then Exit;` hoặc `Max(1, Denom)` trước khi chia.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;ColW := ClientWidth div ColumnCount;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if ColumnCount &gt; 0 then ColW := ClientWidth div ColumnCount else ColW := 0;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LAYOUT_CLIP</p>
+</div>
+<div class="card err-card" id="err-eaccessviolation" data-q="eaccessviolation runtime / pointer &amp; win32 truy cập con trỏ nil hoặc handle win32/com đã hủy gọi method trên biến chưa `create`, hoặc callback win32 (`wndproc`/timer/thread) chạm tới form/control vừa bị hủy.">
+<h3><span class="badge badge-kind">Runtime / Pointer &amp; Win32</span> <code>EAccessViolation</code> &mdash; Truy cập con trỏ nil hoặc handle Win32/COM đã hủy</h3>
+<p><strong>Where:</strong> Dereference `nil`, gọi hàm trên object đã Free, hoặc HWND đóng bất ngờ</p>
+<p><strong>Cause:</strong> Gọi method trên biến chưa `Create`, hoặc callback Win32 (`WndProc`/timer/thread) chạm tới form/control vừa bị hủy.</p>
+<p><strong>Debug Tip:</strong> Build `pbuild debug` và chạy dưới `pdr` hoặc `pascal_ide` F9 để lấy full backtrace `frames`.</p>
+<p><strong>Fix:</strong> Kiểm tra `if Obj = nil then Exit;`, hủy timer/thread trước khi Free form và gắn `[Weak]` ở slot callback.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Form.Caption := &#39;OK&#39;; { khi Form = nil }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if Form &lt;&gt; nil then Form.Caption := &#39;OK&#39;;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ARC_CYCLE, OWNER_VS_PARENT</p>
+</div>
+<div class="card err-card" id="err-econverterror" data-q="econverterror runtime / parsing ép kiểu chuỗi sang số/ngày thất bại (`strtoint`, `strtofloat`) chuỗi rỗng, còn khoảng trắng dư hoặc chứa chữ không phải số.">
+<h3><span class="badge badge-kind">Runtime / Parsing</span> <code>EConvertError</code> &mdash; Ép kiểu chuỗi sang số/ngày thất bại (`StrToInt`, `StrToFloat`)</h3>
+<p><strong>Where:</strong> Đọc cấu hình, parse CSV/INI hoặc ô nhập liệu của người dùng</p>
+<p><strong>Cause:</strong> Chuỗi rỗng, còn khoảng trắng dư hoặc chứa chữ không phải số.</p>
+<p><strong>Debug Tip:</strong> In nguyên chuỗi đầu vào trước khi gọi `StrToInt` trong nhánh `except`.</p>
+<p><strong>Fix:</strong> Dùng `StrToIntDef(Trim(S), 0)`, `StrToInt64Def`, hoặc `TryStrToFloat(Trim(S), Val)` cho input không tin cậy.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Port := StrToInt(Ini.ReadString(&#39;net&#39;, &#39;port&#39;, &#39;&#39;));</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;Port := StrToIntDef(Trim(Ini.ReadString(&#39;net&#39;, &#39;port&#39;, &#39;8080&#39;)), 8080);</code></pre></div>
+<p class="muted"><strong>See also:</strong> EDatabaseError</p>
+</div>
+<div class="card err-card" id="err-einouterror" data-q="einouterror runtime / file i/o lỗi đọc/ghi tệp hoặc thư mục không tồn tại đường dẫn không tồn tại, thư mục cha chưa được tạo, tệp đang bị process khác khóa, hoặc thiếu quyền ghi.">
+<h3><span class="badge badge-kind">Runtime / File I/O</span> <code>EInOutError</code> &mdash; Lỗi đọc/ghi tệp hoặc thư mục không tồn tại</h3>
+<p><strong>Where:</strong> `Streams` (`TFileInputStream`/`TFileOutputStream`), `IO.Files` (`FindFiles`, `ListDirectory`)</p>
+<p><strong>Cause:</strong> Đường dẫn không tồn tại, thư mục cha chưa được tạo, tệp đang bị process khác khóa, hoặc thiếu quyền ghi.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra đường dẫn tuyệt đối đã `ExpandFileName` xem thư mục cha đã có chưa.</p>
+<p><strong>Fix:</strong> Kiểm tra `FileExists` trước khi đọc và gọi `ForceDirectories(ExtractFilePath(ExpandFileName(Path)))` trước khi tạo tệp.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;FS := TFileOutputStream.Create(&#39;out\data\log.txt&#39;);</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;ForceDirectories(ExtractFilePath(ExpandFileName(P))); FS := TFileOutputStream.Create(P);</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-014</p>
+</div>
+<div class="card err-card" id="err-einvalidoperation" data-q="einvalidoperation runtime / state machine gọi thao tác không hợp lệ với trạng thái đối tượng hiện tại ví dụ gọi `pop`/`dequeue` trên hàng đợi rỗng hoặc gọi `post()` khi không ở `dsedit`/`dsinsert`.">
+<h3><span class="badge badge-kind">Runtime / State Machine</span> <code>EInvalidOperation</code> &mdash; Gọi thao tác không hợp lệ với trạng thái đối tượng hiện tại</h3>
+<p><strong>Where:</strong> `TDataSet` (sửa khi chưa mở), `TBinaryReader`, collection/queue rỗng</p>
+<p><strong>Cause:</strong> Ví dụ gọi `Pop`/`Dequeue` trên hàng đợi rỗng hoặc gọi `Post()` khi không ở `dsEdit`/`dsInsert`.</p>
+<p><strong>Debug Tip:</strong> Chạy bản `--debug` (`lib-debug\`) để nhận thêm chi tiết tên class/method và trạng thái hiện tại.</p>
+<p><strong>Fix:</strong> Kiểm tra điều kiện tiền đề (`Active`, `State in [dsEdit, dsInsert]`, `Count &gt; 0`) trước khi gọi.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;DS.FieldByName(&#39;name&#39;).AsString := &#39;X&#39;; { quên Open() hoặc Edit() }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if not DS.Active then DS.Open(); DS.Edit(); DS.FieldByName(&#39;name&#39;).AsString := &#39;X&#39;; DS.Post();</code></pre></div>
+<p class="muted"><strong>See also:</strong> EDatabaseError</p>
+</div>
+<div class="card err-card" id="err-arc_cycle" data-q="arc_cycle memory / architecture vòng tham chiếu mạnh (strong reference cycle) dưới arc arc chỉ giải phóng khi refcount về 0. nếu a giữ b và b giữ a bằng tham chiếu mạnh, cả hai tồn tại tới hết chương trình.">
+<h3><span class="badge badge-kind">Memory / Architecture</span> <code>ARC_CYCLE</code> &mdash; Vòng tham chiếu mạnh (Strong Reference Cycle) dưới ARC</h3>
+<p><strong>Where:</strong> Quan hệ cha-con, Observer-Subscriber, DataSource-DataLink, Closure bắt `Self`</p>
+<p><strong>Cause:</strong> ARC chỉ giải phóng khi refcount về 0. Nếu A giữ B và B giữ A bằng tham chiếu mạnh, cả hai tồn tại tới hết chương trình.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra số object leak với `--debug`; nếu toàn bộ cây Form/Control cùng bị giữ lại thì chắc chắn còn 1 vòng `[Weak]` hoặc `FOn*` chưa cắt.</p>
+<p><strong>Fix:</strong> 1) Gắn `[Weak]` chiều con -&gt; cha; 2) Dùng box wrapper `[Weak]` cho danh sách listener; 3) Gán `FOn* := nil` trong `Destroy`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;TChild = class private FParent: TParent; end;</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;TChild = class private [Weak] FParent: TParent; end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-005, LINT-006, MEM_LEAK</p>
+</div>
+<div class="card err-card" id="err-mem_leak" data-q="mem_leak runtime / debug (--debug) báo cáo rò rỉ bộ nhớ từ trình theo dõi arc/heap (`--debug`) có khối nhớ cấp phát chưa được giải phóng (`getmem` quên `freemem`), hoặc tồn tại `arc_cycle`.">
+<h3><span class="badge badge-kind">Runtime / Debug (--debug)</span> <code>MEM_LEAK</code> &mdash; Báo cáo rò rỉ bộ nhớ từ trình theo dõi ARC/Heap (`--debug`)</h3>
+<p><strong>Where:</strong> Cuối vòng đời chương trình khi biên dịch với `--debug` / `-d BLAISE_MEM_DEBUG`</p>
+<p><strong>Cause:</strong> Có khối nhớ cấp phát chưa được giải phóng (`GetMem` quên `FreeMem`), hoặc tồn tại `ARC_CYCLE`.</p>
+<p><strong>Debug Tip:</strong> Dùng `pbuild test --debug`: bộ test mẫu của SDK luôn kiểm tra exit code `0` và output không chứa chữ `leak`.</p>
+<p><strong>Fix:</strong> Kiểm tra cặp `Create/Free`, `GetMem/FreeMem`, các biến toàn cục giữ interface/object lúc thoát và xử lý `LINT-005`/`LINT-006`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;GetMem(Buf, 256); { quên FreeMem }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;GetMem(Buf, 256); try ... finally FreeMem(Buf); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ARC_CYCLE, LINT-005, LINT-006</p>
+</div>
+<div class="card err-card" id="err-d2d_recreate" data-q="d2d_recreate gui / direct2d mất rendertarget direct2d (`d2derr_recreate_target`) hoặc vẽ đen màn hình directx tái tạo device hoặc control giữ nhầm con trỏ brush/render target sau khi reset.">
+<h3><span class="badge badge-kind">GUI / Direct2D</span> <code>D2D_RECREATE</code> &mdash; Mất RenderTarget Direct2D (`D2DERR_RECREATE_TARGET`) hoặc vẽ đen màn hình</h3>
+<p><strong>Where:</strong> `gui.d2d.pas`, `libflatui`, `lib2dui` khi đổi DPI màn hình, Sleep/Lock máy hoặc resize mạnh</p>
+<p><strong>Cause:</strong> DirectX tái tạo device hoặc control giữ nhầm con trỏ brush/render target sau khi reset.</p>
+<p><strong>Debug Tip:</strong> Trong `lib-debug\`, `TD2DCanvas` tự log `[DEBUG gui.d2d]` ra `StdErr` nếu có thao tác vẽ sai thứ tự `BeginPaint/EndPaint`.</p>
+<p><strong>Fix:</strong> Luôn vẽ trong `DoPaint` qua `TD2DCanvas`, không lưu raw `FRenderTarget` ra ngoài và bọc `try..finally D.EndPaint()`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;C := FCanvas.Create(); C.FillRect(...); { không kiểm tra BeginPaint }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if D.BeginPaint(Handle, EffectiveDpi(), PW, PH) then try D.FillRect(...); finally D.EndPaint(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-010</p>
+</div>
+<div class="card err-card" id="err-owner_vs_parent" data-q="owner_vs_parent gui / ownership nhầm lẫn `owner` (`create(aowner)`) và `parent` (`ctrl.parent := panel`) `owner` chịu trách nhiệm gọi `free` toàn bộ cây (`tcomponent.destroy`), còn `parent` quản lý hwnd hiển thị &amp; sắp xếp (`twincontrol`).">
+<h3><span class="badge badge-kind">GUI / Ownership</span> <code>OWNER_VS_PARENT</code> &mdash; Nhầm lẫn `Owner` (`Create(AOwner)`) và `Parent` (`Ctrl.Parent := Panel`)</h3>
+<p><strong>Where:</strong> Tạo control động trên Form / Panel / Layout container (`gui.controls`, `ui.layout`)</p>
+<p><strong>Cause:</strong> `Owner` chịu trách nhiệm gọi `Free` toàn bộ cây (`TComponent.Destroy`), còn `Parent` quản lý HWND hiển thị &amp; sắp xếp (`TWinControl`).</p>
+<p><strong>Debug Tip:</strong> Nếu `Create(nil)` mà chỉ gán `Parent := Form`, khi `Form.Free()` các control con sẽ không tự giải phóng!</p>
+<p><strong>Fix:</strong> Luôn truyền `Owner` đúng vòng đời (`TButton.Create(Form)`), rồi mới gán `Parent` (`Btn.Parent := Panel`).</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Btn := TButton.Create(nil); Btn.Parent := Form; { leak khi Form đóng }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;Btn := TButton.Create(Form); Btn.Parent := SubPanel;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ARC_CYCLE, MEM_LEAK</p>
+</div>
+<div class="card err-card" id="err-layout_clip" data-q="layout_clip gui / responsive layout mất phần nội dung dưới cùng khi thu nhỏ cửa sổ hoặc sai scroll range đặt control theo tọa độ cứng (`setbounds`) thay vì container layout, hoặc quên cập nhật `scrollcontentheight` / `autoscroll` sau khi `realign()`.">
+<h3><span class="badge badge-kind">GUI / Responsive Layout</span> <code>LAYOUT_CLIP</code> &mdash; Mất phần nội dung dưới cùng khi thu nhỏ cửa sổ hoặc sai scroll range</h3>
+<p><strong>Where:</strong> Dùng container `TUiStackLayout`, `TUiFlexLayout`, `TUiScrollBox` (`ui.layout`, `flat.*`)</p>
+<p><strong>Cause:</strong> Đặt control theo tọa độ cứng (`SetBounds`) thay vì container layout, hoặc quên cập nhật `ScrollContentHeight` / `AutoScroll` sau khi `Realign()`.</p>
+<p><strong>Debug Tip:</strong> Kiểm tra xem panel cha đã đặt `Align := alClient` hoặc `AutoScroll := True` chưa.</p>
+<p><strong>Fix:</strong> Dùng `TUiDockLayout` + `TUiFlexLayout`/`TUiGridLayout` và bọc bằng `BeginUpdate/EndUpdate`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Panel.SetBounds(0, 500, 800, 300); { bị cắt ở màn 768px }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;Lay := TUiDockLayout.Create(Form); Lay.Parent := Form; Lay.Align := alClient;</code></pre></div>
+<p class="muted"><strong>See also:</strong> LINT-007</p>
+</div>
+<div class="card err-card" id="err-esqliteerror" data-q="esqliteerror database / sqlite lỗi sqlite hoặc thiếu thư viện động `sqlite3.dll` câu lệnh sql sai tên bảng/cột, vi phạm ràng buộc unique/not null, hoặc thiếu `sqlite3.dll` 64-bit cùng thư mục `.exe`/`path`.">
+<h3><span class="badge badge-kind">Database / SQLite</span> <code>ESqliteError</code> &mdash; Lỗi SQLite hoặc thiếu thư viện động `sqlite3.dll`</h3>
+<p><strong>Where:</strong> `Data.Sqlite` (`TSqliteDb`, `TSqliteStmt`) và `db.sqlite` (`TSqliteDataset`)</p>
+<p><strong>Cause:</strong> Câu lệnh SQL sai tên bảng/cột, vi phạm ràng buộc UNIQUE/NOT NULL, hoặc thiếu `sqlite3.dll` 64-bit cùng thư mục `.exe`/`PATH`.</p>
+<p><strong>Debug Tip:</strong> Gọi `IsSqliteAvailable()` trước khi mở DB; luôn dùng `Prepare` + `BindText`/`BindInt64` tránh lỗi nháy đơn SQL.</p>
+<p><strong>Fix:</strong> Kiểm tra `sqlite3.dll` (x64) và dùng câu lệnh tham số hóa hoặc `TSqliteDataset` với `KeyField`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Db.Exec(&#39;INSERT INTO users VALUES (&#39;&#39;&#39; + Name + &#39;&#39;&#39;)&#39;);</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;St := Db.Prepare(&#39;INSERT INTO users(name) VALUES (?)&#39;); try St.BindText(1, Name); St.Step(); finally St.FinalizeStmt(); St.Free(); end;</code></pre></div>
+<p class="muted"><strong>See also:</strong> EDatabaseError</p>
+</div>
+<div class="card err-card" id="err-edatabaseerror" data-q="edatabaseerror database / libdb lỗi thao tác dataset (`fieldbyname` không thấy, `required` rỗng, chưa `open`) truy cập tên field sai chính tả, `post()` bỏ trống trường `required := true`, hoặc ghi giá trị khi dataset đang `dsinactive`.">
+<h3><span class="badge badge-kind">Database / libdb</span> <code>EDatabaseError</code> &mdash; Lỗi thao tác Dataset (`FieldByName` không thấy, `Required` rỗng, chưa `Open`)</h3>
+<p><strong>Where:</strong> `db.core` (`TDataSet`/`TField`), `db.mem` (`TMemDataset`), `db.sqlite` (`TSqliteDataset`)</p>
+<p><strong>Cause:</strong> Truy cập tên field sai chính tả, `Post()` bỏ trống trường `Required := True`, hoặc ghi giá trị khi Dataset đang `dsInactive`.</p>
+<p><strong>Debug Tip:</strong> Khi build bằng `pbuild debug` (`lib-debug\`), `libdb.a` sẽ in kèm tên method (`db.core.TDataSet.FieldByName`), `RecNo` và danh sách mọi field hợp lệ!</p>
+<p><strong>Fix:</strong> Mở Dataset bằng `Open()`, kiểm tra `FieldIndexOf(Name) &gt;= 0` nếu cột động, và gán đủ các cột `Required` trước `Post()`.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;DS.FieldByName(&#39;emial&#39;).AsString := &#39;a@b.com&#39;; { sai tên cột }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;if DS.FieldIndexOf(&#39;email&#39;) &gt;= 0 then DS.FieldByName(&#39;email&#39;).AsString := &#39;a@b.com&#39;;</code></pre></div>
+<p class="muted"><strong>See also:</strong> ESqliteError, EInvalidOperation</p>
+</div>
+<div class="card err-card" id="err-net_tls" data-q="net_tls networking / http / tls kết nối mạng hoặc https thất bại / treo chờ phản hồi gọi url `https://` nhưng quên `uses net.http.client.tls;`, server chưa lắng nghe port, hoặc quên đặt `connecttimeoutms`/`readtimeoutms`.">
+<h3><span class="badge badge-kind">Networking / HTTP / TLS</span> <code>NET_TLS</code> &mdash; Kết nối mạng hoặc HTTPS thất bại / treo chờ phản hồi</h3>
+<p><strong>Where:</strong> `Net.Http.Client`, `Net.Http.Client.Tls`, `Net.Http.Server`, `Net.Tcp`</p>
+<p><strong>Cause:</strong> Gọi URL `https://` nhưng quên `uses Net.Http.Client.Tls;`, server chưa lắng nghe port, hoặc quên đặt `ConnectTimeoutMs`/`ReadTimeoutMs`.</p>
+<p><strong>Debug Tip:</strong> Thử gọi trên loopback `127.0.0.1` với HTTP thường trước để tách lỗi mạng/firewall khỏi lỗi chứng chỉ TLS.</p>
+<p><strong>Fix:</strong> Thêm `uses Net.Http.Client.Tls` khi gọi HTTPS, luôn cấu hình timeout trên `THttpClient`, và chạy server trên thread riêng nếu gọi trong GUI.</p>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Client.Get(&#39;https://example.com&#39;); { quên Net.Http.Client.Tls }</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;uses Net.Http.Client, Net.Http.Client.Tls; Client.ConnectTimeoutMs := 5000; Resp := Client.Get(&#39;https://example.com&#39;);</code></pre></div>
+<p class="muted"><strong>See also:</strong> EInOutError</p>
+</div>
+<script>(function(){var f=document.getElementById("errFilter");if(!f)return;f.addEventListener("input",function(){var q=f.value.trim().toLowerCase();document.querySelectorAll(".err-card").forEach(function(c){var dq=c.getAttribute("data-q")||"";c.style.display=(!q||dq.indexOf(q)>=0)?"":"none";});});})();</script>
+<footer class="doc-footer">
+  Generated automatically by <strong>libinfo 1.3.0</strong> &bull; Blaise Object Pascal Windows x64 SDK &bull; Author: Nguyễn Đức Thịnh
+</footer>
+</main></div>
+<script src="assets/search_index.js"></script>
+<script src="assets/app.js"></script>
+</body></html>

@@ -55,7 +55,9 @@ uses
 
 const
   IFACE_MAGIC   = 'BLAISE-IFACE';
-  IFACE_VERSION = 42; { v42: ROUT carries ExternalLib after IsVarArgs so
+  IFACE_VERSION = 43; { v43: TRoutineSig carries IsAbstract after IsOverride in
+                          EncodeMethodSig / ReadMethodSig.
+                        v42: ROUT carries ExternalLib after IsVarArgs so
                           Windows external '<dll>' ABI and imports round-trip.
                         v41: an 'enum' TYPE entry carries its members'
                           display names after the members (ADR-0143).
@@ -727,6 +729,7 @@ begin
     EncodeQualRefParts(AR.ReturnType.UnitName, AR.ReturnType.TypeName) +
     EncodeBool (AR.IsVirtual) +
     EncodeBool (AR.IsOverride) +
+    EncodeBool (AR.IsAbstract) +
     EncodeLpstr(AR.ResolvedEmitName) +
     EncodeLpstr(IntToStr(AR.VTableSlot)) +
     { static-method flag — distinct from VTableSlot (both static and final
@@ -2673,6 +2676,7 @@ begin
   Result.ReturnType  := MakeQualRef(RefUnit, RefType);
   Result.IsVirtual   := DecodeBool(AText, APos);
   Result.IsOverride  := DecodeBool(AText, APos);
+  Result.IsAbstract  := DecodeBool(AText, APos);
   Result.ResolvedEmitName := ReadLpstrAt(AText, APos);
   Result.VTableSlot  := StrToInt(ReadLpstrAt(AText, APos));
   { Order must mirror EncodeMethodSig: IsStatic follows VTableSlot, then

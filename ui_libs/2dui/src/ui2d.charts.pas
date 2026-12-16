@@ -300,12 +300,12 @@ begin
   FShowShadow := True;
   SetLength(FSeries, 0);
   SetLength(FLabels, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TLineChart.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -503,12 +503,12 @@ begin
   FShowBorder := True;
   FShowShadow := True;
   SetLength(FBars, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TBarChart.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -632,12 +632,12 @@ begin
   FShowBorder := True;
   FShowShadow := True;
   SetLength(FSlices, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TPieChart.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -773,12 +773,12 @@ begin
   FCornerRadius := 8.0;
   FShowBorder := True;
   FShowShadow := True;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TGaugeControl.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -899,12 +899,12 @@ begin
   FShowBorder := True;
   FShowShadow := False;
   SetLength(FValues, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TSparkline.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

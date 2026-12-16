@@ -38,6 +38,7 @@ type
     FlatUiLib: string;
     Ui2DLib: string;
     DbLib: string;
+    DelphiLib: string;
   end;
 
   TProjectInfo = record
@@ -48,6 +49,7 @@ type
     Name: string;
     MainFile: string;
     OutputFile: string;
+    DebugOutputFile: string;
     ProjType: string;
     Mode: string;
     UnitPaths: TStringArray;
@@ -94,6 +96,7 @@ type
 
 function DiscoverSdkPaths(out ASdk: TSdkPaths): Boolean;
 function LoadProjectIni(const AIniPath: string; out AInfo: TProjectInfo): Boolean;
+function GetDebugOutputExe(const AInfo: TProjectInfo): string;
 function OpenWorkspaceFolder(const ADir: string; out AInfo: TProjectInfo): Boolean;
 function CreateDefaultProjectIni(const ADir, AName, AMainFile: string;
   AIsGui: Boolean; out AIniPath: string): Boolean;
@@ -137,6 +140,9 @@ function ExportLibInfoDocs(const ASdk: TSdkPaths; const ALibPath, AUnitName, AOu
   AAsMarkdown: Boolean; out AOutput: string): Boolean;
 function ExportLibInfoHtmlSite(const ASdk: TSdkPaths; const AOutDir: string;
   out AOutput: string): Boolean;
+function ExplainDiagnosticCode(const ASdk: TSdkPaths; const ACode: string;
+  out AOutput: string): Boolean;
+function ExtractExplainCode(const AMsg: string): string;
 
 function CollectCompletions(const ASdk: TSdkPaths; const ASourceFile: string;
   const AUnitPaths: TStringArray; const APrefix: string): string;
@@ -200,12 +206,40 @@ begin
   ASdk.FlatUiLib := PathJoin(Root, 'lib\libflatui.a');
   ASdk.Ui2DLib := PathJoin(Root, 'lib\lib2dui.a');
   ASdk.DbLib := PathJoin(Root, 'lib\libdb.a');
+  ASdk.DelphiLib := PathJoin(Root, 'lib\libdelphi.a');
   Result := True;
+end;
+
+function GetDebugOutputExe(const AInfo: TProjectInfo): string;
+var
+  I, DotPos: Int;
+  OutF: string;
+begin
+  if Trim(AInfo.DebugOutputFile) <> '' then
+    Exit(AInfo.DebugOutputFile);
+  OutF := Trim(AInfo.OutputFile);
+  if OutF = '' then Exit('');
+  if LowerAsciiStr(Trim(AInfo.Mode)) = 'debug' then
+    Exit(OutF);
+  DotPos := -1;
+  for I := Length(OutF) - 1 downto 0 do
+  begin
+    if (OutF[I] = '\') or (OutF[I] = '/') then Break;
+    if OutF[I] = '.' then
+    begin
+      DotPos := I;
+      Break;
+    end;
+  end;
+  if DotPos >= 0 then
+    Result := Copy(OutF, 0, DotPos) + '_dbg' + Copy(OutF, DotPos, Length(OutF) - DotPos)
+  else
+    Result := OutF + '_dbg.exe';
 end;
 
 function LoadProjectIni(const AIniPath: string; out AInfo: TProjectInfo): Boolean;
 var
-  Txt, Line, Key, Val, FullU: string;
+  Txt, Line, Key, Val, FullU, CurSec: string;
   Lines: TStringArray;
   I, EqP, N: Int;
 begin
@@ -216,16 +250,24 @@ begin
   AInfo.Name := '';
   AInfo.MainFile := '';
   AInfo.OutputFile := '';
+  AInfo.DebugOutputFile := '';
   AInfo.ProjType := 'gui';
   AInfo.Mode := 'minimal';
   SetLength(AInfo.UnitPaths, 0);
 
   if not ReadFileUtf8(AInfo.IniPath, Txt) then Exit(False);
+  CurSec := '';
   SplitLines(Txt, Lines);
   for I := 0 to Length(Lines) - 1 do
   begin
     Line := Trim(Lines[I]);
     if (Line = '') or (Line[0] = '#') or (Line[0] = ';') then Continue;
+    if (Line[0] = '[') and (Line[Length(Line) - 1] = ']') then
+    begin
+      CurSec := LowerAsciiStr(Trim(Copy(Line, 1, Length(Line) - 2)));
+      Continue;
+    end;
+    if (CurSec <> '') and (CurSec <> 'project') and (CurSec <> 'build') then Continue;
     EqP := Pos('=', Line);
     if EqP <= 0 then Continue;
     Key := LowerAsciiStr(Trim(Copy(Line, 0, EqP)));
@@ -233,6 +275,7 @@ begin
     if Key = 'name' then AInfo.Name := Val
     else if Key = 'main' then AInfo.MainFile := PathJoin(AInfo.BaseDir, Val)
     else if Key = 'output' then AInfo.OutputFile := PathJoin(AInfo.BaseDir, Val)
+    else if Key = 'debug-output' then AInfo.DebugOutputFile := PathJoin(AInfo.BaseDir, Val)
     else if Key = 'type' then AInfo.ProjType := LowerAsciiStr(Val)
     else if Key = 'mode' then AInfo.Mode := LowerAsciiStr(Val)
     else if Key = 'unit-path' then
@@ -270,6 +313,7 @@ begin
   if AInfo.Name = '' then AInfo.Name := 'Workspace';
   AInfo.MainFile := '';
   AInfo.OutputFile := '';
+  AInfo.DebugOutputFile := '';
   AInfo.ProjType := 'workspace';
   AInfo.Mode := 'minimal';
   SetLength(AInfo.UnitPaths, 1);
@@ -511,7 +555,12 @@ begin
 
   Args := AAction;
   if (AModeOverride <> '') and (AAction = 'build') then
-    Args := Args + ' --' + AModeOverride + ' --force';
+  begin
+    if AModeOverride = 'all' then
+      Args := Args + ' --all-modes --force'
+    else
+      Args := Args + ' --' + AModeOverride + ' --force';
+  end;
   Args := Args + ' "' + NormalizeBackslashes(AIniPath) + '"';
   WorkDir := ExtractFileDir(AIniPath);
 
@@ -574,7 +623,7 @@ end;
 function CreateNewProjectEx(const ASdk: TSdkPaths; AIsGui: Boolean;
   const AProjName, AParentDir, AMode: string; out AIniPath, AOutput: string): Boolean;
 var
-  TargetDir, IniTxt, NewTxt, Line, SafeName, UseMode, MainPas: string;
+  TargetDir, IniTxt, NewTxt, Line, SafeName, UseMode, MainPas, CurSec, TrimL: string;
   Lines: TStringArray;
   I: Int;
 begin
@@ -592,15 +641,22 @@ begin
 
   if FileExistsW(AIniPath) and ReadFileUtf8(AIniPath, IniTxt) then
   begin
+    CurSec := '';
     SplitLines(IniTxt, Lines);
     NewTxt := '';
     for I := 0 to Length(Lines) - 1 do
     begin
       Line := Lines[I];
-      if StrStartsWithCI(Trim(Line), 'name=') then
-        Line := 'name=' + SafeName
-      else if StrStartsWithCI(Trim(Line), 'mode=') then
-        Line := 'mode=' + UseMode;
+      TrimL := Trim(Line);
+      if (Length(TrimL) >= 2) and (TrimL[0] = '[') and (TrimL[Length(TrimL) - 1] = ']') then
+        CurSec := LowerAsciiStr(Trim(Copy(TrimL, 1, Length(TrimL) - 2)))
+      else if (CurSec = '') or (CurSec = 'project') or (CurSec = 'build') then
+      begin
+        if StrStartsWithCI(TrimL, 'name=') then
+          Line := 'name=' + SafeName
+        else if StrStartsWithCI(TrimL, 'mode=') then
+          Line := 'mode=' + UseMode;
+      end;
       NewTxt := NewTxt + Line + #10;
     end;
     WriteFileUtf8(AIniPath, NewTxt);
@@ -980,6 +1036,7 @@ begin
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.Ui2DLib, 'lib2dui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.CoreUiLib, 'libcoreui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.DbLib, 'libdb.a', Q, AResults);
+  AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.DelphiLib, 'libdelphi.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.GuiLib, 'libgui.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.StdlibLib, 'libstdlib.a', Q, AResults);
   AppendLibInfoSearch(ASdk.LibInfoExe, ASdk.RtlLib, 'librtl.a', Q, AResults);
@@ -1031,6 +1088,57 @@ begin
   AOutput := '';
   if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) or (Trim(AOutDir) = '') then Exit(False);
   Args := '--export-html "' + NormalizeBackslashes(AOutDir) + '" --all';
+  Result := RunCommandCapture(ASdk.LibInfoExe, Args, ASdk.SdkRoot, AOutput, ExCode) and (ExCode = 0);
+end;
+
+function ExtractExplainCode(const AMsg: string): string;
+var
+  S: string;
+  P, J, N: Int;
+  Ch: UInt8;
+begin
+  S := AMsg;
+  for P := 0 to Length(S) - 1 do
+  begin
+    if (S[P] = 'L') and (Copy(S, P, 5) = 'LINT-') then
+    begin
+      J := P + 5;
+      N := Length(S);
+      while (J < N) and (UInt8(S[J]) >= Ord('0')) and (UInt8(S[J]) <= Ord('9')) do Inc(J);
+      Exit(Copy(S, P, J - P));
+    end;
+    if ((S[P] = 'E') and (P + 1 < Length(S)) and (S[P + 1] = '-')) or
+       (Copy(S, P, 4) = 'ARC-') or (Copy(S, P, 4) = 'WIN-') or (Copy(S, P, 3) = 'DB-') then
+    begin
+      J := P;
+      N := Length(S);
+      while (J < N) do
+      begin
+        Ch := UInt8(S[J]);
+        if ((Ch >= Ord('A')) and (Ch <= Ord('Z'))) or
+           ((Ch >= Ord('0')) and (Ch <= Ord('9'))) or (Ch = Ord('-')) then Inc(J)
+        else Break;
+      end;
+      if J - P >= 4 then Exit(Copy(S, P, J - P));
+    end;
+  end;
+  if StrPosCI(S, 'EDatabaseError') >= 0 then Exit('EDatabaseError');
+  if StrPosCI(S, 'leak') >= 0 then Exit('ARC-LEAK');
+  if StrPosCI(S, 'not found') >= 0 then Exit('E-UNKNOWN-IDENT');
+  Result := 'LINT-001';
+end;
+
+function ExplainDiagnosticCode(const ASdk: TSdkPaths; const ACode: string;
+  out AOutput: string): Boolean;
+var
+  Q, Args: string;
+  ExCode: Int32;
+begin
+  AOutput := '';
+  Q := Trim(ACode);
+  if Q = '' then Q := 'LINT-001';
+  if (not ASdk.Valid) or (not FileExistsW(ASdk.LibInfoExe)) then Exit(False);
+  Args := '--explain "' + Q + '"';
   Result := RunCommandCapture(ASdk.LibInfoExe, Args, ASdk.SdkRoot, AOutput, ExCode) and (ExCode = 0);
 end;
 

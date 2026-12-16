@@ -158,20 +158,25 @@ pbuild.exe fmt
 - Bộ test tự động `sdk\tests\run_tests.ps1` chạy kiểm thử `--debug` / `-d BLAISE_MEM_DEBUG` bắt buộc đạt **0 memory leak** trên `test_suite`, `gui_stress`, `test_gui_wave1_ext`, `test_db` và regression test `frm2pas` + `pascal --lint`.
 
 ### Lớp 3 — Phân tích tĩnh AST/Semantic tích hợp thẳng trong `pascal.exe`
-Trình biên dịch `pascal.exe` kiểm tra 8 quy tắc ngữ nghĩa/kiến trúc (`LINT-001`..`LINT-008`: kiểu Delphi cũ, đảo tầng `uses`, quy ước đặt tên, public field trên control, thiếu `[Weak]` ở back-reference, `Destroy` thiếu `inherited Destroy` hoặc quên gán `FOn* := nil`, property hình ảnh ghi thẳng vào field thay vì `Set*`, routine quá 180 dòng):
+Trình biên dịch `pascal.exe` kiểm tra **15 quy tắc ngữ nghĩa/kiến trúc (`LINT-001`..`LINT-015`)**:
+- `LINT-001`..`008`: Kiểu Delphi cũ, đảo tầng `uses`, quy ước đặt tên `T/E/I/F/On*`, public field trên control, thiếu `[Weak]` ở back-reference, `Destroy` thiếu `inherited Destroy` hoặc quên `FOn* := nil`, property hình ảnh ghi thẳng vào field thay vì `Set*`, routine quá `180` dòng (`--lint-max-lines <N>`).
+- `LINT-009`..`015`: Chi tiết tên (`P*` pointer, `A*` tham số, `UPPER_SNAKE_CASE` hằng), `DoPaint` đặt `BeginPaint` sai chỗ hoặc thiếu `EndPaint` trong `finally`, lớp `SubscribeControl`/`FTween` thiếu dọn ở `Destroy`, `SetLength(..., Length+1)` trong vòng lặp, vòng lặp chuỗi 0-based `1 to Length(S)`, `.Create()` cục bộ thiếu `try..finally`, đảo thứ tự visibility / trùng `uses`.
+- Bỏ qua cục bộ ngay trong mã nguồn bằng pragma `{$LINT OFF LINT-004}` ... `{$LINT ON LINT-004}` hoặc `// lint-disable-next-line LINT-004`.
+- Xem giải thích tiếng Việt kèm nguyên nhân + code mẫu sai/đúng cho mọi mã lỗi/lint: `libinfo.exe --explain LINT-006` hoặc `libinfo.exe --list-errors`.
+- Thư viện debug tùy chọn (step-into RTL/SDK bằng `pdr`/`pascal_ide`): `powershell -ExecutionPolicy Bypass -File blaise-master\scripts\rebuild-sdk-win64.ps1 -WithDebugLibs` sinh `release\pascal-win64\lib-debug\*.a`, được `pbuild debug` tự động ưu tiên khi tồn tại.
 ```powershell
 # 1. Xuất cảnh báo ra console (StdErr) kèm biên dịch hoặc kiểm tra cú pháp
 pascal.exe --check --lint --source MyUnit.pas
 pascal.exe --lint --source App.pas --output bin\App.exe
 
-# 2. Chế độ nghiêm ngặt (thoát mã 1 nếu có cảnh báo lint)
-pascal.exe --check --lint-strict --source MyUnit.pas
+# 2. Chế độ nghiêm ngặt & tùy biến rule (thoát mã 1 nếu có cảnh báo lint)
+pascal.exe --check --lint-strict --lint-disable LINT-004 --lint-max-lines 200 --source MyUnit.pas
 
 # 3. Xuất đồng thời ra file báo cáo (.txt dễ đọc hoặc .json lines)
 pascal.exe --check --lint --lint-out lint_report.txt --source MyUnit.pas
 pascal.exe --check --lint --diagnostics=json --lint-out lint_report.json --source MyUnit.pas
 
-# 4. Tích hợp qua pbuild / project.ini (hỗ trợ fmt=off|check|fix, lint=off|on|strict, lint-out=<file>)
+# 4. Tích hợp qua pbuild / project.ini ([metadata], [hooks], [profile.*], cache .rc/.frm/.res)
 pbuild.exe lint
 pbuild.exe lint --strict --lint-out lint_report.txt
 pbuild.exe build --fmt-check --lint-strict project.ini

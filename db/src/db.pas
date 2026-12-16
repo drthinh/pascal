@@ -8,6 +8,7 @@ interface
 uses
   db.core,
   db.mem,
+  db.sqlite,
   db.controls;
 
 function DbVersion(): string;

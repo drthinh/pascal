@@ -328,6 +328,8 @@ begin
     H.ClearEvents();
     WriteLn('GUI_WAVE1_EXT_OK rules=', H.Validator.RuleCount());
   finally
+    PB := nil;
+    St := nil;
     H.ClearEvents();
     H.Form.Free();
     H.Free();

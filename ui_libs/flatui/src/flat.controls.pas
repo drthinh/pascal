@@ -707,12 +707,12 @@ begin
   FPressed := False;
   TabStop := True;
   AccessibleRole := arButton;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatButton.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -927,7 +927,7 @@ begin
   FTween.DurationMs := 140;
   FTween.Easing := ekEaseOutCubic;
   FTween.OnStep := @Self.HandleTweenStep;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatSwitch.Destroy;
@@ -938,7 +938,7 @@ begin
     FTween.Stop();
     FTween.OnStep := nil;
   end;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1112,12 +1112,12 @@ begin
   FShowShadow := True;
   FPadding := 14;
   Color := UiCurrentTheme().Surface;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatCard.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   FCardD2D.Free();
   inherited Destroy();
 end;
@@ -1275,12 +1275,12 @@ begin
   Height := 24;
   FVariant := fvPrimary;
   FRadius := 12;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatBadge.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1349,12 +1349,12 @@ begin
   FVariant := fvPrimary;
   FRadius := 6;
   FShowPercent := True;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatProgressBar.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1446,12 +1446,12 @@ begin
   FThickness := 9.5;
   FAccentColor := RGB(43, 87, 154);
   FSubLabel := '';
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatRingProgress.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1577,7 +1577,7 @@ begin
   FEdit.Parent := Self;
   FEdit.TextHint := FPlaceholder;
   FEdit.SetBounds(30, 6, Width - 58, 20);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatSearchBox.Destroy;
@@ -1585,7 +1585,7 @@ begin
   FOnChange := nil;
   FOnSearch := nil;
   if FEdit <> nil then FEdit.FOwnerBox := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1768,13 +1768,13 @@ begin
   FDragging := False;
   TabStop := True;
   AccessibleRole := arSlider;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatSlider.Destroy;
 begin
   FOnChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -2010,14 +2010,14 @@ begin
   FBody := TPanel.Create(Self);
   FBody.Parent := Self;
   FBody.Align := alClient;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatExpander.Destroy;
 begin
   FOnToggle := nil;
   if FHeader <> nil then FHeader.FOwnerExp := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

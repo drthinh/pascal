@@ -310,7 +310,7 @@ begin
   FEdit.TextHint := FPlaceholder;
   FEdit.SetBounds(10, 6, Width - 34, 20);
   AccessibleRole := arText;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatTextBox.Destroy;
@@ -318,7 +318,7 @@ begin
   FOnChange := nil;
   FOnSubmit := nil;
   if FEdit <> nil then FEdit.FOwnerBox := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -571,13 +571,13 @@ begin
   FHover := False;
   TabStop := True;
   AccessibleRole := arCheckBox;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatCheckBox.Destroy;
 begin
   FOnChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -728,13 +728,13 @@ begin
   FHover := False;
   TabStop := True;
   AccessibleRole := arRadioButton;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatRadioButton.Destroy;
 begin
   FOnChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -978,7 +978,7 @@ begin
   AccessibleRole := arComboBox;
   SetLength(FItems, 0);
   FPopup := TFlatComboPopup.CreateWithOwner(Self, Self);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatComboBox.Destroy;
@@ -986,7 +986,7 @@ begin
   FOnChange := nil;
   CloseDropDown();
   if FPopup <> nil then FPopup.FOwnerCombo := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1180,13 +1180,13 @@ begin
   FHoverPart := 0;
   TabStop := True;
   AccessibleRole := arText;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatSpinBox.Destroy;
 begin
   FOnChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1339,7 +1339,7 @@ begin
   FTween.DurationMs := 150;
   FTween.Easing := ekEaseOutCubic;
   FTween.OnStep := @Self.HandleTweenStep;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatSegmentedControl.Destroy;
@@ -1350,7 +1350,7 @@ begin
     FTween.Stop();
     FTween.OnStep := nil;
   end;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1551,13 +1551,13 @@ begin
   FColors[12] := RGB(100, 116, 139); FColors[13] := RGB(148, 163, 184);
   FColors[14] := RGB(226, 232, 240); FColors[15] := RGB(255, 255, 255);
   FSelectedColor := FColors[1];
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatColorSwatch.Destroy;
 begin
   FOnChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

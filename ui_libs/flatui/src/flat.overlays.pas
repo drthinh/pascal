@@ -175,14 +175,14 @@ begin
   FClosable := True;
   FDismissed := False;
   FHoverBtn := 0;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatInfoBar.Destroy;
 begin
   FOnAction := nil;
   FOnClose := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -538,13 +538,13 @@ begin
   Height := 36;
   FHoverClose := -1;
   SetLength(FChips, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatChipBar.Destroy;
 begin
   FOnRemove := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -759,12 +759,12 @@ begin
   FAvatarColor := RGB(0, 120, 212);
   FShowStatusDot := True;
   FStatusColor := RGB(16, 185, 129);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatAvatar.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

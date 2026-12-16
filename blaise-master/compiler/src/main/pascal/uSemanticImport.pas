@@ -428,6 +428,7 @@ begin
   if ASig.ResolvedEmitName = '' then Exit;
   ImplName := '$' + ASig.ResolvedEmitName;
   ART.SetVTableSlotAt(ASig.VTableSlot, ASig.Name, ImplName);
+  ART.VTableEntryAt(ASig.VTableSlot).IsAbstract := ASig.IsAbstract;
 end;
 
 { Register the shared globals for a `static var` (class variable) imported
@@ -1606,6 +1607,7 @@ begin
   Result.VTableSlot := ASig.VTableSlot;
   Result.IsVirtual  := ASig.IsVirtual;
   Result.IsOverride := ASig.IsOverride;
+  Result.IsAbstract := ASig.IsAbstract;
   { Carry static-ness so the semantic pass's TypeName.StaticMethod() resolution
     (which checks MDecl.IsStatic) succeeds for a method imported from a .bif. }
   Result.IsStatic   := ASig.IsStatic;

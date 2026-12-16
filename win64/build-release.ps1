@@ -74,12 +74,20 @@ try {
   }
   Write-Host ("pascal.exe (WIN64_ONLY -Oz): {0} bytes | 0 non-Win64 units included" -f (Get-Item $ReleasePascal).Length)
 
-  Write-Host "=== 3. Rebuilding 8 SDK static libraries (-Oz) & blaise.cfg ==="
-  & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot
+  Write-Host "=== 3. Rebuilding 10 SDK static libraries (Release -Oz + Debug -O0/OPDF) & blaise.cfg ==="
+  & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
-  $CfgText = "rtl-lib=../lib`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`n"
-  [System.IO.File]::WriteAllText("$BinDir\blaise.cfg", $CfgText, [System.Text.UTF8Encoding]::new($false))
+  $CfgText = "rtl-lib=../lib`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"
+  for ($retry = 0; $retry -lt 5; $retry++) {
+    try {
+      [System.IO.File]::WriteAllText("$BinDir\blaise.cfg", $CfgText, [System.Text.UTF8Encoding]::new($false))
+      break
+    } catch {
+      if ($retry -eq 4) { throw }
+      Start-Sleep -Milliseconds 150
+    }
+  }
   foreach ($ico in @('app_console.ico','app_gui.ico','app_default.ico','gui_app.ico')) {
     Copy-Item "$AssetsDir\$ico" "$BinDir\assets\$ico" -Force
   }
@@ -165,7 +173,7 @@ count = 0
 with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for root, dirs, files in os.walk(out_root):
         norm_root = root.replace("\\", "/")
-        dirs[:] = sorted(d for d in dirs if d not in (".pbuild-cache", ".test-work", ".blaise-test-work"))
+        dirs[:] = sorted(d for d in dirs if d not in (".pbuild-cache", ".test-work", ".blaise-test-work", "lib-debug"))
         in_examples = "/examples/" in (norm_root + "/")
         if in_examples and os.path.basename(root).lower() == "bin":
             continue

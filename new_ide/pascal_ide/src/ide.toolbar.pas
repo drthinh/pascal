@@ -1,8 +1,8 @@
 {
-  Custom Vector-Icon Toolbar with Dynamic Overflow Menu ('>>') for Pascal Win64 IDE
-  - Renders DPI-scaled GDI vector icons + concise captions
-  - Reports hover tooltips to StatusBar via OnHoverHint
-  - Automatically collapses hidden items into a '>>' overflow popup menu when window narrows
+  Delphi 2010 Aero Icon Toolbar & Dock Header Controls for Pascal Win64 IDE
+  - Uses real 16x16 embedded Silk icons (ide.icons) with DPI-aware DrawIconEx
+  - Delphi 2010 silver-blue surface (#F3F6FB) + Light/Dark theme support
+  - Dynamic '>>' overflow popup menu when window narrows
 }
 unit ide.toolbar;
 
@@ -13,16 +13,24 @@ uses
   gui.classes,
   gui.graphics,
   gui.controls,
-  gui.menus;
+  gui.menus,
+  ide.icons;
 
 type
   TToolIconKind = (
     icSep,
     icNewProj,
     icOpenProj,
+    icNewFile,
     icOpenFile,
     icSave,
     icSaveAll,
+    icUndo,
+    icRedo,
+    icCut,
+    icCopy,
+    icPaste,
+    icFind,
     icCheck,
     icBuild,
     icRun,
@@ -34,9 +42,12 @@ type
     icStepInto,
     icStepOut,
     icStop,
+    icToggleForm,
     icGoDef,
     icUsages,
-    icFind,
+    icProjOpts,
+    icFormat,
+    icDocs,
     icSettings,
     icAbout
   );
@@ -59,21 +70,25 @@ type
   private
     FItems: array of TIdeToolItem;
     FHoverIdx: Int32;
+    FPressedIdx: Int32;
     FOverflowVisible: Boolean;
     FOverflowX: Int32;
     FOverflowW: Int32;
     FOverflowHover: Boolean;
     FOverflowMenu: TPopupMenu;
+    FDarkMode: Boolean;
     FOnHoverHint: THoverHintEvent;
     procedure ComputeLayout;
     function HitTestIdx(AX, AY: Int32; out AIsOverflow: Boolean): Int32;
-    procedure DrawVectorIcon(C: TCanvas; AIcon: TToolIconKind; AX, AY: Int32; AEnabled: Boolean);
+    function IconResIdForKind(AIcon: TToolIconKind): Int32;
     procedure ShowOverflowPopup;
+    procedure SetDarkMode(AValue: Boolean);
   protected
     procedure DoPaint; override;
     procedure DoMouseMove(AX, AY: Int32); override;
     procedure DoMouseLeave; override;
     procedure DoMouseDown(AButton: TMouseButton; AX, AY: Int32); override;
+    procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
     procedure DoResize; override;
     procedure HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam: Int64); override;
   public
@@ -87,25 +102,45 @@ type
     procedure SetItemCaptionHint(const AId: string; const ACaption, AHint: string);
     procedure SetItemIcon(const AId: string; AIcon: TToolIconKind);
     function OverflowCount(): Int32;
+    property DarkMode: Boolean read FDarkMode write SetDarkMode;
     property OnHoverHint: THoverHintEvent read FOnHoverHint write FOnHoverHint;
   end;
 
+  TIdeDockHeader = class(TWinControl)
+  private
+    FIconResId: Int32;
+    FDarkMode: Boolean;
+    procedure SetIconResId(AValue: Int32);
+    procedure SetDarkMode(AValue: Boolean);
+  protected
+    procedure DoPaint; override;
+    procedure SetCaption(const AValue: string); override;
+  public
+    constructor Create(AOwner: TComponent); override;
+    property IconResId: Int32 read FIconResId write SetIconResId;
+    property DarkMode: Boolean read FDarkMode write SetDarkMode;
+  end;
+
 implementation
+
+{ TIdeToolBar }
 
 constructor TIdeToolBar.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   Height := 34;
-  Width := 700;
+  Width := 880;
   DoubleBuffered := True;
   CustomPaint := True;
-  Color := RGB(245, 247, 250);
+  Color := RGB(243, 246, 251);
   FHoverIdx := -1;
+  FPressedIdx := -1;
   FOverflowVisible := False;
   FOverflowX := 0;
-  FOverflowW := 26;
+  FOverflowW := 24;
   FOverflowHover := False;
   FOverflowMenu := nil;
+  FDarkMode := False;
   Font.Name := 'Segoe UI';
   Font.Size := 8;
 end;
@@ -131,6 +166,15 @@ begin
   inherited Destroy();
 end;
 
+procedure TIdeToolBar.SetDarkMode(AValue: Boolean);
+begin
+  if FDarkMode = AValue then Exit;
+  FDarkMode := AValue;
+  if FDarkMode then Color := RGB(37, 42, 52)
+  else Color := RGB(243, 246, 251);
+  Invalidate();
+end;
+
 procedure TIdeToolBar.ClearItems;
 var
   I: Int32;
@@ -144,6 +188,7 @@ begin
   end;
   SetLength(FItems, 0);
   FHoverIdx := -1;
+  FPressedIdx := -1;
   Invalidate();
 end;
 
@@ -161,7 +206,7 @@ begin
   FItems[N].Enabled := True;
   FItems[N].OnClick := AOnClick;
   FItems[N].DrawX := 0;
-  FItems[N].DrawW := 60;
+  FItems[N].DrawW := 26;
   FItems[N].VisibleInBar := True;
   Result := N;
   Invalidate();
@@ -238,18 +283,13 @@ var
 begin
   CW := ClientWidth;
   if CW <= 0 then CW := Width;
-  FOverflowW := 26;
+  FOverflowW := 24;
   NeedOverflow := False;
-  X := 4;
+  X := 6;
   for I := 0 to Length(FItems) - 1 do
   begin
-    if FItems[I].Icon = icSep then BW := 9
-    else
-    begin
-      BW := 28 + Int32(Length(FItems[I].Caption)) * 6;
-      if BW < 48 then BW := 48;
-      if BW > 88 then BW := 88;
-    end;
+    if FItems[I].Icon = icSep then BW := 8
+    else BW := 26;
     FItems[I].DrawW := BW;
     if X + BW > CW - 4 then
       NeedOverflow := True;
@@ -257,7 +297,7 @@ begin
   end;
 
   if NeedOverflow then MaxX := CW - FOverflowW - 6 else MaxX := CW - 4;
-  X := 4;
+  X := 6;
   FOverflowVisible := NeedOverflow;
   FOverflowX := CW - FOverflowW - 4;
   if FOverflowX < 4 then FOverflowX := 4;
@@ -307,193 +347,50 @@ begin
   end;
 end;
 
-procedure TIdeToolBar.DrawVectorIcon(C: TCanvas; AIcon: TToolIconKind; AX, AY: Int32; AEnabled: Boolean);
-var
-  ColPrimary, ColAccent, ColGreen, ColRed, ColAmber: UInt32;
+function TIdeToolBar.IconResIdForKind(AIcon: TToolIconKind): Int32;
 begin
-  if AEnabled then
-  begin
-    ColPrimary := RGB(37, 99, 235);
-    ColAccent := RGB(71, 85, 105);
-    ColGreen := RGB(22, 163, 74);
-    ColRed := RGB(220, 38, 38);
-    ColAmber := RGB(217, 119, 6);
-  end
-  else
-  begin
-    ColPrimary := RGB(160, 168, 178);
-    ColAccent := RGB(175, 182, 192);
-    ColGreen := RGB(160, 175, 165);
-    ColRed := RGB(180, 160, 160);
-    ColAmber := RGB(180, 170, 150);
-  end;
-
-  C.Pen.Width := 1;
   case AIcon of
-    icNewProj, icOpenProj:
-    begin
-      C.Pen.Color := ColAmber;
-      C.Brush.Color := RGB(254, 240, 138);
-      if not AEnabled then C.Brush.Color := RGB(228, 230, 234);
-      C.Rectangle(AX + 1, AY + 2, AX + 7, AY + 5);
-      C.Rectangle(AX + 1, AY + 4, AX + 14, AY + 13);
-      if AIcon = icNewProj then
-      begin
-        C.Pen.Color := ColGreen;
-        C.MoveTo(AX + 11, AY + 1); C.LineTo(AX + 11, AY + 6);
-        C.MoveTo(AX + 9, AY + 3); C.LineTo(AX + 14, AY + 3);
-      end;
-    end;
-    icOpenFile:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Brush.Color := RGB(255, 255, 255);
-      C.Rectangle(AX + 2, AY + 1, AX + 12, AY + 13);
-      C.MoveTo(AX + 4, AY + 5); C.LineTo(AX + 10, AY + 5);
-      C.MoveTo(AX + 4, AY + 8); C.LineTo(AX + 10, AY + 8);
-    end;
-    icSave, icSaveAll:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Brush.Color := ColPrimary;
-      C.RoundRect(AX + 1, AY + 1, AX + 14, AY + 14, 2, 2);
-      C.Brush.Color := RGB(255, 255, 255);
-      C.FillRect(AX + 4, AY + 2, AX + 11, AY + 6);
-      C.FillRect(AX + 4, AY + 8, AX + 11, AY + 13);
-    end;
-    icCheck:
-    begin
-      C.Pen.Color := ColGreen;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 2, AY + 8); C.LineTo(AX + 6, AY + 12);
-      C.MoveTo(AX + 6, AY + 12); C.LineTo(AX + 13, AY + 3);
-    end;
-    icBuild:
-    begin
-      C.Pen.Color := ColAmber;
-      C.Brush.Color := ColAmber;
-      C.FillRect(AX + 2, AY + 2, AX + 11, AY + 6);
-      C.Pen.Color := ColAccent;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 6, AY + 6); C.LineTo(AX + 12, AY + 13);
-    end;
-    icRun, icContinue:
-    begin
-      C.Pen.Color := ColGreen;
-      C.Brush.Color := ColGreen;
-      C.FillRect(AX + 3, AY + 3, AX + 5, AY + 12);
-      C.FillRect(AX + 5, AY + 4, AX + 7, AY + 11);
-      C.FillRect(AX + 7, AY + 5, AX + 10, AY + 10);
-      C.FillRect(AX + 10, AY + 6, AX + 12, AY + 9);
-      if AIcon = icContinue then
-      begin
-        C.Pen.Color := ColPrimary;
-        C.FillRect(AX + 1, AY + 3, AX + 3, AY + 12);
-      end;
-    end;
-    icTest:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Brush.Color := RGB(219, 234, 254);
-      C.Ellipse(AX + 2, AY + 4, AX + 13, AY + 14);
-      C.Pen.Color := ColGreen;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 4, AY + 9); C.LineTo(AX + 7, AY + 11);
-      C.MoveTo(AX + 7, AY + 11); C.LineTo(AX + 12, AY + 3);
-    end;
-    icDebug:
-    begin
-      C.Pen.Color := ColRed;
-      C.Brush.Color := ColRed;
-      C.Ellipse(AX + 4, AY + 3, AX + 12, AY + 12);
-      C.MoveTo(AX + 2, AY + 5); C.LineTo(AX + 4, AY + 6);
-      C.MoveTo(AX + 2, AY + 9); C.LineTo(AX + 4, AY + 9);
-      C.MoveTo(AX + 11, AY + 6); C.LineTo(AX + 14, AY + 5);
-      C.MoveTo(AX + 11, AY + 9); C.LineTo(AX + 14, AY + 9);
-    end;
-    icPause:
-    begin
-      C.Brush.Color := ColAmber;
-      C.FillRect(AX + 3, AY + 3, AX + 6, AY + 12);
-      C.FillRect(AX + 9, AY + 3, AX + 12, AY + 12);
-    end;
-    icStepOver:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 2, AY + 9); C.LineTo(AX + 7, AY + 3);
-      C.MoveTo(AX + 7, AY + 3); C.LineTo(AX + 12, AY + 8);
-      C.MoveTo(AX + 9, AY + 8); C.LineTo(AX + 12, AY + 8);
-      C.MoveTo(AX + 12, AY + 5); C.LineTo(AX + 12, AY + 8);
-      C.Brush.Color := ColAccent;
-      C.FillRect(AX + 6, AY + 11, AX + 9, AY + 13);
-    end;
-    icStepInto:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 7, AY + 2); C.LineTo(AX + 7, AY + 10);
-      C.MoveTo(AX + 4, AY + 7); C.LineTo(AX + 7, AY + 10);
-      C.MoveTo(AX + 10, AY + 7); C.LineTo(AX + 7, AY + 10);
-      C.Brush.Color := ColAccent;
-      C.FillRect(AX + 3, AY + 12, AX + 12, AY + 14);
-    end;
-    icStepOut:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 7, AY + 10); C.LineTo(AX + 7, AY + 2);
-      C.MoveTo(AX + 4, AY + 5); C.LineTo(AX + 7, AY + 2);
-      C.MoveTo(AX + 10, AY + 5); C.LineTo(AX + 7, AY + 2);
-      C.Brush.Color := ColAccent;
-      C.FillRect(AX + 3, AY + 12, AX + 12, AY + 14);
-    end;
-    icStop:
-    begin
-      C.Brush.Color := ColRed;
-      C.FillRect(AX + 3, AY + 3, AX + 12, AY + 12);
-    end;
-    icGoDef:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 2, AY + 7); C.LineTo(AX + 12, AY + 7);
-      C.MoveTo(AX + 8, AY + 3); C.LineTo(AX + 12, AY + 7);
-      C.MoveTo(AX + 8, AY + 11); C.LineTo(AX + 12, AY + 7);
-    end;
-    icUsages, icFind:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Brush.Color := RGB(255, 255, 255);
-      C.Ellipse(AX + 2, AY + 2, AX + 10, AY + 10);
-      C.Pen.Width := 2;
-      C.MoveTo(AX + 9, AY + 9); C.LineTo(AX + 13, AY + 13);
-    end;
-    icSettings:
-    begin
-      C.Pen.Color := ColAccent;
-      C.Brush.Color := RGB(226, 232, 240);
-      C.Ellipse(AX + 2, AY + 2, AX + 13, AY + 13);
-      C.Brush.Color := ColPrimary;
-      C.Ellipse(AX + 5, AY + 5, AX + 10, AY + 10);
-    end;
-    icAbout:
-    begin
-      C.Pen.Color := ColPrimary;
-      C.Brush.Color := RGB(219, 234, 254);
-      C.Ellipse(AX + 2, AY + 2, AX + 13, AY + 13);
-      C.Brush.Color := ColPrimary;
-      C.FillRect(AX + 7, AY + 4, AX + 8, AY + 6);
-      C.FillRect(AX + 7, AY + 7, AX + 8, AY + 11);
-    end;
+    icNewProj:    Result := ICO_NEW_PROJ;
+    icOpenProj:   Result := ICO_OPEN_PROJ;
+    icNewFile:    Result := ICO_NEW_FILE;
+    icOpenFile:   Result := ICO_OPEN_FILE;
+    icSave:       Result := ICO_SAVE;
+    icSaveAll:    Result := ICO_SAVE_ALL;
+    icUndo:       Result := ICO_UNDO;
+    icRedo:       Result := ICO_REDO;
+    icCut:        Result := ICO_CUT;
+    icCopy:       Result := ICO_COPY;
+    icPaste:      Result := ICO_PASTE;
+    icFind:       Result := ICO_FIND;
+    icCheck:      Result := ICO_CHECK;
+    icBuild:      Result := ICO_BUILD;
+    icRun:        Result := ICO_RUN;
+    icContinue:   Result := ICO_RUN;
+    icTest:       Result := ICO_TEST;
+    icDebug:      Result := ICO_DEBUG;
+    icPause:      Result := ICO_PAUSE;
+    icStepOver:   Result := ICO_STEP_OVER;
+    icStepInto:   Result := ICO_STEP_INTO;
+    icStepOut:    Result := ICO_STEP_OUT;
+    icStop:       Result := ICO_STOP;
+    icToggleForm: Result := ICO_TOGGLE_FORM;
+    icGoDef:      Result := ICO_GODEF;
+    icUsages:     Result := ICO_USAGES;
+    icProjOpts:   Result := ICO_PROJ_OPTS;
+    icFormat:     Result := ICO_FORMAT;
+    icDocs:       Result := ICO_DOCS;
+    icSettings:   Result := ICO_SETTINGS;
+    icAbout:      Result := ICO_ABOUT;
+  else
+    Result := 0;
   end;
-  C.Pen.Width := 1;
 end;
 
 procedure TIdeToolBar.DoPaint;
 var
   C: TCanvas;
-  CW, CH, I, BX, BW, MidY: Int32;
+  CW, CH, I, BX, BW, IX, IY, ResId: Int32;
+  HovBg, HovBd, PressBg, LineCol, SepCol: UInt32;
 begin
   C := Self.Canvas;
   if C = nil then Exit;
@@ -502,8 +399,24 @@ begin
   C.Brush.Color := Color;
   C.FillRect(0, 0, CW, CH);
 
-  { Bottom hairline }
-  C.Pen.Color := RGB(214, 219, 226);
+  if FDarkMode then
+  begin
+    LineCol := RGB(56, 66, 82);
+    SepCol := RGB(72, 82, 98);
+    HovBg := RGB(55, 68, 90);
+    HovBd := RGB(96, 145, 210);
+    PressBg := RGB(44, 56, 76);
+  end
+  else
+  begin
+    LineCol := RGB(199, 211, 227);
+    SepCol := RGB(194, 206, 222);
+    HovBg := RGB(214, 230, 250);
+    HovBd := RGB(125, 162, 206);
+    PressBg := RGB(192, 216, 245);
+  end;
+
+  C.Pen.Color := LineCol;
   C.MoveTo(0, CH - 1);
   C.LineTo(CW, CH - 1);
 
@@ -518,43 +431,49 @@ begin
 
     if FItems[I].Icon = icSep then
     begin
-      C.Pen.Color := RGB(203, 213, 225);
-      C.MoveTo(BX + BW div 2, 5);
-      C.LineTo(BX + BW div 2, CH - 6);
+      C.Pen.Color := SepCol;
+      C.MoveTo(BX + BW div 2, 6);
+      C.LineTo(BX + BW div 2, CH - 7);
       Continue;
     end;
 
-    if (Int32(I) = FHoverIdx) and FItems[I].Enabled then
+    if FItems[I].Enabled and ((Int32(I) = FPressedIdx) or (Int32(I) = FHoverIdx)) then
     begin
-      C.Brush.Color := RGB(226, 236, 250);
-      C.Pen.Color := RGB(147, 197, 253);
-      C.RoundRect(BX, 3, BX + BW, CH - 4, 4, 4);
+      if Int32(I) = FPressedIdx then C.Brush.Color := PressBg
+      else C.Brush.Color := HovBg;
+      C.Pen.Color := HovBd;
+      C.RoundRect(BX, 4, BX + BW, CH - 4, 3, 3);
     end;
 
-    MidY := (CH - 15) div 2;
-    DrawVectorIcon(C, FItems[I].Icon, BX + 4, MidY, FItems[I].Enabled);
+    ResId := IconResIdForKind(FItems[I].Icon);
+    IX := BX + (BW - 16) div 2;
+    IY := (CH - 16) div 2;
+    DrawIdeIcon(C.Handle, ResId, IX, IY, 16, FItems[I].Enabled);
 
-    if FItems[I].Enabled then C.Font.Color := RGB(30, 41, 59)
-    else C.Font.Color := RGB(148, 163, 184);
-    C.TextRect(BX + 22, 4, BX + BW - 3, CH - 4, FItems[I].Caption,
-      DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
+    if not FItems[I].Enabled then
+    begin
+      C.Pen.Color := SepCol;
+      C.MoveTo(BX + 4, CH - 5);
+      C.LineTo(BX + BW - 4, CH - 5);
+    end;
   end;
 
   if FOverflowVisible then
   begin
     if FOverflowHover then
     begin
-      C.Brush.Color := RGB(226, 236, 250);
-      C.Pen.Color := RGB(147, 197, 253);
+      C.Brush.Color := HovBg;
+      C.Pen.Color := HovBd;
     end
     else
     begin
-      C.Brush.Color := RGB(236, 240, 245);
-      C.Pen.Color := RGB(203, 213, 225);
+      C.Brush.Color := Color;
+      C.Pen.Color := LineCol;
     end;
-    C.RoundRect(FOverflowX, 3, FOverflowX + FOverflowW, CH - 4, 4, 4);
-    C.Font.Color := RGB(30, 41, 59);
-    C.TextRect(FOverflowX, 3, FOverflowX + FOverflowW, CH - 4, '>>',
+    C.RoundRect(FOverflowX, 4, FOverflowX + FOverflowW, CH - 4, 3, 3);
+    if FDarkMode then C.Font.Color := RGB(226, 232, 240)
+    else C.Font.Color := RGB(30, 57, 91);
+    C.TextRect(FOverflowX, 4, FOverflowX + FOverflowW, CH - 4, '>>',
       DT_CENTER or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
   end;
 end;
@@ -576,7 +495,12 @@ begin
     begin
       H := '';
       if IsOv then H := 'More toolbar commands (>>)'
-      else if (Idx >= 0) and (Idx < Length(FItems)) then H := FItems[Idx].Hint;
+      else if (Idx >= 0) and (Idx < Length(FItems)) then
+      begin
+        H := FItems[Idx].Caption;
+        if FItems[Idx].Hint <> '' then
+          H := H + ' - ' + FItems[Idx].Hint;
+      end;
       FOnHoverHint(Self, H);
     end;
   end;
@@ -585,9 +509,10 @@ end;
 procedure TIdeToolBar.DoMouseLeave;
 begin
   inherited DoMouseLeave();
-  if (FHoverIdx >= 0) or FOverflowHover then
+  if (FHoverIdx >= 0) or (FPressedIdx >= 0) or FOverflowHover then
   begin
     FHoverIdx := -1;
+    FPressedIdx := -1;
     FOverflowHover := False;
     Invalidate();
     if Assigned(FOnHoverHint) then
@@ -627,7 +552,6 @@ procedure TIdeToolBar.DoMouseDown(AButton: TMouseButton; AX, AY: Int32);
 var
   Idx: Int32;
   IsOv: Boolean;
-  Ev: TNotifyEvent;
 begin
   inherited DoMouseDown(AButton, AX, AY);
   if AButton <> mbLeft then Exit;
@@ -638,6 +562,26 @@ begin
     Exit;
   end;
   if (Idx >= 0) and (Idx < Length(FItems)) and FItems[Idx].Enabled then
+  begin
+    FPressedIdx := Idx;
+    Invalidate();
+  end;
+end;
+
+procedure TIdeToolBar.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
+var
+  Idx, PrevPressed: Int32;
+  IsOv: Boolean;
+  Ev: TNotifyEvent;
+begin
+  inherited DoMouseUp(AButton, AX, AY);
+  if AButton <> mbLeft then Exit;
+  PrevPressed := FPressedIdx;
+  FPressedIdx := -1;
+  Invalidate();
+  Idx := HitTestIdx(AX, AY, IsOv);
+  if (not IsOv) and (Idx >= 0) and (Idx = PrevPressed) and
+     (Idx < Length(FItems)) and FItems[Idx].Enabled then
   begin
     Ev := FItems[Idx].OnClick;
     if Assigned(Ev) then Ev(Self);
@@ -654,6 +598,93 @@ procedure TIdeToolBar.HandleCommand(ANotifyCode: UInt32; ACmdId: UInt32; ALParam
 begin
   if (FOverflowMenu <> nil) and FOverflowMenu.DispatchCommand(ACmdId) then Exit;
   inherited HandleCommand(ANotifyCode, ACmdId, ALParam);
+end;
+
+{ TIdeDockHeader }
+
+constructor TIdeDockHeader.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  Height := 24;
+  Width := 240;
+  DoubleBuffered := True;
+  CustomPaint := True;
+  FIconResId := 0;
+  FDarkMode := False;
+  Color := RGB(220, 230, 244);
+  Font.Name := 'Segoe UI';
+  Font.Size := 9;
+  Font.Style := [fsBold];
+end;
+
+procedure TIdeDockHeader.SetIconResId(AValue: Int32);
+begin
+  if FIconResId = AValue then Exit;
+  FIconResId := AValue;
+  Invalidate();
+end;
+
+procedure TIdeDockHeader.SetDarkMode(AValue: Boolean);
+begin
+  if FDarkMode = AValue then Exit;
+  FDarkMode := AValue;
+  if FDarkMode then Color := RGB(43, 53, 68)
+  else Color := RGB(220, 230, 244);
+  Invalidate();
+end;
+
+procedure TIdeDockHeader.SetCaption(const AValue: string);
+begin
+  inherited SetCaption(AValue);
+  Invalidate();
+end;
+
+procedure TIdeDockHeader.DoPaint;
+var
+  C: TCanvas;
+  CW, CH, TxtX: Int32;
+  BdCol, TopBg, BotBg, TxtCol: UInt32;
+begin
+  C := Self.Canvas;
+  if C = nil then Exit;
+  CW := ClientWidth;
+  CH := ClientHeight;
+
+  if FDarkMode then
+  begin
+    TopBg := RGB(48, 58, 74);
+    BotBg := RGB(38, 46, 58);
+    BdCol := RGB(64, 76, 94);
+    TxtCol := RGB(226, 232, 240);
+  end
+  else
+  begin
+    TopBg := RGB(237, 242, 250);
+    BotBg := RGB(214, 226, 242);
+    BdCol := RGB(184, 199, 220);
+    TxtCol := RGB(30, 57, 91);
+  end;
+
+  C.Brush.Color := TopBg;
+  C.FillRect(0, 0, CW, CH div 2);
+  C.Brush.Color := BotBg;
+  C.FillRect(0, CH div 2, CW, CH);
+
+  C.Pen.Color := BdCol;
+  C.MoveTo(0, 0); C.LineTo(CW, 0);
+  C.MoveTo(0, CH - 1); C.LineTo(CW, CH - 1);
+
+  TxtX := 8;
+  if FIconResId > 0 then
+  begin
+    DrawIdeIcon(C.Handle, FIconResId, 6, (CH - 16) div 2, 16, True);
+    TxtX := 26;
+  end;
+
+  C.Font.Assign(Font);
+  C.Font.Color := TxtCol;
+  C.TextRect(TxtX, 2, CW - 6, CH - 2, Caption,
+    DT_LEFT or DT_VCENTER or DT_SINGLELINE or DT_NOPREFIX);
 end;
 
 end.

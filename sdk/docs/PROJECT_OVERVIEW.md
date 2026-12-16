@@ -12,23 +12,27 @@
 pascal-win64/
 ├── bin/
 │   ├── pascal.exe           Trình biên dịch gốc Win64-only (-d WIN64_ONLY -Oz) + Assembler/Linker PE nội bộ
-│   ├── blaise.cfg           Tự động liên kết 6 thư viện .a + librtl_start*.a
-│   ├── pbuild.exe v2.2.0    Quản lý dự án (project.ini), deps= đa tầng, incremental cache, docs --html, gui
-│   ├── libinfo.exe v1.3.0   Tra cứu API .a/.o không cần mã nguồn + xuất Markdown/Text & Javadoc HTML Site (.html+SVG)
-│   ├── frm2pas.exe v1.4.2   Biên dịch Form .frm -> *_ui.pas (TForm/TFrame, layout khai báo & đa thư viện UI)
+│   ├── blaise.cfg           Tự động liên kết các thư viện .a trong SDK (bao gồm libdb.a & libdelphi.a)
+│   ├── pbuild.exe           Quản lý dự án (project.ini), deps= đa tầng, incremental cache, fmt/lint/debug/docs
+│   ├── libinfo.exe          Tra cứu API .a/.o, giải thích lỗi (--explain), xuất Markdown/Text & HTML Docs (+SVG, Errors, Debug, Delphi)
+│   ├── frm2pas.exe          Biên dịch Form .frm -> *_ui.pas (TForm/TFrame, layout khai báo & đa thư viện UI)
 │   ├── rcc.exe              Biên dịch kịch bản tài nguyên .rc -> .res (STRINGTABLE, ICON, VERSIONINFO, RCDATA)
-│   ├── pascal_ide.exe       IDE Win64 siêu gọn (Scintilla/Lexilla x64, Anh/Việt, Project Options GUI, Debug DAP)
+│   ├── pascal_ide.exe       IDE Win64 giao diện Delphi 2010 (Structure, Object Inspector Properties/Events, Tool Palette, Code/Design/Split, Debug DAP)
 │   ├── pdr.exe / pdr-dap.exe / opdf_dump.exe   Bộ gỡ lỗi OPDF CLI, Debug Adapter Protocol & inspect debug symbol
 │   └── assets/              Icon ngữ cảnh mặc định (app_gui.ico, app_console.ico, ...)
-├── lib/                     8 thư viện tĩnh biên dịch sẵn (.a nhúng metadata .blaise.iface)
+├── lib/                     11 thư viện tĩnh Release (-Oz, nhúng metadata .blaise.iface)
 │   ├── librtl_start.a       Startup chuẩn Win64 (VEH fault handler + console UTF-8)
 │   ├── librtl_start_min.a   Startup tối giản (-Os / -Oz / minimal)
 │   ├── librtl.a             23 unit lõi (Bộ nhớ, Chuỗi SSE2, ARC/[Weak], Exception/Unwind, Win32 Syscall)
-│   ├── libstdlib.a          67 unit chuẩn (Collections, I/O, JSON/TOML/XML/CSV, SQLite, ThreadPool, Crypto, Net/TLS)
-│   ├── libgui.a             20 unit Win32 GUI gốc (ComCtl6 mở rộng, PerMonitorV2 HiDPI, WIC PNG/JPG/ICO, TPrinter, Direct2D/DirectWrite)
+│   ├── libstdlib.a          Unit chuẩn (Collections, I/O, JSON/TOML/XML/CSV, SQLite, ThreadPool, Crypto, HTTP/WebSocket/TLS, Sync/Async)
+│   ├── libnet_mail.a        Giao thức Email & Truyền file (FTP/FTPS server/client, IMAP, POP3, SMTP, NNTP)
+│   ├── libgui.a             21 unit Win32 GUI gốc (ComCtl6 mở rộng, PerMonitorV2 HiDPI, WIC PNG/JPG/ICO, TPrinter, Direct2D/DirectWrite)
 │   ├── libcoreui.a          4 unit nền tảng UI & Layout đáp ứng (Theme Office 2019, 8 bộ Layout, Easing Tween, Widgets)
-│   ├── libflatui.a          6 unit Direct2D Office 2019 UI (64 vector icons, Ribbon QAT, Zoom Strip, Inputs, Overlays & Data Lists)
-│   └── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Wheel Zoom)
+│   ├── libflatui.a          7 unit Direct2D Office 2019 UI (64 vector icons, Ribbon QAT, Zoom Strip, Inputs, Overlays & Data Lists)
+│   ├── lib2dui.a            2 unit đồ họa & biểu đồ Direct2D (Line/Bar/Pie/Donut/Gauge/Sparkline + Scene 2D Pan/Wheel Zoom)
+│   ├── libdb.a              5 unit Tầng Dữ liệu & Data-Aware Controls (EDatabaseError, TMemDataset, TSqliteDataset, TDataSource, TDBGrid, TDBNavigator, TDBEdit, TDBComboBox)
+│   └── libdelphi.a          43 unit tương thích Delphi 7 & Delphi 2010/XE (Forms, Vcl.Forms, Controls, StdCtrls, ComCtrls, Dialogs, Data.DB, DBCtrls, DBGrids...)
+├── lib-debug/               11 thư viện Debug (-O0 --debug --debug-opdf -d DEBUG) phục vụ debug chuyên sâu (tự dùng khi pbuild debug / --debug)
 ├── docs/
 │   ├── PROJECT_OVERVIEW.md            (Tài liệu này) Bản đồ tổng thể & lộ trình nắm bắt dự án
 │   ├── LANGUAGE_GUIDE.md              Cú pháp Object Pascal (chuỗi 0-based UTF-8, ARC, Generics, Closures, {$R})
@@ -39,7 +43,7 @@ pascal-win64/
 │   ├── ARCHITECTURE_AND_DESIGN.md     Kiến trúc nội bộ trình biên dịch, phân tầng UI & tối ưu hiệu năng
 │   ├── api/                           Tài liệu API Markdown + mẫu sử dụng do libinfo xuất tự động (*.md)
 │   └── html/                          Website Javadoc HTML offline (index.html, hierarchy.html, SVG đồ thị)
-├── examples/                29 dự án mẫu (mỗi thư mục đều có build.bat riêng) phủ từ Hello World đến libgui, libcoreui & libflatui Đợt 3
+├── examples/                36 dự án mẫu (mỗi thư mục đều có build.bat riêng) phủ từ Hello World đến libgui, libcoreui, libflatui, libdb, debug & Delphi compat
 └── tests/                   Bộ kiểm thử ngôn ngữ, ARC 0-leak, GUI stress, benchmark (-O0..-Oz) & upstream Blaise
 ```
 
@@ -67,7 +71,7 @@ pascal-win64/
 
 ---
 
-## 4. Danh sách 29 Dự án mẫu (`examples/` — mỗi dự án đều có `build.bat` riêng) & Lộ trình học nhanh
+## 4. Danh sách 36 Dự án mẫu (`examples/` — mỗi dự án đều có `build.bat` riêng) & Lộ trình học nhanh
 
 | STT | Thư mục | Chủ đề & Công nghệ minh họa |
 |---|---|---|
@@ -100,6 +104,13 @@ pascal-win64/
 | 27 | `27_custom_dashboard_frm_frames` | Dashboard đa `.frm` (`dashboard_main.frm` + `kpi_card_frame.frm` qua `frm2pas v1.4.0`), 2 `TFrame` tái sử dụng, `TD2DPaintBox`, `TApplicationEvents`, 8 theme. |
 | 28 | `28_flatui_wave2_studio` | **FlatUI Đợt 2 (`libflatui.a` 5 units, 64 icons)**: QAT + `HoverHint` trên `TFlatRibbon`, Zoom Slider trên `TFlatStatusStrip`, 7 input Direct2D (`flat.inputs`), 4 overlay (`flat.overlays`), `TFlatSwitch` & `TFlatTabBar` tween. |
 | 29 | `29_flatui_data_studio` | **FlatUI Đợt 3 (`flat.lists`, 6 units)**: `TFlatDataGrid` (Sort/Filter/Badge/Progress/`LoadFromSqlite`), `TFlatListBox` (2 dòng + MultiSelect), `TFlatTreeView` (Expand/Collapse) + `TFrame` (`detail_card_frame.frm`, `frm2pas v1.4.2`). |
+| 30 | `30_libdb_contacts_manager` | **Quản lý dữ liệu `libdb.a`**: `TMemDataset` + `TDataSource` + `TDBGrid` + `TDBNavigator` + `TDBEdit` + `TDBComboBox` lọc/sắp xếp & đồng bộ CSV. |
+| 31 | `31_stdlib_config_cli_log` | **Stdlib nâng cao**: `CLI.Args`, `Config.Env`, `Log.Logger`, `Toml.*`, `Numerics.Decimal/Money`, `Text.Template`, `Uuid`, `Time.Stopwatch`. |
+| 32 | `32_sync_async_concurrency` | **Đồng bộ & Bất đồng bộ**: `Sync.ThreadPool`, `async.sync`, `async.deque`, `async.fibers`, `Security.Crypto`. |
+| 33 | `33_gui_net_http_monitor` | **GUI + HTTP Loopback + Gzip**: `TUiDockLayout` + `TUiFlexLayout` + `TFlatCard` kết hợp `THttpServer`, `THttpClient`, `Json.Parser`, `Compression.Gzip`. |
+| 34 | `34_gui_file_zip_sqlite_studio` | **GUI + File + Regex + ZIP + libdb**: Quét thư mục (`IO.Files`), `TRegex`, `TTextTemplate`, `TZipWriter/Reader`, `TMemDataset.LocateIndexed`, `TDBGrid`. |
+| 35 | `35_debug_workflow_showcase` | **Quy trình Debug hiệu quả**: `pbuild debug`, tự động `lib-debug\*.a`, symbol OPDF, `pdr`/`pdr-dap`, `opdf_dump`, `EDatabaseError`, `[Weak]` 0 leaks. |
+| 36 | `36_delphi_compat_app` | **Tương thích Delphi 7 / Delphi 2010**: Ứng dụng VCL + `Data.DB` (`Forms`, `Controls`, `StdCtrls`, `ComCtrls`, `DBCtrls`, `DBGrids`) qua `libdelphi.a`. |
 
 ---
 

@@ -59,6 +59,7 @@ if [ -x "$PASCAL" ] && [ "$FAIL" -eq 0 ]; then
       */ui_libs/2dui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/2dui/src" ;;
       */db/src/*) UP_ARGS="--unit-path $ROOT/db/src" ;;
       */new_ide/pascal_ide/src/*) UP_ARGS="--unit-path $ROOT/new_ide/pascal_ide/src" ;;
+      */tools/libinfo/src/*) UP_ARGS="--unit-path $ROOT/tools/libinfo/src --unit-path $ROOT/blaise-master/compiler/src/main/pascal" ;;
     esac
     LINT_FLAG="--lint"
     if [ "${PAS_LINT_STRICT:-0}" = "1" ]; then

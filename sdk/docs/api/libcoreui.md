@@ -7,16 +7,16 @@
 ## Mục lục nhanh
 | Archive | Unit | Types | Consts | Vars | Routines |
 |---|---|---:|---:|---:|---:|
-| `libcoreui.a` | [ui.theme](#unit-ui-theme) | 4 | 0 | 0 | 18 |
-| `libcoreui.a` | [ui.layout](#unit-ui-layout) | 18 | 0 | 0 | 3 |
-| `libcoreui.a` | [ui.animate](#unit-ui-animate) | 5 | 0 | 0 | 4 |
+| `libcoreui.a` | [ui.theme](#unit-ui-theme) | 4 | 0 | 0 | 20 |
+| `libcoreui.a` | [ui.layout](#unit-ui-layout) | 20 | 0 | 0 | 3 |
+| `libcoreui.a` | [ui.animate](#unit-ui-animate) | 6 | 0 | 0 | 8 |
 | `libcoreui.a` | [ui.widgets](#unit-ui-widgets) | 4 | 0 | 0 | 0 |
 
 ---
 
 ## Unit `ui.theme`
 
-- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 18
+- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 20
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.d2d`
 
 ### Cây kế thừa Class
@@ -164,6 +164,8 @@ end.
 | `function UiThemeManager(): TUiThemeManager;` | `Res := UiThemeManager();` |
 | `function UiCurrentTheme(): TUiTheme;` | `Res := UiCurrentTheme();` |
 | `procedure ReleaseUiThemeManager();` | `ReleaseUiThemeManager();` |
+| `procedure UiSubscribeControl(ACtrl: TWinControl);` | `UiSubscribeControl(AACtrl);` |
+| `procedure UiUnsubscribeControl(ACtrl: TWinControl);` | `UiUnsubscribeControl(AACtrl);` |
 | `function UiBlendColor(AC1: TColor; AC2: TColor; AT: Float32): TColor;` | `Res := UiBlendColor(AAC1, AAC2, 1.0);` |
 | `function UiDarkenColor(AC: TColor; AAmount: Float32): TColor;` | `Res := UiDarkenColor(AAC, 1.0);` |
 | `function UiLightenColor(AC: TColor; AAmount: Float32): TColor;` | `Res := UiLightenColor(AAC, 1.0);` |
@@ -175,35 +177,30 @@ end.
 
 ## Unit `ui.layout`
 
-- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 18 | **Consts**: 0 | **Vars**: 0 | **Routines**: 3
+- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 20 | **Consts**: 0 | **Vars**: 0 | **Routines**: 3
 - **Uses**: `gui.win32,gui.classes,gui.graphics,gui.controls,gui.stdctrls,gui.extctrls,ui.theme`
 
 ### Cây kế thừa Class
 ```text
 TPanel
-  `-- TUiStackLayout
+  `-- TUiLayoutContainer
+      |-- TUiStackLayout
+      |-- TUiFlexLayout
+      |-- TUiGridLayout
+      |-- TUiWrapLayout
+      |-- TUiDockLayout
+      |-- TUiFormLayout
+      `-- TUiSplitLayout
 TObject
   `-- TFlexSlot
-TPanel
-  `-- TUiFlexLayout
 TObject
   `-- TGridPlacement
-TPanel
-  `-- TUiGridLayout
-TPanel
-  `-- TUiWrapLayout
 TObject
   `-- TDockItem
-TPanel
-  `-- TUiDockLayout
 TObject
   `-- TFormRowEntry
-TPanel
-  `-- TUiFormLayout
 TWinControl
   `-- TUiSplitBar
-TPanel
-  `-- TUiSplitLayout
 TScrollBox
   `-- TUiScrollLayout
 ```
@@ -215,6 +212,7 @@ type
   TUiAlignItem = (uaStart, uaCenter, uaEnd, uaStretch);
   TUiJustify = (ujStart, ujCenter, ujEnd, ujSpaceBetween);
   TUiDockSide = (udTop, udBottom, udLeft, udRight, udCenter);
+  TLayoutContainer = TUiLayoutContainer;
 ```
 
 #### record `TUiEdges`
@@ -228,12 +226,53 @@ type
   end;
 ```
 
-#### class `TUiStackLayout`
+#### class `TUiLayoutContainer`
 
 - **Kế thừa**: `TPanel`
 
 ```pascal
-  TUiStackLayout = class(TPanel)
+  TUiLayoutContainer = class(TPanel)
+    private FUpdateCount: Int32;
+    private FPendingRealign: Boolean;
+    protected procedure RequestRealign();
+    protected function CheckRealignAllowed(): Boolean;
+    public constructor Create(AOwner: TComponent); override;
+    public procedure BeginUpdate();
+    public procedure EndUpdate();
+    public function IsUpdating(): Boolean;
+  end;
+```
+
+| Phạm vi | Phương thức |
+|---|---|
+| `protected` | `procedure RequestRealign();` |
+| `protected` | `function CheckRealignAllowed(): Boolean;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `procedure BeginUpdate();` |
+| `public` | `procedure EndUpdate();` |
+| `public` | `function IsUpdating(): Boolean;` |
+
+**Mẫu sử dụng (`TUiLayoutContainer`):**
+```pascal
+uses ui.layout;
+var
+  Obj: TUiLayoutContainer;
+begin
+  Obj := TUiLayoutContainer.Create(AAOwner);
+  try
+    Obj.BeginUpdate();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TUiStackLayout`
+
+- **Kế thừa**: `TUiLayoutContainer`
+
+```pascal
+  TUiStackLayout = class(TUiLayoutContainer)
     private FOrientation: TUiOrientation;
     private FGap: Int32;
     private FPadLeft: Int32;
@@ -330,10 +369,10 @@ end.
 
 #### class `TUiFlexLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiFlexLayout = class(TPanel)
+  TUiFlexLayout = class(TUiLayoutContainer)
     private FDirection: TUiOrientation;
     private FGap: Int32;
     private FEdges: TUiEdges;
@@ -433,10 +472,10 @@ end.
 
 #### class `TUiGridLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiGridLayout = class(TPanel)
+  TUiGridLayout = class(TUiLayoutContainer)
     private FColumns: Int32;
     private FRowHeight: Int32;
     private FGapX: Int32;
@@ -506,10 +545,10 @@ end.
 
 #### class `TUiWrapLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiWrapLayout = class(TPanel)
+  TUiWrapLayout = class(TUiLayoutContainer)
     private FGapX: Int32;
     private FGapY: Int32;
     private FPadding: Int32;
@@ -562,6 +601,8 @@ end.
   TDockItem = class
     public Ctrl: TControl;
     public Side: TUiDockSide;
+    public DesiredSize: Int32;
+    public LastAssignedSize: Int32;
   end;
 ```
 
@@ -581,10 +622,10 @@ end.
 
 #### class `TUiDockLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiDockLayout = class(TPanel)
+  TUiDockLayout = class(TUiLayoutContainer)
     private FGap: Int32;
     private FEdges: TUiEdges;
     private FDocks: array of ui.layout.TDockItem;
@@ -669,10 +710,10 @@ end.
 
 #### class `TUiFormLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiFormLayout = class(TPanel)
+  TUiFormLayout = class(TUiLayoutContainer)
     private FLabelWidth: Int32;
     private FRowGap: Int32;
     private FColGap: Int32;
@@ -681,6 +722,7 @@ end.
     private procedure SetLabelWidth(AValue: Int32);
     private procedure SetRowGap(AValue: Int32);
     private procedure SetColGap(AValue: Int32);
+    private procedure SetPaddingEdges(const AValue: TUiEdges);
     public constructor Create(AOwner: TComponent); override;
     public procedure Destroy(); override;
     public function AddRow(const ALabelText: string; AEditor: TControl; ARowHeight: Int32 = <default>): TLabel;
@@ -691,7 +733,7 @@ end.
     public property LabelWidth: Int32 read FLabelWidth write SetLabelWidth;
     public property RowGap: Int32 read FRowGap write SetRowGap;
     public property ColGap: Int32 read FColGap write SetColGap;
-    public property Padding: TUiEdges read FEdges write FEdges;
+    public property Padding: TUiEdges read FEdges write SetPaddingEdges;
   end;
 ```
 
@@ -707,6 +749,7 @@ end.
 | `private` | `procedure SetLabelWidth(AValue: Int32);` |
 | `private` | `procedure SetRowGap(AValue: Int32);` |
 | `private` | `procedure SetColGap(AValue: Int32);` |
+| `private` | `procedure SetPaddingEdges(const AValue: TUiEdges);` |
 | `public` | `constructor Create(AOwner: TComponent); override;` |
 | `public` | `procedure Destroy(); override;` |
 | `public` | `function AddRow(const ALabelText: string; AEditor: TControl; ARowHeight: Int32 = <default>): TLabel;` |
@@ -773,10 +816,10 @@ end.
 
 #### class `TUiSplitLayout`
 
-- **Kế thừa**: `TPanel`
+- **Kế thừa**: `TUiLayoutContainer`
 
 ```pascal
-  TUiSplitLayout = class(TPanel)
+  TUiSplitLayout = class(TUiLayoutContainer)
     private FOrientation: TUiOrientation;
     private FRatio: Float32;
     private FSplitterWidth: Int32;
@@ -894,7 +937,7 @@ end.
 
 ## Unit `ui.animate`
 
-- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 4
+- **Archive / Object**: `libcoreui.a` | **Target**: `windows-x86_64` | **Types**: 6 | **Consts**: 0 | **Vars**: 0 | **Routines**: 8
 - **Uses**: `Math,gui.win32,gui.classes,gui.graphics,ui.theme`
 - **External Libs**: `kernel32`
 
@@ -904,6 +947,8 @@ TComponent
   `-- TUiTween
 TComponent
   `-- TUiColorTween
+TComponent
+  `-- TUiThemeTransition
 ```
 
 ### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
@@ -1034,6 +1079,59 @@ begin
 end.
 ```
 
+#### class `TUiThemeTransition`
+
+- **Kế thừa**: `TComponent`
+
+```pascal
+  TUiThemeTransition = class(TComponent)
+    private FTween: TUiTween;
+    private FFromTheme: TUiTheme;
+    private FTargetTheme: TUiTheme;
+    private FOnComplete: TNotifyEvent;
+    private procedure HandleStep(AValue: Float32; ADone: Boolean);
+    private function GetIsRunning(): Boolean;
+    public constructor Create(AOwner: TComponent); override;
+    public procedure Destroy(); override;
+    public procedure Start(const ATarget: TUiTheme; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);
+    public procedure StartPreset(AKind: TUiThemeKind; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);
+    public procedure Stop();
+    public property IsRunning: Boolean read GetIsRunning;
+    public property OnComplete: TNotifyEvent read FOnComplete write FOnComplete;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `IsRunning` | `Boolean` | `read` |
+| `OnComplete` | `TNotifyEvent` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure HandleStep(AValue: Float32; ADone: Boolean);` |
+| `private` | `function GetIsRunning(): Boolean;` |
+| `public` | `constructor Create(AOwner: TComponent); override;` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure Start(const ATarget: TUiTheme; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);` |
+| `public` | `procedure StartPreset(AKind: TUiThemeKind; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);` |
+| `public` | `procedure Stop();` |
+
+**Mẫu sử dụng (`TUiThemeTransition`):**
+```pascal
+uses ui.animate;
+var
+  Obj: TUiThemeTransition;
+begin
+  Obj := TUiThemeTransition.Create(AAOwner);
+  try
+    { Obj.OnComplete: TNotifyEvent }
+    Obj.Start(AATarget, 0, AAEasing);
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
 ### Hàm & Thủ tục (`routines`)
 | Khai báo | Mẫu gọi nhanh |
 |---|---|
@@ -1041,6 +1139,10 @@ end.
 | `function UiLerpF(A: Float32; B: Float32; AT: Float32): Float32;` | `Res := UiLerpF(1.0, 1.0, 1.0);` |
 | `function UiLerpI(A: Int32; B: Int32; AT: Float32): Int32;` | `Res := UiLerpI(0, 0, 1.0);` |
 | `function UiLerpColor(AC1: TColor; AC2: TColor; AT: Float32): TColor;` | `Res := UiLerpColor(AAC1, AAC2, 1.0);` |
+| `function UiLerpTheme(const AFrom: TUiTheme; const ATo: TUiTheme; AT: Float32): TUiTheme;` | `Res := UiLerpTheme(AAFrom, AATo, 1.0);` |
+| `procedure UiAnimateTheme(const ATarget: TUiTheme; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);` | `UiAnimateTheme(AATarget, 0, AAEasing);` |
+| `procedure UiAnimateThemePreset(AKind: TUiThemeKind; ADurationMs: Int32 = <default>; AEasing: TEasingKind = <default>);` | `UiAnimateThemePreset(AAKind, 0, AAEasing);` |
+| `procedure ReleaseUiThemeAnimator();` | `ReleaseUiThemeAnimator();` |
 
 ---
 

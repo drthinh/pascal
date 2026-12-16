@@ -10,7 +10,7 @@ interface
 
 uses
   SysUtils, Classes, Contnrs, StrUtils, streams, IO.Files,
-  uIfaceObject, uUnitInterface, uAST, uSymbolTable;
+  uIfaceObject, uUnitInterface, uAST, uSymbolTable, libinfo.explain;
 
 type
   THtmlUnitItem = record
@@ -21,6 +21,8 @@ type
   THtmlArchive = record
     FileName: string;
     Count: Int;
+    RelSizeBytes: Int64;
+    DbgSizeBytes: Int64;
     Entries: array of THtmlUnitItem;
   end;
   THtmlArchiveArray = array of THtmlArchive;
@@ -40,6 +42,8 @@ type
     UnitCount: Int;
     TypeCount: Int;
     RoutineCount: Int;
+    RelSizeBytes: Int64;
+    DbgSizeBytes: Int64;
   end;
 
   TUnitIdx = record
@@ -120,6 +124,9 @@ type
     procedure EmitIndexHtml();
     procedure EmitHierarchyHtml();
     procedure EmitAllIndexHtml();
+    procedure EmitErrorsHtml();
+    procedure EmitDebugGuideHtml();
+    procedure EmitDelphiGuideHtml();
     procedure EmitLibPage(ALibIdx: Int);
     procedure EmitUnitPage(AUIdx: Int);
     procedure EmitClassOrRecordHtml(SB: TStringBuilder; AUIdx: Int;
@@ -224,10 +231,13 @@ var
 begin
   LowN := LowerCase(ALibName);
   if Pos('rtl', LowN) >= 0 then Exit('#0f766e');
+  if Pos('net_mail', LowN) >= 0 then Exit('#0891b2');
   if Pos('stdlib', LowN) >= 0 then Exit('#2563eb');
   if Pos('coreui', LowN) >= 0 then Exit('#7c3aed');
   if Pos('flatui', LowN) >= 0 then Exit('#0078d4');
   if Pos('2dui', LowN) >= 0 then Exit('#db2777');
+  if Pos('delphi', LowN) >= 0 then Exit('#4f46e5');
+  if Pos('db', LowN) >= 0 then Exit('#059669');
   if Pos('gui', LowN) >= 0 then Exit('#d97706');
   Result := '#475569';
 end;
@@ -602,6 +612,8 @@ begin
     FLibs[I].UnitCount := 0;
     FLibs[I].TypeCount := 0;
     FLibs[I].RoutineCount := 0;
+    FLibs[I].RelSizeBytes := AArchives[A].RelSizeBytes;
+    FLibs[I].DbgSizeBytes := AArchives[A].DbgSizeBytes;
 
     for E := 0 to AArchives[A].Count - 1 do
     begin
@@ -750,6 +762,20 @@ begin
     end;
   end;
 
+  { Add diagnostic / lint codes from libinfo.explain to global search index }
+  for E := 0 to ExplainCount() - 1 do
+  begin
+    SIdx := Length(FSyms);
+    SetLength(FSyms, SIdx + 1);
+    FSyms[SIdx].Name := GetExplainEntry(E).Code;
+    FSyms[SIdx].LowName := LowerCase(GetExplainEntry(E).Code);
+    FSyms[SIdx].Kind := 'error';
+    FSyms[SIdx].UnitName := GetExplainEntry(E).Category;
+    FSyms[SIdx].LibName := 'libinfo --explain';
+    FSyms[SIdx].Href := 'errors.html#err-' + Slugify(GetExplainEntry(E).Code);
+    FSyms[SIdx].SigPreview := GetExplainEntry(E).Title;
+  end;
+
   SortSyms();
 end;
 
@@ -817,6 +843,18 @@ begin
     SB.AppendLine('    <a class="active" href="index-all.html">Symbol Index (A–Z)</a>')
   else
     SB.AppendLine('    <a href="index-all.html">Symbol Index (A–Z)</a>');
+  if AActiveNav = 'errors' then
+    SB.AppendLine('    <a class="active" href="errors.html">Error Catalog (' + IntToStr(ExplainCount()) + ')</a>')
+  else
+    SB.AppendLine('    <a href="errors.html">Error Catalog (' + IntToStr(ExplainCount()) + ')</a>');
+  if AActiveNav = 'debug' then
+    SB.AppendLine('    <a class="active" href="debug.html">Debug Guide</a>')
+  else
+    SB.AppendLine('    <a href="debug.html">Debug Guide</a>');
+  if AActiveNav = 'delphi' then
+    SB.AppendLine('    <a class="active" href="delphi.html">Delphi 7/2010</a>')
+  else
+    SB.AppendLine('    <a href="delphi.html">Delphi 7/2010</a>');
   SB.AppendLine('  </nav>');
   SB.AppendLine('  <div class="top-actions">');
   SB.AppendLine('    <div class="search-wrap">');
@@ -1341,21 +1379,28 @@ begin
     SB.AppendLine('  <div class="kpi-card"><div class="kpi-val">' + IntToStr(TotalU) + '</div><div class="kpi-lbl">Units</div></div>');
     SB.AppendLine('  <div class="kpi-card"><div class="kpi-val">' + IntToStr(TotalT) + '</div><div class="kpi-lbl">Types &amp; Classes</div></div>');
     SB.AppendLine('  <div class="kpi-card"><div class="kpi-val">' + IntToStr(TotalR) + '</div><div class="kpi-lbl">Top-Level Routines</div></div>');
-    SB.AppendLine('  <div class="kpi-card"><div class="kpi-val">' + IntToStr(Length(FSyms)) + '</div><div class="kpi-lbl">Indexed Symbols</div></div>');
+    SB.AppendLine('  <div class="kpi-card"><div class="kpi-val">' + IntToStr(ExplainCount()) + '</div><div class="kpi-lbl"><a href="errors.html">Explain Error Codes</a></div></div>');
     SB.AppendLine('</div>');
+
+    SB.AppendLine('<div class="card"><strong>User Guides:</strong> ' +
+      '<a class="badge" href="errors.html">Error &amp; Lint Catalog (libinfo --explain)</a> ' +
+      '<a class="badge" href="debug.html">Debugging &amp; lib-debug Workflow</a> ' +
+      '<a class="badge" href="delphi.html">Delphi 7 / Delphi 2010 Compatibility (libdelphi.a)</a></div>');
 
     SB.AppendLine('<h2>Cross-Library Dependency Graph</h2>');
     SB.AppendLine('<div class="card">' + BuildCrossLibSvg() + '</div>');
 
-    SB.AppendLine('<h2>Libraries Overview</h2>');
-    SB.AppendLine('<table><thead><tr><th>Library</th><th>Units</th><th>Types / Classes</th><th>Routines</th><th>Description</th></tr></thead><tbody>');
+    SB.AppendLine('<h2>Libraries Overview (Release vs lib-debug)</h2>');
+    SB.AppendLine('<table><thead><tr><th>Library</th><th>Units</th><th>Types</th><th>Routines</th><th>Release (KB)</th><th>Debug (lib-debug KB)</th><th>Description</th></tr></thead><tbody>');
     for L := 0 to Length(FLibs) - 1 do
     begin
       if FLibs[L].UnitCount = 0 then Continue;
       SB.AppendLine('<tr><td><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' +
         FLibs[L].ColorHex + ';margin-right:6px"></span><a href="' + FLibs[L].PageFile + '"><strong>' +
         EscHtml(FLibs[L].Name) + '</strong></a></td><td>' + IntToStr(FLibs[L].UnitCount) + '</td><td>' +
-        IntToStr(FLibs[L].TypeCount) + '</td><td>' + IntToStr(FLibs[L].RoutineCount) + '</td><td>Package reference &amp; unit dependencies</td></tr>');
+        IntToStr(FLibs[L].TypeCount) + '</td><td>' + IntToStr(FLibs[L].RoutineCount) + '</td><td>' +
+        IntToStr((FLibs[L].RelSizeBytes + 512) div 1024) + ' KB</td><td>' +
+        IntToStr((FLibs[L].DbgSizeBytes + 512) div 1024) + ' KB</td><td>Package reference &amp; unit dependencies</td></tr>');
     end;
     SB.AppendLine('</tbody></table>');
     AppendFooter(SB);
@@ -1494,7 +1539,9 @@ begin
     SB.AppendLine('<h1>Library <code>' + EscHtml(FLibs[ALibIdx].Name) + '</code></h1>');
     SB.AppendLine('<p><span class="badge">' + IntToStr(FLibs[ALibIdx].UnitCount) + ' units</span>' +
       '<span class="badge">' + IntToStr(FLibs[ALibIdx].TypeCount) + ' types</span>' +
-      '<span class="badge">' + IntToStr(FLibs[ALibIdx].RoutineCount) + ' routines</span></p>');
+      '<span class="badge">' + IntToStr(FLibs[ALibIdx].RoutineCount) + ' routines</span>' +
+      '<span class="badge">Release: ' + IntToStr((FLibs[ALibIdx].RelSizeBytes + 512) div 1024) + ' KB</span>' +
+      '<span class="badge">Debug: ' + IntToStr((FLibs[ALibIdx].DbgSizeBytes + 512) div 1024) + ' KB</span></p>');
 
     SB.AppendLine('<div class="card"><h3>Cross-Library Dependencies</h3>');
     SB.Append('<div><strong>Depends On:</strong> ');
@@ -1941,6 +1988,109 @@ begin
   end;
 end;
 
+procedure THtmlDocGenerator.EmitErrorsHtml();
+var
+  SB: TStringBuilder;
+  I: Int;
+  E: TExplainEntry;
+begin
+  SB := TStringBuilder.Create();
+  try
+    AppendHtmlHead(SB, 'Error & Lint Catalog', 'errors');
+    AppendSidebar(SB, -1, -1);
+    SB.AppendLine('<h1>Compiler, Runtime, ARC &amp; Style Diagnostics (' + IntToStr(ExplainCount()) + ' Codes)</h1>');
+    SB.AppendLine('<p class="muted">Tra cứu trực tiếp nguyên nhân, mẹo debug với <code>lib-debug\</code> và ví dụ Đúng/Sai. Từ dòng lệnh: <code>libinfo --explain &lt;CODE&gt;</code> hoặc trong <code>pascal_ide.exe</code> bấm <strong>F1</strong>.</p>');
+    SB.AppendLine('<div class="card"><input id="errFilter" type="search" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px" placeholder="Filter by code, category or keyword (e.g. LINT-006, EDatabaseError, ARC)..."></div>');
+    for I := 0 to ExplainCount() - 1 do
+    begin
+      E := GetExplainEntry(I);
+      SB.AppendLine('<div class="card err-card" id="err-' + Slugify(E.Code) + '" data-q="' +
+        EscHtml(LowerCase(E.Code + ' ' + E.Category + ' ' + E.Title + ' ' + E.Cause)) + '">');
+      SB.AppendLine('<h3><span class="badge badge-kind">' + EscHtml(E.Category) + '</span> <code>' +
+        EscHtml(E.Code) + '</code> &mdash; ' + EscHtml(E.Title) + '</h3>');
+      if E.Where <> '' then SB.AppendLine('<p><strong>Where:</strong> ' + EscHtml(E.Where) + '</p>');
+      if E.Cause <> '' then SB.AppendLine('<p><strong>Cause:</strong> ' + EscHtml(E.Cause) + '</p>');
+      if E.DebugTip <> '' then SB.AppendLine('<p><strong>Debug Tip:</strong> ' + EscHtml(E.DebugTip) + '</p>');
+      if E.Fix <> '' then SB.AppendLine('<p><strong>Fix:</strong> ' + EscHtml(E.Fix) + '</p>');
+      if E.BadExample <> '' then
+        SB.AppendLine('<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;' + EscHtml(E.BadExample) + '</code></pre></div>');
+      if E.GoodExample <> '' then
+        SB.AppendLine('<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;' + EscHtml(E.GoodExample) + '</code></pre></div>');
+      if E.SeeAlso <> '' then SB.AppendLine('<p class="muted"><strong>See also:</strong> ' + EscHtml(E.SeeAlso) + '</p>');
+      SB.AppendLine('</div>');
+    end;
+    SB.AppendLine('<script>(function(){var f=document.getElementById("errFilter");if(!f)return;f.addEventListener("input",function(){var q=f.value.trim().toLowerCase();document.querySelectorAll(".err-card").forEach(function(c){var dq=c.getAttribute("data-q")||"";c.style.display=(!q||dq.indexOf(q)>=0)?"":"none";});});})();</script>');
+    AppendFooter(SB);
+    WriteOutFile('errors.html', SB.ToString());
+  finally
+    SB.Free();
+  end;
+end;
+
+procedure THtmlDocGenerator.EmitDebugGuideHtml();
+var
+  SB: TStringBuilder;
+  L: Int;
+begin
+  SB := TStringBuilder.Create();
+  try
+    AppendHtmlHead(SB, 'Debugging & lib-debug Guide', 'debug');
+    AppendSidebar(SB, -1, -1);
+    SB.AppendLine('<h1>Effective Debugging Workflow &amp; <code>lib-debug\</code></h1>');
+    SB.AppendLine('<p class="muted">Blaise Pascal Win64 SDK provides separate <strong>Release</strong> (<code>lib\*.a</code>, <code>-Oz</code>) and <strong>Debug</strong> (<code>lib-debug\*.a</code>, <code>-O0 --debug --debug-opdf -d DEBUG</code>) archives.</p>');
+    SB.AppendLine('<div class="card"><h3>1. Build &amp; Auto-Switch to <code>lib-debug\*.a</code></h3>');
+    SB.AppendLine('<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>pbuild debug project.ini&#10;pbuild test --debug project.ini&#10;opdf_dump.exe bin\my_app.exe</code></pre></div>');
+    SB.AppendLine('<p>Passing <code>debug</code> or <code>--debug</code> automatically instructs both <code>pbuild.exe</code> and <code>pascal.exe</code> to link against <code>..\lib-debug\*.a</code> with full OPDF line numbers, local/field metadata, contextual <code>{$IFDEF DEBUG}</code> diagnostics, and ARC zero-leak reporting.</p></div>');
+
+    SB.AppendLine('<div class="card"><h3>2. Debugging in <code>pascal_ide.exe</code> (Delphi 2010 Hotkeys)</h3>');
+    SB.AppendLine('<ul><li><strong>F5</strong> (or click left gutter): Toggle Breakpoint</li><li><strong>F9</strong>: Compile <code>debug</code> &amp; attach <code>pdr-dap.exe</code></li><li><strong>F8</strong> / <strong>F7</strong> / <strong>Shift+F8</strong>: Step Over / Trace Into / Step Out</li><li><strong>Ctrl+F2</strong>: Program Reset</li><li>Inspect <em>Call Stack &amp; Locals</em> + <em>Breakpoints</em> in Bottom Dock; switch Desktop Layout to <strong>Debug</strong>.</li></ul></div>');
+
+    SB.AppendLine('<div class="card"><h3>3. Archive Comparison: Release (<code>lib\</code>) vs Debug (<code>lib-debug\</code>)</h3>');
+    SB.AppendLine('<table><thead><tr><th>Library</th><th>Release (-Oz)</th><th>Debug (-O0 --debug --debug-opdf)</th></tr></thead><tbody>');
+    for L := 0 to Length(FLibs) - 1 do
+    begin
+      if FLibs[L].UnitCount = 0 then Continue;
+      SB.AppendLine('<tr><td><a href="' + FLibs[L].PageFile + '">' + EscHtml(FLibs[L].Name) + '</a></td><td>' +
+        IntToStr((FLibs[L].RelSizeBytes + 512) div 1024) + ' KB</td><td>' +
+        IntToStr((FLibs[L].DbgSizeBytes + 512) div 1024) + ' KB</td></tr>');
+    end;
+    SB.AppendLine('</tbody></table></div>');
+    AppendFooter(SB);
+    WriteOutFile('debug.html', SB.ToString());
+  finally
+    SB.Free();
+  end;
+end;
+
+procedure THtmlDocGenerator.EmitDelphiGuideHtml();
+var
+  SB: TStringBuilder;
+begin
+  SB := TStringBuilder.Create();
+  try
+    AppendHtmlHead(SB, 'Delphi 7 / Delphi 2010 Compatibility', 'delphi');
+    AppendSidebar(SB, -1, -1);
+    SB.AppendLine('<h1>Delphi 7 / Delphi 2010 Compatibility (<code>libdelphi.a</code>)</h1>');
+    SB.AppendLine('<p class="muted"><code>libdelphi.a</code> (configured automatically in <code>bin\blaise.cfg</code>) provides classic Delphi 7 and dotted Delphi 2010/XE facade units over native Win64 <code>libgui.a</code> &amp; <code>libdb.a</code>.</p>');
+    SB.AppendLine('<div class="card"><h3>Unit Mapping Table</h3>');
+    SB.AppendLine('<table><thead><tr><th>Delphi 7 Unit</th><th>Delphi 2010/XE Dotted Unit</th><th>Blaise Native Backing Unit</th></tr></thead><tbody>');
+    SB.AppendLine('<tr><td><code>Windows</code></td><td><code>Winapi.Windows</code></td><td><code>gui.win32</code>, <code>ClassicPascalTypes</code></td></tr>');
+    SB.AppendLine('<tr><td><code>Types</code>, <code>UITypes</code></td><td><code>System.Types</code>, <code>System.UITypes</code></td><td><code>gui.win32</code>, <code>gui.graphics</code>, <code>gui.controls</code></td></tr>');
+    SB.AppendLine('<tr><td><code>Graphics</code>, <code>Controls</code></td><td><code>Vcl.Graphics</code>, <code>Vcl.Controls</code></td><td><code>gui.graphics</code>, <code>gui.controls</code></td></tr>');
+    SB.AppendLine('<tr><td><code>StdCtrls</code>, <code>ExtCtrls</code>, <code>Buttons</code></td><td><code>Vcl.StdCtrls</code>, <code>Vcl.ExtCtrls</code>, <code>Vcl.Buttons</code></td><td><code>gui.stdctrls</code>, <code>gui.extctrls</code>, <code>gui.buttons</code></td></tr>');
+    SB.AppendLine('<tr><td><code>ComCtrls</code>, <code>Menus</code>, <code>Dialogs</code></td><td><code>Vcl.ComCtrls</code>, <code>Vcl.Menus</code>, <code>Vcl.Dialogs</code></td><td><code>gui.comctrls</code>, <code>gui.menus</code>, <code>gui.dialogs</code></td></tr>');
+    SB.AppendLine('<tr><td><code>Forms</code>, <code>Grids</code>, <code>ActnList</code>, <code>Mask</code>, <code>Printers</code></td><td><code>Vcl.Forms</code>, <code>Vcl.Grids</code>, <code>Vcl.ActnList</code>, <code>Vcl.Mask</code>, <code>Vcl.Printers</code></td><td><code>gui.forms</code>, <code>gui.grids</code>, <code>gui.actnlist</code>, <code>gui.mask</code>, <code>gui.printers</code></td></tr>');
+    SB.AppendLine('<tr><td><code>IniFiles</code>, <code>Registry</code>, <code>ShellAPI</code></td><td><code>System.IniFiles</code>, <code>System.Win.Registry</code>, <code>Winapi.ShellAPI</code></td><td><code>gui.inifiles</code>, <code>gui.registry</code>, <code>gui.shell</code></td></tr>');
+    SB.AppendLine('<tr><td><code>DBCtrls</code>, <code>DBGrids</code></td><td><code>Data.DB</code>, <code>Vcl.DBCtrls</code>, <code>Vcl.DBGrids</code></td><td><code>db.core</code>, <code>db.mem</code>, <code>db.sqlite</code>, <code>db.controls</code></td></tr>');
+    SB.AppendLine('</tbody></table></div>');
+    SB.AppendLine('<div class="card"><h3>Key Language Notes</h3><ul><li>Strings &amp; dynamic arrays are <strong>0-based</strong> (`S[0]`, `Copy(S, 0, N)`).</li><li>Use <code>[Weak]</code> on back-references (parent pointers, observers) to keep ARC at 0 leaks.</li><li>Clear form event handlers before freeing top-level forms. See <code>examples\36_delphi_compat_app</code>.</li></ul></div>');
+    AppendFooter(SB);
+    WriteOutFile('delphi.html', SB.ToString());
+  finally
+    SB.Free();
+  end;
+end;
+
 procedure THtmlDocGenerator.Run(const AArchives: THtmlArchiveArray;
   const AOutDir, AUnitFilter: string; out AFilesWritten: Int; out ATotalBytes: Int64);
 var
@@ -1957,6 +2107,9 @@ begin
   EmitIndexHtml();
   EmitHierarchyHtml();
   EmitAllIndexHtml();
+  EmitErrorsHtml();
+  EmitDebugGuideHtml();
+  EmitDelphiGuideHtml();
   for L := 0 to Length(FLibs) - 1 do
     if FLibs[L].UnitCount > 0 then
       EmitLibPage(L);

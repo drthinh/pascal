@@ -2,7 +2,7 @@
 
 > Tạo tự động bởi `libinfo 1.2.0` trực tiếp từ metadata `.blaise.iface` (không cần mã nguồn `.pas`).
 
-- **Tổng số Archive**: 1 | **Tổng số Unit**: 71
+- **Tổng số Archive**: 1 | **Tổng số Unit**: 75
 
 ## Mục lục nhanh
 | Archive | Unit | Types | Consts | Vars | Routines |
@@ -18,15 +18,21 @@
 | `libstdlib.a` | [blaise.testing.runner.text](#unit-blaise-testing-runner-text) | 1 | 0 | 0 | 11 |
 | `libstdlib.a` | [Classes](#unit-classes) | 10 | 1 | 0 | 2 |
 | `libstdlib.a` | [ClassicPascalTypes](#unit-classicpascaltypes) | 34 | 0 | 0 | 0 |
+| `libstdlib.a` | [CLI.Args](#unit-cli-args) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Compression.Checksums](#unit-compression-checksums) | 0 | 0 | 0 | 6 |
 | `libstdlib.a` | [Compression.Deflate](#unit-compression-deflate) | 1 | 0 | 0 | 5 |
 | `libstdlib.a` | [Compression.Gzip](#unit-compression-gzip) | 1 | 0 | 0 | 4 |
 | `libstdlib.a` | [Compression.Zip](#unit-compression-zip) | 5 | 2 | 0 | 1 |
+| `libstdlib.a` | [Config.Env](#unit-config-env) | 1 | 0 | 0 | 2 |
+| `libstdlib.a` | [Config.Ini](#unit-config-ini) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Contnrs](#unit-contnrs) | 2 | 0 | 0 | 0 |
+| `libstdlib.a` | [Data.Binary](#unit-data-binary) | 5 | 0 | 0 | 0 |
 | `libstdlib.a` | [Data.Csv](#unit-data-csv) | 2 | 0 | 0 | 4 |
 | `libstdlib.a` | [Data.Sqlite](#unit-data-sqlite) | 3 | 4 | 0 | 2 |
 | `libstdlib.a` | [DateUtils](#unit-dateutils) | 7 | 0 | 0 | 40 |
 | `libstdlib.a` | [Encoding.Base64](#unit-encoding-base64) | 0 | 0 | 0 | 2 |
+| `libstdlib.a` | [Encoding.Hex](#unit-encoding-hex) | 1 | 0 | 0 | 5 |
+| `libstdlib.a` | [Encoding.Url](#unit-encoding-url) | 0 | 0 | 0 | 4 |
 | `libstdlib.a` | [Encoding.Utf16](#unit-encoding-utf16) | 0 | 0 | 0 | 2 |
 | `libstdlib.a` | [Functional](#unit-functional) | 6 | 0 | 0 | 0 |
 | `libstdlib.a` | [Generics.Collections](#unit-generics-collections) | 10 | 1 | 0 | 6 |
@@ -38,17 +44,10 @@
 | `libstdlib.a` | [Json.Reader](#unit-json-reader) | 0 | 0 | 0 | 1 |
 | `libstdlib.a` | [Json.Types](#unit-json-types) | 9 | 0 | 0 | 3 |
 | `libstdlib.a` | [Json.Writer](#unit-json-writer) | 4 | 0 | 0 | 1 |
+| `libstdlib.a` | [Log.Logger](#unit-log-logger) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Math](#unit-math) | 2 | 1 | 0 | 53 |
-| `libstdlib.a` | [Net.Ftp](#unit-net-ftp) | 2 | 0 | 0 | 0 |
-| `libstdlib.a` | [Net.Ftp.Server](#unit-net-ftp-server) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Net.Http.Client](#unit-net-http-client) | 5 | 1 | 0 | 3 |
 | `libstdlib.a` | [Net.Http.Server](#unit-net-http-server) | 5 | 0 | 0 | 2 |
-| `libstdlib.a` | [Net.Imap](#unit-net-imap) | 3 | 0 | 0 | 0 |
-| `libstdlib.a` | [Net.Mail.Reply](#unit-net-mail-reply) | 0 | 1 | 0 | 3 |
-| `libstdlib.a` | [Net.Nntp](#unit-net-nntp) | 2 | 0 | 0 | 0 |
-| `libstdlib.a` | [Net.Nntp.Server](#unit-net-nntp-server) | 2 | 0 | 0 | 0 |
-| `libstdlib.a` | [Net.Pop3](#unit-net-pop3) | 2 | 0 | 0 | 0 |
-| `libstdlib.a` | [Net.Smtp](#unit-net-smtp) | 4 | 0 | 0 | 0 |
 | `libstdlib.a` | [Net.Sockets](#unit-net-sockets) | 3 | 7 | 0 | 39 |
 | `libstdlib.a` | [Net.Tcp](#unit-net-tcp) | 4 | 0 | 0 | 0 |
 | `libstdlib.a` | [Net.Tls.Provider](#unit-net-tls-provider) | 5 | 1 | 1 | 4 |
@@ -68,12 +67,17 @@
 | `libstdlib.a` | [StrUtils](#unit-strutils) | 1 | 0 | 0 | 36 |
 | `libstdlib.a` | [Sync.ThreadPool](#unit-sync-threadpool) | 8 | 0 | 0 | 0 |
 | `libstdlib.a` | [SysUtils](#unit-sysutils) | 9 | 0 | 0 | 27 |
+| `libstdlib.a` | [Text.Html](#unit-text-html) | 0 | 0 | 0 | 3 |
 | `libstdlib.a` | [Text.Regex](#unit-text-regex) | 11 | 3 | 0 | 1 |
+| `libstdlib.a` | [Text.Template](#unit-text-template) | 1 | 0 | 0 | 1 |
+| `libstdlib.a` | [Time.Stopwatch](#unit-time-stopwatch) | 1 | 0 | 0 | 0 |
 | `libstdlib.a` | [Toml.Parser](#unit-toml-parser) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Toml.Reader](#unit-toml-reader) | 0 | 0 | 0 | 1 |
 | `libstdlib.a` | [Toml.Types](#unit-toml-types) | 11 | 0 | 0 | 1 |
 | `libstdlib.a` | [Toml.Writer](#unit-toml-writer) | 4 | 0 | 0 | 5 |
 | `libstdlib.a` | [Uuid](#unit-uuid) | 4 | 0 | 0 | 0 |
+| `libstdlib.a` | [Win32.Paths](#unit-win32-paths) | 0 | 0 | 0 | 9 |
+| `libstdlib.a` | [Win32.Registry](#unit-win32-registry) | 1 | 3 | 0 | 0 |
 | `libstdlib.a` | [Xml.Parser](#unit-xml-parser) | 2 | 0 | 0 | 0 |
 | `libstdlib.a` | [Xml.Reader](#unit-xml-reader) | 0 | 0 | 0 | 1 |
 | `libstdlib.a` | [Xml.Types](#unit-xml-types) | 8 | 0 | 0 | 0 |
@@ -2035,6 +2039,106 @@ type
 
 ---
 
+## Unit `CLI.Args`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Uses**: `Classes`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TArgParser
+```
+
+#### record `TArgSpec`
+
+```pascal
+  TArgSpec = record
+    public LongName: string;
+    public ShortName: string;
+    public ExpectsValue: Boolean;
+    public HelpText: string;
+    public DefaultValue: string;
+  end;
+```
+
+#### class `TArgParser`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TArgParser = class
+    private FSpecs: array of CLI.Args.TArgSpec;
+    private FOptNames: TStringList;
+    private FOptVals: TStringList;
+    private FFlags: TStringList;
+    private FPositionals: TStringList;
+    private FProgramName: string;
+    private FProgramDesc: string;
+    private FHelpRequested: Boolean;
+    private function FindSpecByLong(const ALong: string): Int;
+    private function FindSpecByShort(const AShort: string): Int;
+    private procedure SetOpt(const AName: string; const AVal: string);
+    private procedure SetFlag(const AName: string);
+    public constructor Create(const AProgramName: string = <default>; const ADesc: string = <default>);
+    public procedure Destroy(); override;
+    public procedure AddFlag(const ALongName: string; const AShortName: string; const AHelpText: string);
+    public procedure AddOption(const ALongName: string; const AShortName: string; const AHelpText: string; const ADefaultValue: string = <default>);
+    public procedure ParseStrings(AArgs: TStringList);
+    public procedure ParseProcessArgs();
+    public function HasFlag(const AName: string): Boolean;
+    public function GetOption(const AName: string; const ADefault: string = <default>): string;
+    public function GetIntOption(const AName: string; ADefault: Int64 = <default>): Int64;
+    public function PositionalCount(): Int;
+    public function Positional(AIndex: Int): string;
+    public function Subcommand(): string;
+    public function FormatHelp(): string;
+    public property HelpRequested: Boolean read FHelpRequested;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `HelpRequested` | `Boolean` | `read` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function FindSpecByLong(const ALong: string): Int;` |
+| `private` | `function FindSpecByShort(const AShort: string): Int;` |
+| `private` | `procedure SetOpt(const AName: string; const AVal: string);` |
+| `private` | `procedure SetFlag(const AName: string);` |
+| `public` | `constructor Create(const AProgramName: string = <default>; const ADesc: string = <default>);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure AddFlag(const ALongName: string; const AShortName: string; const AHelpText: string);` |
+| `public` | `procedure AddOption(const ALongName: string; const AShortName: string; const AHelpText: string; const ADefaultValue: string = <default>);` |
+| `public` | `procedure ParseStrings(AArgs: TStringList);` |
+| `public` | `procedure ParseProcessArgs();` |
+| `public` | `function HasFlag(const AName: string): Boolean;` |
+| `public` | `function GetOption(const AName: string; const ADefault: string = <default>): string;` |
+| `public` | `function GetIntOption(const AName: string; ADefault: Int64 = <default>): Int64;` |
+| `public` | `function PositionalCount(): Int;` |
+| `public` | `function Positional(AIndex: Int): string;` |
+| `public` | `function Subcommand(): string;` |
+| `public` | `function FormatHelp(): string;` |
+
+**Mẫu sử dụng (`TArgParser`):**
+```pascal
+uses CLI.Args;
+var
+  Obj: TArgParser;
+begin
+  Obj := TArgParser.Create('...', '...');
+  try
+    { Doc thuoc tinh: Obj.HelpRequested (: Boolean) }
+    Obj.AddFlag('...', '...', '...');
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+---
+
 ## Unit `Compression.Checksums`
 
 - **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 6
@@ -2392,6 +2496,215 @@ end.
 
 ---
 
+## Unit `Config.Env`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 2
+- **Uses**: `Classes`
+- **External Libs**: `kernel32`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TEnvConfig
+```
+
+#### class `TEnvConfig`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TEnvConfig = class
+    private FKeys: TStringList;
+    private FVals: TStringList;
+    private function IndexOfKey(const AKey: string): Int;
+    public constructor Create();
+    public procedure Destroy(); override;
+    public procedure Clear();
+    public function LoadFromText(const AText: string): Int;
+    public function LoadFromFile(const APath: string): Boolean;
+    public function SaveToFile(const APath: string): Boolean;
+    public function HasKey(const AKey: string): Boolean;
+    public function Get(const AKey: string; const ADefault: string = <default>): string;
+    public procedure SetValue(const AKey: string; const AValue: string);
+    public procedure Remove(const AKey: string);
+    public function Count(): Int;
+    public function KeyAt(AIndex: Int): string;
+    public function ValueAt(AIndex: Int): string;
+    public procedure ApplyToProcess(AOverwrite: Boolean = <default>);
+  end;
+```
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function IndexOfKey(const AKey: string): Int;` |
+| `public` | `constructor Create();` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure Clear();` |
+| `public` | `function LoadFromText(const AText: string): Int;` |
+| `public` | `function LoadFromFile(const APath: string): Boolean;` |
+| `public` | `function SaveToFile(const APath: string): Boolean;` |
+| `public` | `function HasKey(const AKey: string): Boolean;` |
+| `public` | `function Get(const AKey: string; const ADefault: string = <default>): string;` |
+| `public` | `procedure SetValue(const AKey: string; const AValue: string);` |
+| `public` | `procedure Remove(const AKey: string);` |
+| `public` | `function Count(): Int;` |
+| `public` | `function KeyAt(AIndex: Int): string;` |
+| `public` | `function ValueAt(AIndex: Int): string;` |
+| `public` | `procedure ApplyToProcess(AOverwrite: Boolean = <default>);` |
+
+**Mẫu sử dụng (`TEnvConfig`):**
+```pascal
+uses Config.Env;
+var
+  Obj: TEnvConfig;
+begin
+  Obj := TEnvConfig.Create();
+  try
+    Obj.Clear();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function GetEnvVar(const AName: string; const ADefault: string = <default>): string;` | `Res := GetEnvVar('...', '...');` |
+| `function SetEnvVar(const AName: string; const AValue: string): Boolean;` | `Res := SetEnvVar('...', '...');` |
+
+---
+
+## Unit `Config.Ini`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Uses**: `Classes`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TIniSection
+TObject
+  `-- TIniFile
+```
+
+#### class `TIniSection`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TIniSection = class
+    public Name: string;
+    public Keys: TStringList;
+    public Vals: TStringList;
+    public constructor Create(const AName: string);
+    public procedure Destroy(); override;
+    public function IndexOfKey(const AKey: string): Int;
+  end;
+```
+
+| Phạm vi | Phương thức |
+|---|---|
+| `public` | `constructor Create(const AName: string);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `function IndexOfKey(const AKey: string): Int;` |
+
+**Mẫu sử dụng (`TIniSection`):**
+```pascal
+uses Config.Ini;
+var
+  Obj: TIniSection;
+begin
+  Obj := TIniSection.Create('...');
+  try
+    Res := Obj.IndexOfKey('...');
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TIniFile`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TIniFile = class
+    private FSections: array of Config.Ini.TIniSection;
+    private FFilePath: string;
+    private function FindSection(const ASection: string): TIniSection;
+    private function EnsureSection(const ASection: string): TIniSection;
+    public constructor Create(const AFilePath: string = <default>);
+    public procedure Destroy(); override;
+    public procedure Clear();
+    public procedure LoadFromText(const AText: string);
+    public function LoadFromFile(const APath: string = <default>): Boolean;
+    public function ToText(): string;
+    public function SaveToFile(const APath: string = <default>): Boolean;
+    public function SectionExists(const ASection: string): Boolean;
+    public function ValueExists(const ASection: string; const AKey: string): Boolean;
+    public function ReadString(const ASection: string; const AKey: string; const ADefault: string = <default>): string;
+    public procedure WriteString(const ASection: string; const AKey: string; const AValue: string);
+    public function ReadInt(const ASection: string; const AKey: string; ADefault: Int64 = <default>): Int64;
+    public procedure WriteInt(const ASection: string; const AKey: string; AValue: Int64);
+    public function ReadBool(const ASection: string; const AKey: string; ADefault: Boolean = <default>): Boolean;
+    public procedure WriteBool(const ASection: string; const AKey: string; AValue: Boolean);
+    public procedure ReadSection(const ASection: string; ADest: TStringList);
+    public procedure ReadSectionValues(const ASection: string; ADest: TStringList);
+    public procedure ReadSections(ADest: TStringList);
+    public procedure DeleteKey(const ASection: string; const AKey: string);
+    public procedure EraseSection(const ASection: string);
+    public property FilePath: string read FFilePath write FFilePath;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `FilePath` | `string` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function FindSection(const ASection: string): TIniSection;` |
+| `private` | `function EnsureSection(const ASection: string): TIniSection;` |
+| `public` | `constructor Create(const AFilePath: string = <default>);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure Clear();` |
+| `public` | `procedure LoadFromText(const AText: string);` |
+| `public` | `function LoadFromFile(const APath: string = <default>): Boolean;` |
+| `public` | `function ToText(): string;` |
+| `public` | `function SaveToFile(const APath: string = <default>): Boolean;` |
+| `public` | `function SectionExists(const ASection: string): Boolean;` |
+| `public` | `function ValueExists(const ASection: string; const AKey: string): Boolean;` |
+| `public` | `function ReadString(const ASection: string; const AKey: string; const ADefault: string = <default>): string;` |
+| `public` | `procedure WriteString(const ASection: string; const AKey: string; const AValue: string);` |
+| `public` | `function ReadInt(const ASection: string; const AKey: string; ADefault: Int64 = <default>): Int64;` |
+| `public` | `procedure WriteInt(const ASection: string; const AKey: string; AValue: Int64);` |
+| `public` | `function ReadBool(const ASection: string; const AKey: string; ADefault: Boolean = <default>): Boolean;` |
+| `public` | `procedure WriteBool(const ASection: string; const AKey: string; AValue: Boolean);` |
+| `public` | `procedure ReadSection(const ASection: string; ADest: TStringList);` |
+| `public` | `procedure ReadSectionValues(const ASection: string; ADest: TStringList);` |
+| `public` | `procedure ReadSections(ADest: TStringList);` |
+| `public` | `procedure DeleteKey(const ASection: string; const AKey: string);` |
+| `public` | `procedure EraseSection(const ASection: string);` |
+
+**Mẫu sử dụng (`TIniFile`):**
+```pascal
+uses Config.Ini;
+var
+  Obj: TIniFile;
+begin
+  Obj := TIniFile.Create('...');
+  try
+    Obj.FilePath := '...';
+    Obj.Clear();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+---
+
 ## Unit `Contnrs`
 
 - **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
@@ -2505,6 +2818,212 @@ begin
   try
     { Obj.Items: Pointer }
     Obj.Grow();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+---
+
+## Unit `Data.Binary`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 5 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **Uses**: `SysUtils`
+
+### Cây kế thừa Class
+```text
+Exception
+  `-- EBinaryReadError
+TObject
+  `-- TBinaryWriter
+TObject
+  `-- TBinaryReader
+```
+
+### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
+```pascal
+type
+  TEndianness = (enLittle, enBig);
+  TBinaryBytes = array of Byte;
+```
+
+#### class `EBinaryReadError`
+
+- **Kế thừa**: `Exception`
+
+```pascal
+  EBinaryReadError = class(Exception)
+  end;
+```
+
+**Mẫu sử dụng (`EBinaryReadError`):**
+```pascal
+uses Data.Binary;
+var
+  Obj: EBinaryReadError;
+begin
+  Obj := EBinaryReadError.Create();
+  try
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TBinaryWriter`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TBinaryWriter = class
+    private FEndian: TEndianness;
+    private FData: TBinaryBytes;
+    private FLen: Int;
+    private FCap: Int;
+    private procedure EnsureCap(AExtra: Int);
+    private procedure SetEndian(AValue: TEndianness);
+    public constructor Create(AEndian: TEndianness = <default>; AInitialCap: Int = <default>);
+    public procedure Destroy(); override;
+    public procedure Clear();
+    public procedure WriteUInt8(AValue: UInt8);
+    public procedure WriteUInt16(AValue: UInt16);
+    public procedure WriteInt16(AValue: Int16);
+    public procedure WriteUInt32(AValue: UInt32);
+    public procedure WriteInt32(AValue: Int32);
+    public procedure WriteUInt64(AValue: UInt64);
+    public procedure WriteInt64(AValue: Int64);
+    public procedure WriteFloat32(AValue: Float32);
+    public procedure WriteFloat64(AValue: Float64);
+    public procedure WriteVarUInt(AValue: UInt64);
+    public procedure WriteBytes(const ABytes: array of UInt8);
+    public procedure WriteRawString(const S: string);
+    public procedure WriteLengthString(const S: string);
+    public function ToBytes(): TBinaryBytes;
+    public function ToString(): string;
+    public property Size: Int read FLen;
+    public property Endian: TEndianness read FEndian write SetEndian;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Size` | `Int` | `read` |
+| `Endian` | `TEndianness` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure EnsureCap(AExtra: Int);` |
+| `private` | `procedure SetEndian(AValue: TEndianness);` |
+| `public` | `constructor Create(AEndian: TEndianness = <default>; AInitialCap: Int = <default>);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure Clear();` |
+| `public` | `procedure WriteUInt8(AValue: UInt8);` |
+| `public` | `procedure WriteUInt16(AValue: UInt16);` |
+| `public` | `procedure WriteInt16(AValue: Int16);` |
+| `public` | `procedure WriteUInt32(AValue: UInt32);` |
+| `public` | `procedure WriteInt32(AValue: Int32);` |
+| `public` | `procedure WriteUInt64(AValue: UInt64);` |
+| `public` | `procedure WriteInt64(AValue: Int64);` |
+| `public` | `procedure WriteFloat32(AValue: Float32);` |
+| `public` | `procedure WriteFloat64(AValue: Float64);` |
+| `public` | `procedure WriteVarUInt(AValue: UInt64);` |
+| `public` | `procedure WriteBytes(const ABytes: array of UInt8);` |
+| `public` | `procedure WriteRawString(const S: string);` |
+| `public` | `procedure WriteLengthString(const S: string);` |
+| `public` | `function ToBytes(): TBinaryBytes;` |
+| `public` | `function ToString(): string;` |
+
+**Mẫu sử dụng (`TBinaryWriter`):**
+```pascal
+uses Data.Binary;
+var
+  Obj: TBinaryWriter;
+begin
+  Obj := TBinaryWriter.Create(AAEndian, 0);
+  try
+    { Obj.Endian: TEndianness }
+    Obj.Clear();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+#### class `TBinaryReader`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TBinaryReader = class
+    private FEndian: TEndianness;
+    private FData: TBinaryBytes;
+    private FPos: Int;
+    private function Remain(): Int;
+    private procedure Require(ANeed: Int);
+    public constructor Create(const ABytes: array of UInt8; AEndian: TEndianness = <default>);
+    public constructor CreateFromString(const AData: string; AEndian: TEndianness = <default>);
+    public procedure Destroy(); override;
+    public procedure Reset();
+    public procedure Seek(APos: Int);
+    public function Eof(): Boolean;
+    public function ReadUInt8(): UInt8;
+    public function ReadUInt16(): UInt16;
+    public function ReadInt16(): Int16;
+    public function ReadUInt32(): UInt32;
+    public function ReadInt32(): Int32;
+    public function ReadUInt64(): UInt64;
+    public function ReadInt64(): Int64;
+    public function ReadFloat32(): Float32;
+    public function ReadFloat64(): Float64;
+    public function ReadVarUInt(): UInt64;
+    public function ReadBytes(ACount: Int): TBinaryBytes;
+    public function ReadLengthString(): string;
+    public property Position: Int read FPos;
+    public property Remaining: Int read Remain;
+    public property Endian: TEndianness read FEndian write FEndian;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Position` | `Int` | `read` |
+| `Remaining` | `Int` | `read` |
+| `Endian` | `TEndianness` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function Remain(): Int;` |
+| `private` | `procedure Require(ANeed: Int);` |
+| `public` | `constructor Create(const ABytes: array of UInt8; AEndian: TEndianness = <default>);` |
+| `public` | `constructor CreateFromString(const AData: string; AEndian: TEndianness = <default>);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure Reset();` |
+| `public` | `procedure Seek(APos: Int);` |
+| `public` | `function Eof(): Boolean;` |
+| `public` | `function ReadUInt8(): UInt8;` |
+| `public` | `function ReadUInt16(): UInt16;` |
+| `public` | `function ReadInt16(): Int16;` |
+| `public` | `function ReadUInt32(): UInt32;` |
+| `public` | `function ReadInt32(): Int32;` |
+| `public` | `function ReadUInt64(): UInt64;` |
+| `public` | `function ReadInt64(): Int64;` |
+| `public` | `function ReadFloat32(): Float32;` |
+| `public` | `function ReadFloat64(): Float64;` |
+| `public` | `function ReadVarUInt(): UInt64;` |
+| `public` | `function ReadBytes(ACount: Int): TBinaryBytes;` |
+| `public` | `function ReadLengthString(): string;` |
+
+**Mẫu sử dụng (`TBinaryReader`):**
+```pascal
+uses Data.Binary;
+var
+  Obj: TBinaryReader;
+begin
+  Obj := TBinaryReader.Create(0, AAEndian);
+  try
+    { Obj.Endian: TEndianness }
+    Obj.Reset();
   finally
     Obj.Free();
   end;
@@ -2922,6 +3441,42 @@ end.
 |---|---|
 | `function Base64Encode(const S: string): string;` | `Res := Base64Encode('...');` |
 | `function Base64Decode(const S: string): string;` | `Res := Base64Decode('...');` |
+
+---
+
+## Unit `Encoding.Hex`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 5
+
+### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
+```pascal
+type
+  THexBytes = array of Byte;
+```
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function BytesToHex(const ABytes: array of UInt8; AUpperCase: Boolean = <default>): string;` | `Res := BytesToHex(0, True);` |
+| `function HexToBytes(const AHex: string; out ABytes: THexBytes): Boolean;` | `Res := HexToBytes('...', OutABytes);` |
+| `function HexEncode(const AData: string; AUpperCase: Boolean = <default>): string;` | `Res := HexEncode('...', True);` |
+| `function HexDecode(const AHex: string): string;` | `Res := HexDecode('...');` |
+| `function IsValidHex(const AHex: string): Boolean;` | `Res := IsValidHex('...');` |
+
+---
+
+## Unit `Encoding.Url`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 4
+- **Uses**: `Classes`
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function UrlEncode(const AValue: string; AFormPlus: Boolean = <default>): string;` | `Res := UrlEncode('...', True);` |
+| `function UrlDecode(const AValue: string; AFormPlus: Boolean = <default>): string;` | `Res := UrlDecode('...', True);` |
+| `procedure ParseQueryString(const AQuery: string; ADest: TStringList; AFormPlus: Boolean = <default>);` | `ParseQueryString('...', AADest, True);` |
+| `function BuildQueryString(APairs: TStringList; AFormPlus: Boolean = <default>): string;` | `Res := BuildQueryString(AAPairs, True);` |
 
 ---
 
@@ -4767,6 +5322,91 @@ end.
 
 ---
 
+## Unit `Log.Logger`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **External Libs**: `kernel32`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TLogger
+```
+
+### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
+```pascal
+type
+  TLogLevel = (llDebug, llInfo, llWarn, llError);
+```
+
+#### class `TLogger`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TLogger = class
+    private FName: string;
+    private FMinLevel: TLogLevel;
+    private FConsoleEnabled: Boolean;
+    private FFilePath: string;
+    private FMaxFileBytes: Int64;
+    private FMaxBackups: Int32;
+    private FCurrentBytes: Int64;
+    private procedure RotateIfNeeded(AIncomingBytes: Int);
+    private procedure WriteFileLine(const ALine: string);
+    public constructor Create(const AName: string = <default>);
+    public procedure Log(ALevel: TLogLevel; const AMsg: string);
+    public procedure Debug(const AMsg: string);
+    public procedure Info(const AMsg: string);
+    public procedure Warn(const AMsg: string);
+    public procedure Error(const AMsg: string);
+    public property Name: string read FName write FName;
+    public property MinLevel: TLogLevel read FMinLevel write FMinLevel;
+    public property ConsoleEnabled: Boolean read FConsoleEnabled write FConsoleEnabled;
+    public property LogFilePath: string read FFilePath write FFilePath;
+    public property MaxFileBytes: Int64 read FMaxFileBytes write FMaxFileBytes;
+    public property MaxBackups: Int32 read FMaxBackups write FMaxBackups;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Name` | `string` | `read / write` |
+| `MinLevel` | `TLogLevel` | `read / write` |
+| `ConsoleEnabled` | `Boolean` | `read / write` |
+| `LogFilePath` | `string` | `read / write` |
+| `MaxFileBytes` | `Int64` | `read / write` |
+| `MaxBackups` | `Int32` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `procedure RotateIfNeeded(AIncomingBytes: Int);` |
+| `private` | `procedure WriteFileLine(const ALine: string);` |
+| `public` | `constructor Create(const AName: string = <default>);` |
+| `public` | `procedure Log(ALevel: TLogLevel; const AMsg: string);` |
+| `public` | `procedure Debug(const AMsg: string);` |
+| `public` | `procedure Info(const AMsg: string);` |
+| `public` | `procedure Warn(const AMsg: string);` |
+| `public` | `procedure Error(const AMsg: string);` |
+
+**Mẫu sử dụng (`TLogger`):**
+```pascal
+uses Log.Logger;
+var
+  Obj: TLogger;
+begin
+  Obj := TLogger.Create('...');
+  try
+    Obj.Name := '...';
+    Obj.Log(AALevel, '...');
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+---
+
 ## Unit `Math`
 
 - **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 1 | **Vars**: 0 | **Routines**: 53
@@ -4898,192 +5538,6 @@ end.
 | `function Random(): Float64;` | `Res := Random();` |
 | `function Random(N: Int): Int;` | `Res := Random(0);` |
 | `function Random(Lo: Int; Hi: Int): Int;` | `Res := Random(0, 0);` |
-
----
-
-## Unit `Net.Ftp`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,Net.Mail.Reply`
-
-### Cây kế thừa Class
-```text
-Exception
-  `-- EFtpError
-TObject
-  `-- TFtpClient
-```
-
-#### class `EFtpError`
-
-- **Kế thừa**: `Exception`
-
-```pascal
-  EFtpError = class(Exception)
-  end;
-```
-
-**Mẫu sử dụng (`EFtpError`):**
-```pascal
-uses Net.Ftp;
-var
-  Obj: EFtpError;
-begin
-  Obj := EFtpError.Create();
-  try
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### class `TFtpClient`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TFtpClient = class
-    private FCtrl: TTcpConn;
-    private FLastCode: Int;
-    private FLastText: string;
-    private function SendCmd(const ALine: string): Boolean;
-    private function ReadReply(): Boolean;
-    private function Command(const ALine: string; AExpectFirst: Int): Boolean;
-    private function OpenPassiveData(): TTcpConn;
-    private function DownloadTransfer(const ACmd: string; out AData: string): Boolean;
-    public constructor Create();
-    public procedure Destroy(); override;
-    public function Connect(const AHostIp: string; APort: UInt16): Boolean;
-    public function Login(const AUser: string; const APass: string): Boolean;
-    public function BinaryMode(): Boolean;
-    public function Cwd(const ADir: string): Boolean;
-    public function Pwd(out APath: string): Boolean;
-    public function List(const ADir: string; out AListing: string): Boolean;
-    public function ListDetailed(const ADir: string; out AListing: string): Boolean;
-    public function Retrieve(const ARemotePath: string; out AData: string): Boolean;
-    public function Store(const ARemotePath: string; const AData: string): Boolean;
-    public function Delete(const ARemotePath: string): Boolean;
-    public function Quit(): Boolean;
-    public procedure Attach(AConn: TTcpConn);
-    public property LastCode: Int read FLastCode;
-    public property LastText: string read FLastText;
-    public property Ctrl: TTcpConn read FCtrl;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `LastCode` | `Int` | `read` |
-| `LastText` | `string` | `read` |
-| `Ctrl` | `TTcpConn` | `read` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function SendCmd(const ALine: string): Boolean;` |
-| `private` | `function ReadReply(): Boolean;` |
-| `private` | `function Command(const ALine: string; AExpectFirst: Int): Boolean;` |
-| `private` | `function OpenPassiveData(): TTcpConn;` |
-| `private` | `function DownloadTransfer(const ACmd: string; out AData: string): Boolean;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Connect(const AHostIp: string; APort: UInt16): Boolean;` |
-| `public` | `function Login(const AUser: string; const APass: string): Boolean;` |
-| `public` | `function BinaryMode(): Boolean;` |
-| `public` | `function Cwd(const ADir: string): Boolean;` |
-| `public` | `function Pwd(out APath: string): Boolean;` |
-| `public` | `function List(const ADir: string; out AListing: string): Boolean;` |
-| `public` | `function ListDetailed(const ADir: string; out AListing: string): Boolean;` |
-| `public` | `function Retrieve(const ARemotePath: string; out AData: string): Boolean;` |
-| `public` | `function Store(const ARemotePath: string; const AData: string): Boolean;` |
-| `public` | `function Delete(const ARemotePath: string): Boolean;` |
-| `public` | `function Quit(): Boolean;` |
-| `public` | `procedure Attach(AConn: TTcpConn);` |
-
-**Mẫu sử dụng (`TFtpClient`):**
-```pascal
-uses Net.Ftp;
-var
-  Obj: TFtpClient;
-begin
-  Obj := TFtpClient.Create();
-  try
-    { Doc thuoc tinh: Obj.LastCode (: Int) }
-    Res := Obj.Connect('...', 0);
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
----
-
-## Unit `Net.Ftp.Server`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,async.fibers`
-
-### Cây kế thừa Class
-```text
-TObject
-  `-- TFtpServer
-```
-
-#### interface `IFtpFileStore`
-```pascal
-  IFtpFileStore = interface
-    function Authenticate(const AUser: string; const APass: string): Boolean;
-    function GetFile(const ARemotePath: string; out AData: string): Boolean;
-    function PutFile(const ARemotePath: string; const AData: string): Boolean;
-    function DeleteFile(const ARemotePath: string): Boolean;
-    function List(const ADir: string): string;
-  end;
-```
-
-#### class `TFtpServer`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TFtpServer = class
-    private FPort: UInt16;
-    private FServer: TTcpServer;
-    private FStore: IFtpFileStore;
-    public constructor Create(APort: UInt16);
-    public procedure Destroy(); override;
-    public function Start(): Boolean;
-    public procedure Serve(AStore: IFtpFileStore);
-    public procedure Stop();
-    public property Port: UInt16 read FPort;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Port` | `UInt16` | `read` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(APort: UInt16);` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Start(): Boolean;` |
-| `public` | `procedure Serve(AStore: IFtpFileStore);` |
-| `public` | `procedure Stop();` |
-
-**Mẫu sử dụng (`TFtpServer`):**
-```pascal
-uses Net.Ftp.Server;
-var
-  Obj: TFtpServer;
-begin
-  Obj := TFtpServer.Create(0);
-  try
-    { Doc thuoc tinh: Obj.Port (: UInt16) }
-    Res := Obj.Start();
-  finally
-    Obj.Free();
-  end;
-end.
-```
 
 ---
 
@@ -5550,613 +6004,6 @@ end.
 |---|---|
 | `function ParseRequest(const ARaw: string): THttpRequest;` | `Res := ParseRequest('...');` |
 | `function UrlDecode(const S: string): string;` | `Res := UrlDecode('...');` |
-
----
-
-## Unit `Net.Imap`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 3 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,Net.Mail.Reply,Generics.Collections`
-
-### Cây kế thừa Class
-```text
-Exception
-  `-- EImapError
-TObject
-  `-- TImapClient
-```
-
-### Kiểu dữ liệu cơ bản (`type`: Alias, Enum, Set, Procedural)
-```pascal
-type
-  TImapStatus = (isOk, isNo, isBad, isNone);
-```
-
-#### class `EImapError`
-
-- **Kế thừa**: `Exception`
-
-```pascal
-  EImapError = class(Exception)
-  end;
-```
-
-**Mẫu sử dụng (`EImapError`):**
-```pascal
-uses Net.Imap;
-var
-  Obj: EImapError;
-begin
-  Obj := EImapError.Create();
-  try
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### class `TImapClient`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TImapClient = class
-    private FConn: TTcpConn;
-    private FTagSeq: Int;
-    private FLastTag: string;
-    private FLastStatus: TImapStatus;
-    private FLastText: string;
-    private FUntagged: TList<string>;
-    private FExists: Int;
-    private FRecent: Int;
-    private function NextTag(): string;
-    private function ReadResponseLine(out ALine: string): Boolean;
-    private function RunCommand(const ACmd: string): TImapStatus;
-    private function ParseStatusWord(const AWord: string): TImapStatus;
-    public constructor Create();
-    public procedure Destroy(); override;
-    public function Connect(const AHostIp: string; APort: UInt16): Boolean;
-    public procedure Attach(AConn: TTcpConn);
-    public function Login(const AUser: string; const APass: string): Boolean;
-    public function Select(const AMailbox: string): Boolean;
-    public function List(const ARef: string; const APattern: string): Boolean;
-    public function Fetch(AMsg: Int; const AItem: string; out ABody: string): Boolean;
-    public function Search(const ACriteria: string; AIds: TList<Int64>): Boolean;
-    public function Logout(): Boolean;
-    public property Exists: Int read FExists;
-    public property Recent: Int read FRecent;
-    public property LastStatus: TImapStatus read FLastStatus;
-    public property LastText: string read FLastText;
-    public property Untagged: TList<string> read FUntagged;
-    public property Conn: TTcpConn read FConn write FConn;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Exists` | `Int` | `read` |
-| `Recent` | `Int` | `read` |
-| `LastStatus` | `TImapStatus` | `read` |
-| `LastText` | `string` | `read` |
-| `Untagged` | `TList<string>` | `read` |
-| `Conn` | `TTcpConn` | `read / write` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function NextTag(): string;` |
-| `private` | `function ReadResponseLine(out ALine: string): Boolean;` |
-| `private` | `function RunCommand(const ACmd: string): TImapStatus;` |
-| `private` | `function ParseStatusWord(const AWord: string): TImapStatus;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Connect(const AHostIp: string; APort: UInt16): Boolean;` |
-| `public` | `procedure Attach(AConn: TTcpConn);` |
-| `public` | `function Login(const AUser: string; const APass: string): Boolean;` |
-| `public` | `function Select(const AMailbox: string): Boolean;` |
-| `public` | `function List(const ARef: string; const APattern: string): Boolean;` |
-| `public` | `function Fetch(AMsg: Int; const AItem: string; out ABody: string): Boolean;` |
-| `public` | `function Search(const ACriteria: string; AIds: TList<Int64>): Boolean;` |
-| `public` | `function Logout(): Boolean;` |
-
-**Mẫu sử dụng (`TImapClient`):**
-```pascal
-uses Net.Imap;
-var
-  Obj: TImapClient;
-begin
-  Obj := TImapClient.Create();
-  try
-    { Obj.Conn: TTcpConn }
-    Res := Obj.Connect('...', 0);
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
----
-
-## Unit `Net.Mail.Reply`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 1 | **Vars**: 0 | **Routines**: 3
-- **Uses**: `SysUtils,Net.Tcp`
-
-### Hằng số (`const`)
-| Tên | Giá trị |
-|---|---|
-| `CRLF` | `'  '` |
-
-### Hàm & Thủ tục (`routines`)
-| Khai báo | Mẫu gọi nhanh |
-|---|---|
-| `function ReadSmtpReply(AConn: TTcpConn; out ACode: Int; out AText: string): Boolean;` | `Res := ReadSmtpReply(AAConn, OutACode, OutAText);` |
-| `function DotStuffBody(const ABody: string): string;` | `Res := DotStuffBody('...');` |
-| `function UnDotStuff(const ALine: string): string;` | `Res := UnDotStuff('...');` |
-
----
-
-## Unit `Net.Nntp`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,Net.Mail.Reply,Generics.Collections`
-
-### Cây kế thừa Class
-```text
-Exception
-  `-- ENntpError
-TObject
-  `-- TNntpClient
-```
-
-#### class `ENntpError`
-
-- **Kế thừa**: `Exception`
-
-```pascal
-  ENntpError = class(Exception)
-  end;
-```
-
-**Mẫu sử dụng (`ENntpError`):**
-```pascal
-uses Net.Nntp;
-var
-  Obj: ENntpError;
-begin
-  Obj := ENntpError.Create();
-  try
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### class `TNntpClient`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TNntpClient = class
-    private FConn: TTcpConn;
-    private FLastLine: string;
-    private FLastCode: Int;
-    private FCanPost: Boolean;
-    private function ReadStatus(): Int;
-    private function ReadMultiline(): string;
-    private function SendLine(const ALine: string): Boolean;
-    private function Command(const ACmd: string): Int;
-    public constructor Create();
-    public procedure Destroy(); override;
-    public function Connect(const AHostIp: string; APort: UInt16): Boolean;
-    public procedure Attach(AConn: TTcpConn);
-    public function ModeReader(): Boolean;
-    public function AuthUser(const AName: string): Boolean;
-    public function AuthPass(const APass: string): Boolean;
-    public function ListGroups(out AGroups: TList<string>): Boolean;
-    public function SelectGroup(const AName: string; out ACount: Int; out AFirst: Int; out ALast: Int): Boolean;
-    public function FetchArticle(const AWhich: string; out AArticle: string): Boolean;
-    public function FetchHead(const AWhich: string; out AHead: string): Boolean;
-    public function FetchBody(const AWhich: string; out ABody: string): Boolean;
-    public function Next(): Boolean;
-    public function Last(): Boolean;
-    public function Post(const AArticle: string): Boolean;
-    public function Quit(): Boolean;
-    public property CanPost: Boolean read FCanPost;
-    public property LastLine: string read FLastLine;
-    public property LastCode: Int read FLastCode;
-    public property Conn: TTcpConn read FConn write FConn;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `CanPost` | `Boolean` | `read` |
-| `LastLine` | `string` | `read` |
-| `LastCode` | `Int` | `read` |
-| `Conn` | `TTcpConn` | `read / write` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function ReadStatus(): Int;` |
-| `private` | `function ReadMultiline(): string;` |
-| `private` | `function SendLine(const ALine: string): Boolean;` |
-| `private` | `function Command(const ACmd: string): Int;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Connect(const AHostIp: string; APort: UInt16): Boolean;` |
-| `public` | `procedure Attach(AConn: TTcpConn);` |
-| `public` | `function ModeReader(): Boolean;` |
-| `public` | `function AuthUser(const AName: string): Boolean;` |
-| `public` | `function AuthPass(const APass: string): Boolean;` |
-| `public` | `function ListGroups(out AGroups: TList<string>): Boolean;` |
-| `public` | `function SelectGroup(const AName: string; out ACount: Int; out AFirst: Int; out ALast: Int): Boolean;` |
-| `public` | `function FetchArticle(const AWhich: string; out AArticle: string): Boolean;` |
-| `public` | `function FetchHead(const AWhich: string; out AHead: string): Boolean;` |
-| `public` | `function FetchBody(const AWhich: string; out ABody: string): Boolean;` |
-| `public` | `function Next(): Boolean;` |
-| `public` | `function Last(): Boolean;` |
-| `public` | `function Post(const AArticle: string): Boolean;` |
-| `public` | `function Quit(): Boolean;` |
-
-**Mẫu sử dụng (`TNntpClient`):**
-```pascal
-uses Net.Nntp;
-var
-  Obj: TNntpClient;
-begin
-  Obj := TNntpClient.Create();
-  try
-    { Obj.Conn: TTcpConn }
-    Res := Obj.Connect('...', 0);
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
----
-
-## Unit `Net.Nntp.Server`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,async.fibers`
-
-### Cây kế thừa Class
-```text
-TObject
-  `-- TNntpServer
-```
-
-#### interface `INntpStore`
-```pascal
-  INntpStore = interface
-    function ListGroups(): string;
-    function SelectGroup(const AName: string; out ACount: Int; out AFirst: Int; out ALast: Int): Boolean;
-    function GetArticle(const AGroup: string; ANumber: Int; out AArticle: string): Boolean;
-    function PostArticle(const AArticle: string; out ANumber: Int): Boolean;
-  end;
-```
-
-#### class `TNntpServer`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TNntpServer = class
-    private FPort: UInt16;
-    private FServer: TTcpServer;
-    private FStore: INntpStore;
-    public constructor Create(APort: UInt16);
-    public procedure Destroy(); override;
-    public function Start(): Boolean;
-    public procedure Serve(AStore: INntpStore);
-    public procedure Stop();
-    public property Port: UInt16 read FPort;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Port` | `UInt16` | `read` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(APort: UInt16);` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Start(): Boolean;` |
-| `public` | `procedure Serve(AStore: INntpStore);` |
-| `public` | `procedure Stop();` |
-
-**Mẫu sử dụng (`TNntpServer`):**
-```pascal
-uses Net.Nntp.Server;
-var
-  Obj: TNntpServer;
-begin
-  Obj := TNntpServer.Create(0);
-  try
-    { Doc thuoc tinh: Obj.Port (: UInt16) }
-    Res := Obj.Start();
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
----
-
-## Unit `Net.Pop3`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 2 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,Net.Mail.Reply`
-
-### Cây kế thừa Class
-```text
-Exception
-  `-- EPop3Error
-TObject
-  `-- TPop3Client
-```
-
-#### class `EPop3Error`
-
-- **Kế thừa**: `Exception`
-
-```pascal
-  EPop3Error = class(Exception)
-  end;
-```
-
-**Mẫu sử dụng (`EPop3Error`):**
-```pascal
-uses Net.Pop3;
-var
-  Obj: EPop3Error;
-begin
-  Obj := EPop3Error.Create();
-  try
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### class `TPop3Client`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TPop3Client = class
-    private FConn: TTcpConn;
-    private FLastLine: string;
-    private function ReadStatus(): Boolean;
-    private function ReadMultiline(): string;
-    private function SendLine(const ALine: string): Boolean;
-    public constructor Create();
-    public procedure Destroy(); override;
-    public function Connect(const AHostIp: string; APort: UInt16): Boolean;
-    public procedure Attach(AConn: TTcpConn);
-    public function User(const AName: string): Boolean;
-    public function Pass(const APass: string): Boolean;
-    public function Stat(out ACount: Int; out ASize: Int): Boolean;
-    public function List(out AListing: string): Boolean;
-    public function Retr(AMsg: Int; out AMessage: string): Boolean;
-    public function Dele(AMsg: Int): Boolean;
-    public function Quit(): Boolean;
-    public property LastLine: string read FLastLine;
-    public property Conn: TTcpConn read FConn write FConn;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `LastLine` | `string` | `read` |
-| `Conn` | `TTcpConn` | `read / write` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function ReadStatus(): Boolean;` |
-| `private` | `function ReadMultiline(): string;` |
-| `private` | `function SendLine(const ALine: string): Boolean;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Connect(const AHostIp: string; APort: UInt16): Boolean;` |
-| `public` | `procedure Attach(AConn: TTcpConn);` |
-| `public` | `function User(const AName: string): Boolean;` |
-| `public` | `function Pass(const APass: string): Boolean;` |
-| `public` | `function Stat(out ACount: Int; out ASize: Int): Boolean;` |
-| `public` | `function List(out AListing: string): Boolean;` |
-| `public` | `function Retr(AMsg: Int; out AMessage: string): Boolean;` |
-| `public` | `function Dele(AMsg: Int): Boolean;` |
-| `public` | `function Quit(): Boolean;` |
-
-**Mẫu sử dụng (`TPop3Client`):**
-```pascal
-uses Net.Pop3;
-var
-  Obj: TPop3Client;
-begin
-  Obj := TPop3Client.Create();
-  try
-    { Obj.Conn: TTcpConn }
-    Res := Obj.Connect('...', 0);
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
----
-
-## Unit `Net.Smtp`
-
-- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 4 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
-- **Uses**: `SysUtils,Net.Tcp,Net.Mail.Reply,encoding.base64,Generics.Collections`
-
-### Cây kế thừa Class
-```text
-Exception
-  `-- ESmtpError
-TObject
-  `-- TTcpMailStream
-TObject
-  `-- TSmtpClient
-```
-
-#### class `ESmtpError`
-
-- **Kế thừa**: `Exception`
-
-```pascal
-  ESmtpError = class(Exception)
-  end;
-```
-
-**Mẫu sử dụng (`ESmtpError`):**
-```pascal
-uses Net.Smtp;
-var
-  Obj: ESmtpError;
-begin
-  Obj := ESmtpError.Create();
-  try
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### interface `IMailStream`
-```pascal
-  IMailStream = interface
-    function WriteData(const AData: string): Boolean;
-    function ReadLine(out ALine: string): Boolean;
-    procedure CloseStream();
-  end;
-```
-
-#### class `TTcpMailStream`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TTcpMailStream = class
-    private FConn: TTcpConn;
-    private FOwns: Boolean;
-    public constructor Create(AConn: TTcpConn; AOwns: Boolean);
-    public procedure Destroy(); override;
-    public function WriteData(const AData: string): Boolean;
-    public function ReadLine(out ALine: string): Boolean;
-    public procedure CloseStream();
-    public property Conn: TTcpConn read FConn;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `Conn` | `TTcpConn` | `read` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `public` | `constructor Create(AConn: TTcpConn; AOwns: Boolean);` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function WriteData(const AData: string): Boolean;` |
-| `public` | `function ReadLine(out ALine: string): Boolean;` |
-| `public` | `procedure CloseStream();` |
-
-**Mẫu sử dụng (`TTcpMailStream`):**
-```pascal
-uses Net.Smtp;
-var
-  Obj: TTcpMailStream;
-begin
-  Obj := TTcpMailStream.Create(AAConn, True);
-  try
-    { Doc thuoc tinh: Obj.Conn (: TTcpConn) }
-    Res := Obj.WriteData('...');
-  finally
-    Obj.Free();
-  end;
-end.
-```
-
-#### class `TSmtpClient`
-
-- **Kế thừa**: `TObject`
-
-```pascal
-  TSmtpClient = class
-    private FStream: IMailStream;
-    private FConn: TTcpConn;
-    private FLastCode: Int;
-    private FLastText: string;
-    private FCaps: TList<string>;
-    private function ReadReply(): Boolean;
-    private function Command(const ALine: string): Boolean;
-    public constructor Create();
-    public procedure Destroy(); override;
-    public function Connect(const AHostIp: string; APort: UInt16): Boolean;
-    public procedure Attach(AStream: IMailStream);
-    public function Ehlo(const ADomain: string): Boolean;
-    public function Helo(const ADomain: string): Boolean;
-    public function AuthLogin(const AUser: string; const APass: string): Boolean;
-    public function AuthPlain(const AUser: string; const APass: string): Boolean;
-    public function MailFrom(const AAddr: string): Boolean;
-    public function RcptTo(const AAddr: string): Boolean;
-    public function Data(const AMessage: string): Boolean;
-    public function Quit(): Boolean;
-    public function HasCapability(const ACap: string): Boolean;
-    public function SendMail(const AHostIp: string; APort: UInt16; const AFrom: string; const ATo: string; const ASubject: string; const ABody: string): Boolean;
-    public property LastCode: Int read FLastCode;
-    public property LastText: string read FLastText;
-    public property Capabilities: TList<string> read FCaps;
-    public property Conn: TTcpConn read FConn;
-    public property Stream: IMailStream read FStream write FStream;
-  end;
-```
-
-| Thuộc tính | Kiểu | Quyền (Read / Write) |
-|---|---|---|
-| `LastCode` | `Int` | `read` |
-| `LastText` | `string` | `read` |
-| `Capabilities` | `TList<string>` | `read` |
-| `Conn` | `TTcpConn` | `read` |
-| `Stream` | `IMailStream` | `read / write` |
-
-| Phạm vi | Phương thức |
-|---|---|
-| `private` | `function ReadReply(): Boolean;` |
-| `private` | `function Command(const ALine: string): Boolean;` |
-| `public` | `constructor Create();` |
-| `public` | `procedure Destroy(); override;` |
-| `public` | `function Connect(const AHostIp: string; APort: UInt16): Boolean;` |
-| `public` | `procedure Attach(AStream: IMailStream);` |
-| `public` | `function Ehlo(const ADomain: string): Boolean;` |
-| `public` | `function Helo(const ADomain: string): Boolean;` |
-| `public` | `function AuthLogin(const AUser: string; const APass: string): Boolean;` |
-| `public` | `function AuthPlain(const AUser: string; const APass: string): Boolean;` |
-| `public` | `function MailFrom(const AAddr: string): Boolean;` |
-| `public` | `function RcptTo(const AAddr: string): Boolean;` |
-| `public` | `function Data(const AMessage: string): Boolean;` |
-| `public` | `function Quit(): Boolean;` |
-| `public` | `function HasCapability(const ACap: string): Boolean;` |
-| `public` | `function SendMail(const AHostIp: string; APort: UInt16; const AFrom: string; const ATo: string; const ASubject: string; const ABody: string): Boolean;` |
-
-**Mẫu sử dụng (`TSmtpClient`):**
-```pascal
-uses Net.Smtp;
-var
-  Obj: TSmtpClient;
-begin
-  Obj := TSmtpClient.Create();
-  try
-    { Obj.Stream: IMailStream }
-    Res := Obj.Connect('...', 0);
-  finally
-    Obj.Free();
-  end;
-end.
-```
 
 ---
 
@@ -9167,6 +9014,19 @@ end.
 
 ---
 
+## Unit `Text.Html`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 3
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function HtmlEscape(const AText: string): string;` | `Res := HtmlEscape('...');` |
+| `function HtmlUnescape(const AHtml: string): string;` | `Res := HtmlUnescape('...');` |
+| `function StripHtmlTags(const AHtml: string): string;` | `Res := StripHtmlTags('...');` |
+
+---
+
 ## Unit `Text.Regex`
 
 - **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 11 | **Consts**: 3 | **Vars**: 0 | **Routines**: 1
@@ -9457,6 +9317,153 @@ end.
 | Khai báo | Mẫu gọi nhanh |
 |---|---|
 | `function NoOptions(): TRegexOptions;` | `Res := NoOptions();` |
+
+---
+
+## Unit `Text.Template`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 1
+- **Uses**: `Classes`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TTextTemplate
+```
+
+#### class `TTextTemplate`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TTextTemplate = class
+    private FTemplate: string;
+    private FKeys: TStringList;
+    private FVals: TStringList;
+    private FEscapeHtml: Boolean;
+    private function FindVal(const AKey: string; out AVal: string): Boolean;
+    private function IsTruthy(const AKey: string): Boolean;
+    private function RenderSlice(const ASrc: string): string;
+    public constructor Create(const ATemplate: string = <default>; AEscapeHtml: Boolean = <default>);
+    public procedure Destroy(); override;
+    public procedure ClearVars();
+    public procedure SetVar(const AKey: string; const AValue: string);
+    public function Render(): string;
+    public property Template: string read FTemplate write FTemplate;
+    public property EscapeHtml: Boolean read FEscapeHtml write FEscapeHtml;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Template` | `string` | `read / write` |
+| `EscapeHtml` | `Boolean` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function FindVal(const AKey: string; out AVal: string): Boolean;` |
+| `private` | `function IsTruthy(const AKey: string): Boolean;` |
+| `private` | `function RenderSlice(const ASrc: string): string;` |
+| `public` | `constructor Create(const ATemplate: string = <default>; AEscapeHtml: Boolean = <default>);` |
+| `public` | `procedure Destroy(); override;` |
+| `public` | `procedure ClearVars();` |
+| `public` | `procedure SetVar(const AKey: string; const AValue: string);` |
+| `public` | `function Render(): string;` |
+
+**Mẫu sử dụng (`TTextTemplate`):**
+```pascal
+uses Text.Template;
+var
+  Obj: TTextTemplate;
+begin
+  Obj := TTextTemplate.Create('...', True);
+  try
+    Obj.Template := '...';
+    Obj.ClearVars();
+  finally
+    Obj.Free();
+  end;
+end.
+```
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function RenderTemplate(const ATemplate: string; AVars: TStringList; AEscapeHtml: Boolean = <default>): string;` | `Res := RenderTemplate('...', AAVars, True);` |
+
+---
+
+## Unit `Time.Stopwatch`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 0 | **Vars**: 0 | **Routines**: 0
+- **External Libs**: `kernel32`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TStopwatch
+```
+
+#### class `TStopwatch`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TStopwatch = class
+    private FFreq: Int64;
+    private FStartTick: Int64;
+    private FAccumTicks: Int64;
+    private FRunning: Boolean;
+    private function RawTicks(): Int64;
+    private function QueryTick(): Int64;
+    public constructor Create(AAutoStart: Boolean = <default>);
+    public class function StartNew(): TStopwatch;
+    public procedure Start();
+    public procedure Stop();
+    public procedure Reset();
+    public procedure Restart();
+    public function ElapsedNs(): Int64;
+    public function ElapsedUs(): Float64;
+    public function ElapsedMs(): Float64;
+    public function ElapsedSec(): Float64;
+    public property Running: Boolean read FRunning;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `Running` | `Boolean` | `read` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `private` | `function RawTicks(): Int64;` |
+| `private` | `function QueryTick(): Int64;` |
+| `public` | `constructor Create(AAutoStart: Boolean = <default>);` |
+| `public` | `class function StartNew(): TStopwatch;` |
+| `public` | `procedure Start();` |
+| `public` | `procedure Stop();` |
+| `public` | `procedure Reset();` |
+| `public` | `procedure Restart();` |
+| `public` | `function ElapsedNs(): Int64;` |
+| `public` | `function ElapsedUs(): Float64;` |
+| `public` | `function ElapsedMs(): Float64;` |
+| `public` | `function ElapsedSec(): Float64;` |
+
+**Mẫu sử dụng (`TStopwatch`):**
+```pascal
+uses Time.Stopwatch;
+var
+  Obj: TStopwatch;
+begin
+  Obj := TStopwatch.Create(True);
+  try
+    { Doc thuoc tinh: Obj.Running (: Boolean) }
+    Res := Obj.StartNew();
+  finally
+    Obj.Free();
+  end;
+end.
+```
 
 ---
 
@@ -10427,6 +10434,98 @@ end.
 | `public` | `function GetHashCode(): Int32;` |
 | `public` | `function IsEmpty(): Boolean;` |
 | `public` | `function Version(): Int;` |
+
+---
+
+## Unit `Win32.Paths`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 0 | **Consts**: 0 | **Vars**: 0 | **Routines**: 9
+- **External Libs**: `kernel32,shell32`
+
+### Hàm & Thủ tục (`routines`)
+| Khai báo | Mẫu gọi nhanh |
+|---|---|
+| `function GetExePath(): string;` | `Res := GetExePath();` |
+| `function GetExeDir(): string;` | `Res := GetExeDir();` |
+| `function GetTempDir(): string;` | `Res := GetTempDir();` |
+| `function GetAppDataDir(): string;` | `Res := GetAppDataDir();` |
+| `function GetLocalAppDataDir(): string;` | `Res := GetLocalAppDataDir();` |
+| `function GetUserProfileDir(): string;` | `Res := GetUserProfileDir();` |
+| `function JoinPath(const ABase: string; const AChild: string): string;` | `Res := JoinPath('...', '...');` |
+| `function CreateTempFilePath(const APrefix: string = <default>; const AExt: string = <default>): string;` | `Res := CreateTempFilePath('...', '...');` |
+| `function CreateTempDir(const APrefix: string = <default>): string;` | `Res := CreateTempDir('...');` |
+
+---
+
+## Unit `Win32.Registry`
+
+- **Archive / Object**: `libstdlib.a` | **Target**: `windows-x86_64` | **Types**: 1 | **Consts**: 3 | **Vars**: 0 | **Routines**: 0
+- **External Libs**: `advapi32`
+
+### Cây kế thừa Class
+```text
+TObject
+  `-- TWinRegistry
+```
+
+### Hằng số (`const`)
+| Tên | Giá trị |
+|---|---|
+| `HKEY_CLASSES_ROOT` | `2147483648` |
+| `HKEY_CURRENT_USER` | `2147483649` |
+| `HKEY_LOCAL_MACHINE` | `2147483650` |
+
+#### class `TWinRegistry`
+
+- **Kế thừa**: `TObject`
+
+```pascal
+  TWinRegistry = class
+    private FRootKey: UInt64;
+    public constructor Create(ARootKey: UInt64 = <default>);
+    public function KeyExists(const ASubKey: string): Boolean;
+    public function ValueExists(const ASubKey: string; const AName: string): Boolean;
+    public function ReadString(const ASubKey: string; const AName: string; const ADefault: string = <default>): string;
+    public function WriteString(const ASubKey: string; const AName: string; const AValue: string): Boolean;
+    public function ReadDWord(const ASubKey: string; const AName: string; ADefault: UInt32 = <default>): UInt32;
+    public function WriteDWord(const ASubKey: string; const AName: string; AValue: UInt32): Boolean;
+    public function DeleteValue(const ASubKey: string; const AName: string): Boolean;
+    public function DeleteKey(const ASubKey: string): Boolean;
+    public property RootKey: UInt64 read FRootKey write FRootKey;
+  end;
+```
+
+| Thuộc tính | Kiểu | Quyền (Read / Write) |
+|---|---|---|
+| `RootKey` | `UInt64` | `read / write` |
+
+| Phạm vi | Phương thức |
+|---|---|
+| `public` | `constructor Create(ARootKey: UInt64 = <default>);` |
+| `public` | `function KeyExists(const ASubKey: string): Boolean;` |
+| `public` | `function ValueExists(const ASubKey: string; const AName: string): Boolean;` |
+| `public` | `function ReadString(const ASubKey: string; const AName: string; const ADefault: string = <default>): string;` |
+| `public` | `function WriteString(const ASubKey: string; const AName: string; const AValue: string): Boolean;` |
+| `public` | `function ReadDWord(const ASubKey: string; const AName: string; ADefault: UInt32 = <default>): UInt32;` |
+| `public` | `function WriteDWord(const ASubKey: string; const AName: string; AValue: UInt32): Boolean;` |
+| `public` | `function DeleteValue(const ASubKey: string; const AName: string): Boolean;` |
+| `public` | `function DeleteKey(const ASubKey: string): Boolean;` |
+
+**Mẫu sử dụng (`TWinRegistry`):**
+```pascal
+uses Win32.Registry;
+var
+  Obj: TWinRegistry;
+begin
+  Obj := TWinRegistry.Create(0);
+  try
+    Obj.RootKey := 0;
+    Res := Obj.KeyExists('...');
+  finally
+    Obj.Free();
+  end;
+end.
+```
 
 ---
 

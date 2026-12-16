@@ -106,12 +106,12 @@ begin
   Height := 20;
   FLabel := '';
   FVertical := False;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TUiDivider.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -193,12 +193,12 @@ begin
   FTitle := 'Section';
   FSubtitle := '';
   FAccentColor := 0;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TUiSectionHeader.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -282,12 +282,12 @@ begin
   FAccentColor := 0;
   FPositiveDelta := True;
   FHover := False;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TUiKpiTile.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -385,12 +385,12 @@ begin
   FBadgeSymbol := 'i';
   FTitle := 'Nothing to display';
   FDescription := 'Add items or adjust your current filter.';
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TUiEmptyState.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

@@ -485,7 +485,7 @@ begin
   FAutoFitColumns := True;
   SetLength(FColX, 0);
   SetLength(FColWs, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatDataGrid.Destroy;
@@ -498,7 +498,7 @@ begin
   SetLength(FViewMap, 0);
   SetLength(FColX, 0);
   SetLength(FColWs, 0);
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1345,14 +1345,14 @@ begin
   FScrollDragStartY := 0;
   FScrollDragStartPos := 0;
   FEmptyText := 'List is empty';
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatListBox.Destroy;
 begin
   FOnSelect := nil;
   SetLength(FItems, 0);
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1795,7 +1795,7 @@ begin
   FScrollHot := False;
   FScrollDragStartY := 0;
   FScrollDragStartPos := 0;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatTreeView.Destroy;
@@ -1803,7 +1803,7 @@ begin
   FOnSelect := nil;
   SetLength(FNodes, 0);
   SetLength(FVisible, 0);
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

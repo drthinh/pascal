@@ -215,7 +215,7 @@ begin
   FHoverScrollR := False;
   SetLength(FQatItems, 0);
   SetLength(FTabs, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatRibbon.Destroy;
@@ -223,7 +223,7 @@ begin
   FOnCommand := nil;
   FOnFileClick := nil;
   FOnTabChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -924,13 +924,13 @@ begin
   FHoverIdx := -1;
   FPressedIdx := -1;
   SetLength(FItems, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatCommandBar.Destroy;
 begin
   FOnCommand := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -1108,13 +1108,13 @@ begin
   FShowZoom := False;
   FZoomPercent := 100;
   FZoomDragging := False;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatStatusStrip.Destroy;
 begin
   FOnZoomChange := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 

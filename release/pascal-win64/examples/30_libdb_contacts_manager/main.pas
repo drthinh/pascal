@@ -309,7 +309,11 @@ end;
 function TContactsApp.RunSelfTest(): Boolean;
 begin
   Result := False;
+  Form.Show();
   Application.ProcessMessages();
+  if Grid.Top < TopBar.Top + TopBar.Height then Exit;
+  if DetailPanel.Top < Grid.Top + Grid.Height then Exit;
+  if StatusLbl.Top < DetailPanel.Top + DetailPanel.Height then Exit;
   if DS.RecordCount() <> 4 then Exit;
   if EdtName.Text <> 'Nguyen Minh Anh' then Exit;
 
@@ -330,6 +334,7 @@ begin
 
   OnCsvRoundTripClick(BtnCsvRoundTrip);
   if DS.RecordCount() <> 4 then Exit;
+  Form.Hide();
   Result := True;
 end;
 

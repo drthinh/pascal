@@ -9,7 +9,7 @@ program libinfo;
 uses
   SysUtils, Classes, Contnrs, Generics.Collections, StrUtils, streams, IO.Files,
   blaise.elfreader, uIfaceObject, uUnitInterface, uUnitInterfaceIO, uAST, uSymbolTable,
-  libinfo.html;
+  libinfo.html, libinfo.explain;
 
 function GetModuleFileNameA(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32;
   external 'kernel32' name 'GetModuleFileNameA';
@@ -1367,6 +1367,68 @@ begin
   end;
 end;
 
+function LookupFileSizeBytes(const ADir, ABaseName: string): Int64;
+var
+  DirEntries: TList<TDirEntry>;
+  Ent: TDirEntry;
+  I: Int;
+begin
+  Result := 0;
+  if (ADir = '') or (not DirectoryExists(ADir)) then Exit;
+  try
+    DirEntries := ListDirectory(ADir);
+    try
+      for I := 0 to DirEntries.Count - 1 do
+      begin
+        Ent := DirEntries[I];
+        if (Ent.Kind = fkFile) and SameText(Ent.Name, ABaseName) then
+          Exit(Ent.Size);
+      end;
+    finally
+      DirEntries.Free();
+    end;
+  except
+  end;
+end;
+
+procedure ExportErrorsMarkdown(SB: TStringBuilder);
+var
+  I: Int;
+  E: TExplainEntry;
+begin
+  SB.AppendLine('# Blaise Error, Lint & Diagnostic Catalog (`libinfo --explain`)');
+  SB.AppendLine('');
+  SB.AppendLine('Total entries: ' + IntToStr(ExplainCount()) + '. Query interactively with `libinfo --explain <CODE>` or press `F1` in `pascal_ide.exe`.');
+  SB.AppendLine('');
+  for I := 0 to ExplainCount() - 1 do
+  begin
+    E := GetExplainEntry(I);
+    SB.AppendLine('## `' + E.Code + '` — ' + E.Title);
+    SB.AppendLine('');
+    SB.AppendLine('- **Category**: ' + E.Category);
+    if E.Where <> '' then SB.AppendLine('- **Where**: ' + E.Where);
+    if E.Cause <> '' then SB.AppendLine('- **Cause**: ' + E.Cause);
+    if E.DebugTip <> '' then SB.AppendLine('- **Debug Tip**: ' + E.DebugTip);
+    if E.Fix <> '' then SB.AppendLine('- **Fix**: ' + E.Fix);
+    if E.BadExample <> '' then
+    begin
+      SB.AppendLine('- **Avoid**:');
+      SB.AppendLine('```pascal');
+      SB.AppendLine(E.BadExample);
+      SB.AppendLine('```');
+    end;
+    if E.GoodExample <> '' then
+    begin
+      SB.AppendLine('- **Recommended**:');
+      SB.AppendLine('```pascal');
+      SB.AppendLine(E.GoodExample);
+      SB.AppendLine('```');
+    end;
+    if E.SeeAlso <> '' then SB.AppendLine('- **See also**: `' + E.SeeAlso + '`');
+    SB.AppendLine('');
+  end;
+end;
+
 procedure PrintHelp();
 begin
   WriteLn('libinfo 1.3.0 - Pascal Library Interface Inspector & Doc Exporter (.a / .o)');
@@ -1378,13 +1440,17 @@ begin
   WriteLn('  libinfo --search <kw> [file.a ...]       Search symbols (auto-scans ..\lib\*.a if omitted)');
   WriteLn('  libinfo --export-md <out.md|->    [--all | file.a ...] [--unit <Name>]');
   WriteLn('  libinfo --export-txt <out.txt|->  [--all | file.a ...] [--unit <Name>]');
-  WriteLn('  libinfo --export-html <out_dir>   [--all | file.a ...] [--unit <Name>]');
+  WriteLn('  libinfo --export-html <out_dir>   [--all | file.a ...] [--debug-lib-dir <dir>] [--unit <Name>]');
+  WriteLn('  libinfo --export-errors <out.md|->       Export all --explain diagnostic entries to Markdown');
+  WriteLn('  libinfo --explain <code|kw>              Explain LINT/runtime/compiler error with examples');
+  WriteLn('  libinfo --list-errors                    List all built-in error/lint codes for --explain');
   WriteLn('  libinfo --version | --help');
 end;
 
 var
-  ModeSearch, ModeExportMd, ModeExportTxt, ModeExportHtml, ScanAll: Boolean;
-  Keyword, UnitFilter, ExportOut, Arg: string;
+  ModeSearch, ModeExportMd, ModeExportTxt, ModeExportHtml, ModeExportErrors, ScanAll: Boolean;
+  ModeExplain, ModeListErrors: Boolean;
+  Keyword, ExplainQuery, UnitFilter, ExportOut, DebugLibDir, RelLibDir, Arg: string;
   Files: TStringList;
   I, J, Cnt, Hits, HtmlFiles: Int;
   HtmlBytes: Int64;
@@ -1419,10 +1485,15 @@ begin
     ModeExportMd := False;
     ModeExportTxt := False;
     ModeExportHtml := False;
+    ModeExportErrors := False;
+    ModeExplain := False;
+    ModeListErrors := False;
     ScanAll := False;
     Keyword := '';
+    ExplainQuery := '';
     UnitFilter := '';
     ExportOut := '';
+    DebugLibDir := '';
     I := 1;
     while I <= ParamCount() do
     begin
@@ -1432,6 +1503,18 @@ begin
         ModeSearch := True;
         if I < ParamCount() then begin Inc(I); Keyword := ParamStr(I); end;
       end
+      else if (Arg = '--explain') or (Arg = '-e') then
+      begin
+        ModeExplain := True;
+        if I < ParamCount() then begin Inc(I); ExplainQuery := ParamStr(I); end;
+      end
+      else if Copy(Arg, 0, 10) = '--explain=' then
+      begin
+        ModeExplain := True;
+        ExplainQuery := Copy(Arg, 10, Length(Arg) - 10);
+      end
+      else if Arg = '--list-errors' then
+        ModeListErrors := True
       else if Arg = '--export-md' then
       begin
         ModeExportMd := True;
@@ -1447,6 +1530,15 @@ begin
         ModeExportHtml := True;
         if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
       end
+      else if Arg = '--export-errors' then
+      begin
+        ModeExportErrors := True;
+        if I < ParamCount() then begin Inc(I); ExportOut := ParamStr(I); end;
+      end
+      else if Arg = '--debug-lib-dir' then
+      begin
+        if I < ParamCount() then begin Inc(I); DebugLibDir := ParamStr(I); end;
+      end
       else if Arg = '--unit' then
       begin
         if I < ParamCount() then begin Inc(I); UnitFilter := ParamStr(I); end;
@@ -1460,6 +1552,47 @@ begin
       else
         UnitFilter := Arg;
       Inc(I);
+    end;
+
+    if ModeListErrors then
+    begin
+      PrintExplainList();
+      Halt(0);
+    end;
+
+    if ModeExplain then
+    begin
+      if ExplainQuery = '' then
+      begin
+        WriteLn(StdErr, 'libinfo error: --explain requires a code or keyword (e.g. LINT-006)');
+        Halt(1);
+      end;
+      if not RunExplainQuery(ExplainQuery) then Halt(1);
+      Halt(0);
+    end;
+
+    if ModeExportErrors then
+    begin
+      if ExportOut = '' then
+      begin
+        WriteLn(StdErr, 'libinfo error: --export-errors requires an output path');
+        Halt(1);
+      end;
+      SB := TStringBuilder.Create();
+      try
+        ExportErrorsMarkdown(SB);
+        DocText := SB.ToString();
+      finally
+        SB.Free();
+      end;
+      if ExportOut = '-' then
+        WriteLn(DocText)
+      else
+      begin
+        WriteTextFileUtf8(ExportOut, DocText);
+        WriteLn('libinfo: exported ', Length(DocText), ' bytes -> ', ExportOut);
+      end;
+      Halt(0);
     end;
 
     if ModeSearch and (Keyword = '') then
@@ -1504,11 +1637,16 @@ begin
 
       if ModeExportHtml then
       begin
+        RelLibDir := ExpandFileName(GetSelfDir() + '..\lib');
+        if DebugLibDir = '' then
+          DebugLibDir := ExpandFileName(GetSelfDir() + '..\lib-debug');
         SetLength(HtmlArchives, Length(Archives));
         for I := 0 to Length(Archives) - 1 do
         begin
           HtmlArchives[I].FileName := Archives[I].FileName;
           HtmlArchives[I].Count := Archives[I].Count;
+          HtmlArchives[I].RelSizeBytes := LookupFileSizeBytes(RelLibDir, Archives[I].FileName);
+          HtmlArchives[I].DbgSizeBytes := LookupFileSizeBytes(DebugLibDir, Archives[I].FileName);
           SetLength(HtmlArchives[I].Entries, Archives[I].Count);
           for J := 0 to Archives[I].Count - 1 do
           begin

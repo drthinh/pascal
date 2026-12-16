@@ -70,11 +70,12 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 | `Windows` | `gui.win32` (cho GUI) hoặc `external 'kernel32'/'user32'` | Tự chứa mọi hằng số & Win32 API chính |
 | `SysUtils`, `StrUtils`, `Classes`, `Math`, `DateUtils`, `Contnrs` | Cùng tên unit trong **`libstdlib.a`** | Đã biên dịch sẵn 64 unit |
 | `Generics.Collections`, `Generics.Defaults` | Cùng tên unit trong **`libstdlib.a`** | Hỗ trợ `TList<T>`, `TDictionary<K,V>`, `TStack<T>`... |
-| `Forms`, `Controls`, `StdCtrls`, `Buttons`, `ExtCtrls`, `Menus`, `ComCtrls`, `Dialogs`, `Grids`, `ActnList`, `Graphics` | **`gui.forms`**, `gui.controls`, `gui.stdctrls`, `gui.buttons`, `gui.extctrls`, `gui.menus`, `gui.comctrls`, `gui.dialogs`, `gui.grids`, `gui.actnlist`, `gui.graphics` | Thư viện clean-room 100%, hỗ trợ ComCtl32 v6 + PerMonitorV2 HiDPI |
-| `IniFiles` (`TIniFile`, `TMemIniFile`) | **`gui.inifiles`** | Ghi/đọc UTF-8 không phụ thuộc stdlib |
-| `Registry` (`TRegistry`) | **`gui.registry`** | Bọc `advapi32` Unicode `*W` |
-| `ShellAPI` (`ShellExecute`, `TTrayIcon`) | **`gui.shell`** | `ShellOpen`, `TTrayIcon` với balloon hint |
-| `Mask` (`TMaskEdit`) | **`gui.mask`** | `TMaskEdit` với `EditMask`, `ValidateEdit` |
+| `Forms`, `Controls`, `StdCtrls`, `Buttons`, `ExtCtrls`, `Menus`, `ComCtrls`, `Dialogs`, `Grids`, `ActnList`, `Graphics` | **`libdelphi.a`** (`Forms`, `Vcl.Forms`, `Controls`, `Vcl.Controls`, ...) hoặc `gui.*` | Dùng trực tiếp tên unit Delphi 7 / 2010 qua `libdelphi.a` (đã link sẵn trong `blaise.cfg`) hoặc `gui.*` clean-room |
+| `IniFiles`, `Registry`, `ShellAPI`, `Mask`, `Printers` | **`IniFiles`/`System.IniFiles`**, `Registry`/`System.Win.Registry`, `ShellAPI`, `Mask`, `Printers` | Hoặc gọi trực tiếp `gui.inifiles`, `gui.registry`, `gui.shell`, `gui.mask`, `gui.printers` |
+| `DB`, `Data.DB`, `DBCtrls`, `DBGrids` | **`Data.DB`**, **`DBCtrls`/`Vcl.DBCtrls`**, **`DBGrids`/`Vcl.DBGrids`** | Ánh xạ lên `libdb.a` (`db.core`, `db.mem`, `db.sqlite`, `db.controls`) kèm `EDatabaseError` |
+| `TFormBorderStyle` / `TBorderStyle`, `TPosition`, `TWindowState` | Có cả trong `gui.forms` và `Forms`/`Vcl.Forms` | Hỗ trợ `poScreenCenter`, `bsSizeable`, `bsDialog`, `wsNormal`..`wsMaximized` |
+| `InputQuery` / `InputBox` | `Dialogs` / `Vcl.Dialogs` / `gui.forms` | Chuẩn hóa Unicode Win32 |
+| `FreeAndNil(Obj)` | `Obj.Free(); Obj := nil;` | Giải phóng tường minh kết hợp ARC trong Blaise (dùng `var := nil;` khi cần drop ref) |
 | `.dfm` form | `.frm` + **`frm2pas.exe`** (hoặc **`{$R *.frm}`**) | Sinh class `T<Name>Base = class(TForm)` |
 | `brcc32.exe` + `.rc` | **`rcc.exe`** (hoặc **`{$R *.rc}`**) | Tự động sinh `.rsrc` PE vào `.exe`/`.dll`/`.o`/`.a` |
 
@@ -82,10 +83,11 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 
 ## 4. Quy trình khuyến nghị khi port một ứng dụng mới
 
-1. Dùng `bin\pbuild.exe init-gui TenApp` để tạo sẵn bộ khung chuẩn (dùng **`{$APPTYPE GUI}`**, **`{$R main.frm}`**, **`{$R app.rc}`** và `mode=minimal` trong `project.ini`).
-2. Tra cứu nhanh chữ ký hàm/class chính xác trong `libstdlib.a` và `libgui.a` bằng **`bin\libinfo.exe`** (hoặc `pbuild inspect`):
+1. Dùng `bin\pbuild.exe init-gui TenApp` (hoặc tham khảo **`examples\36_delphi_compat_app`** nếu port thẳng mã nguồn VCL/Data.DB dùng `libdelphi.a`).
+2. Tra cứu nhanh chữ ký hàm/class chính xác trong `libstdlib.a`, `libgui.a`, `libdb.a`, `libdelphi.a` bằng **`bin\libinfo.exe`** (hoặc mở `docs\html\delphi.html` / `pascal_ide.exe`):
    ```cmd
    bin\libinfo.exe --search ReadString lib\libgui.a
-   bin\libinfo.exe lib\libgui.a gui.dialogs
+   bin\libinfo.exe lib\libdelphi.a Forms
+   bin\libinfo.exe --explain EDatabaseError
    ```
-3. Kiểm tra rò rỉ bộ nhớ ARC bằng **`pbuild build --debug`** (hoặc `pbuild test --debug`, lưu ý giải phóng biến toàn cục `Application := nil; Screen := nil;` trước khi thoát chương trình) trước khi phát hành ở **`pbuild build --minimal`** (`-Os`) hoặc **`--release`** (`-O2`).
+3. Kiểm tra rò rỉ bộ nhớ ARC bằng **`pbuild debug`** / **`pbuild test --debug`** (tự động dùng `lib-debug\*.a` đầy đủ ngữ cảnh & symbol OPDF) trước khi phát hành ở **`pbuild build --minimal`** (`-Os`) hoặc **`--release`** (`-O2`). Lưu ý xóa event handler trên Form (`Btn.OnClick := nil;`) và set `Form := nil` trước khi thoát để đạt `0 leaks`.

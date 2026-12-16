@@ -136,6 +136,7 @@ type
     FVariant: TFlatVariant;
     FTimerId: UInt64;
     procedure StopAutoHideTimer;
+    procedure SetVariant(AValue: TFlatVariant);
   protected
     procedure DoPaint; override;
     procedure DoMouseUp(AButton: TMouseButton; AX, AY: Int32); override;
@@ -146,7 +147,7 @@ type
       ADurationMs: Int32 = 3000);
     procedure HideToast;
     property MessageText: string read FMessage;
-    property Variant: TFlatVariant read FVariant write FVariant;
+    property Variant: TFlatVariant read FVariant write SetVariant;
   end;
 
 implementation
@@ -219,13 +220,13 @@ begin
   FItemHeight := 38;
   SetLength(FItems, 0);
   SetLength(FIcons, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatNavBar.Destroy;
 begin
   FOnSelect := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -481,7 +482,7 @@ begin
   FTween.Easing := ekEaseOutCubic;
   FTween.OnStep := @Self.HandleTweenStep;
   SetLength(FTabs, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatTabBar.Destroy;
@@ -492,7 +493,7 @@ begin
     FTween.Stop();
     FTween.OnStep := nil;
   end;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -693,13 +694,13 @@ begin
   Cursor := crHandPoint;
   FHoverIndex := -1;
   SetLength(FItems, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatBreadcrumb.Destroy;
 begin
   FOnItemClick := nil;
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -830,12 +831,12 @@ begin
   Height := 54;
   FActiveStep := 0;
   SetLength(FSteps, 0);
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatStepper.Destroy;
 begin
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -940,13 +941,13 @@ begin
   Cursor := crHandPoint;
   FVariant := fvPrimary;
   FTimerId := 0;
-  UiThemeManager().SubscribeControl(Self);
+  UiSubscribeControl(Self);
 end;
 
 destructor TFlatToast.Destroy;
 begin
   StopAutoHideTimer();
-  UiThemeManager().UnsubscribeControl(Self);
+  UiUnsubscribeControl(Self);
   inherited Destroy();
 end;
 
@@ -958,6 +959,15 @@ begin
     FTimerId := 0;
   end;
   UnregisterToastSlot(Self);
+end;
+
+procedure TFlatToast.SetVariant(AValue: TFlatVariant);
+begin
+  if FVariant <> AValue then
+  begin
+    FVariant := AValue;
+    Invalidate();
+  end;
 end;
 
 procedure TFlatToast.ShowToast(const AMsg: string; AVariant: TFlatVariant = fvPrimary;

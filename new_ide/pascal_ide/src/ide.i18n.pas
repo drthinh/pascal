@@ -29,7 +29,11 @@ begin
     if AKey = 'menu_nav' then Exit('Đ&iều hướng');
     if AKey = 'menu_build' then Exit('&Biên dịch');
     if AKey = 'menu_debug' then Exit('&Gỡ lỗi');
-    if AKey = 'menu_settings' then Exit('&Cài đặt');
+    if AKey = 'menu_view' then Exit('&Hiển thị');
+    if AKey = 'menu_refactor' then Exit('&Tái cấu trúc');
+    if AKey = 'menu_comp' then Exit('Thà&nh phần');
+    if AKey = 'menu_tools' then Exit('&Công cụ');
+    if AKey = 'menu_settings' then Exit('Cài đặ&t');
     if AKey = 'menu_help' then Exit('T&rợ giúp');
 
     if AKey = 'mi_new_proj' then Exit('Tạo dự án mới (Wizard)...'#9'Ctrl+Shift+N');
@@ -134,8 +138,21 @@ begin
     if AKey = 'tab_search' then Exit('Tìm kiếm / Tham chiếu');
     if AKey = 'tab_project' then Exit('Dự án');
     if AKey = 'tab_api' then Exit('API SDK');
-    if AKey = 'tab_debugger' then Exit('Gỡ lỗi');
-    if AKey = 'tab_form' then Exit('Giao diện (.frm)');
+    if AKey = 'tab_debugger' then Exit('Debug: Ngăn xếp & Biến');
+    if AKey = 'tab_breakpoints' then Exit('Debug: Breakpoints');
+    if AKey = 'tab_form' then Exit('Object Inspector');
+    if AKey = 'tab_structure' then Exit('Cấu trúc (Structure)');
+    if AKey = 'tab_palette' then Exit('Bảng thành phần (Tool Palette)');
+    if AKey = 'tab_props' then Exit('Thuộc tính (Properties)');
+    if AKey = 'tab_events' then Exit('Sự kiện (Events)');
+    if AKey = 'btn_explain' then Exit('Giải thích (F1)');
+    if AKey = 'mi_toggle_form_unit' then Exit('Chuyển Form / Unit'#9'F12');
+    if AKey = 'mi_view_units' then Exit('Danh sách Unit...'#9'Ctrl+F12');
+    if AKey = 'mi_view_forms' then Exit('Danh sách Form...'#9'Shift+F12');
+    if AKey = 'mi_explain_err' then Exit('Giải thích mã lỗi (libinfo --explain)'#9'F1');
+    if AKey = 'mi_layout_def' then Exit('Bố cục: Mặc định (Default)');
+    if AKey = 'mi_layout_dbg' then Exit('Bố cục: Gỡ lỗi (Debug)');
+    if AKey = 'mi_layout_des' then Exit('Bố cục: Thiết kế Form (Design)');
 
     if AKey = 'col_severity' then Exit('Mức độ');
     if AKey = 'col_file' then Exit('Tệp');
@@ -171,9 +188,13 @@ begin
   if AKey = 'menu_file' then Exit('&File');
   if AKey = 'menu_edit' then Exit('&Edit');
   if AKey = 'menu_nav' then Exit('&Navigate');
-  if AKey = 'menu_build' then Exit('&Build');
-  if AKey = 'menu_debug' then Exit('&Debug');
-  if AKey = 'menu_settings' then Exit('&Settings');
+  if AKey = 'menu_build' then Exit('&Project');
+  if AKey = 'menu_debug' then Exit('&Run');
+  if AKey = 'menu_view' then Exit('&View');
+  if AKey = 'menu_refactor' then Exit('R&efactor');
+  if AKey = 'menu_comp' then Exit('&Component');
+  if AKey = 'menu_tools' then Exit('&Tools');
+  if AKey = 'menu_settings' then Exit('&Options');
   if AKey = 'menu_help' then Exit('&Help');
 
   if AKey = 'mi_new_proj' then Exit('New Project (Wizard)...'#9'Ctrl+Shift+N');
@@ -276,8 +297,21 @@ begin
   if AKey = 'tab_search' then Exit('Usages / Search');
   if AKey = 'tab_project' then Exit('Project');
   if AKey = 'tab_api' then Exit('SDK API');
-  if AKey = 'tab_debugger' then Exit('Debugger');
-  if AKey = 'tab_form' then Exit('Form (.frm)');
+  if AKey = 'tab_debugger' then Exit('Debug: Call Stack & Locals');
+  if AKey = 'tab_breakpoints' then Exit('Debug: Breakpoints');
+  if AKey = 'tab_form' then Exit('Object Inspector');
+  if AKey = 'tab_structure' then Exit('Structure');
+  if AKey = 'tab_palette' then Exit('Tool Palette');
+  if AKey = 'tab_props' then Exit('Properties');
+  if AKey = 'tab_events' then Exit('Events');
+  if AKey = 'btn_explain' then Exit('Explain (F1)');
+  if AKey = 'mi_toggle_form_unit' then Exit('Toggle Form / Unit'#9'F12');
+  if AKey = 'mi_view_units' then Exit('View Units...'#9'Ctrl+F12');
+  if AKey = 'mi_view_forms' then Exit('View Forms...'#9'Shift+F12');
+  if AKey = 'mi_explain_err' then Exit('Explain Selected Error (libinfo)'#9'F1');
+  if AKey = 'mi_layout_def' then Exit('Desktop: Default');
+  if AKey = 'mi_layout_dbg' then Exit('Desktop: Debug');
+  if AKey = 'mi_layout_des' then Exit('Desktop: Design');
 
   if AKey = 'col_severity' then Exit('Severity');
   if AKey = 'col_file' then Exit('File');

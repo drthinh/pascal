@@ -31,6 +31,11 @@ type
     FFiltered: Boolean;
     FSortField: string;
     FSortAsc: Boolean;
+    FIndexField: string;
+    FIndexBuckets: array of Int32;
+    FIndexNext: array of Int32;
+    FIndexBuilt: Boolean;
+    FIndexDirty: Boolean;
     procedure SetFilterField(const AValue: string);
     procedure SetFilterText(const AValue: string);
     procedure SetFiltered(AValue: Boolean);
@@ -40,7 +45,11 @@ type
     procedure QuickSortView(ALo, AHi, AFldIdx: Int32; AFldType: TFieldType;
       AAscending: Boolean);
     procedure RebuildView;
+    procedure RebuildHashIndex;
+    procedure MarkIndexDirty;
   protected
+    procedure SetLastPostedKeyValue(AKeyIdx: Int32; const AValue: string);
+    function PopulateFromSqliteStmt(ADb: TSqliteDb; const ASql: string): Int32;
     procedure InternalOpen; override;
     procedure InternalClose; override;
     procedure InternalPost; override;
@@ -71,6 +80,13 @@ type
     function SaveToCsv(const ADelimiter: string = ','): string;
     procedure SaveToCsvFile(const APath: string; const ADelimiter: string = ',');
     function LoadFromSqlite(ADb: TSqliteDb; const ASql: string): Int32;
+    procedure BuildIndex(const AFieldName: string);
+    procedure DropIndex;
+    function HasIndex(): Boolean;
+    function IndexedField(): string;
+    function LocateIndexed(const AFieldName, AValue: string): Boolean;
+    function Locate(const AFieldName, AValue: string;
+      ACaseInsensitive: Boolean = True): Boolean; override;
 
     property FilterField: string read FFilterField write SetFilterField;
     property FilterText: string read FFilterText write SetFilterText;
@@ -90,15 +106,164 @@ begin
   FFiltered := False;
   FSortField := '';
   FSortAsc := True;
+  FIndexField := '';
+  FIndexBuilt := False;
+  FIndexDirty := False;
 end;
 
 destructor TMemDataset.Destroy;
 begin
+  SetLength(FIndexBuckets, 0);
+  SetLength(FIndexNext, 0);
   SetLength(FEditValues, 0);
   SetLength(FEditNulls, 0);
   SetLength(FView, 0);
   SetLength(FRows, 0);
   inherited Destroy();
+end;
+
+function Fnv1aHashCI(const S: string): UInt32;
+var
+  I, N: Int;
+  B: UInt8;
+begin
+  Result := UInt32(2166136261);
+  N := Length(S);
+  for I := 0 to N - 1 do
+  begin
+    B := UInt8(S[I]);
+    if (B >= 65) and (B <= 90) then B := B + 32;
+    Result := (Result xor UInt32(B)) * UInt32(16777619);
+  end;
+end;
+
+procedure TMemDataset.MarkIndexDirty;
+begin
+  if FIndexField <> '' then
+    FIndexDirty := True;
+end;
+
+procedure TMemDataset.RebuildHashIndex;
+var
+  FIdx, NView, BCap, Mask, VIdx, RawIdx, H: Int;
+  Val: string;
+begin
+  SetLength(FIndexBuckets, 0);
+  SetLength(FIndexNext, 0);
+  FIndexBuilt := False;
+  FIndexDirty := False;
+  if FIndexField = '' then Exit;
+  FIdx := FieldIndexOf(FIndexField);
+  if FIdx < 0 then Exit;
+
+  NView := Length(FView);
+  BCap := 16;
+  while BCap < NView * 2 do
+    BCap := BCap * 2;
+  SetLength(FIndexBuckets, BCap);
+  for H := 0 to BCap - 1 do
+    FIndexBuckets[H] := -1;
+  SetLength(FIndexNext, NView);
+  Mask := BCap - 1;
+  for VIdx := 0 to NView - 1 do
+  begin
+    RawIdx := FView[VIdx];
+    if (RawIdx >= 0) and (RawIdx < Int(Length(FRows))) and
+       (FIdx < Int(Length(FRows[RawIdx].Values))) then
+      Val := FRows[RawIdx].Values[FIdx]
+    else
+      Val := '';
+    H := Int(Fnv1aHashCI(Val)) and Mask;
+    FIndexNext[VIdx] := FIndexBuckets[H];
+    FIndexBuckets[H] := Int32(VIdx);
+  end;
+  FIndexBuilt := True;
+end;
+
+procedure TMemDataset.BuildIndex(const AFieldName: string);
+begin
+  if FieldIndexOf(AFieldName) < 0 then Exit;
+  FIndexField := AFieldName;
+  if Active then RebuildHashIndex()
+  else FIndexDirty := True;
+end;
+
+procedure TMemDataset.DropIndex;
+begin
+  FIndexField := '';
+  FIndexBuilt := False;
+  FIndexDirty := False;
+  SetLength(FIndexBuckets, 0);
+  SetLength(FIndexNext, 0);
+end;
+
+function TMemDataset.HasIndex(): Boolean;
+begin
+  Result := FIndexField <> '';
+end;
+
+function TMemDataset.IndexedField(): string;
+begin
+  Result := FIndexField;
+end;
+
+function TMemDataset.LocateIndexed(const AFieldName, AValue: string): Boolean;
+var
+  FIdx, BCap, Mask, H, VIdx, RawIdx: Int;
+  Cur: string;
+begin
+  CheckActive();
+  if State in [dsEdit, dsInsert] then Post();
+  if not SameText(FIndexField, AFieldName) then
+    BuildIndex(AFieldName);
+  FIdx := FieldIndexOf(FIndexField);
+  if FIdx < 0 then Exit(False);
+  if (not FIndexBuilt) or FIndexDirty then
+    RebuildHashIndex();
+  BCap := Length(FIndexBuckets);
+  if BCap <= 0 then Exit(False);
+  Mask := BCap - 1;
+  H := Int(Fnv1aHashCI(AValue)) and Mask;
+  VIdx := FIndexBuckets[H];
+  while VIdx >= 0 do
+  begin
+    RawIdx := FView[VIdx];
+    if (RawIdx >= 0) and (RawIdx < Int(Length(FRows))) and
+       (FIdx < Int(Length(FRows[RawIdx].Values))) then
+      Cur := FRows[RawIdx].Values[FIdx]
+    else
+      Cur := '';
+    if SameText(Cur, AValue) then
+    begin
+      RecNo := Int32(VIdx);
+      Exit(True);
+    end;
+    VIdx := FIndexNext[VIdx];
+  end;
+  Result := False;
+end;
+
+function TMemDataset.Locate(const AFieldName, AValue: string;
+  ACaseInsensitive: Boolean): Boolean;
+begin
+  if ACaseInsensitive and (FIndexField <> '') and SameText(AFieldName, FIndexField) then
+    Exit(LocateIndexed(AFieldName, AValue));
+  Result := inherited Locate(AFieldName, AValue, ACaseInsensitive);
+end;
+
+procedure TMemDataset.SetLastPostedKeyValue(AKeyIdx: Int32; const AValue: string);
+var
+  RawIdx: Int32;
+begin
+  if (RecNo < 0) or (RecNo >= Int32(Length(FView))) then Exit;
+  RawIdx := FView[RecNo];
+  if (RawIdx < 0) or (RawIdx >= Int32(Length(FRows))) then Exit;
+  if (AKeyIdx >= 0) and (AKeyIdx < Int32(Length(FRows[RawIdx].Values))) then
+  begin
+    FRows[RawIdx].Values[AKeyIdx] := AValue;
+    FRows[RawIdx].Nulls[AKeyIdx] := False;
+    MarkIndexDirty();
+  end;
 end;
 
 procedure TMemDataset.ResizeAllRowsToFieldCount;
@@ -309,6 +474,7 @@ procedure TMemDataset.ApplyFilter;
 begin
   if State in [dsEdit, dsInsert] then Cancel();
   RebuildView();
+  MarkIndexDirty();
   if FSortField <> '' then
     SortByField(FSortField, FSortAsc)
   else
@@ -333,6 +499,7 @@ begin
   F := GetField(FIdx);
   if Length(FView) > 1 then
     QuickSortView(0, Int32(Length(FView)) - 1, FIdx, F.DataType, AAscending);
+  MarkIndexDirty();
   if Length(FView) > 0 then SetInternalRecNo(0)
   else SetInternalRecNo(-1);
   DataEvent(deDataSetChange, -1);
@@ -406,7 +573,15 @@ begin
     if (F <> nil) and F.Required then
     begin
       if FEditNulls[I] or (Trim(FEditValues[I]) = '') then
-        raise Exception.Create('Required field "' + F.FieldName + '" cannot be empty');
+      begin
+        {$IFDEF DEBUG}
+        raise EDatabaseError.Create('Required field "' + F.FieldName +
+          '" cannot be empty [db.mem.TMemDataset.InternalPost] (RecNo=' + IntToStr(RecNo) +
+          '; hint: libinfo --explain EDatabaseError)');
+        {$ELSE}
+        raise EDatabaseError.Create('Required field "' + F.FieldName + '" cannot be empty');
+        {$ENDIF}
+      end;
     end;
   end;
 
@@ -449,6 +624,7 @@ begin
   FInsertAt := -1;
   SetLength(FEditValues, 0);
   SetLength(FEditNulls, 0);
+  MarkIndexDirty();
 end;
 
 procedure TMemDataset.InternalCancel;
@@ -456,6 +632,7 @@ begin
   FInsertAt := -1;
   SetLength(FEditValues, 0);
   SetLength(FEditNulls, 0);
+  MarkIndexDirty();
 end;
 
 procedure TMemDataset.InternalDelete;
@@ -479,6 +656,7 @@ begin
   for K := 0 to Length(FView) - 1 do
     if FView[K] > RawIdx then
       FView[K] := FView[K] - 1;
+  MarkIndexDirty();
 
   if Length(FView) = 0 then
     SetInternalRecNo(-1)
@@ -655,7 +833,7 @@ var
   Txt: string;
 begin
   if not FileExists(APath) then
-    raise Exception.Create('CSV file not found: ' + APath);
+    raise EDatabaseError.Create('CSV file not found: ' + APath);
   Tbl := ParseCsvFile(APath, ADelimiter);
   Txt := FormatCsv(Tbl, ADelimiter, False);
   LoadFromCsv(Txt, AHasHeader, ADelimiter);
@@ -719,20 +897,21 @@ begin
   WriteCsvFile(APath, Tbl, ADelimiter, False);
 end;
 
-function TMemDataset.LoadFromSqlite(ADb: TSqliteDb; const ASql: string): Int32;
+function TMemDataset.PopulateFromSqliteStmt(ADb: TSqliteDb; const ASql: string): Int32;
 var
   Stmt: TSqliteStmt;
   I, ColCnt, RowCap, RowIdx: Int32;
+  AutoCols: Boolean;
 begin
-  Close();
-  ClearFields();
   if (ADb = nil) or (not ADb.IsOpen()) or (Trim(ASql) = '') then Exit(0);
+  AutoCols := (FieldCount() = 0);
 
   Stmt := ADb.Prepare(ASql);
   try
     ColCnt := Stmt.ColumnCount();
-    for I := 0 to ColCnt - 1 do
-      AddField(Stmt.ColumnName(I), ftString);
+    if AutoCols then
+      for I := 0 to ColCnt - 1 do
+        AddField(Stmt.ColumnName(I), ftString);
 
     RowCap := 16;
     RowIdx := 0;
@@ -766,6 +945,15 @@ begin
     Stmt.FinalizeStmt();
     Stmt.Free();
   end;
+  MarkIndexDirty();
+  Result := Int32(Length(FRows));
+end;
+
+function TMemDataset.LoadFromSqlite(ADb: TSqliteDb; const ASql: string): Int32;
+begin
+  Close();
+  ClearFields();
+  PopulateFromSqliteStmt(ADb, ASql);
   Open();
   Result := RecordCount();
 end;

@@ -11,6 +11,7 @@ uses
   gui.forms,
   db.core,
   db.mem,
+  db.sqlite,
   db.controls,
   db;
 
@@ -40,6 +41,7 @@ var
   CsvTxt: string;
   DS2: TMemDataset;
   SqliteDb: TSqliteDb;
+  SqDS: TSqliteDataset;
 begin
   DS := TMemDataset.Create(nil);
   try
@@ -128,6 +130,17 @@ begin
     DS.Delete();
     AssertEqInt(2, DS.RecordCount(), 'RecordCount after Delete');
 
+    { Hash index O(1) lookup + dirty rebuild after edit/delete }
+    DS.BuildIndex('name');
+    AssertTrue(DS.HasIndex() and (DS.IndexedField() = 'name'), 'BuildIndex metadata');
+    AssertTrue(DS.LocateIndexed('name', 'ALICE'), 'LocateIndexed exact/CI Alice');
+    AssertEqInt(10, DS.FieldByName('id').AsInteger, 'LocateIndexed Alice id=10');
+    DS.Edit();
+    DS.FieldByName('name').AsString := 'Alice Updated';
+    DS.Post();
+    AssertTrue(not DS.LocateIndexed('name', 'Alice'), 'Old indexed value removed after Edit');
+    AssertTrue(DS.LocateIndexed('name', 'alice updated'), 'New indexed value found after Edit');
+
     { CSV round-trip }
     CsvTxt := DS.SaveToCsv(',');
     DS2 := TMemDataset.Create(nil);
@@ -139,14 +152,14 @@ begin
       DS2.Free();
     end;
 
-    { Optional SQLite in-memory bridge if sqlite3.dll is available }
+    { Optional SQLite in-memory bridge & TSqliteDataset CRUD if sqlite3.dll is available }
     if IsSqliteAvailable() then
     begin
       SqliteDb := TSqliteDb.Create();
       try
         SqliteDb.Open(':memory:');
-        SqliteDb.Exec('CREATE TABLE items (id INTEGER, title TEXT);');
-        SqliteDb.Exec('INSERT INTO items VALUES (1, ''Alpha''), (2, ''Beta'');');
+        SqliteDb.Exec('CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT);');
+        SqliteDb.Exec('INSERT INTO items (title) VALUES (''Alpha''), (''Beta'');');
         DS2 := TMemDataset.Create(nil);
         try
           AssertEqInt(2, DS2.LoadFromSqlite(SqliteDb, 'SELECT id, title FROM items ORDER BY id'),
@@ -155,8 +168,44 @@ begin
         finally
           DS2.Free();
         end;
+
+        SqDS := TSqliteDataset.Create(nil);
+        try
+          SqDS.Database := SqliteDb;
+          SqDS.TableName := 'items';
+          SqDS.KeyField := 'id';
+          SqDS.Open();
+          AssertEqInt(2, SqDS.RecordCount(), 'TSqliteDataset open count');
+          SqDS.Append();
+          SqDS.FieldByName('title').AsString := 'Gamma';
+          SqDS.Post();
+          AssertTrue(StrToInt64Def(SqDS.FieldByName('id').AsString, 0) >= 3, 'TSqliteDataset auto id');
+          SqDS.Edit();
+          SqDS.FieldByName('title').AsString := 'Gamma Edited';
+          SqDS.Post();
+          SqDS.Close();
+          SqDS.Open();
+          AssertTrue(SqDS.Locate('title', 'Gamma Edited', True), 'TSqliteDataset persisted UPDATE');
+          SqDS.Delete();
+          SqDS.Close();
+          SqDS.Open();
+          AssertEqInt(2, SqDS.RecordCount(), 'TSqliteDataset persisted DELETE');
+        finally
+          SqDS.Free();
+        end;
       finally
         SqliteDb.Free();
+      end;
+    end
+    else
+    begin
+      { Safe lifecycle verify even without sqlite3.dll }
+      SqDS := TSqliteDataset.Create(nil);
+      try
+        SqDS.TableName := 'items';
+        AssertEqStr('items', SqDS.TableName, 'TSqliteDataset lifecycle without sqlite3.dll');
+      finally
+        SqDS.Free();
       end;
     end;
   finally

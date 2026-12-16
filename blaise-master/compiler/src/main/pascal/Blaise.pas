@@ -207,6 +207,10 @@ begin
     'Like --lint, but exit non-zero when lint warnings are found'));
   WriteLn(FormatFlagLine('--lint-out <file>',
     'Write lint report to <file> (.json emits JSON lines; else text report)'));
+  WriteLn(FormatFlagLine('--lint-disable <csv>',
+    'Disable comma-separated lint rules (e.g. LINT-004,LINT-008)'));
+  WriteLn(FormatFlagLine('--lint-max-lines <N>',
+    'Max routine body lines before LINT-008 warning (default: 180)'));
   WriteLn(FormatFlagLine('--diagnostics=json',
     'Errors and warnings as JSON objects on stdout, one per line'));
   WriteLn(FormatFlagLine('--emit-xref <file>',
@@ -383,6 +387,7 @@ begin
   if (AFront = nil) or (not AFront.Lint) then Exit;
   Warns := TObjectList.Create(True);
   try
+    SetLintMaxRoutineLines(AFront.LintMaxLines);
     if AIsUnitMode and (ATopUnit <> nil) then
     begin
       LintUnit(ATopUnit, Warns);
@@ -396,6 +401,7 @@ begin
     else
       UName := '';
     AbsSrc := ExpandFileName(AFront.SourceFile);
+    FilterLintWarnings(Warns, AbsSrc, AFront.LintDisable);
     if AFront.LintOutFile <> '' then
       WriteLintReportFile(AFront.LintOutFile, AbsSrc, UName, Warns);
     for I := 0 to Warns.Count - 1 do
@@ -517,6 +523,8 @@ begin
   AFront.Lint           := False;
   AFront.LintStrict     := False;
   AFront.LintOutFile    := '';
+  AFront.LintDisable    := '';
+  AFront.LintMaxLines   := 180;
   AFront.DiagnosticsJson := False;
   AFront.Backend        := bkNative;
   AFront.BackendExplicit := False;
@@ -757,6 +765,20 @@ begin
       AFront.Lint := True;
       AFront.LintOutFile := Copy(Arg, 11, Length(Arg) - 11);
     end
+    else if (Arg = '--lint-disable') and (I < ParamCount()) then
+    begin
+      Inc(I);
+      AFront.LintDisable := ParamStr(I);
+    end
+    else if Copy(Arg, 0, 15) = '--lint-disable=' then
+      AFront.LintDisable := Copy(Arg, 15, Length(Arg) - 15)
+    else if (Arg = '--lint-max-lines') and (I < ParamCount()) then
+    begin
+      Inc(I);
+      AFront.LintMaxLines := StrToIntDef(ParamStr(I), 180);
+    end
+    else if Copy(Arg, 0, 17) = '--lint-max-lines=' then
+      AFront.LintMaxLines := StrToIntDef(Copy(Arg, 17, Length(Arg) - 17), 180)
     else if Arg = '--print-unit-paths' then
       AFront.PrintUnitPaths := True
     else if Arg = '--diagnostics=json' then
@@ -1556,6 +1578,9 @@ var
   CfgRtlCache: string;
   CfgRtlLib:   string;
   CfgLibs:     TStringList;
+  ExplicitRtlLib: Boolean;
+  DbgLibDir:   string;
+  DbgCand:     string;
   RtlArchivePath: string;
   HaveLibDup:  Boolean;
   SrcDir:      string;
@@ -1739,6 +1764,7 @@ begin
   CfgLibs := TStringList.Create();
   try
     { blaise.cfg supplies extra unit-paths, lib= archives, and rtl-* paths. }
+    ExplicitRtlLib := (Opts.RTLLibDir <> '');
     CfgRtlSrc := Opts.RTLSrcDir;
     CfgRtlCache := Opts.RTLCacheDir;
     CfgRtlLib := Opts.RTLLibDir;
@@ -1749,6 +1775,20 @@ begin
       Opts.RTLCacheDir := CfgRtlCache;
     if Opts.RTLLibDir = '' then
       Opts.RTLLibDir := CfgRtlLib;
+    if (Opts.DebugMode or Opts.OPDFEnabled) and (not ExplicitRtlLib) then
+    begin
+      DbgLibDir := ExpandFileName(ExtractFilePath(ExpandFileName(ParamStr(0))) + '..\lib-debug');
+      if FileExists(DbgLibDir + '\librtl.a') then
+      begin
+        Opts.RTLLibDir := DbgLibDir;
+        for I := 0 to CfgLibs.Count - 1 do
+        begin
+          DbgCand := DbgLibDir + '\' + ExtractFileName(CfgLibs.Strings[I]);
+          if FileExists(DbgCand) then
+            CfgLibs.Strings[I] := DbgCand;
+        end;
+      end;
+    end;
     for I := 0 to ConfigPaths.Count - 1 do
       SearchPaths.Add(ConfigPaths.Strings[I]);
     for I := 0 to CfgLibs.Count - 1 do

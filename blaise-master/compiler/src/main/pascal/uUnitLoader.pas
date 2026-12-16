@@ -192,11 +192,19 @@ uses
 
 function TUnitLoader.IsBuiltin(const AName: string): Boolean;
 begin
-  Result :=
-    SameText(AName, 'System')   or SameText(AName, 'Windows')   or
-    SameText(AName, 'Unix')     or SameText(AName, 'BaseUnix')  or
-    SameText(AName, 'CThreads') or SameText(AName, 'FGL')       or
-    SameText(AName, 'Types');
+  if SameText(AName, 'System')   or SameText(AName, 'Unix') or
+     SameText(AName, 'BaseUnix') or SameText(AName, 'CThreads') or
+     SameText(AName, 'FGL') then
+    Exit(True);
+  if SameText(AName, 'Windows') or SameText(AName, 'Types') then
+  begin
+    if (FArchiveUnitNames <> nil) and (FArchiveUnitNames.IndexOf(AName) >= 0) then
+      Exit(False);
+    if (LocateObject(AName) <> '') or (Locate(AName) <> '') then
+      Exit(False);
+    Exit(True);
+  end;
+  Result := False;
 end;
 
 function TUnitLoader.LocateWithExt(const AName, AExt: string): string;

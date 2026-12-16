@@ -93,4 +93,22 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp030_libdb_contacts_manager\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 30 examples built and tested successfully.
+"%PB%" test "%~dp031_stdlib_config_cli_log\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp032_sync_async_concurrency\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp033_gui_net_http_monitor\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp034_gui_file_zip_sqlite_studio\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp035_debug_workflow_showcase\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp036_delphi_compat_app\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 36 examples built and tested successfully.

@@ -981,8 +981,16 @@ end;
 
 destructor TControl.Destroy;
 begin
+  FOnClick := nil;
+  FOnResize := nil;
+  FOnMouseDown := nil;
+  FOnMouseMove := nil;
+  FOnMouseUp := nil;
+  FOnMouseLeave := nil;
   if FParent <> nil then
     FParent.RemoveControl(Self);
+  if FFont <> nil then
+    FFont.OnChange := nil;
   FConstraints.Free();
   FFont.Free();
   inherited Destroy();
@@ -1282,6 +1290,13 @@ end;
 
 destructor TWinControl.Destroy;
 begin
+  FOnPaint := nil;
+  FOnKeyDown := nil;
+  FOnMouseWheel := nil;
+  FOnDropFiles := nil;
+  FOnEnter := nil;
+  FOnExit := nil;
+  FOnDblClick := nil;
   SetLength(FControls, 0);
   if FHandle <> nil then
   begin

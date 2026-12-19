@@ -84,6 +84,7 @@ type
     FBtnExport: TButton;
     FBtnRefresh: TButton;
     FLvProcs: TListView;
+    FProcIcons: TImageList;
     FPinnedCache: array of UInt32;
     FPinnedLoaded: Boolean;
 
@@ -325,7 +326,8 @@ var
   I: Int32;
 begin
   inherited Create(AOwner);
-  Caption := 'Task Manager — Clean-Room Object Pascal (Win64)';
+  Caption := L('Task Manager — Clean-Room Object Pascal (Win64)',
+    'Task Manager — Pascal Thuần Khiết (Win64)');
   Width := 1040;
   Height := 660;
   Constraints.MinWidth := 820;
@@ -406,46 +408,46 @@ var
 begin
   FMenu := TMainMenu.Create(Self);
 
-  MFile := FMenu.AddMenu('&File');
-  MFile.AddItem('&Run new task...', @Self.HandleRunNewTask);
-  MFile.AddItem('&Export processes CSV...', @Self.HandleExportClick);
-  MFile.AddItem('&Trim memory caches', @Self.HandleTrimMemClick);
+  MFile := FMenu.AddMenu(L('&File', '&Tệp'));
+  MFile.AddItem(L('&Run new task...', '&Chạy tác vụ mới...'), @Self.HandleRunNewTask);
+  MFile.AddItem(L('&Export processes CSV...', '&Xuất danh sách tiến trình CSV...'), @Self.HandleExportClick);
+  MFile.AddItem(L('&Trim memory caches', '&Xoá bộ nhớ đệm'), @Self.HandleTrimMemClick);
   MFile.AddSeparator();
-  MFile.AddItem('E&xit', @Self.HandleExitClick);
+  MFile.AddItem(L('E&xit', 'T&hoát'), @Self.HandleExitClick);
 
-  MOpts := FMenu.AddMenu('&Options');
-  FMnuTop := MOpts.AddItem('&Always on top', @Self.HandleToggleOnTop);
+  MOpts := FMenu.AddMenu(L('&Options', '&Tùy chọn'));
+  FMnuTop := MOpts.AddItem(L('&Always on top', '&Luôn trên cùng'), @Self.HandleToggleOnTop);
   MOpts.AddSeparator();
-  FMnuSpdFast := MOpts.AddItem('Update speed: &High (0.5s)', @Self.HandleSpeedFast);
-  FMnuSpdNorm := MOpts.AddItem('Update speed: &Normal (1.0s)', @Self.HandleSpeedNorm);
+  FMnuSpdFast := MOpts.AddItem(L('Update speed: &High (0.5s)', 'Tốc độ cập nhật: &Cao (0,5s)'), @Self.HandleSpeedFast);
+  FMnuSpdNorm := MOpts.AddItem(L('Update speed: &Normal (1.0s)', 'Tốc độ cập nhật: &Bình thường (1,0s)'), @Self.HandleSpeedNorm);
   FMnuSpdNorm.Checked := True;
-  FMnuSpdLow := MOpts.AddItem('Update speed: &Low (2.5s)', @Self.HandleSpeedLow);
-  FMnuSpdPause := MOpts.AddItem('&Paused', @Self.HandleSpeedPause);
+  FMnuSpdLow := MOpts.AddItem(L('Update speed: &Low (2.5s)', 'Tốc độ cập nhật: &Thấp (2,5s)'), @Self.HandleSpeedLow);
+  FMnuSpdPause := MOpts.AddItem(L('&Paused', '&Tạm dừng'), @Self.HandleSpeedPause);
 
-  FMLang := FMenu.AddMenu('&Language');
-  FMnuLangEn := FMLang.AddItem('&English', @Self.HandleLangEnClick);
-  FMnuLangVi := FMLang.AddItem('Tiếng &Việt', @Self.HandleLangViClick);
+  FMLang := FMenu.AddMenu(L('&Language', '&Ngôn ngữ'));
+  FMnuLangEn := FMLang.AddItem(L('&English', '&Tiếng Anh'), @Self.HandleLangEnClick);
+  FMnuLangVi := FMLang.AddItem(L('Tiếng &Việt', 'Tiếng &Việt'), @Self.HandleLangViClick);
   if AppLang = liEnglish then FMnuLangEn.Checked := True
   else FMnuLangVi.Checked := True;
 
-  MView := FMenu.AddMenu('&View');
-  MView.AddItem('&Refresh now (F5)', @Self.HandleRefreshNow);
+  MView := FMenu.AddMenu(L('&View', '&Xem'));
+  MView.AddItem(L('&Refresh now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
 
-  MHelp := FMenu.AddMenu('&Help');
-  MHelp.AddItem('&About Task Manager', @Self.HandleAboutClick);
+  MHelp := FMenu.AddMenu(L('&Help', '&Trợ giúp'));
+  MHelp.AddItem(L('&About Task Manager', '&Giới thiệu Task Manager'), @Self.HandleAboutClick);
 
   Self.Menu := FMenu;
 
   FProcMenu := TPopupMenu.Create(Self);
-  FProcMenu.AddItem('&End Task (Del)', @Self.HandleEndTaskClick);
-  FProcMenu.AddItem('End Process &Tree', @Self.HandleEndTreeClick);
+  FProcMenu.AddItem(L('&End Task (Del)', '&Kết thúc tác vụ (Del)'), @Self.HandleEndTaskClick);
+  FProcMenu.AddItem(L('End Process &Tree', 'Kết thúc Quá trình &Cây'), @Self.HandleEndTreeClick);
   FProcMenu.AddSeparator();
-  FMnuCtxSuspend := FProcMenu.AddItem('&Suspend / Resume', @Self.HandleSuspendToggleClick);
-  FMnuCtxPin := FProcMenu.AddItem('&Pin to top (ghim)', @Self.HandlePinToggleClick);
-  FMnuCtxKillLock := FProcMenu.AddItem('Tìm ứng dụng &khóa file', @Self.HandleKillLockClick);
-  FProcMenu.AddItem('&Open File Location', @Self.HandleOpenLocClick);
+  FMnuCtxSuspend := FProcMenu.AddItem(L('&Suspend / Resume', '&Tạm hoãn / Tiếp tục'), @Self.HandleSuspendToggleClick);
+  FMnuCtxPin := FProcMenu.AddItem(L('&Pin to top (ghim)', '&Ghim lên trên cùng (ghim)'), @Self.HandlePinToggleClick);
+  FMnuCtxKillLock := FProcMenu.AddItem(L('Tìm ứng dụng &khóa file', 'Tìm ứng dụng đang &khóa tệp'), @Self.HandleKillLockClick);
+  FProcMenu.AddItem(L('&Open File Location', '&Mở vị trí tệp'), @Self.HandleOpenLocClick);
   FProcMenu.AddSeparator();
-  FProcMenu.AddItem('&Refresh Now (F5)', @Self.HandleRefreshNow);
+  FProcMenu.AddItem(L('&Refresh Now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
 end;
 
 procedure TTaskMgrForm.BuildTabs;
@@ -466,7 +468,7 @@ begin
   FLblSearch := TLabel.Create(Self);
   FLblSearch.Parent := FTopBar;
   FLblSearch.SetBounds(10, 12, 42, 20);
-  FLblSearch.Caption := 'Filter:';
+  FLblSearch.Caption := L('Filter:', 'Lọc:');
 
   FEdtFilter := TEdit.Create(Self);
   FEdtFilter.Parent := FTopBar;
@@ -487,63 +489,63 @@ begin
   FBtnSetPri := TButton.Create(Self);
   FBtnSetPri.Parent := FTopBar;
   FBtnSetPri.SetBounds(326, 8, 66, 25);
-  FBtnSetPri.Caption := 'Set Pri';
+  FBtnSetPri.Caption := L('Set Pri', 'Đặt Độ ưu tiên');
   FBtnSetPri.Cursor := crHandPoint;
   FBtnSetPri.OnClick := @Self.HandleSetPriClick;
 
   FBtnSuspend := TButton.Create(Self);
   FBtnSuspend.Parent := FTopBar;
   FBtnSuspend.SetBounds(398, 8, 76, 25);
-  FBtnSuspend.Caption := 'Suspend';
+  FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
   FBtnSuspend.Cursor := crHandPoint;
   FBtnSuspend.OnClick := @Self.HandleSuspendToggleClick;
 
   FBtnPin := TButton.Create(Self);
   FBtnPin.Parent := FTopBar;
   FBtnPin.SetBounds(480, 8, 70, 25);
-  FBtnPin.Caption := 'Pin';
+  FBtnPin.Caption := L('Pin', 'Ghim');
   FBtnPin.Cursor := crHandPoint;
   FBtnPin.OnClick := @Self.HandlePinToggleClick;
 
   FBtnKillLock := TButton.Create(Self);
   FBtnKillLock.Parent := FTopBar;
   FBtnKillLock.SetBounds(556, 8, 82, 25);
-  FBtnKillLock.Caption := 'Kill Lock';
+  FBtnKillLock.Caption := L('Kill Lock', 'Tìm khóa');
   FBtnKillLock.Cursor := crHandPoint;
   FBtnKillLock.OnClick := @Self.HandleKillLockClick;
 
   FBtnOpenLoc := TButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
   FBtnOpenLoc.SetBounds(642, 8, 76, 25);
-  FBtnOpenLoc.Caption := 'Location';
+  FBtnOpenLoc.Caption := L('Location', 'Vị trí');
   FBtnOpenLoc.Cursor := crHandPoint;
   FBtnOpenLoc.OnClick := @Self.HandleOpenLocClick;
 
   FBtnExport := TButton.Create(Self);
   FBtnExport.Parent := FTopBar;
   FBtnExport.SetBounds(724, 8, 52, 25);
-  FBtnExport.Caption := 'CSV';
+  FBtnExport.Caption := L('CSV', 'CSV');
   FBtnExport.Cursor := crHandPoint;
   FBtnExport.OnClick := @Self.HandleExportClick;
 
   FBtnRefresh := TButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
   FBtnRefresh.SetBounds(782, 8, 68, 25);
-  FBtnRefresh.Caption := 'Refresh';
+  FBtnRefresh.Caption := L('Refresh', 'Làm mới');
   FBtnRefresh.Cursor := crHandPoint;
   FBtnRefresh.OnClick := @Self.HandleRefreshNow;
 
   FBtnEndTree := TButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
   FBtnEndTree.SetBounds(856, 8, 80, 25);
-  FBtnEndTree.Caption := 'End Tree';
+  FBtnEndTree.Caption := L('End Tree', 'Kết thúc Cây');
   FBtnEndTree.Cursor := crHandPoint;
   FBtnEndTree.OnClick := @Self.HandleEndTreeClick;
 
   FBtnEndTask := TButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
   FBtnEndTask.SetBounds(942, 8, 84, 25);
-  FBtnEndTask.Caption := 'End Task';
+  FBtnEndTask.Caption := L('End Task', 'Kết thúc Tác vụ');
   FBtnEndTask.Cursor := crHandPoint;
   FBtnEndTask.OnClick := @Self.HandleEndTaskClick;
 
@@ -553,26 +555,34 @@ begin
   Self.PopupMenu := FProcMenu;
   FLvProcs.OnColumnClick := @Self.HandleProcColClick;
   FLvProcs.OnSelectItem := @Self.HandleProcSelect;
-  FLvProcs.AddColumn(0, 'Process Name', 175);
-  FLvProcs.AddColumn(1, 'PID', 62);
-  FLvProcs.AddColumn(2, 'Status', 78);
-  FLvProcs.AddColumn(3, 'CPU %', 66);
-  FLvProcs.AddColumn(4, 'Memory (Private)', 112);
-  FLvProcs.AddColumn(5, 'Disk I/O', 84);
-  FLvProcs.AddColumn(6, 'Threads', 64);
-  FLvProcs.AddColumn(7, 'Handles', 66);
-  FLvProcs.AddColumn(8, 'Arch', 52);
-  FLvProcs.AddColumn(9, 'Priority', 86);
-  FLvProcs.AddColumn(10, 'Session', 58);
-  FLvProcs.AddColumn(11, 'Image Path', 240);
+  FLvProcs.AddColumn(0, L('Process Name', 'Tên Tiến Trình'), 175);
+  FLvProcs.AddColumn(1, L('PID', 'Mã PID'), 62);
+  FLvProcs.AddColumn(2, L('Status', 'Trạng Thái'), 78);
+  FLvProcs.AddColumn(3, L('CPU %', 'CPU %'), 66);
+  FLvProcs.AddColumn(4, L('Memory (Private)', 'Bộ nhớ (Riêng)'), 112);
+  FLvProcs.AddColumn(5, L('Disk I/O', 'Ổ Cứng I/O'), 84);
+  FLvProcs.AddColumn(6, L('Threads', 'Luồng'), 64);
+  FLvProcs.AddColumn(7, L('Handles', 'Đề mục'), 66);
+  FLvProcs.AddColumn(8, L('Arch', 'Kiến trúc'), 52);
+  FLvProcs.AddColumn(9, L('Priority', 'Độ ưu tiên'), 86);
+  FLvProcs.AddColumn(10, L('Session', 'Phiên'), 58);
+  FLvProcs.AddColumn(11, L('Image Path', 'Đường dẫn Ảnh'), 240);
+
+  { Icon danh sách cho loại tiến trình & trạng thái ghim }
+  FProcIcons := TImageList.Create(Self);
+  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('user.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
+  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('system.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
+  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('service.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
+  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('unknown.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
+  FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }
-  FTabPerf := FTabs.AddPage('Performance');
+  FTabPerf := FTabs.AddPage(L('Performance', 'Hiệu Suất'));
 
   FLblCpuHead := TLabel.Create(Self);
   FLblCpuHead.Parent := FTabPerf;
   FLblCpuHead.Font.Bold := True;
-  FLblCpuHead.Caption := 'CPU Utilization (60s)';
+  FLblCpuHead.Caption := L('CPU Utilization (60s)', 'Mức Sử Dụng CPU (60s)');
 
   FPbCpu := TPaintBox.Create(Self);
   FPbCpu.Parent := FTabPerf;
@@ -582,7 +592,7 @@ begin
   FLblMemHead := TLabel.Create(Self);
   FLblMemHead.Parent := FTabPerf;
   FLblMemHead.Font.Bold := True;
-  FLblMemHead.Caption := 'Physical Memory (60s)';
+  FLblMemHead.Caption := L('Physical Memory (60s)', 'Bộ nhớ Vật Lý (60s)');
 
   FPbMem := TPaintBox.Create(Self);
   FPbMem.Parent := FTabPerf;
@@ -592,7 +602,7 @@ begin
   FLblIoHead := TLabel.Create(Self);
   FLblIoHead.Parent := FTabPerf;
   FLblIoHead.Font.Bold := True;
-  FLblIoHead.Caption := 'Disk I/O Activity (60s)';
+  FLblIoHead.Caption := L('Disk I/O Activity (60s)', 'Hoạt động Ổ Cứng I/O (60s)');
 
   FPbIo := TPaintBox.Create(Self);
   FPbIo.Parent := FTabPerf;
@@ -602,7 +612,7 @@ begin
   FLblNetHead := TLabel.Create(Self);
   FLblNetHead.Parent := FTabPerf;
   FLblNetHead.Font.Bold := True;
-  FLblNetHead.Caption := 'Network Throughput (60s)';
+  FLblNetHead.Caption := L('Network Throughput (60s)', 'Lưu lượng Mạng (60s)');
 
   FPbNet := TPaintBox.Create(Self);
   FPbNet.Parent := FTabPerf;
@@ -611,10 +621,10 @@ begin
 
   FLblPerfStats := TLabel.Create(Self);
   FLblPerfStats.Parent := FTabPerf;
-  FLblPerfStats.Caption := 'Collecting system performance telemetry...';
+  FLblPerfStats.Caption := L('Collecting system performance telemetry...', 'Đang thu thập thông số hiệu suất hệ thống...');
 
   { === TAB 3: NETWORK CONNECTIONS (Lazy-loaded) === }
-  FTabNet := FTabs.AddPage('Network');
+  FTabNet := FTabs.AddPage(L('Network', 'Mạng'));
 
   FNetBar := TPanel.Create(Self);
   FNetBar.Parent := FTabNet;
@@ -624,7 +634,7 @@ begin
   FLblNetFilter := TLabel.Create(Self);
   FLblNetFilter.Parent := FNetBar;
   FLblNetFilter.SetBounds(10, 12, 42, 20);
-  FLblNetFilter.Caption := 'Filter:';
+  FLblNetFilter.Caption := L('Filter:', 'Lọc:');
 
   FEdtNetFilter := TEdit.Create(Self);
   FEdtNetFilter.Parent := FNetBar;
@@ -634,30 +644,30 @@ begin
   FBtnRefreshNet := TButton.Create(Self);
   FBtnRefreshNet.Parent := FNetBar;
   FBtnRefreshNet.SetBounds(280, 8, 80, 25);
-  FBtnRefreshNet.Caption := 'Refresh';
+  FBtnRefreshNet.Caption := L('Refresh', 'Làm mới');
   FBtnRefreshNet.Cursor := crHandPoint;
   FBtnRefreshNet.OnClick := @Self.HandleRefreshNow;
 
   FBtnExportNet := TButton.Create(Self);
   FBtnExportNet.Parent := FNetBar;
   FBtnExportNet.SetBounds(366, 8, 70, 25);
-  FBtnExportNet.Caption := 'Export CSV';
+  FBtnExportNet.Caption := L('Export CSV', 'Xuất CSV');
   FBtnExportNet.Cursor := crHandPoint;
   FBtnExportNet.OnClick := @Self.HandleExportNetClick;
 
   FLvNetConns := TListView.Create(Self);
   FLvNetConns.Parent := FTabNet;
   FLvNetConns.Align := alClient;
-  FLvNetConns.AddColumn(0, 'Local Address', 150);
-  FLvNetConns.AddColumn(1, 'Local Port', 70);
-  FLvNetConns.AddColumn(2, 'Remote Address', 150);
-  FLvNetConns.AddColumn(3, 'Remote Port', 70);
-  FLvNetConns.AddColumn(4, 'State', 90);
-  FLvNetConns.AddColumn(5, 'Owning PID', 80);
-  FLvNetConns.AddColumn(6, 'Process', 200);
+  FLvNetConns.AddColumn(0, L('Local Address', 'Địa chỉ Cục bộ'), 150);
+  FLvNetConns.AddColumn(1, L('Local Port', 'Cổng Cục bộ'), 70);
+  FLvNetConns.AddColumn(2, L('Remote Address', 'Địa chỉ Từ xa'), 150);
+  FLvNetConns.AddColumn(3, L('Remote Port', 'Cổng Từ xa'), 70);
+  FLvNetConns.AddColumn(4, L('State', 'Trạng Thái'), 90);
+  FLvNetConns.AddColumn(5, L('Owning PID', 'PID Chủ sở hữu'), 80);
+  FLvNetConns.AddColumn(6, L('Process', 'Tiến Trình'), 200);
 
   { === TAB 4: SERVICES (Lazy-loaded) === }
-  FTabServices := FTabs.AddPage('Services');
+  FTabServices := FTabs.AddPage(L('Services', 'Dịch Vụ'));
 
   FSvcBar := TPanel.Create(Self);
   FSvcBar.Parent := FTabServices;
@@ -667,7 +677,7 @@ begin
   FLblSvcSearch := TLabel.Create(Self);
   FLblSvcSearch.Parent := FSvcBar;
   FLblSvcSearch.SetBounds(10, 12, 42, 20);
-  FLblSvcSearch.Caption := 'Filter:';
+  FLblSvcSearch.Caption := L('Filter:', 'Lọc:');
 
   FEdtSvcFilter := TEdit.Create(Self);
   FEdtSvcFilter.Parent := FSvcBar;
@@ -677,48 +687,48 @@ begin
   FChkRunningOnly := TCheckBox.Create(Self);
   FChkRunningOnly.Parent := FSvcBar;
   FChkRunningOnly.SetBounds(240, 10, 130, 22);
-  FChkRunningOnly.Caption := 'Running Only';
+  FChkRunningOnly.Caption := L('Running Only', 'Chỉ Đang Chạy');
   FChkRunningOnly.Checked := True;
   FChkRunningOnly.OnClick := @Self.HandleSvcReloadClick;
 
   FBtnSvcStart := TButton.Create(Self);
   FBtnSvcStart.Parent := FSvcBar;
   FBtnSvcStart.SetBounds(380, 8, 68, 25);
-  FBtnSvcStart.Caption := 'Start';
+  FBtnSvcStart.Caption := L('Start', 'Khởi động');
   FBtnSvcStart.Cursor := crHandPoint;
   FBtnSvcStart.OnClick := @Self.HandleSvcStartClick;
 
   FBtnSvcStop := TButton.Create(Self);
   FBtnSvcStop.Parent := FSvcBar;
   FBtnSvcStop.SetBounds(454, 8, 68, 25);
-  FBtnSvcStop.Caption := 'Stop';
+  FBtnSvcStop.Caption := L('Stop', 'Dừng');
   FBtnSvcStop.Cursor := crHandPoint;
   FBtnSvcStop.OnClick := @Self.HandleSvcStopClick;
 
   FBtnSvcRestart := TButton.Create(Self);
   FBtnSvcRestart.Parent := FSvcBar;
   FBtnSvcRestart.SetBounds(528, 8, 74, 25);
-  FBtnSvcRestart.Caption := 'Restart';
+  FBtnSvcRestart.Caption := L('Restart', 'Khởi động lại');
   FBtnSvcRestart.Cursor := crHandPoint;
   FBtnSvcRestart.OnClick := @Self.HandleSvcRestartClick;
 
   FBtnRefreshSvc := TButton.Create(Self);
   FBtnRefreshSvc.Parent := FSvcBar;
   FBtnRefreshSvc.SetBounds(608, 8, 90, 25);
-  FBtnRefreshSvc.Caption := 'Reload SCM';
+  FBtnRefreshSvc.Caption := L('Reload SCM', 'Tải lại SCM');
   FBtnRefreshSvc.Cursor := crHandPoint;
   FBtnRefreshSvc.OnClick := @Self.HandleSvcReloadClick;
 
   FLvServices := TListView.Create(Self);
   FLvServices.Parent := FTabServices;
   FLvServices.Align := alClient;
-  FLvServices.AddColumn(0, 'Service Name', 200);
-  FLvServices.AddColumn(1, 'Display Name', 390);
-  FLvServices.AddColumn(2, 'Status', 95);
-  FLvServices.AddColumn(3, 'PID', 80);
+  FLvServices.AddColumn(0, L('Service Name', 'Tên Dịch Vụ'), 200);
+  FLvServices.AddColumn(1, L('Display Name', 'Tên Hiển Thị'), 390);
+  FLvServices.AddColumn(2, L('Status', 'Trạng Thái'), 95);
+  FLvServices.AddColumn(3, L('PID', 'Mã PID'), 80);
 
   { === TAB 5: STARTUP (Lazy-loaded) === }
-  FTabStartup := FTabs.AddPage('Startup');
+  FTabStartup := FTabs.AddPage(L('Startup', 'Khởi động Tự Động'));
 
   FStartupBar := TPanel.Create(Self);
   FStartupBar.Parent := FTabStartup;
@@ -728,30 +738,31 @@ begin
   FLblStartupHead.Parent := FStartupBar;
   FLblStartupHead.SetBounds(4, 8, 300, 20);
   FLblStartupHead.Font.Bold := True;
-  FLblStartupHead.Caption := 'Windows Startup Entries (HKCU / HKLM Run)';
+  FLblStartupHead.Caption := L('Windows Startup Entries (HKCU / HKLM Run)',
+    'Các mục Khởi động Windows (HKCU / HKLM Run)');
 
   FBtnStartupLoc := TButton.Create(Self);
   FBtnStartupLoc.Parent := FStartupBar;
   FBtnStartupLoc.SetBounds(340, 4, 110, 25);
-  FBtnStartupLoc.Caption := 'Open Location';
+  FBtnStartupLoc.Caption := L('Open Location', 'Mở Vị trí');
   FBtnStartupLoc.Cursor := crHandPoint;
   FBtnStartupLoc.OnClick := @Self.HandleStartupLocClick;
 
   FBtnStartupReload := TButton.Create(Self);
   FBtnStartupReload.Parent := FStartupBar;
   FBtnStartupReload.SetBounds(456, 4, 84, 25);
-  FBtnStartupReload.Caption := 'Reload';
+  FBtnStartupReload.Caption := L('Reload', 'Tải lại');
   FBtnStartupReload.Cursor := crHandPoint;
   FBtnStartupReload.OnClick := @Self.HandleStartupReloadClick;
 
   FLvStartup := TListView.Create(Self);
   FLvStartup.Parent := FTabStartup;
-  FLvStartup.AddColumn(0, 'Entry Name', 170);
-  FLvStartup.AddColumn(1, 'Registry Hive', 110);
-  FLvStartup.AddColumn(2, 'Command Line', 340);
+  FLvStartup.AddColumn(0, L('Entry Name', 'Tên mục'), 170);
+  FLvStartup.AddColumn(1, L('Registry Hive', 'Hive Registry'), 110);
+  FLvStartup.AddColumn(2, L('Command Line', 'Dòng lệnh'), 340);
 
   { === TAB 6: SYSTEM (Lazy-loaded) === }
-  FTabSys := FTabs.AddPage('System');
+  FTabSys := FTabs.AddPage(L('System', 'Hệ thống'));
 
   FSysBar := TPanel.Create(Self);
   FSysBar.Parent := FTabSys;
@@ -761,19 +772,19 @@ begin
   FLblSysHead.Parent := FSysBar;
   FLblSysHead.SetBounds(4, 8, 300, 20);
   FLblSysHead.Font.Bold := True;
-  FLblSysHead.Caption := 'System Metrics (Live)';
+  FLblSysHead.Caption := L('System Metrics (Live)', 'Chỉ số Hệ thống (Sống)');
 
   FBtnSysRefresh := TButton.Create(Self);
   FBtnSysRefresh.Parent := FSysBar;
   FBtnSysRefresh.SetBounds(340, 4, 84, 25);
-  FBtnSysRefresh.Caption := 'Refresh';
+  FBtnSysRefresh.Caption := L('Refresh', 'Làm mới');
   FBtnSysRefresh.Cursor := crHandPoint;
   FBtnSysRefresh.OnClick := @Self.HandleSysRefreshClick;
 
   FVleSys := TValueListEditor.Create(Self);
   FVleSys.Parent := FTabSys;
-  FVleSys.KeyTitle := 'System Metric';
-  FVleSys.ValueTitle := 'Live Value';
+  FVleSys.KeyTitle := L('System Metric', 'Chỉ số Hệ thống');
+  FVleSys.ValueTitle := L('Live Value', 'Giá trị Sống');
 end;
 
 procedure TTaskMgrForm.LayoutPerfTab;
@@ -1081,31 +1092,32 @@ begin
     RefreshNetworkListView(False)
   else if ActiveTab = 1 then
   begin
-    FLblCpuHead.Caption := 'CPU: ' + IntToStrTiny(FSnap.CpuPercent) + '% (User ' +
-      IntToStrTiny(FSnap.CpuUserPercent) + '% / Kernel ' +
-      IntToStrTiny(FSnap.CpuKernelPercent) + '%)';
-    FLblMemHead.Caption := 'Memory: ' + IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' +
+    FLblCpuHead.Caption := L('CPU: ', 'CPU: ') + IntToStrTiny(FSnap.CpuPercent) + '% (' +
+    L('User', 'Người dùng') + ' ' + IntToStrTiny(FSnap.CpuUserPercent) + '% / ' +
+    L('Kernel', 'Kernel') + ' ' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)';
+    FLblMemHead.Caption := L('Memory: ', 'Bộ nhớ: ') + IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' +
       IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB (' +
       IntToStrTiny(FSnap.MemLoadPercent) + '%)';
-    FLblIoHead.Caption := 'Disk I/O: ' + FmtRateKBps(FSnap.IoTotalKBps);
-    FLblNetHead.Caption := 'Network: Down ' + FmtRateKBps(FSnap.NetRecvKBps) +
-      ' | Up ' + FmtRateKBps(FSnap.NetSendKBps);
+    FLblIoHead.Caption := L('Disk I/O: ', 'Ổ Cứng I/O: ') + FmtRateKBps(FSnap.IoTotalKBps);
+    FLblNetHead.Caption := L('Network: ', 'Mạng: ') + L('Down ', 'Tải ') +
+      FmtRateKBps(FSnap.NetRecvKBps) + ' | ' + L('Up ', 'Tải ') +
+      FmtRateKBps(FSnap.NetSendKBps);
 
     GetSelfMemoryKB(SelfWsKB, SelfPrivKB);
     FLblPerfStats.Caption :=
-      'Host: ' + FSnap.ComputerName + '   |   CPU: ' + FSnap.CpuBrand +
-      ' (' + IntToStrTiny(Int64(FSnap.CpuCores)) + ' logical @ ' +
+      L('Host: ', 'Máy chủ: ') + FSnap.ComputerName + '   |   ' + L('CPU: ', 'CPU: ') + FSnap.CpuBrand +
+      ' (' + IntToStrTiny(Int64(FSnap.CpuCores)) + ' ' + L('logical', 'logic') + ' @ ' +
       IntToStrTiny(Int64(FSnap.CpuFreqMHz)) + ' MHz)' + #10 +
-      'Commit: ' + IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' +
-      IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB   |   System Cache: ' +
-      IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB   |   Kernel Pool: ' +
-      IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' MB Paged / ' +
-      IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB NonPaged' + #10 +
-      'Processes: ' + IntToStrTiny(Int64(FSnap.ProcessCount)) +
-      '   |   Threads: ' + IntToStrTiny(Int64(FSnap.ThreadCount)) +
-      '   |   Handles: ' + IntToStrTiny(Int64(FSnap.HandleCount)) +
-      '   |   Self Private RAM: ' + FmtMemKB(SelfPrivKB) +
-      ' (WS: ' + FmtMemKB(SelfWsKB) + ')';
+      L('Commit: ', 'Cam kết: ') + IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' +
+      IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB   |   ' + L('System Cache: ', 'Bộ nhớ đệm Hệ thống: ') +
+      IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB   |   ' + L('Kernel Pool: ', 'Bộ nhớ Kernel: ') +
+      IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' MB ' + L('Paged / ', 'Đã trang / ') +
+      IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB ' + L('NonPaged', 'KhôngTrang') + #10 +
+      L('Processes: ', 'Tiến trình: ') + IntToStrTiny(Int64(FSnap.ProcessCount)) +
+      '   |   ' + L('Threads: ', 'Luồng: ') + IntToStrTiny(Int64(FSnap.ThreadCount)) +
+      '   |   ' + L('Handles: ', 'Đề mục: ') + IntToStrTiny(Int64(FSnap.HandleCount)) +
+      '   |   ' + L('Self Private RAM: ', 'Bộ nhớ Riêng bản thân: ') + FmtMemKB(SelfPrivKB) +
+      ' (' + L('WS', 'ĐV') + ': ' + FmtMemKB(SelfWsKB) + ')';
 
     FPbCpu.Invalidate();
     FPbMem.Invalidate();
@@ -1133,7 +1145,7 @@ var
   FilterTxt, DummyName, DummyPath: string;
   DummySusp: Boolean;
   PrevSelPid: UInt32;
-  I, J, K, OldRowCnt, NewCnt, ExistingCnt, NewSelIdx: Int32;
+  I, J, K, OldRowCnt, NewCnt, ExistingCnt, NewSelIdx, IconIdx: Int32;
   Match: Boolean;
   RowData: TShownProcRow;
   NextRows: array of TShownProcRow;
@@ -1162,9 +1174,9 @@ begin
     RowData.ExePath := FAllProcs[I].ExePath;
     RowData.Cols[0] := FAllProcs[I].Name;
     RowData.Cols[1] := IntToStrTiny(Int64(FAllProcs[I].Pid));
-    if RowData.Pinned then RowData.Cols[2] := '★ Pinned'
-    else if FAllProcs[I].Suspended then RowData.Cols[2] := 'Suspended'
-    else RowData.Cols[2] := 'Running';
+    if RowData.Pinned then RowData.Cols[2] := L('★ Pinned', '★ Đã ghim')
+    else if FAllProcs[I].Suspended then RowData.Cols[2] := L('Suspended', 'Tạm hoãn')
+    else RowData.Cols[2] := L('Running', 'Đang chạy');
     RowData.Cols[3] := FmtCpuX10(FAllProcs[I].CpuPercentX10);
     RowData.Cols[4] := FmtMemKB(FAllProcs[I].PrivateKB);
     if FAllProcs[I].IoRateKBps > 0 then RowData.Cols[5] := FmtRateKBps(FAllProcs[I].IoRateKBps)
@@ -1203,7 +1215,8 @@ begin
       end
       else
       begin
-        J := FLvProcs.AddRow(NextRows[I].Cols[0]);
+        IconIdx := Ord(RowData.Kind);
+        J := FLvProcs.AddRowImage(NextRows[I].Cols[0], IconIdx);
         for K := 1 to PROC_COLS - 1 do
           FLvProcs.SetSubItem(J, K, NextRows[I].Cols[K]);
       end;
@@ -1537,8 +1550,8 @@ begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid > 0 then
   begin
-    if IsSusp then FBtnSuspend.Caption := 'Resume'
-    else FBtnSuspend.Caption := 'Suspend';
+    if IsSusp then FBtnSuspend.Caption := L('Resume', 'Tiếp tục')
+    else FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
   end;
 end;
 
@@ -1625,8 +1638,8 @@ begin
   if SuspendResumePid(Pid, WantSusp) then
   begin
     MarkPidSuspended(Pid, WantSusp);
-    if WantSusp then FBtnSuspend.Caption := 'Resume'
-    else FBtnSuspend.Caption := 'Suspend';
+    if WantSusp then FBtnSuspend.Caption := L('Resume', 'Tiếp tục')
+    else FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
     RefreshTelemetry();
   end
   else
@@ -1914,10 +1927,11 @@ end;
 
 procedure TTaskMgrForm.HandleAboutClick(Sender: TObject);
 begin
-  ShowMessage('Clean-Room Object Pascal Task Manager' + #10 +
-    'Author: Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)' + #10 +
+  ShowMessage(L('Clean-Room Object Pascal Task Manager', 'Task Manager Pascal Thuần Khiết') + #10 +
+    L('Author: ', 'Tác giả: ') + 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)' + #10 +
     'GUI: ' + GuiVersion() + #10 +
-    'Features: Live Telemetry, Direct-Canvas Perf Charts, In-Place Updates, SCM Control & Lazy Tabs');
+    L('Features: Live Telemetry, Direct-Canvas Perf Charts, In-Place Updates, SCM Control & Lazy Tabs',
+      'Tính năng: Thông số thực-time, Biểu đồ Canvas trực tiếp, Cập nhật tại chỗ, Kiểm soát SCM & Tab tải lười'));
 end;
 
 procedure TTaskMgrForm.HandleExitClick(Sender: TObject);

@@ -1158,6 +1158,18 @@ begin
     Result := pkUserApp;
 end;
 
+function FormatIpv4(AAddr: UInt32): string;
+var
+  B0, B1, B2, B3: UInt32;
+begin
+  B0 := AAddr and $FF;
+  B1 := (AAddr shr 8) and $FF;
+  B2 := (AAddr shr 16) and $FF;
+  B3 := (AAddr shr 24) and $FF;
+  Result := IntToStrTiny(Int64(B0)) + '.' + IntToStrTiny(Int64(B1)) + '.' +
+    IntToStrTiny(Int64(B2)) + '.' + IntToStrTiny(Int64(B3));
+end;
+
 function TcpStateToStr(AState: TNetConnState): string;
 begin
   case AState of
@@ -1231,16 +1243,14 @@ begin
   Err := Fn(@Buf[0], @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
   if Err <> 0 then Exit;
   Base := @Buf[0];
-  Count := PUInt32(Base + 4)^;
+  Count := PUInt32(Base)^;
   SetLength(AOut, Int(Count));
   for I := 0 to Count - 1 do
   begin
-    Row := Base + 8 + UInt32(I) * 128;
-    Item.LocalAddr := '';
-    Item.LocalPort := PUInt16(Row + 0)^;
-    Item.RemoteAddr := '';
-    Item.RemotePort := PUInt16(Row + 4)^;
-    State := PUInt32(Row + 8)^;
+    Row := Base + 4 + UInt32(I) * 24;
+    Item.LocalAddr := FormatIpv4(PUInt32(Row)^);
+    Item.RemoteAddr := FormatIpv4(PUInt32(Row + 8)^);
+    State := PUInt32(Row + 16)^;
     case State of
       1: Item.State := ncsClosed;
       2: Item.State := ncsListen;
@@ -1259,6 +1269,8 @@ begin
     end;
     Pid := PUInt32(Row + 20)^;
     Item.OwningPid := Pid;
+    Item.LocalPort := PUInt32(Row + 4)^;
+    Item.RemotePort := PUInt32(Row + 12)^;
     Item.ProcessName := '';
     if Pid > 0 then
     begin

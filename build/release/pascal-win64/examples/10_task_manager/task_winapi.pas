@@ -1243,48 +1243,55 @@ begin
   SetLength(Buf, Int(Size));
   Err := Fn(@Buf[0], @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
   if Err <> 0 then Exit;
-  Base := @Buf[0];
-  Count := PUInt32(Base)^;
-  { Defensive: buffer must hold header + at least one row; Count must fit }
-  if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then Exit;
-  if UInt64(Count) * 24 + 4 > UInt64(Size) then Count := (Size - 4) div 24;
-  SetLength(AOut, Int(Count));
-  for I := 0 to Count - 1 do
-  begin
-    { Row offset from buffer start: header(4) + I * row(24) }
-    RowOff := 4 + UInt32(I) * 24;
-    if RowOff + 24 > Size then Break;
-    Row := Pointer(UInt64(Base) + RowOff);
-    State := PUInt32(Row)^;          { dwState }
-    Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr }
-    Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort }
-    Item.RemoteAddr := FormatIpv4(PUInt32(Row + 12)^); { dwRemoteAddr }
-    Item.RemotePort := PUInt32(Row + 16)^;             { dwRemotePort }
-    case State of
-      1: Item.State := ncsClosed;
-      2: Item.State := ncsListen;
-      3: Item.State := ncsSynSent;
-      4: Item.State := ncsSynReceived;
-      5: Item.State := ncsEstablished;
-      6: Item.State := ncsFinWait1;
-      7: Item.State := ncsFinWait2;
-      8: Item.State := ncsCloseWait;
-      9: Item.State := ncsClosing;
-      10: Item.State := ncsLastAck;
-      11: Item.State := ncsTimeWait;
-      12: Item.State := ncsDeleteTcb;
-    else
-      Item.State := ncsUnknown;
-    end;
-    Pid := PUInt32(Row + 20)^;       { dwOwningPid }
-    Item.OwningPid := Pid;
-    Item.ProcessName := '';
-    if Pid > 0 then
+  try
+    Base := @Buf[0];
+    Count := PUInt32(Base)^;
+    { Defensive: buffer must hold header + at least one row; Count must fit }
+    if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then Exit;
+    if UInt64(Count) * 24 + 4 > UInt64(Size) then Count := (Size - 4) div 24;
+    SetLength(AOut, Int(Count));
+    for I := 0 to Count - 1 do
     begin
-      ProcName := ProcessNameByPid(Pid);
-      Item.ProcessName := ProcName;
+      { Row offset from buffer start: header(4) + I * row(24) }
+      RowOff := 4 + UInt32(I) * 24;
+      { Bounds-check every field read (each field is 4 bytes, row is 24 bytes) }
+      if RowOff + 24 > Size then Break;
+      Row := Pointer(UInt64(Base) + RowOff);
+      State := PUInt32(Row)^;          { dwState at offset 0 }
+      Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr at offset 4 }
+      Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort at offset 8 }
+      Item.RemoteAddr := FormatIpv4(PUInt32(Row + 12)^); { dwRemoteAddr at offset 12 }
+      Item.RemotePort := PUInt32(Row + 16)^;             { dwRemotePort at offset 16 }
+      case State of
+        1: Item.State := ncsClosed;
+        2: Item.State := ncsListen;
+        3: Item.State := ncsSynSent;
+        4: Item.State := ncsSynReceived;
+        5: Item.State := ncsEstablished;
+        6: Item.State := ncsFinWait1;
+        7: Item.State := ncsFinWait2;
+        8: Item.State := ncsCloseWait;
+        9: Item.State := ncsClosing;
+        10: Item.State := ncsLastAck;
+        11: Item.State := ncsTimeWait;
+        12: Item.State := ncsDeleteTcb;
+      else
+        Item.State := ncsUnknown;
+      end;
+      Pid := PUInt32(Row + 20)^;       { dwOwningPid at offset 20 }
+      { Only accept sane PIDs; reject garbage that would crash ProcessNameByPid }
+      Item.OwningPid := Pid;
+      Item.ProcessName := '';
+      if (Pid > 0) and (Pid < 4000000) then
+      begin
+        ProcName := ProcessNameByPid(Pid);
+        Item.ProcessName := ProcName;
+      end;
+      AOut[I] := Item;
     end;
-    AOut[I] := Item;
+  except
+    { Swallow any unexpected access violation so the Network tab never crashes }
+    SetLength(AOut, 0);
   end;
 end;
 

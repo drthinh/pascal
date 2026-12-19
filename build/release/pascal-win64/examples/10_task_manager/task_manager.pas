@@ -494,6 +494,9 @@ begin
   Self.Menu := FMenu;
   if HandleNeeded() <> nil then
     DrawMenuBar(HandleNeeded());
+  { Populate the newly-built tabs with current telemetry & translated text }
+  RefreshTelemetry();
+  UpdateProcColumnHeaders();
 end;
 
 procedure TTaskMgrForm.BuildTabs;
@@ -507,7 +510,7 @@ begin
   FTabs.OnChange := @Self.HandleTabChange;
 
   { === TAB 1: PROCESSES === }
-  FTabProcs := FTabs.AddPage('Processes');
+  FTabProcs := FTabs.AddPage(L('Processes', 'Tiến Trình'));
 
   FTopBar := TPanel.Create(Self);
   FTopBar.Parent := FTabProcs;

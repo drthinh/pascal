@@ -490,6 +490,11 @@ begin
   LayoutServicesTab();
   LayoutStartupTab();
   LayoutSysTab();
+  { Reset lazy-load flags so newly built tabs get populated on next show }
+  FNetLoaded := False;
+  FServicesLoaded := False;
+  FStartupLoaded := False;
+  FSysLoaded := False;
   { Attach new menu to window handle and refresh the bar }
   Self.Menu := FMenu;
   if HandleNeeded() <> nil then

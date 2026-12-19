@@ -23,7 +23,7 @@ uses
   ui.layout;
 
 type
-  TExplorerForm = class(TForm)
+  TExplorerForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopBar: TUiFlexLayout;

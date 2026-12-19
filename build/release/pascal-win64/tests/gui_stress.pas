@@ -18,9 +18,9 @@ uses
   gui.forms;
 
 function DeleteFileW(AFileName: Pointer): Int32; cdecl;
-  external 'kernel32' name 'DeleteFileW';
+external 'kernel32' name 'DeleteFileW';
 function GetTempPathW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
-  external 'kernel32' name 'GetTempPathW';
+external 'kernel32' name 'GetTempPathW';
 
 procedure FailIf(ACond: Boolean);
 begin

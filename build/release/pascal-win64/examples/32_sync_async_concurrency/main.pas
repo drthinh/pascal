@@ -39,7 +39,7 @@ type
     property TotalPopped: Int64 read FTotalPopped;
   end;
 
-  TProducerThread = class(TThread)
+  TProducerThread = class (TThread)
   private
     FQueue: TSafeQueue;
     FWorkerId: Int32;
@@ -50,7 +50,7 @@ type
     constructor Create(AQueue: TSafeQueue; AWorkerId, ACount: Int32);
   end;
 
-  TConsumerThread = class(TThread)
+  TConsumerThread = class (TThread)
   private
     FQueue: TSafeQueue;
     FDoneFlag: ^Int32;

@@ -25,7 +25,7 @@ uses
   ui.widgets;
 
 type
-  TCoreUiStudioForm = class(TForm)
+  TCoreUiStudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopFlex: TUiFlexLayout;
@@ -301,10 +301,10 @@ var
 begin
   for I := 0 to 7 do
     if ChipButtons[I] = Sender then
-    begin
-      ApplyThemeIdx(I);
-      Exit;
-    end;
+  begin
+    ApplyThemeIdx(I);
+    Exit;
+  end;
 end;
 
 procedure TCoreUiStudioForm.HandleAnimClick(Sender: TObject);
@@ -395,7 +395,7 @@ begin
       F.AnimBar.Refresh();
       EaseVal := UiEase(ekEaseOutBounce, 0.5);
       if (F.HeroHeader.Title = '') or (EaseVal <= 0.0) or
-         (F.KpiGrid.Columns <> 3) or (F.CfgForm.RequiredHeight() <= 0) then
+        (F.KpiGrid.Columns <> 3) or (F.CfgForm.RequiredHeight() <= 0) then
       begin
         WriteLn('FAIL: coreui_full_studio check');
         Halt(1);

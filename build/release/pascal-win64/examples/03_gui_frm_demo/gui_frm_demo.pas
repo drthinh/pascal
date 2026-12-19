@@ -20,7 +20,7 @@ uses
   gui_frm_demo_ui;
 
 type
-  TMainForm = class(TDemoFormBase)
+  TMainForm = class (TDemoFormBase)
   private
     FClicks: Int32;
   public

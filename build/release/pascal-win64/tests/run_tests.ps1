@@ -129,6 +129,11 @@ $pasfmt = Join-Path $binDir 'pasfmt.exe'
 if (Test-Path $pasfmt) {
     & $pasfmt --check (Join-Path $PSScriptRoot '..\examples') $PSScriptRoot
     if ($LASTEXITCODE -ne 0) { throw "pasfmt --check failed on sdk examples/tests ($LASTEXITCODE)" }
+    $pasfmtSuite = Join-Path $PSScriptRoot '..\..\tools\pasfmt\tests\run_pasfmt_tests.ps1'
+    if (Test-Path $pasfmtSuite) {
+        & powershell -ExecutionPolicy Bypass -File $pasfmtSuite -Pasfmt $pasfmt
+        if ($LASTEXITCODE -ne 0) { throw "pasfmt golden regression suite failed ($LASTEXITCODE)" }
+    }
 }
 $badLint = "$work\bad_lint.pas"
 $badLintSrc = @'

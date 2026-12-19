@@ -30,27 +30,27 @@ uses
   flat.overlays;
 
 const
-  CMD_REFRESH  = 101;
-  CMD_PIN      = 102;
-  CMD_BELL     = 103;
-  CMD_SHARE    = 104;
-  CMD_FILTER   = 105;
-  CMD_LOCK     = 106;
+  CMD_REFRESH = 101;
+  CMD_PIN = 102;
+  CMD_BELL = 103;
+  CMD_SHARE = 104;
+  CMD_FILTER = 105;
+  CMD_LOCK = 106;
   CMD_CALENDAR = 107;
-  CMD_PRINT    = 108;
-  CMD_UPLOAD   = 109;
+  CMD_PRINT = 108;
+  CMD_UPLOAD = 109;
   CMD_DOWNLOAD = 110;
-  CMD_THEME_C  = 201;
-  CMD_THEME_D  = 202;
-  CMD_THEME_B  = 203;
-  CMD_THEME_W  = 204;
-  CMD_POP_NEW  = 301;
-  CMD_POP_DUP  = 302;
-  CMD_POP_TAG  = 303;
-  CMD_POP_RST  = 304;
+  CMD_THEME_C = 201;
+  CMD_THEME_D = 202;
+  CMD_THEME_B = 203;
+  CMD_THEME_W = 204;
+  CMD_POP_NEW = 301;
+  CMD_POP_DUP = 302;
+  CMD_POP_TAG = 303;
+  CMD_POP_RST = 304;
 
 type
-  TWave2StudioForm = class(TForm)
+  TWave2StudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     Ribbon: TFlatRibbon;
@@ -130,9 +130,9 @@ begin
     CMD_THEME_B: UiThemeManager().ApplyPreset(utOfficeBlack);
     CMD_THEME_W: UiThemeManager().ApplyPreset(utOfficeWhite);
     CMD_REFRESH: InfoBar.ShowInfo('Workspace Refreshed', 'QAT Refresh action executed across Direct2D panes.', fvSuccess);
-    CMD_PIN:     InfoBar.ShowInfo('Layout Pinned', 'Quick Access Toolbar pinned active ribbon group.', fvPrimary);
-    CMD_BELL:    InfoBar.ShowInfo('Diagnostics Clear', '0 warnings emitted across 64 vector icons & 11 Wave 2 controls.', fvPrimary);
-    CMD_SHARE:   StatusStrip.LeftText := 'Snapshot ready to share';
+    CMD_PIN: InfoBar.ShowInfo('Layout Pinned', 'Quick Access Toolbar pinned active ribbon group.', fvPrimary);
+    CMD_BELL: InfoBar.ShowInfo('Diagnostics Clear', '0 warnings emitted across 64 vector icons & 11 Wave 2 controls.', fvPrimary);
+    CMD_SHARE: StatusStrip.LeftText := 'Snapshot ready to share';
   else
     StatusStrip.LeftText := 'Executed ribbon command #' + IntToStr(ACmdId);
   end;
@@ -739,14 +739,14 @@ begin
       F.Width := 680; F.Height := 500;
       Application.ProcessMessages();
       if (F.FormInputs.Left + F.FormInputs.Width > F.CardInputs.ClientWidth) or
-         (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(20);
+        (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(20);
       if F.MainScroll.Content.Width > F.MainScroll.ClientWidth then Halt(21);
       if F.TxtTitle.EditControl.Left + F.TxtTitle.EditControl.Width > F.TxtTitle.ClientWidth then Halt(22);
 
       F.Width := 1320; F.Height := 840;
       Application.ProcessMessages();
       if (F.FormInputs.Left + F.FormInputs.Width > F.CardInputs.ClientWidth) or
-         (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(23);
+        (F.FormInputs.Top + F.FormInputs.Height > F.CardInputs.ClientHeight) then Halt(23);
       if F.MainScroll.Content.Width > F.MainScroll.ClientWidth then Halt(24);
 
       F.Width := 1180; F.Height := 780;

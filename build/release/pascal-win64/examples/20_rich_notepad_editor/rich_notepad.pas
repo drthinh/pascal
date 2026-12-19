@@ -23,7 +23,7 @@ uses
   gui.printers;
 
 type
-  TNotepadForm = class(TForm)
+  TNotepadForm = class (TForm)
   public
     MainMenu1: TMainMenu;
     Popup1: TPopupMenu;

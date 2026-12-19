@@ -26,19 +26,19 @@ uses
   flat.ribbon;
 
 const
-  CMD_NEW       = 101;
-  CMD_SAVE      = 102;
-  CMD_EXPORT    = 103;
-  CMD_BOLD      = 104;
-  CMD_ITALIC    = 105;
+  CMD_NEW = 101;
+  CMD_SAVE = 102;
+  CMD_EXPORT = 103;
+  CMD_BOLD = 104;
+  CMD_ITALIC = 105;
   CMD_UNDERLINE = 106;
-  CMD_TH_COLOR  = 201;
-  CMD_TH_DGRAY  = 202;
-  CMD_TH_BLACK  = 203;
-  CMD_TH_WHITE  = 204;
+  CMD_TH_COLOR = 201;
+  CMD_TH_DGRAY = 202;
+  CMD_TH_BLACK = 203;
+  CMD_TH_WHITE = 204;
 
 type
-  TOfficeStudioForm = class(TForm)
+  TOfficeStudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     Ribbon: TFlatRibbon;
@@ -101,13 +101,13 @@ end;
 procedure TOfficeStudioForm.OnRibbonCommand(Sender: TObject; ACmdId: Int32);
 begin
   case ACmdId of
-    CMD_TH_COLOR:  begin UiThemeManager().ApplyPreset(utOfficeColorful); StatusStrip.RightText := 'Theme: Office Colorful'; end;
-    CMD_TH_DGRAY:  begin UiThemeManager().ApplyPreset(utOfficeDarkGray); StatusStrip.RightText := 'Theme: Office Dark Gray'; end;
-    CMD_TH_BLACK:  begin UiThemeManager().ApplyPreset(utOfficeBlack);    StatusStrip.RightText := 'Theme: Office Black'; end;
-    CMD_TH_WHITE:  begin UiThemeManager().ApplyPreset(utOfficeWhite);    StatusStrip.RightText := 'Theme: Office White'; end;
-    CMD_NEW:       Toast.ShowToast('Created new responsive layout workspace.', fvPrimary, 2400);
-    CMD_SAVE:      Toast.ShowToast('Workspace configuration saved.', fvSuccess, 2400);
-    CMD_EXPORT:    Toast.ShowToast('Exported snapshot to SDK telemetry report.', fvWarning, 2400);
+    CMD_TH_COLOR: begin UiThemeManager().ApplyPreset(utOfficeColorful); StatusStrip.RightText := 'Theme: Office Colorful'; end;
+    CMD_TH_DGRAY: begin UiThemeManager().ApplyPreset(utOfficeDarkGray); StatusStrip.RightText := 'Theme: Office Dark Gray'; end;
+    CMD_TH_BLACK: begin UiThemeManager().ApplyPreset(utOfficeBlack); StatusStrip.RightText := 'Theme: Office Black'; end;
+    CMD_TH_WHITE: begin UiThemeManager().ApplyPreset(utOfficeWhite); StatusStrip.RightText := 'Theme: Office White'; end;
+    CMD_NEW: Toast.ShowToast('Created new responsive layout workspace.', fvPrimary, 2400);
+    CMD_SAVE: Toast.ShowToast('Workspace configuration saved.', fvSuccess, 2400);
+    CMD_EXPORT: Toast.ShowToast('Exported snapshot to SDK telemetry report.', fvWarning, 2400);
     CMD_BOLD, CMD_ITALIC, CMD_UNDERLINE:
       StatusStrip.CenterText := 'Toggle state updated';
   end;

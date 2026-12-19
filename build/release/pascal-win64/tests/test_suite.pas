@@ -11,7 +11,7 @@ uses
   SysUtils, Classes, StrUtils, Math, Generics.Collections, blaise.testing;
 
 const
-  CEmbedded = {$EMBEDSTR 'embed_sample.txt'};
+  CEmbedded = {$EMBEDSTR 'embed_sample.txt'} ;
 
 type
   TColorTag = (ctRed, ctGreen, ctBlue, ctGold);
@@ -28,7 +28,7 @@ type
     class operator Equal(const A, B: TVec2): Boolean;
   end;
 
-  TSmallNode = class(TObject, IVecMetric)
+  TSmallNode = class (TObject, IVecMetric)
   public
     Val: Int64;
     constructor Create(AVal: Int64);

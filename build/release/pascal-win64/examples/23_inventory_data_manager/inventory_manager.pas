@@ -24,7 +24,7 @@ uses
   ui.widgets;
 
 type
-  TInventoryForm = class(TForm)
+  TInventoryForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     KpiGrid: TUiGridLayout;

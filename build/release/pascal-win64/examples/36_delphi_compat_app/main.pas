@@ -26,7 +26,7 @@ uses
   DBGrids;
 
 type
-  TCustomerForm = class(TForm)
+  TCustomerForm = class (TForm)
   public
     TopPanel: TPanel;
     LblSearch: TLabel;

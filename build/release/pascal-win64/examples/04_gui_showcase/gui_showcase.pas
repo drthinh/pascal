@@ -22,7 +22,7 @@ uses
   gui;
 
 type
-  TShowcaseForm = class(TForm)
+  TShowcaseForm = class (TForm)
   private
     FStatus: TStatusBar;
     FToolBar: TToolBar;

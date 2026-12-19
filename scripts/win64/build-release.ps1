@@ -1,11 +1,11 @@
 ﻿param(
-  [string]$SeedCompiler = 'D:\projects\pascal\blaise\build\release\pascal-win64\bin\pascal.exe',
+  [string]$SeedCompiler = 'D:\projects\pascal\cl_prjs\blaise2\build\pascal.exe',
   [string]$OutRoot = 'D:\projects\pascal\blaise\build\release\pascal-win64',
   [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
-$Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $BlaiseRoot = Join-Path $Workspace 'blaise-master'
 $RtlSrc = Join-Path $BlaiseRoot 'compiler\src\main\pascal'
 $StdSrc = Join-Path $BlaiseRoot 'stdlib\src\main\pascal'

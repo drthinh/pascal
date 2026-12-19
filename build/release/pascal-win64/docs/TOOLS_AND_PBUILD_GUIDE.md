@@ -175,7 +175,7 @@ bin\libinfo.exe --all --debug-lib-dir lib-debug --export-md sdk_all_api.md
 
 ---
 
-## 7. Trình chuẩn hóa mã nguồn `gofmt`-style `bin\pasfmt.exe` (v2.0.0)
+## 7. Trình chuẩn hóa mã nguồn `gofmt`-style `bin\pasfmt.exe` (v2.1.0)
 
 Phân tích dòng token Object Pascal kết hợp stack cấu trúc khối để định dạng tự động hoàn toàn như `gofmt`:
 - **Tự động chuẩn hóa**: thụt lề 2 dấu cách (`uses`, `type`, `const`, `var`, `class`/`record` + `private`/`public`, `begin..end`, `try..finally/except`, `repeat..until`, `case..of`, xuống dòng tham số/biểu thức); khoảng cách chuẩn quanh toán tử hai ngôi/một ngôi, ngoặc nhọn generic `TList<Int32>`, con trỏ `^Int32`/`P^`, `;`/`,`/`:`/`..`; viết thường từ khóa Pascal; chuẩn hóa UTF-8 không BOM + LF; bảo toàn chuỗi `'...'#9'...'`, directive `{$...}`, comment nhiều dòng và khối `asm..end`.
@@ -187,4 +187,23 @@ Phân tích dòng token Object Pascal kết hợp stack cấu trúc khối để
   bin\pasfmt.exe -l src\            # Liệt kê các đường dẫn cần format (-l / --list)
   bin\pasfmt.exe --stdout MyUnit.pas --indent=2
   bin\pasfmt.exe -w --no-indent MyUnit.pas   # Chỉ sửa khoảng trắng/toán tử/từ khóa, giữ nguyên thụt lề cũ
+  Get-Content MyUnit.pas -Raw | bin\pasfmt.exe --stdin   # (hoặc dấu '-') đọc stdin, ghi mã đã format ra stdout
+  bin\pasfmt.exe --no-verify -w src\          # Bỏ bước kiểm chứng token (không khuyến nghị)
+  bin\pasfmt.exe --verify-pair a.pas b.pas   # So sánh luồng token của 2 file (exit 3 nếu khác)
   ```
+
+### 7.1 Đảm bảo an toàn (pasfmt 2.1.0)
+- **Không bao giờ làm hỏng mã nguồn**: trước khi ghi/xuất, `pasfmt` so sánh luồng token (định danh không phân biệt hoa/thường, mọi chuỗi/số/toán tử/comment giữ nguyên) giữa bản gốc và bản đã format. Nếu lệch dù 1 token thì **không ghi**, in `[pasfmt] ERROR ... input left unchanged` ra `StdErr` và thoát mã `3` (ở chế độ `--stdout`/`--stdin` trả lại nguyên văn bản gốc).
+- **Ghi file nguyên tử**: ghi sang `<file>.pasfmt.tmp` rồi thay thế bằng `MoveFileExW(MOVEFILE_REPLACE_EXISTING)`; lỗi ghi (ví dụ file chỉ đọc) thoát mã `2`, file gốc giữ nguyên và tệp tạm được dọn.
+- **Ký tự Tab trong chuỗi `'...'`** và khối `asm` được giữ nguyên từng byte; chỉ Tab ở đầu dòng và trong comment được đổi thành 2 dấu cách.
+- **Vùng không format**: mọi dòng từ `// pasfmt:off` (hoặc `{ pasfmt:off }`, `(* pasfmt:off *)`) đến `// pasfmt:on` được sao chép nguyên văn (không `on` thì đến hết file) — dùng cho bảng hằng/ma trận căn cột thủ công.
+- **Thụt lề cấu trúc đã sửa**: hàm/thủ tục lồng nhau (`begin` thẳng hàng với tiêu đề của chính nó), thân câu lệnh sau điều kiện nhiều dòng (`if .. and`/`.. then`), nối dòng sau `to`/`downto`, `else` thẳng hàng với `if` gần nhất chưa có `else`, và `TBox<T>=class` (không còn đọc nhầm `>=`).
+- **Phần mở rộng**: `.pas`, `.pp`, `.inc`, `.dpr`, `.lpr`, `.dpk`.
+- **Mã thoát**: `0` đạt | `1` cần format / cảnh báo `--strict` | `2` lỗi ghi | `3` kiểm chứng token thất bại.
+
+### 7.2 Bộ kiểm thử hồi quy (golden)
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\pasfmt\tests\run_pasfmt_tests.ps1            # chạy (36 kiểm tra)
+powershell -ExecutionPolicy Bypass -File tools\pasfmt\tests\run_pasfmt_tests.ps1 -Update    # sinh lại *.golden.pas (xem diff trước khi commit)
+```
+Mỗi `cases\<tên>.in.pas` phải: (1) cho ra đúng byte `<tên>.golden.pas`, (2) idempotent (`--check` trên golden thoát `0`), (3) biên dịch được (`pascal.exe --check`). Ngoài ra kiểm thử `--stdin`, BOM/CRLF, ghi nguyên tử, file chỉ đọc (exit 2), Tab trong chuỗi, `pasfmt:off/on`, phần mở rộng `.dpr/.lpr/.dpk` và `--verify-pair`.

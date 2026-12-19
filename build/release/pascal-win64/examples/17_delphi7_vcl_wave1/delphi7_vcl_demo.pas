@@ -42,13 +42,13 @@ const
   );
 
 type
-  TMetricFrame = class(TCardFrameBase)
+  TMetricFrame = class (TCardFrameBase)
   public
     PingCount: Int32;
     procedure OnFrameAction(Sender: TObject); override;
   end;
 
-  TWave1Form = class(TForm)
+  TWave1Form = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopBar: TUiFlexLayout;
@@ -384,7 +384,7 @@ begin
       Application.NotifyHint('Wave1 Hint Ready');
       Application.HandleException(Form, 'SafeTestError');
       if (Form.IdleTicks < 1) or (Form.CapturedHint <> 'Wave1 Hint Ready') or
-         (Form.CapturedErr <> 'SafeTestError') then
+        (Form.CapturedErr <> 'SafeTestError') then
       begin
         WriteLn('FAIL: TApplicationEvents');
         Halt(1);
@@ -408,13 +408,13 @@ begin
           Halt(1);
         end;
         if (Bmp.GetPixel(0, 0) <> clRed) or (Bmp.GetPixel(1, 0) <> clLime) or
-           (Bmp.GetPixel(0, 1) <> clBlue) or (Bmp.GetPixel(1, 1) <> clYellow) then
+          (Bmp.GetPixel(0, 1) <> clBlue) or (Bmp.GetPixel(1, 1) <> clYellow) then
         begin
           WriteLn('FAIL: WIC PNG pixel colors mismatch');
           Halt(1);
         end;
         if (not Form.ImgPreview.LoadFromFile(TempPng)) or
-           (Form.ImgPreview.PictureWidth <> 2) or (Form.ImgPreview.PictureHeight <> 2) then
+          (Form.ImgPreview.PictureWidth <> 2) or (Form.ImgPreview.PictureHeight <> 2) then
         begin
           WriteLn('FAIL: TImage WIC PNG load');
           Halt(1);

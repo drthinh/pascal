@@ -23,7 +23,7 @@ uses
   ui.widgets;
 
 type
-  TSchedulerForm = class(TForm)
+  TSchedulerForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopBar: TUiFlexLayout;

@@ -27,14 +27,14 @@ uses
   dashboard_main_ui;
 
 type
-  TMasterKpiFrame = class(TKpiFrameBase)
+  TMasterKpiFrame = class (TKpiFrameBase)
   public
     CountVal: Int32;
     BaseTitle: string;
     procedure OnFrameBoostClick(Sender: TObject); override;
   end;
 
-  TDashboardForm = class(TFormBase)
+  TDashboardForm = class (TFormBase)
   public
     FrameCpu: TMasterKpiFrame;
     FrameMem: TMasterKpiFrame;

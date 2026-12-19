@@ -24,14 +24,14 @@ uses
 
 const
   CMD_THEME_LIGHT = 1;
-  CMD_THEME_DARK  = 2;
-  CMD_ZOOM_IN     = 3;
-  CMD_ZOOM_OUT    = 4;
-  CMD_RESET_VIEW  = 5;
-  CMD_ADD_SAMPLE  = 6;
+  CMD_THEME_DARK = 2;
+  CMD_ZOOM_IN = 3;
+  CMD_ZOOM_OUT = 4;
+  CMD_RESET_VIEW = 5;
+  CMD_ADD_SAMPLE = 6;
 
 type
-  TChartsForm = class(TForm)
+  TChartsForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     CmdBar: TFlatCommandBar;
@@ -62,10 +62,10 @@ procedure TChartsForm.OnCommand(Sender: TObject; ACmdId: Int32);
 begin
   case ACmdId of
     CMD_THEME_LIGHT: begin UiThemeManager().ApplyPreset(utOfficeColorful); StatusStrip.RightText := 'Theme: Light'; end;
-    CMD_THEME_DARK:  begin UiThemeManager().ApplyPreset(utOfficeDarkGray); StatusStrip.RightText := 'Theme: Office Dark Gray'; end;
-    CMD_ZOOM_IN:     Scene.ZoomBy(1.18);
-    CMD_ZOOM_OUT:    Scene.ZoomBy(1.0 / 1.18);
-    CMD_RESET_VIEW:  Scene.ResetView();
+    CMD_THEME_DARK: begin UiThemeManager().ApplyPreset(utOfficeDarkGray); StatusStrip.RightText := 'Theme: Office Dark Gray'; end;
+    CMD_ZOOM_IN: Scene.ZoomBy(1.18);
+    CMD_ZOOM_OUT: Scene.ZoomBy(1.0 / 1.18);
+    CMD_RESET_VIEW: Scene.ResetView();
     CMD_ADD_SAMPLE:
       begin
         Sparkline.PushValue(35.0 + Random(60));

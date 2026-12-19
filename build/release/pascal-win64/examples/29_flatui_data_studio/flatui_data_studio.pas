@@ -33,15 +33,15 @@ uses
 const
   CMD_RELOAD_SQL = 101;
   CMD_EXPAND_ALL = 102;
-  CMD_COLLAPSE   = 103;
+  CMD_COLLAPSE = 103;
   CMD_SORT_SCORE = 104;
-  CMD_THEME_CLR  = 201;
-  CMD_THEME_DRK  = 202;
-  CMD_THEME_BLK  = 203;
-  CMD_THEME_WHT  = 204;
+  CMD_THEME_CLR = 201;
+  CMD_THEME_DRK = 202;
+  CMD_THEME_BLK = 203;
+  CMD_THEME_WHT = 204;
 
 type
-  TDataStudioForm = class(TForm)
+  TDataStudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     Ribbon: TFlatRibbon;
@@ -165,7 +165,7 @@ begin
   ModName := DataGrid.GetCell(ARow, 1);
   CatName := DataGrid.GetCell(ARow, 2);
   StatTxt := DataGrid.GetCell(ARow, 3);
-  CovTxt  := DataGrid.GetCell(ARow, 4);
+  CovTxt := DataGrid.GetCell(ARow, 4);
   PctVal := StrToIntDef(CovTxt, 0);
 
   if Length(ModName) >= 2 then
@@ -187,7 +187,7 @@ begin
     CMD_THEME_WHT: UiThemeManager().ApplyPreset(utOfficeWhite);
     CMD_RELOAD_SQL: PopulateSampleData();
     CMD_EXPAND_ALL: NavTree.ExpandAll();
-    CMD_COLLAPSE:   NavTree.CollapseAll();
+    CMD_COLLAPSE: NavTree.CollapseAll();
     CMD_SORT_SCORE: DataGrid.SortByColumn(4, False);
   end;
 end;
@@ -433,7 +433,7 @@ begin
       if SystemParametersInfoW(SPI_GETWORKAREA, 0, @WorkRc, 0) <> 0 then
       begin
         if (WinRc.Top < WorkRc.Top) or (WinRc.Bottom > WorkRc.Bottom) or
-           (WinRc.Left < WorkRc.Left) or (WinRc.Right > WorkRc.Right) then
+          (WinRc.Left < WorkRc.Left) or (WinRc.Right > WorkRc.Right) then
           Halt(25);
       end;
 
@@ -481,7 +481,7 @@ begin
       if F.DetailFrame.Height < 100 then Halt(21);
       if F.DetailFrame.Width > F.CenterDock.ClientWidth then Halt(22);
       if (F.TxtFilter.EditControl.Left + F.TxtFilter.EditControl.Width > F.TxtFilter.ClientWidth) or
-         (F.TxtFilter.EditControl.Top + F.TxtFilter.EditControl.Height > F.TxtFilter.ClientHeight) then Halt(23);
+        (F.TxtFilter.EditControl.Top + F.TxtFilter.EditControl.Height > F.TxtFilter.ClientHeight) then Halt(23);
 
       { 7. Precision mouse-wheel & draggable scrollbar checks at 900x620 }
       Pt.X := F.DataGrid.ScaleValue(40);
@@ -514,7 +514,7 @@ begin
       F.Width := 1180; F.Height := 740;
       Application.ProcessMessages();
       if (F.DataGrid.Width <= 100) or (F.DataGrid.Height < 140) or
-         (F.DetailFrame.Width > F.CenterDock.ClientWidth) then Halt(24);
+        (F.DetailFrame.Width > F.CenterDock.ClientWidth) then Halt(24);
 
       F.Width := 1100; F.Height := 700;
       Application.ProcessMessages();

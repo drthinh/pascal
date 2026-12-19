@@ -12,9 +12,9 @@ type
   PUInt8 = ^UInt8;
 
 function QueryPerformanceCounter(ACount: Pointer): Int32; cdecl;
-  external 'kernel32' name 'QueryPerformanceCounter';
+external 'kernel32' name 'QueryPerformanceCounter';
 function QueryPerformanceFrequency(AFreq: Pointer): Int32; cdecl;
-  external 'kernel32' name 'QueryPerformanceFrequency';
+external 'kernel32' name 'QueryPerformanceFrequency';
 
 var
   GFreq: Int64;

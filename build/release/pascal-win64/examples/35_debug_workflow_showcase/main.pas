@@ -178,7 +178,7 @@ begin
   AssertTrue(DbErrMsg <> '', 'Expected captured diagnostic error message from libdb');
 
   if HasCmdArg('--test') then
-    WriteLn('[PASS] 35_debug_workflow_showcase OK (total=', Total:0:2,
+    WriteLn('[PASS] 35_debug_workflow_showcase OK (total=', Total: 0: 2,
       ', state=', Ord(State), ', db_err=', DbErrMsg, ')')
   else
   begin
@@ -188,7 +188,7 @@ begin
     {$ELSE}
     WriteLn('Build Mode : RELEASE / MINIMAL');
     {$ENDIF}
-    WriteLn('Net Total  : ', Total:0:2);
+    WriteLn('Net Total  : ', Total: 0: 2);
     WriteLn('DB Diag    : ', DbErrMsg);
     WriteLn('Hint       : Run "libinfo --explain LINT-006" or inspect in pdr.exe / pascal_ide.exe');
   end;

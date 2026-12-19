@@ -22,7 +22,7 @@ uses
   ui.layout;
 
 type
-  TPaintStudioForm = class(TForm)
+  TPaintStudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopBar: TUiFlexLayout;
@@ -270,7 +270,7 @@ begin
       F.PaintArea.Refresh();
       F.HandleSaveLoadClick(nil);
       if (F.PaintCount <= 0) or (F.ImgPreview.PictureWidth <> 560) or
-         (F.ImgPreview.PictureHeight <> 420) then
+        (F.ImgPreview.PictureHeight <> 420) then
       begin
         WriteLn('FAIL: paint_image_studio self-test');
         Halt(1);

@@ -20,7 +20,7 @@ uses
   layout_form_ui;
 
 type
-  TDeclarativeAppForm = class(TFormBase)
+  TDeclarativeAppForm = class (TFormBase)
   public
     procedure InitRuntimeData;
     procedure ClearEvents;
@@ -102,8 +102,8 @@ begin
       Form.Show();
       Application.ProcessMessages();
       if (Form.IpAddr.GetAddressStr() <> '10.0.2.15') or
-         (Form.ChartNet.Width <= 40) or
-         (Form.CfgForm.Height < 120) then
+        (Form.ChartNet.Width <= 40) or
+        (Form.CfgForm.Height < 120) then
       begin
         WriteLn('[FAIL] Example 16 layout bounds/state mismatch');
         Halt(2);

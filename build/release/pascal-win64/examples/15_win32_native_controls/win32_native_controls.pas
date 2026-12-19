@@ -23,7 +23,7 @@ uses
   ui.layout;
 
 type
-  TNativeControlsForm = class(TForm)
+  TNativeControlsForm = class (TForm)
   public
     ScrollBox: TUiScrollLayout;
     ReBar: TReBar;

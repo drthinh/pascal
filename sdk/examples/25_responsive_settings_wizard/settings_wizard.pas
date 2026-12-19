@@ -23,14 +23,14 @@ uses
   ui.widgets;
 
 type
-  TPreviewBannerFrame = class(TFrame)
+  TPreviewBannerFrame = class (TFrame)
   public
     LblTitle: TLabel;
     LblHint: TLabel;
     constructor Create(AOwner: TComponent); override;
   end;
 
-  TSettingsForm = class(TForm)
+  TSettingsForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     SplitMain: TUiSplitLayout;
@@ -277,7 +277,7 @@ begin
       F.Cards.ActiveCardIndex := 0;
       F.SaveToMemIni();
       if (F.Cards.CardCount() <> 3) or
-         (F.IniState.ReadString('Network', 'Gateway', '') <> '192.168.1.1') then
+        (F.IniState.ReadString('Network', 'Gateway', '') <> '192.168.1.1') then
       begin
         WriteLn('FAIL: settings_wizard self-test');
         Halt(1);

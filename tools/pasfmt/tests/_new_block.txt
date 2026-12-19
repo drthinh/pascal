@@ -1,0 +1,675 @@
+function IsDirectiveWord(const L: string): Boolean;
+begin
+  Result :=
+    (L = 'virtual') or (L = 'override') or (L = 'overload') or (L = 'abstract') or
+    (L = 'reintroduce') or (L = 'inline') or (L = 'cdecl') or (L = 'stdcall') or
+    (L = 'register') or (L = 'safecall') or (L = 'pascal') or (L = 'static') or
+    (L = 'forward') or (L = 'external') or (L = 'deprecated') or (L = 'platform') or
+    (L = 'dynamic') or (L = 'final') or (L = 'assembler') or (L = 'varargs') or
+    (L = 'export') or (L = 'default') or (L = 'experimental') or (L = 'unsafe');
+end;
+
+{ True when the code token at ANext is a routine/property directive that must stay on
+  the same physical line as the declaration it follows ("procedure X; virtual;"). }
+function DirectiveFollows(const AToks: TTokArray; ANext: Int): Boolean;
+var
+  NN: Int;
+begin
+  Result := False;
+  if (ANext < 0) or (AToks[ANext].Kind <> tkIdent) or AToks[ANext].PrevWasDot then Exit;
+  if not IsDirectiveWord(AToks[ANext].Low) then Exit;
+  NN := NextCodeTokIdx(AToks, ANext + 1);
+  if NN < 0 then Exit(True);
+  Result := ((AToks[NN].Kind = tkOp) and (AToks[NN].Text = ';')) or (AToks[NN].Kind = tkString);
+end;
+
+{ Mark token indexes that must start a new physical line. Only breaks at paren depth 0.
+  ADepth carries the open-paren count across physical lines. }
+function ComputeBreaks(const AToks: TTokArray; var ADepth: Int32; var ABrk: TBoolArray): Boolean;
+var
+  K, NT, NC: Int;
+  CodeBefore, CaseOf, IsKwTok: Boolean;
+  L: string;
+begin
+  Result := False;
+  NT := Length(AToks);
+  SetLength(ABrk, NT);
+  for K := 0 to NT - 1 do
+    ABrk[K] := False;
+  CodeBefore := False;
+  CaseOf := False;
+  for K := 0 to NT - 1 do
+  begin
+    if AToks[K].Kind = tkAsmRaw then
+    begin
+      for NC := 0 to NT - 1 do
+        ABrk[NC] := False;
+      Exit(False);
+    end;
+    if (AToks[K].Kind = tkComment) or (AToks[K].Kind = tkDirective) then Continue;
+    IsKwTok := (AToks[K].Kind = tkIdent) and (not AToks[K].PrevWasDot);
+    L := AToks[K].Low;
+    if (AToks[K].Kind = tkOp) and ((AToks[K].Text = ')') or (AToks[K].Text = ']')) and (ADepth > 0) then
+      Dec(ADepth);
+    if CodeBefore and (ADepth = 0) and IsKwTok and
+      ((L = 'end') or (L = 'until') or (L = 'finally') or (L = 'except')) then
+    begin
+      ABrk[K] := True;
+      Result := True;
+    end;
+    if (AToks[K].Kind = tkOp) and ((AToks[K].Text = '(') or (AToks[K].Text = '[')) then
+      Inc(ADepth);
+    CodeBefore := True;
+    if IsKwTok and (L = 'case') then CaseOf := True;
+    if ADepth = 0 then
+    begin
+      NC := NextCodeTokIdx(AToks, K + 1);
+      if NC >= 0 then
+      begin
+        if (AToks[K].Kind = tkOp) and (AToks[K].Text = ';') then
+        begin
+          if not DirectiveFollows(AToks, NC) then
+          begin
+            ABrk[NC] := True;
+            Result := True;
+          end;
+        end
+        else if IsKwTok and ((L = 'begin') or (L = 'try') or (L = 'repeat') or
+          (L = 'finally') or (L = 'except')) then
+        begin
+          ABrk[NC] := True;
+          Result := True;
+        end
+        else if IsKwTok and (L = 'record') and
+          (not ((AToks[NC].Kind = tkOp) and (AToks[NC].Text = ';'))) then
+        begin
+          ABrk[NC] := True;
+          Result := True;
+        end
+        else if IsKwTok and (L = 'of') and CaseOf then
+        begin
+          CaseOf := False;
+          ABrk[NC] := True;
+          Result := True;
+        end;
+      end;
+    end;
+  end;
+end;
+
+function MakePiece(const ASrc: TParsedLine; AFrom, ATo: Int; AFirst: Boolean): TParsedLine;
+var
+  K: Int;
+begin
+  SetLength(Result.Toks, ATo - AFrom);
+  for K := AFrom to ATo - 1 do
+    Result.Toks[K - AFrom] := ASrc.Toks[K];
+  Result.Origin := ASrc.Origin;
+  if AFirst then
+  begin
+    Result.RawLine := ASrc.RawLine;
+    Result.LeadingSpaces := ASrc.LeadingSpaces;
+    Result.StartsInComment := ASrc.StartsInComment;
+    Result.StartsInAsm := ASrc.StartsInAsm;
+  end
+  else
+  begin
+    Result.RawLine := '';
+    Result.LeadingSpaces := 0;
+    Result.StartsInComment := False;
+    Result.StartsInAsm := False;
+  end;
+end;
+
+function IsRtlUnitName(const L: string): Boolean;
+begin
+  Result :=
+    (L = 'sysutils') or (L = 'math') or (L = 'classes') or (L = 'streams') or
+    (L = 'strutils') or (L = 'windows') or (L = 'messages') or (L = 'variants') or
+    (L = 'dateutils') or (L = 'types') or (L = 'typinfo') or (L = 'character') or
+    (L = 'blaise') or (L = 'system') or (Copy(L, 0, 5) = 'data.') or (Copy(L, 0, 7) = 'system.');
+end;
+
+{ Architectural layer of a unit for 'uses' ordering (see CODING_STYLE.md section 4.1). }
+function UsesRank(const AName: string): Int32;
+var
+  L: string;
+begin
+  L := LowerCase(AName);
+  if IsRtlUnitName(L) then Exit(0);
+  if Copy(L, 0, 4) = 'gui.' then Exit(10);
+  if Copy(L, 0, 3) = 'ui.' then Exit(20);
+  if (Copy(L, 0, 5) = 'flat.') or (Copy(L, 0, 5) = 'ui2d.') then Exit(30);
+  if Copy(L, 0, 3) = 'db.' then Exit(40);
+  Result := 50;
+end;
+
+function MakeCommaTok(): TLineTok;
+begin
+  Result.Kind := tkOp;
+  Result.Text := ',';
+  Result.Low := ',';
+  Result.IsKw := False;
+  Result.IsUnary := False;
+  Result.IsGeneric := False;
+  Result.IsPrefixCaret := False;
+  Result.PrevWasDot := False;
+end;
+
+{ Structural pre-pass: (1) --sort-uses reorders/dedupes top-level 'uses' clauses by layer;
+  (2) splits compound physical lines (several statements, 'begin X; end', 'try X finally Y end',
+  'case X of 1: A; end') into one statement per line. The output is 1:1 aligned with
+  AVerbOut / AOrigOut. }
+procedure RestructureLines(const AIn: TParsedLineArray; const AVerbIn: TBoolArray;
+  AOrigIn: TStringList; const AOpts: TFormatOpts; out AOut: TParsedLineArray;
+  out AVerbOut: TBoolArray; AOrigOut: TStringList);
+var
+  OutArr: TParsedLineArray;
+  OutVerb: TBoolArray;
+  Cnt, I, K, NT, Start, SortEnd: Int;
+  Depth: Int32;
+  Brk: TBoolArray;
+  HasAsm, AnyBreak: Boolean;
+
+  procedure Emit(const ALine: TParsedLine; AVerb: Boolean; const AOrigText: string);
+  begin
+    if Cnt >= Length(OutArr) then
+    begin
+      SetLength(OutArr, Length(OutArr) * 2 + 64);
+      SetLength(OutVerb, Length(OutArr));
+    end;
+    OutArr[Cnt] := ALine;
+    OutVerb[Cnt] := AVerb;
+    AOrigOut.Add(AOrigText);
+    Inc(Cnt);
+  end;
+
+  { Returns the index of the last physical line of a rewritten 'uses' clause, or -1. }
+  function TrySortUses(AStart: Int): Int;
+  var
+    FC, J, T, M, A, B, ItemCnt, FlatCnt, Cur, Q: Int;
+    Done, Changed: Boolean;
+    Flat: TTokArray;
+    ItemStart, ItemEnd, Order, Rank: TInt32Array;
+    Names: array of string;
+    UsesTok, CommaTok, SemiTok: TLineTok;
+    NewLine: TParsedLine;
+    Toks: TTokArray;
+    Tmp: Int32;
+    Dup: Boolean;
+    Kept: Int;
+  begin
+    Result := -1;
+    FC := NextCodeTokIdx(AIn[AStart].Toks, 0);
+    if (FC < 0) or (AIn[AStart].Toks[FC].Kind <> tkIdent) or AIn[AStart].Toks[FC].PrevWasDot or
+      (AIn[AStart].Toks[FC].Low <> 'uses') then Exit;
+    UsesTok := AIn[AStart].Toks[FC];
+    SetLength(Flat, 0);
+    FlatCnt := 0;
+    Done := False;
+    J := AStart;
+    while (J < Length(AIn)) and (J < AStart + 400) and (not Done) do
+    begin
+      if AVerbIn[J] or AIn[J].StartsInComment or AIn[J].StartsInAsm then Exit;
+      for T := 0 to Length(AIn[J].Toks) - 1 do
+      begin
+        if (J = AStart) and (T <= FC) then Continue;
+        if Done then Exit;
+        if (AIn[J].Toks[T].Kind = tkComment) or (AIn[J].Toks[T].Kind = tkDirective) or
+          (AIn[J].Toks[T].Kind = tkAsmRaw) or (AIn[J].Toks[T].Kind = tkNumber) then Exit;
+        SetLength(Flat, FlatCnt + 1);
+        Flat[FlatCnt] := AIn[J].Toks[T];
+        Inc(FlatCnt);
+        if (AIn[J].Toks[T].Kind = tkOp) and (AIn[J].Toks[T].Text = ';') then
+        begin
+          SemiTok := AIn[J].Toks[T];
+          Done := True;
+        end;
+      end;
+      if not Done then Inc(J);
+    end;
+    if (not Done) or (FlatCnt < 3) then Exit;
+
+    { split items at ',' (ignore the final ';') }
+    SetLength(ItemStart, 0);
+    SetLength(ItemEnd, 0);
+    ItemCnt := 0;
+    Cur := 0;
+    for T := 0 to FlatCnt - 1 do
+    begin
+      if (Flat[T].Kind = tkOp) and ((Flat[T].Text = ',') or (Flat[T].Text = ';')) then
+      begin
+        if T = Cur then Exit;
+        SetLength(ItemStart, ItemCnt + 1);
+        SetLength(ItemEnd, ItemCnt + 1);
+        ItemStart[ItemCnt] := Cur;
+        ItemEnd[ItemCnt] := T;
+        Inc(ItemCnt);
+        if Flat[T].Text = ',' then CommaTok := Flat[T];
+        Cur := T + 1;
+      end
+      else if (Flat[T].Kind <> tkIdent) and (Flat[T].Kind <> tkString) and
+        (not ((Flat[T].Kind = tkOp) and (Flat[T].Text = '.'))) then Exit;
+    end;
+    if ItemCnt < 2 then Exit;
+    CommaTok := MakeCommaTok();
+
+    SetLength(Names, ItemCnt);
+    SetLength(Rank, ItemCnt);
+    SetLength(Order, ItemCnt);
+    for M := 0 to ItemCnt - 1 do
+    begin
+      Names[M] := '';
+      for T := ItemStart[M] to ItemEnd[M] - 1 do
+        if Flat[T].Kind = tkString then
+          Names[M] := Names[M] + '|'
+        else if (Flat[T].Kind = tkIdent) and (Flat[T].Low = 'in') and (T > ItemStart[M]) then
+          Names[M] := Names[M] + '|'
+        else
+          Names[M] := Names[M] + Flat[T].Text;
+      Q := Pos('|', Names[M]);
+      if Q >= 0 then Names[M] := Copy(Names[M], 0, Q);
+      Rank[M] := UsesRank(Names[M]);
+      Order[M] := Int32(M);
+    end;
+    { stable insertion sort by rank }
+    for A := 1 to ItemCnt - 1 do
+    begin
+      Tmp := Order[A];
+      B := A - 1;
+      while (B >= 0) and (Rank[Order[B]] > Rank[Tmp]) do
+      begin
+        Order[B + 1] := Order[B];
+        Dec(B);
+      end;
+      Order[B + 1] := Tmp;
+    end;
+    { drop duplicates (keep first) }
+    Kept := 0;
+    for A := 0 to ItemCnt - 1 do
+    begin
+      Dup := False;
+      for B := 0 to Kept - 1 do
+        if LowerCase(Names[Order[B]]) = LowerCase(Names[Order[A]]) then Dup := True;
+      if not Dup then
+      begin
+        Order[Kept] := Order[A];
+        Inc(Kept);
+      end;
+    end;
+    Changed := (Kept <> ItemCnt);
+    for A := 0 to Kept - 1 do
+      if Order[A] <> Int32(A) then Changed := True;
+    if not Changed then Exit;
+
+    if J = AStart then
+    begin
+      { single physical line: keep "uses A, B;" }
+      SetLength(Toks, 0);
+      T := 0;
+      SetLength(Toks, 1);
+      Toks[0] := UsesTok;
+      for A := 0 to Kept - 1 do
+      begin
+        if A > 0 then
+        begin
+          SetLength(Toks, Length(Toks) + 1);
+          Toks[Length(Toks) - 1] := CommaTok;
+        end;
+        for T := ItemStart[Order[A]] to ItemEnd[Order[A]] - 1 do
+        begin
+          SetLength(Toks, Length(Toks) + 1);
+          Toks[Length(Toks) - 1] := Flat[T];
+        end;
+      end;
+      SetLength(Toks, Length(Toks) + 1);
+      Toks[Length(Toks) - 1] := SemiTok;
+      NewLine.Toks := Toks;
+      NewLine.Origin := AIn[AStart].Origin;
+      NewLine.RawLine := '';
+      NewLine.LeadingSpaces := 0;
+      NewLine.StartsInComment := False;
+      NewLine.StartsInAsm := False;
+      Emit(NewLine, False, '');
+    end
+    else
+    begin
+      SetLength(Toks, 1);
+      Toks[0] := UsesTok;
+      NewLine.Toks := Toks;
+      NewLine.Origin := AIn[AStart].Origin;
+      NewLine.RawLine := '';
+      NewLine.LeadingSpaces := 0;
+      NewLine.StartsInComment := False;
+      NewLine.StartsInAsm := False;
+      Emit(NewLine, False, '');
+      for A := 0 to Kept - 1 do
+      begin
+        SetLength(Toks, 0);
+        for T := ItemStart[Order[A]] to ItemEnd[Order[A]] - 1 do
+        begin
+          SetLength(Toks, Length(Toks) + 1);
+          Toks[Length(Toks) - 1] := Flat[T];
+        end;
+        SetLength(Toks, Length(Toks) + 1);
+        if A < Kept - 1 then Toks[Length(Toks) - 1] := CommaTok
+        else Toks[Length(Toks) - 1] := SemiTok;
+        NewLine.Toks := Toks;
+        NewLine.Origin := AIn[AStart].Origin;
+        Emit(NewLine, False, '');
+      end;
+    end;
+    Result := J;
+  end;
+
+begin
+  SetLength(OutArr, Length(AIn) + 64);
+  SetLength(OutVerb, Length(OutArr));
+  Cnt := 0;
+  Depth := 0;
+  I := 0;
+  while I < Length(AIn) do
+  begin
+    if AVerbIn[I] then
+    begin
+      Depth := 0;
+      Emit(AIn[I], True, AOrigIn.Strings[I]);
+      Inc(I);
+      Continue;
+    end;
+
+    if AOpts.SortUses and AOpts.DoIndent and (not AIn[I].StartsInComment) and
+      (not AIn[I].StartsInAsm) then
+    begin
+      SortEnd := TrySortUses(I);
+      if SortEnd >= 0 then
+      begin
+        I := SortEnd + 1;
+        Continue;
+      end;
+    end;
+
+    HasAsm := False;
+    for K := 0 to Length(AIn[I].Toks) - 1 do
+      if (AIn[I].Toks[K].Kind = tkAsmRaw) or
+        ((AIn[I].Toks[K].Kind = tkIdent) and (AIn[I].Toks[K].Low = 'asm') and
+          (not AIn[I].Toks[K].PrevWasDot)) then
+        HasAsm := True;
+
+    if (not AOpts.SplitStmts) or (not AOpts.DoIndent) or HasAsm or
+      AIn[I].StartsInComment or AIn[I].StartsInAsm then
+    begin
+      Emit(AIn[I], False, '');
+      Inc(I);
+      Continue;
+    end;
+
+    AnyBreak := ComputeBreaks(AIn[I].Toks, Depth, Brk);
+    if not AnyBreak then
+    begin
+      Emit(AIn[I], False, '');
+      Inc(I);
+      Continue;
+    end;
+    NT := Length(AIn[I].Toks);
+    Start := 0;
+    for K := 1 to NT - 1 do
+      if Brk[K] then
+      begin
+        Emit(MakePiece(AIn[I], Start, K, Start = 0), False, '');
+        Start := K;
+      end;
+    Emit(MakePiece(AIn[I], Start, NT, Start = 0), False, '');
+    Inc(I);
+  end;
+
+  SetLength(OutArr, Cnt);
+  SetLength(OutVerb, Cnt);
+  AOut := OutArr;
+  AVerbOut := OutVerb;
+end;
+
+{ Final assembly: align columns (--align), canonical blank lines, long-line stats. }
+procedure AssembleOutput(const AParsed: TParsedLineArray; AFormatted, AOrig: TStringList;
+  const AVerb: TBoolArray; const ATags: TInt32Array; const AOpts: TFormatOpts;
+  var AStats: TFileCheckStats; ASB: TStringBuilder);
+var
+  N, I, J, K, Q, FC, LC, SC, MaxW, W, ColB, PrevIdx, OutNo, BlankRun, Lead: Int;
+  Texts, FT, LT, S2: array of string;
+  Fixed, CommentOnly, HasExtFwd, IsHdrSec, AttachHdr: TBoolArray;
+  Ind, Cols, Wid: TInt32Array;
+  HadBlank, Want, InIface, OpenRoutine, IsHdr, IsSec, PrevIsComment, NeedBlank: Boolean;
+  Tag: Int32;
+  Op, T, Ln: string;
+  Toks: TTokArray;
+  RunLook: Int;
+
+  function IsHdrAt(AIdx: Int): Boolean;
+  begin
+    Result := (Ind[AIdx] = 0) and (not InIface) and
+      (IsRoutineDeclKw(FT[AIdx]) or ((FT[AIdx] = 'class') and (S2[AIdx] <> '') and
+        IsRoutineDeclKw(LowerCase(S2[AIdx]))));
+  end;
+
+begin
+  N := Length(AParsed);
+  SetLength(Texts, N);
+  SetLength(FT, N);
+  SetLength(LT, N);
+  SetLength(S2, N);
+  SetLength(Fixed, N);
+  SetLength(CommentOnly, N);
+  SetLength(HasExtFwd, N);
+  SetLength(IsHdrSec, N);
+  SetLength(AttachHdr, N);
+  SetLength(Ind, N);
+
+  for I := 0 to N - 1 do
+  begin
+    if AVerb[I] then
+      Texts[I] := AOrig.Strings[I]
+    else
+    begin
+      Ln := AFormatted.Strings[I];
+      K := Length(Ln) - 1;
+      while (K >= 0) and ((Byte(Ln[K]) = 32) or (Byte(Ln[K]) = 9)) do
+        Dec(K);
+      if K < Length(Ln) - 1 then Ln := Copy(Ln, 0, K + 1);
+      Texts[I] := Ln;
+    end;
+    Fixed[I] := AVerb[I] or AParsed[I].StartsInComment or AParsed[I].StartsInAsm;
+    K := 0;
+    while (K < Length(Texts[I])) and (Byte(Texts[I][K]) = 32) do
+      Inc(K);
+    Ind[I] := Int32(K);
+    Toks := AParsed[I].Toks;
+    FC := NextCodeTokIdx(Toks, 0);
+    LC := PrevCodeTokIdx(Toks, Length(Toks) - 1);
+    FT[I] := '';
+    LT[I] := '';
+    S2[I] := '';
+    if (FC >= 0) and (Toks[FC].Kind = tkIdent) and (not Toks[FC].PrevWasDot) then FT[I] := Toks[FC].Low;
+    if LC >= 0 then
+    begin
+      if (Toks[LC].Kind = tkIdent) and (not Toks[LC].PrevWasDot) then LT[I] := Toks[LC].Low
+      else if Toks[LC].Kind = tkOp then LT[I] := Toks[LC].Text;
+    end;
+    if FC >= 0 then
+    begin
+      SC := NextCodeTokIdx(Toks, FC + 1);
+      if SC >= 0 then S2[I] := Toks[SC].Text;
+    end;
+    CommentOnly[I] := (not Fixed[I]) and (Length(Toks) > 0) and (FC < 0);
+    HasExtFwd[I] := False;
+    if LT[I] = ';' then
+      for K := 0 to Length(Toks) - 1 do
+        if (Toks[K].Kind = tkIdent) and (not Toks[K].PrevWasDot) and
+          ((Toks[K].Low = 'external') or (Toks[K].Low = 'forward')) then
+          HasExtFwd[I] := True;
+  end;
+
+  { --align: pad '=' (const blocks) or the type column after ':' (var / record / class fields) }
+  if AOpts.Align then
+  begin
+    SetLength(Cols, N);
+    SetLength(Wid, N);
+    I := 0;
+    while I < N do
+    begin
+      Tag := ATags[I];
+      if (Tag = 0) or Fixed[I] or (Pos(#10, Texts[I]) >= 0) then
+      begin
+        Inc(I);
+        Continue;
+      end;
+      J := I;
+      while (J + 1 < N) and (ATags[J + 1] = Tag) and (not Fixed[J + 1]) and
+        (Ind[J + 1] = Ind[I]) and (Pos(#10, Texts[J + 1]) < 0) do
+        Inc(J);
+      if J > I then
+      begin
+        if Tag = 1 then Op := '=' else Op := ':';
+        MaxW := 0;
+        Q := 0;
+        for K := I to J do
+        begin
+          Cols[K] := Int32(OpColumn(AParsed[K], Op));
+          if Cols[K] < 0 then Q := 1
+          else
+          begin
+            ColB := Ind[K] + Cols[K];
+            Wid[K] := Int32(Utf8Width(Copy(Texts[K], 0, ColB)));
+            if Wid[K] > MaxW then MaxW := Wid[K];
+          end;
+        end;
+        if Q = 0 then
+          for K := I to J do
+          begin
+            ColB := Ind[K] + Cols[K];
+            if Tag = 1 then
+              Texts[K] := Copy(Texts[K], 0, ColB) + RepeatSpaces(MaxW - Wid[K]) +
+                Copy(Texts[K], ColB, Length(Texts[K]) - ColB)
+            else
+              Texts[K] := Copy(Texts[K], 0, ColB + 1) + RepeatSpaces(MaxW - Wid[K] + 1) +
+                Copy(Texts[K], ColB + 2, Length(Texts[K]) - ColB - 2);
+          end;
+      end;
+      I := J + 1;
+    end;
+  end;
+
+  { pre-compute header / section classification for blank-line rules }
+  InIface := False;
+  OpenRoutine := False;
+  for I := 0 to N - 1 do
+  begin
+    IsHdrSec[I] := False;
+    if Fixed[I] or (Texts[I] = '') or CommentOnly[I] then
+    begin
+      if (FT[I] = '') then Continue;
+    end;
+    if Ind[I] <> 0 then Continue;
+    if (FT[I] = 'interface') then
+    begin
+      InIface := True;
+      OpenRoutine := False;
+      IsHdrSec[I] := True;
+    end
+    else if (FT[I] = 'implementation') or (FT[I] = 'initialization') or (FT[I] = 'finalization') then
+    begin
+      InIface := False;
+      OpenRoutine := False;
+      IsHdrSec[I] := True;
+    end
+    else if IsHdrAt(I) then
+    begin
+      IsHdrSec[I] := True;
+      OpenRoutine := True;
+      if HasExtFwd[I] then OpenRoutine := False;
+    end
+    else if IsSectionKw(FT[I]) and (FT[I] <> 'label') and (not OpenRoutine) then
+      IsHdrSec[I] := True
+    else if (FT[I] = 'external') or ((FT[I] = 'end') and (S2[I] = ';')) then
+      OpenRoutine := False;
+  end;
+
+  { comment runs directly above a header / section attach to it }
+  for I := 0 to N - 1 do
+    AttachHdr[I] := False;
+  I := 0;
+  while I < N do
+  begin
+    if CommentOnly[I] and ((I = 0) or (Texts[I - 1] = '') or (not CommentOnly[I - 1])) then
+    begin
+      RunLook := I;
+      while (RunLook < N) and CommentOnly[RunLook] do
+        Inc(RunLook);
+      if (RunLook < N) and IsHdrSec[RunLook] then
+        AttachHdr[I] := True;
+      I := RunLook;
+    end
+    else
+      Inc(I);
+  end;
+
+  { emit }
+  PrevIdx := -1;
+  HadBlank := False;
+  BlankRun := 0;
+  OutNo := 0;
+  for I := 0 to N - 1 do
+  begin
+    if Texts[I] = '' then
+    begin
+      HadBlank := True;
+      Inc(BlankRun);
+      if BlankRun > 1 then Inc(AStats.MultiBlankCount);
+      Continue;
+    end;
+    BlankRun := 0;
+    Want := HadBlank;
+    if AOpts.BlankRules then
+    begin
+      if PrevIdx < 0 then
+        Want := False
+      else if Fixed[I] or Fixed[PrevIdx] then
+        Want := HadBlank
+      else
+      begin
+        if (LT[PrevIdx] = 'begin') or (LT[PrevIdx] = 'try') or (LT[PrevIdx] = 'repeat') then
+          Want := False;
+        if ((FT[I] = 'end') and (S2[I] <> '.')) or (FT[I] = 'until') or
+          (FT[I] = 'finally') or (FT[I] = 'except') then
+          Want := False;
+        NeedBlank := False;
+        if IsHdrSec[I] then
+        begin
+          PrevIsComment := (PrevIdx = I - 1) and CommentOnly[PrevIdx];
+          if not PrevIsComment then NeedBlank := True;
+          if IsHdrAt(I) and (not HadBlank) and HasExtFwd[PrevIdx] then NeedBlank := False;
+        end
+        else if AttachHdr[I] then
+          NeedBlank := True;
+        if NeedBlank then Want := True;
+      end;
+    end;
+    if Want then
+    begin
+      ASB.AppendByte(10);
+      Inc(OutNo);
+    end;
+    Inc(OutNo);
+    if (not Fixed[I]) and (AOpts.MaxLineLen > 0) and (Pos(#10, Texts[I]) < 0) and
+      (Utf8Width(Texts[I]) > AOpts.MaxLineLen) then
+    begin
+      Inc(AStats.LongLineCount);
+      if AStats.FirstLongLine = 0 then AStats.FirstLongLine := Int32(OutNo);
+    end;
+    ASB.Append(Texts[I]);
+    ASB.AppendByte(10);
+    PrevIdx := I;
+    HadBlank := False;
+  end;
+end;
+
+function IsPasfmtMarker(const ALine: string; AWantOff: Boolean): Boolean;

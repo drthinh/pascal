@@ -28,7 +28,7 @@ for F in $STAGED; do
     *) continue ;;
   esac
   case "$LOW" in
-    blaise-master/*|opdebugger-master/*|release/*|new_ide/synedit-master/*|new_ide/scintilla/*|new_ide/lexilla/*|new_ide/hexagram-master/*|new_ide/blaiseui-master/*)
+    blaise-master/*|tools/opdebugger-master/*|build/release/*|tools/ide/synedit-master/*|tools/ide/scintilla/*|tools/ide/lexilla/*|tools/ide/hexagram-master/*|tools/ide/blaiseui-master/*)
       continue
       ;;
   esac
@@ -53,12 +53,12 @@ if [ -x "$PASCAL" ] && [ "$FAIL" -eq 0 ]; then
     LOW=$(printf '%s' "$P" | tr '[:upper:]' '[:lower:]')
     UP_ARGS=""
     case "$LOW" in
-      */gui/src/*) UP_ARGS="--unit-path $ROOT/gui/src" ;;
-      */ui_libs/coreui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/coreui/src" ;;
-      */ui_libs/flatui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/flatui/src" ;;
-      */ui_libs/2dui/src/*) UP_ARGS="--unit-path $ROOT/ui_libs/2dui/src" ;;
-      */db/src/*) UP_ARGS="--unit-path $ROOT/db/src" ;;
-      */new_ide/pascal_ide/src/*) UP_ARGS="--unit-path $ROOT/new_ide/pascal_ide/src" ;;
+      */libs/gui/src/*) UP_ARGS="--unit-path $ROOT/libs/gui/src" ;;
+      */libs/coreui/src/*) UP_ARGS="--unit-path $ROOT/libs/coreui/src" ;;
+      */libs/flatui/src/*) UP_ARGS="--unit-path $ROOT/libs/flatui/src" ;;
+      */libs/2dui/src/*) UP_ARGS="--unit-path $ROOT/libs/2dui/src" ;;
+      */libs/db/src/*) UP_ARGS="--unit-path $ROOT/libs/db/src" ;;
+      */tools/ide/pascal_ide/src/*) UP_ARGS="--unit-path $ROOT/tools/ide/pascal_ide/src" ;;
       */tools/libinfo/src/*) UP_ARGS="--unit-path $ROOT/tools/libinfo/src --unit-path $ROOT/blaise-master/compiler/src/main/pascal" ;;
     esac
     LINT_FLAG="--lint"

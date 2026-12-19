@@ -21,7 +21,7 @@ uses
   ui.widgets;
 
 type
-  TEasingLabForm = class(TForm)
+  TEasingLabForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     Header1: TUiSectionHeader;

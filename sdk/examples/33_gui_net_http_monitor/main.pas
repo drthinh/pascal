@@ -32,7 +32,7 @@ uses
   flat.inputs;
 
 type
-  TMonitorHandler = class(IRequestHandler)
+  TMonitorHandler = class (IRequestHandler)
   private
     FCount: Int32;
   public
@@ -40,7 +40,7 @@ type
     procedure Handle(ARequest: THttpRequest; AResponse: THttpResponse);
   end;
 
-  THttpLoopThread = class(TThread)
+  THttpLoopThread = class (TThread)
   private
     FServer: THttpServer;
     FHandler: IRequestHandler;
@@ -50,7 +50,7 @@ type
     constructor Create(AServer: THttpServer; AHandler: IRequestHandler);
   end;
 
-  TNetMonitorForm = class(TForm)
+  TNetMonitorForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopCard: TFlatCard;

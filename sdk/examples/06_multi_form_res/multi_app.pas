@@ -15,15 +15,15 @@ uses
   about_form_ui;
 
 function LoadStringW(HInst: Pointer; UID: UInt32; Buf: Pointer; MaxChars: Int32): Int32;
-  external 'user32' name 'LoadStringW';
+external 'user32' name 'LoadStringW';
 function FindResourceW(HMod, Name, ResType: Pointer): Pointer;
-  external 'kernel32' name 'FindResourceW';
+external 'kernel32' name 'FindResourceW';
 function LoadResource(HMod, HResInfo: Pointer): Pointer;
-  external 'kernel32' name 'LoadResource';
+external 'kernel32' name 'LoadResource';
 function LockResource(HResData: Pointer): Pointer;
-  external 'kernel32' name 'LockResource';
+external 'kernel32' name 'LockResource';
 function SizeofResource(HMod, HResInfo: Pointer): UInt32;
-  external 'kernel32' name 'SizeofResource';
+external 'kernel32' name 'SizeofResource';
 
 type
   PUInt16 = ^UInt16;
@@ -71,13 +71,13 @@ begin
 end;
 
 type
-  TAboutDlg = class(TAboutFormBase)
+  TAboutDlg = class (TAboutFormBase)
   public
     ClosedByBtn: Boolean;
     procedure BtnCloseClick(Sender: TObject); override;
   end;
 
-  TAppMain = class(TMainFormBase)
+  TAppMain = class (TMainFormBase)
   public
     AboutDlg: TAboutDlg;
     procedure BtnAboutClick(Sender: TObject); override;

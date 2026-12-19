@@ -29,7 +29,7 @@ uses
   gui;
 
 type
-  TGalleryFrame = class(TFrame)
+  TGalleryFrame = class (TFrame)
   public
     LblInfo: TLabel;
     BtnInside: TButton;
@@ -38,7 +38,7 @@ type
     procedure HandleBtnClick(Sender: TObject);
   end;
 
-  TGalleryForm = class(TForm)
+  TGalleryForm = class (TForm)
   public
     MainMenu1: TMainMenu;
     Popup1: TPopupMenu;
@@ -515,8 +515,8 @@ begin
       F.Frame1.BtnInside.Click();
       F.ActAbout.Execute();
       if (F.Pages.PageCount() <> 6) or (F.PaintHits <= 0) or
-         (F.DrawCellHits <= 0) or (F.Frame1.ClickedCount <> 1) or
-         (F.VleProps.KeyCount() <> 2) then
+        (F.DrawCellHits <= 0) or (F.Frame1.ClickedCount <> 1) or
+        (F.VleProps.KeyCount() <> 2) then
       begin
         WriteLn('FAIL: libgui_full_gallery self-test');
         Halt(1);

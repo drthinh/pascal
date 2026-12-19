@@ -20,7 +20,7 @@ uses
   flat.lists;
 
 type
-  TWave1Harness = class(TObject)
+  TWave1Harness = class (TObject)
   public
     Form: TForm;
     BtnA, BtnB, BtnC: TButton;

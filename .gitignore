@@ -4,22 +4,23 @@
 *.log
 .pbuild-cache/
 build/rtl-cache/
-opdebugger-master/**/target/units/
-opdebugger-master/**/target/pasbuild-status/
-opdebugger-master/**/target/linux-x86_64/
-opdebugger-master/**/target/*.exe
+tools/opdebugger-master/**/target/units/
+tools/opdebugger-master/**/target/pasbuild-status/
+tools/opdebugger-master/**/target/linux-x86_64/
+tools/opdebugger-master/**/target/*.exe
 
-# Local IDE state & rebuilt binary (release binary lives in release/pascal-win64/bin/)
-new_ide/pascal_ide/pascal_ide.ini
-new_ide/pascal_ide/bin/pascal_ide.exe
+# Local IDE state & rebuilt binary (release binary lives in build/release/pascal-win64/bin/)
+tools/ide/pascal_ide/pascal_ide.ini
+tools/ide/pascal_ide/bin/pascal_ide.exe
+build/release/pascal-win64/pascal_ide.ini
 
 # Compiled example & test runtime artifacts
-gui/examples/*.exe
+libs/gui/examples/*.exe
 sdk/examples/**/bin/
-release/pascal-win64/examples/**/bin/
+build/release/pascal-win64/examples/**/bin/
 sdk/tests/.test-work/
 sdk/tests/.blaise-test-work/
 sdk/tests/.full-test.stamp
-release/pascal-win64/tests/.test-work/
-release/pascal-win64/tests/.blaise-test-work/
-release/pascal-win64/tests/.full-test.stamp
+build/release/pascal-win64/tests/.test-work/
+build/release/pascal-win64/tests/.blaise-test-work/
+build/release/pascal-win64/tests/.full-test.stamp

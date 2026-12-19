@@ -21,16 +21,16 @@ uses
   desktop_form_ui;
 
 function GetTempPathW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
-  external 'kernel32' name 'GetTempPathW';
+external 'kernel32' name 'GetTempPathW';
 function DeleteFileW(AFileName: Pointer): Int32; cdecl;
-  external 'kernel32' name 'DeleteFileW';
+external 'kernel32' name 'DeleteFileW';
 function LoadResStringW(ALib, AId: UInt32): string; forward;
 
 function GetModuleHandleW(AName: Pointer): Pointer; cdecl;
-  external 'kernel32' name 'GetModuleHandleW';
+external 'kernel32' name 'GetModuleHandleW';
 function LoadStringW(AHInst: Pointer; AId: UInt32; ABuf: Pointer;
   AMaxChars: Int32): Int32; cdecl;
-  external 'user32' name 'LoadStringW';
+external 'user32' name 'LoadStringW';
 
 function LoadResStringW(ALib, AId: UInt32): string;
 var
@@ -43,7 +43,7 @@ begin
 end;
 
 type
-  TAppWindow = class(TDesktopFormBase)
+  TAppWindow = class (TDesktopFormBase)
   private
     FImages: TImageList;
     FFindDlg: TFindDialog;

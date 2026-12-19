@@ -37,12 +37,12 @@ uses
 
 const
   VK_DELETE = $2E;
-  VK_F5     = $74;
-  DT_RIGHT  = $0002;
+  VK_F5 = $74;
+  DT_RIGHT = $0002;
   PROC_COLS = 12;
 
 function GetFocus(): Pointer; cdecl;
-  external 'user32' name 'GetFocus';
+external 'user32' name 'GetFocus';
 
 type
   TShownProcRow = record
@@ -52,7 +52,7 @@ type
     Cols: array[0..PROC_COLS - 1] of string;
   end;
 
-  TTaskMgrForm = class(TForm)
+  TTaskMgrForm = class (TForm)
   private
     FMenu: TMainMenu;
     FMnuTop, FMnuSpdFast, FMnuSpdNorm, FMnuSpdLow, FMnuSpdPause: TMenuItem;
@@ -267,7 +267,7 @@ begin
   for I := 0 to N - 1 do
   begin
     if (I + 4 <= N) and
-       ((S[I] = '.') and
+      ((S[I] = '.') and
         ((S[I + 1] = 'e') or (S[I + 1] = 'E')) and
         ((S[I + 2] = 'x') or (S[I + 2] = 'X')) and
         ((S[I + 3] = 'e') or (S[I + 3] = 'E'))) then
@@ -981,8 +981,8 @@ begin
       Match := True
     else
       Match := StrContainsCaseInsensitive(FAllProcs[I].Name, FilterTxt) or
-               StrContainsCaseInsensitive(IntToStrTiny(Int64(FAllProcs[I].Pid)), FilterTxt) or
-               StrContainsCaseInsensitive(FAllProcs[I].ExePath, FilterTxt);
+        StrContainsCaseInsensitive(IntToStrTiny(Int64(FAllProcs[I].Pid)), FilterTxt) or
+        StrContainsCaseInsensitive(FAllProcs[I].ExePath, FilterTxt);
     if not Match then Continue;
 
     RowData.Pid := FAllProcs[I].Pid;
@@ -1075,7 +1075,7 @@ begin
         Match := True
       else
         Match := StrContainsCaseInsensitive(FSvcCache[I].Name, FilterTxt) or
-                 StrContainsCaseInsensitive(FSvcCache[I].DisplayName, FilterTxt);
+          StrContainsCaseInsensitive(FSvcCache[I].DisplayName, FilterTxt);
       if not Match then Continue;
 
       StStr := ServiceStateToStr(FSvcCache[I].State);
@@ -1204,12 +1204,12 @@ begin
   begin
     for I := 0 to N - 1 do
       if FSuspendedPids[I] = APid then
-      begin
-        for J := I to N - 2 do
-          FSuspendedPids[J] := FSuspendedPids[J + 1];
-        SetLength(FSuspendedPids, N - 1);
-        Exit;
-      end;
+    begin
+      for J := I to N - 2 do
+        FSuspendedPids[J] := FSuspendedPids[J + 1];
+      SetLength(FSuspendedPids, N - 1);
+      Exit;
+    end;
   end;
 end;
 
@@ -1275,7 +1275,7 @@ begin
     Key := 0;
   end
   else if (Key = VK_DELETE) and (FTabs.ActivePageIndex = 0) and
-          (GetFocus() <> FEdtFilter.HandleNeeded()) then
+    (GetFocus() <> FEdtFilter.HandleNeeded()) then
   begin
     HandleEndTaskClick(Self);
     Key := 0;
@@ -1345,7 +1345,7 @@ begin
     Exit;
   end;
   if MessageDlg('Terminate process "' + PName + '" (PID ' + IntToStrTiny(Int64(Pid)) + ')?',
-       mtConfirmation, [mbYes, mbNo]) = mrYes then
+    mtConfirmation, [mbYes, mbNo]) = mrYes then
   begin
     if TerminatePid(Pid) then
     begin
@@ -1376,7 +1376,7 @@ begin
     Exit;
   end;
   if MessageDlg('Terminate "' + PName + '" (PID ' + IntToStrTiny(Int64(Pid)) + ') and all child processes?',
-       mtConfirmation, [mbYes, mbNo]) = mrYes then
+    mtConfirmation, [mbYes, mbNo]) = mrYes then
   begin
     Killed := TerminateProcessTree(Pid, FAllProcs);
     if Killed > 0 then

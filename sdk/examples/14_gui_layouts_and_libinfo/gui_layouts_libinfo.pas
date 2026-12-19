@@ -15,7 +15,7 @@ uses
   gui.forms;
 
 type
-  TLayoutsDemoForm = class(TForm)
+  TLayoutsDemoForm = class (TForm)
   private
     FCards: TCardPanel;
     FCollapsible1: TCollapsiblePanel;

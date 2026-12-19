@@ -1,6 +1,6 @@
 # Blaise Win64 SDK — Quy chuẩn Coding Style & Ownership Standard
 
-Quy chuẩn lập trình Object Pascal chính thức cho toàn bộ dự án **Blaise Windows x64 SDK** (`gui/`, `ui_libs/`, `db/`, `tools/`, `new_ide/pascal_ide/`, `sdk/examples/`, `sdk/tests/`).
+Quy chuẩn lập trình Object Pascal chính thức cho toàn bộ dự án **Blaise Windows x64 SDK** (`libs/gui/`, `libs/db/`, `libs/delphi_compat/`, `libs/2dui/`, `libs/coreui/`, `libs/flatui/`, `tools/`, `tools/ide/pascal_ide/`, `sdk/examples/`, `sdk/tests/`).
 
 Mục tiêu: duy trì tính nhất quán, an toàn bộ nhớ ARC/Win32/Direct2D, hiệu năng cao và dễ bảo trì khi phát triển nhiều phân hệ.
 
@@ -140,16 +140,27 @@ Trình biên dịch Blaise dùng **ARC (Automatic Reference Counting)** cho toà
 
 Dự án áp dụng **mô hình 3 lớp** trực tiếp vào công cụ phát triển và quy trình biên dịch:
 
-### Lớp 1 — Hình thức & Từ vựng (`pasfmt.exe` + `pascal_ide` + `pbuild fmt`)
+### Lớp 1 — Hình thức, Căn lề & Định dạng tự động (`pasfmt.exe v2.1.0` + `pascal_ide` + `pbuild fmt`)
 ```powershell
-# Kiểm tra / tự động sửa mã nguồn dự án
-pasfmt.exe --check gui ui_libs db tools new_ide\pascal_ide sdk\examples sdk\tests
-pasfmt.exe --fix   gui ui_libs db tools new_ide\pascal_ide sdk\examples sdk\tests
+# Kiểm tra / tự động format toàn bộ mã nguồn tương tự gofmt (thụt lề 2 dấu cách + khoảng cách toán tử + lowercase từ khóa)
+pasfmt.exe --check libs/gui libs/db libs/delphi_compat libs/2dui libs/coreui libs/flatui tools tools/ide/pascal_ide sdk\examples sdk\tests
+pasfmt.exe -w      libs/gui libs/db libs/delphi_compat libs/2dui libs/coreui libs/flatui tools tools/ide/pascal_ide sdk\examples sdk\tests
+
+# Xem diff không ghi file / liệt kê file sai / xuất stdout / đổi cỡ thụt lề
+pasfmt.exe -d      MyUnit.pas
+pasfmt.exe -l      src\
+pasfmt.exe --stdout --indent=2 MyUnit.pas
+
+# Đọc stdin (dùng cho IDE/editor), bảo vệ vùng không format, và an toàn ghi file
+Get-Content MyUnit.pas -Raw | pasfmt.exe --stdin
+#   // pasfmt:off ... // pasfmt:on   -> sao chép nguyên văn (bảng căn cột thủ công)
+#   -w luôn kiểm chứng token + ghi nguyên tử; lỗi => exit 3 (verify) / 2 (ghi), file gốc không đổi
 
 # Qua pbuild (hoặc bật fmt=check / fmt=fix trong project.ini)
 pbuild.exe fmt --check
 pbuild.exe fmt
 ```
+- `pasfmt v2.1.0` phân tích dòng token Pascal và tự động chuẩn hóa: thụt lề khối lệnh (`uses`/`type`/`const`/`var`/`class`/`record`/`begin..end`/`try`/`repeat`/`case`), khoảng cách chuẩn quanh toán tử 2 ngôi/1 ngôi (`:=`, `=`, `+`, `-`, `*`, `/`, `<`, `>`), generic `TList<Int32>`, con trỏ `^T`/`P^`, dấu `,`/`;`/`:`/`..`, ép thường từ khóa Pascal, bỏ BOM/CRLF/khoảng trắng dư, đồng thời giữ nguyên tuyệt đối chuỗi Unicode, directive `{$...}`, comment nhiều dòng và khối `asm..end`.
 - Trong `pascal_ide`: mở từ menu **Edit → Chuẩn hóa định dạng mã nguồn (`pasfmt`)** để format tab hiện tại, tự nạp lại nội dung giữ nguyên con trỏ và chạy kiểm tra lại ngay.
 
 ### Lớp 2 — Cổng kiểm tra trước Commit & Runtime (`pre-commit` + `run_tests.ps1`)

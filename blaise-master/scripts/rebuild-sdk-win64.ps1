@@ -2,9 +2,9 @@ param(
   [string]$CompilerExe = '',
   [string]$SdkRoot = 'D:\projects\pascal\blaise\release\pascal-win64',
   [string]$GuiRoot = 'D:\projects\pascal\blaise\gui',
-  [string]$UiLibsRoot = 'D:\projects\pascal\blaise\ui_libs',
-  [string]$DbRoot = 'D:\projects\pascal\blaise\db',
-  [string]$DelphiRoot = 'D:\projects\pascal\blaise\delphi_compat',
+  [string]$UiLibsRoot = 'D:\projects\pascal\blaise\libs',
+  [string]$DbRoot = 'D:\projects\pascal\blaise\libs\db',
+  [string]$DelphiRoot = 'D:\projects\pascal\blaise\libs\delphi_compat',
   [switch]$WithDebugLibs
 )
 

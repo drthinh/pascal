@@ -38,7 +38,7 @@ uses
   db;
 
 type
-  TFileStudioForm = class(TForm)
+  TFileStudioForm = class (TForm)
   public
     RootDock: TUiDockLayout;
     TopCard: TFlatCard;

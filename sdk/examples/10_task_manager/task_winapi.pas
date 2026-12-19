@@ -20,29 +20,29 @@ const
   PROCESS_SET_INFORMATION = $0200;
   PROCESS_SUSPEND_RESUME = $0800;
 
-  IDLE_PRIORITY_CLASS         = $00000040;
+  IDLE_PRIORITY_CLASS = $00000040;
   BELOW_NORMAL_PRIORITY_CLASS = $00004000;
-  NORMAL_PRIORITY_CLASS       = $00000020;
+  NORMAL_PRIORITY_CLASS = $00000020;
   ABOVE_NORMAL_PRIORITY_CLASS = $00008000;
-  HIGH_PRIORITY_CLASS         = $00000080;
-  REALTIME_PRIORITY_CLASS     = $00000100;
+  HIGH_PRIORITY_CLASS = $00000080;
+  REALTIME_PRIORITY_CLASS = $00000100;
 
-  SC_MANAGER_CONNECT           = $0001;
+  SC_MANAGER_CONNECT = $0001;
   SC_MANAGER_ENUMERATE_SERVICE = $0004;
-  SERVICE_QUERY_STATUS         = $0004;
-  SERVICE_START                = $0010;
-  SERVICE_STOP                 = $0020;
-  SERVICE_CONTROL_STOP         = $00000001;
-  SC_ENUM_PROCESS_INFO         = 0;
-  SERVICE_WIN32                = $00000030;
-  SERVICE_STATE_ALL            = $00000003;
-  SERVICE_STOPPED              = $00000001;
-  SERVICE_START_PENDING        = $00000002;
-  SERVICE_STOP_PENDING         = $00000003;
-  SERVICE_RUNNING              = $00000004;
-  SERVICE_PAUSED               = $00000007;
+  SERVICE_QUERY_STATUS = $0004;
+  SERVICE_START = $0010;
+  SERVICE_STOP = $0020;
+  SERVICE_CONTROL_STOP = $00000001;
+  SC_ENUM_PROCESS_INFO = 0;
+  SERVICE_WIN32 = $00000030;
+  SERVICE_STATE_ALL = $00000003;
+  SERVICE_STOPPED = $00000001;
+  SERVICE_START_PENDING = $00000002;
+  SERVICE_STOP_PENDING = $00000003;
+  SERVICE_RUNNING = $00000004;
+  SERVICE_PAUSED = $00000007;
 
-  IF_TYPE_SOFTWARE_LOOPBACK    = 24;
+  IF_TYPE_SOFTWARE_LOOPBACK = 24;
 
 type
   TFileTime = record
@@ -237,55 +237,55 @@ type
   end;
 
 function GetCurrentProcess(): Pointer; cdecl;
-  external 'kernel32' name 'GetCurrentProcess';
+external 'kernel32' name 'GetCurrentProcess';
 function GetCurrentProcessId(): UInt32; cdecl;
-  external 'kernel32' name 'GetCurrentProcessId';
+external 'kernel32' name 'GetCurrentProcessId';
 function GetTickCount64(): UInt64; cdecl;
-  external 'kernel32' name 'GetTickCount64';
+external 'kernel32' name 'GetTickCount64';
 function GetSystemTimes(AIdle, AKernel, AUser: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetSystemTimes';
+external 'kernel32' name 'GetSystemTimes';
 function GlobalMemoryStatusEx(ABuf: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GlobalMemoryStatusEx';
+external 'kernel32' name 'GlobalMemoryStatusEx';
 function K32GetPerformanceInfo(APerfInfo: Pointer; ACb: UInt32): Int32; cdecl;
-  external 'kernel32' name 'K32GetPerformanceInfo';
+external 'kernel32' name 'K32GetPerformanceInfo';
 function GetSystemInfo(ASysInfo: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetSystemInfo';
+external 'kernel32' name 'GetSystemInfo';
 function GetComputerNameW(ABuf: Pointer; ASizePtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetComputerNameW';
+external 'kernel32' name 'GetComputerNameW';
 
 function CreateToolhelp32Snapshot(ADwFlags, ATh32Pid: UInt32): Pointer; cdecl;
-  external 'kernel32' name 'CreateToolhelp32Snapshot';
+external 'kernel32' name 'CreateToolhelp32Snapshot';
 function Process32FirstW(AHSnap, APePtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'Process32FirstW';
+external 'kernel32' name 'Process32FirstW';
 function Process32NextW(AHSnap, APePtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'Process32NextW';
+external 'kernel32' name 'Process32NextW';
 function OpenProcess(AAccess: UInt32; AInherit: Int32; APid: UInt32): Pointer; cdecl;
-  external 'kernel32' name 'OpenProcess';
+external 'kernel32' name 'OpenProcess';
 function GetProcessTimes(AHProc, ACreat, AExit, AKernel, AUser: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetProcessTimes';
+external 'kernel32' name 'GetProcessTimes';
 function K32GetProcessMemoryInfo(AHProc, APmc: Pointer; ACb: UInt32): Int32; cdecl;
-  external 'kernel32' name 'K32GetProcessMemoryInfo';
+external 'kernel32' name 'K32GetProcessMemoryInfo';
 function GetProcessIoCounters(AHProc, AIoCounters: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetProcessIoCounters';
+external 'kernel32' name 'GetProcessIoCounters';
 function GetProcessHandleCount(AHProc, ACountPtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'GetProcessHandleCount';
+external 'kernel32' name 'GetProcessHandleCount';
 function IsWow64Process(AHProc, AResultPtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'IsWow64Process';
+external 'kernel32' name 'IsWow64Process';
 function ProcessIdToSessionId(APid: UInt32; ASessionIdPtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'ProcessIdToSessionId';
+external 'kernel32' name 'ProcessIdToSessionId';
 function QueryFullProcessImageNameW(AHProc: Pointer; ADwFlags: UInt32;
   ABuf, ASizePtr: Pointer): Int32; cdecl;
-  external 'kernel32' name 'QueryFullProcessImageNameW';
+external 'kernel32' name 'QueryFullProcessImageNameW';
 function GetPriorityClass(AHProc: Pointer): UInt32; cdecl;
-  external 'kernel32' name 'GetPriorityClass';
+external 'kernel32' name 'GetPriorityClass';
 function SetPriorityClass(AHProc: Pointer; ADwPriority: UInt32): Int32; cdecl;
-  external 'kernel32' name 'SetPriorityClass';
+external 'kernel32' name 'SetPriorityClass';
 function TerminateProcess(AHProc: Pointer; AExitCode: UInt32): Int32; cdecl;
-  external 'kernel32' name 'TerminateProcess';
+external 'kernel32' name 'TerminateProcess';
 function DeleteFileW(AFileName: Pointer): Int32; cdecl;
-  external 'kernel32' name 'DeleteFileW';
+external 'kernel32' name 'DeleteFileW';
 function GetTempPathW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
-  external 'kernel32' name 'GetTempPathW';
+external 'kernel32' name 'GetTempPathW';
 
 function PriorityClassToStr(APri: UInt32): string;
 function ServiceStateToStr(AState: UInt32): string;
@@ -338,12 +338,12 @@ end;
 function PriorityClassToStr(APri: UInt32): string;
 begin
   case APri of
-    IDLE_PRIORITY_CLASS:         Result := 'Idle';
+    IDLE_PRIORITY_CLASS: Result := 'Idle';
     BELOW_NORMAL_PRIORITY_CLASS: Result := 'Below Normal';
-    NORMAL_PRIORITY_CLASS:       Result := 'Normal';
+    NORMAL_PRIORITY_CLASS: Result := 'Normal';
     ABOVE_NORMAL_PRIORITY_CLASS: Result := 'Above Normal';
-    HIGH_PRIORITY_CLASS:         Result := 'High';
-    REALTIME_PRIORITY_CLASS:     Result := 'Realtime';
+    HIGH_PRIORITY_CLASS: Result := 'High';
+    REALTIME_PRIORITY_CLASS: Result := 'Realtime';
   else
     Result := 'Protected';
   end;
@@ -352,11 +352,11 @@ end;
 function ServiceStateToStr(AState: UInt32): string;
 begin
   case AState of
-    SERVICE_RUNNING:       Result := 'Running';
-    SERVICE_STOPPED:       Result := 'Stopped';
-    SERVICE_PAUSED:        Result := 'Paused';
+    SERVICE_RUNNING: Result := 'Running';
+    SERVICE_STOPPED: Result := 'Stopped';
+    SERVICE_PAUSED: Result := 'Paused';
     SERVICE_START_PENDING: Result := 'Starting';
-    SERVICE_STOP_PENDING:  Result := 'Stopping';
+    SERVICE_STOP_PENDING: Result := 'Stopping';
   else
     Result := 'Pending';
   end;
@@ -397,10 +397,10 @@ begin
     Match := True;
     for J := 0 to NLen - 1 do
       if UH[I + J] <> UN[J] then
-      begin
-        Match := False;
-        Break;
-      end;
+    begin
+      Match := False;
+      Break;
+    end;
     if Match then Exit(True);
   end;
   Result := False;
@@ -443,9 +443,9 @@ end;
 procedure SampleNetOctets(out ATotIn, ATotOut: UInt64);
 const
   IFROW_STRIDE = 860;
-  OFF_TYPE     = 516;
-  OFF_INOCT    = 552;
-  OFF_OUTOCT   = 576;
+  OFF_TYPE = 516;
+  OFF_INOCT = 552;
+  OFF_OUTOCT = 576;
 var
   HMod, PFn: Pointer;
   Fn: TGetIfTableFn;
@@ -617,11 +617,11 @@ var
 begin
   for I := 0 to Length(APrevList) - 1 do
     if APrevList[I].Pid = APid then
-    begin
-      APrevTime := APrevList[I].ProcTime100Ns;
-      APrevIo := APrevList[I].IoTotalBytes;
-      Exit(True);
-    end;
+  begin
+    APrevTime := APrevList[I].ProcTime100Ns;
+    APrevIo := APrevList[I].IoTotalBytes;
+    Exit(True);
+  end;
   APrevTime := 0;
   APrevIo := 0;
   Result := False;
@@ -763,49 +763,49 @@ begin
   Cmp := 0;
   case ASortCol of
     0: begin { Name }
-         if UpperAsciiStr(A.Name) < UpperAsciiStr(B.Name) then Cmp := -1
-         else if UpperAsciiStr(A.Name) > UpperAsciiStr(B.Name) then Cmp := 1;
-       end;
+      if UpperAsciiStr(A.Name) < UpperAsciiStr(B.Name) then Cmp := -1
+      else if UpperAsciiStr(A.Name) > UpperAsciiStr(B.Name) then Cmp := 1;
+    end;
     1: begin { PID }
-         if A.Pid < B.Pid then Cmp := -1
-         else if A.Pid > B.Pid then Cmp := 1;
-       end;
+      if A.Pid < B.Pid then Cmp := -1
+      else if A.Pid > B.Pid then Cmp := 1;
+    end;
     2: begin { Status }
-         if (not A.Suspended) and B.Suspended then Cmp := -1
-         else if A.Suspended and (not B.Suspended) then Cmp := 1;
-       end;
+      if (not A.Suspended) and B.Suspended then Cmp := -1
+      else if A.Suspended and (not B.Suspended) then Cmp := 1;
+    end;
     3: begin { CPU % }
-         if A.CpuPercentX10 < B.CpuPercentX10 then Cmp := -1
-         else if A.CpuPercentX10 > B.CpuPercentX10 then Cmp := 1;
-       end;
+      if A.CpuPercentX10 < B.CpuPercentX10 then Cmp := -1
+      else if A.CpuPercentX10 > B.CpuPercentX10 then Cmp := 1;
+    end;
     4: begin { Memory PrivateKB }
-         if A.PrivateKB < B.PrivateKB then Cmp := -1
-         else if A.PrivateKB > B.PrivateKB then Cmp := 1;
-       end;
+      if A.PrivateKB < B.PrivateKB then Cmp := -1
+      else if A.PrivateKB > B.PrivateKB then Cmp := 1;
+    end;
     5: begin { I/O Rate }
-         if A.IoRateKBps < B.IoRateKBps then Cmp := -1
-         else if A.IoRateKBps > B.IoRateKBps then Cmp := 1;
-       end;
+      if A.IoRateKBps < B.IoRateKBps then Cmp := -1
+      else if A.IoRateKBps > B.IoRateKBps then Cmp := 1;
+    end;
     6: begin { Threads }
-         if A.Threads < B.Threads then Cmp := -1
-         else if A.Threads > B.Threads then Cmp := 1;
-       end;
+      if A.Threads < B.Threads then Cmp := -1
+      else if A.Threads > B.Threads then Cmp := 1;
+    end;
     7: begin { Handles }
-         if A.Handles < B.Handles then Cmp := -1
-         else if A.Handles > B.Handles then Cmp := 1;
-       end;
+      if A.Handles < B.Handles then Cmp := -1
+      else if A.Handles > B.Handles then Cmp := 1;
+    end;
     8: begin { Arch }
-         if (not A.IsWow64) and B.IsWow64 then Cmp := -1
-         else if A.IsWow64 and (not B.IsWow64) then Cmp := 1;
-       end;
+      if (not A.IsWow64) and B.IsWow64 then Cmp := -1
+      else if A.IsWow64 and (not B.IsWow64) then Cmp := 1;
+    end;
     9: begin { Priority }
-         if A.PriorityClass < B.PriorityClass then Cmp := -1
-         else if A.PriorityClass > B.PriorityClass then Cmp := 1;
-       end;
+      if A.PriorityClass < B.PriorityClass then Cmp := -1
+      else if A.PriorityClass > B.PriorityClass then Cmp := 1;
+    end;
     10: begin { Session }
-          if A.SessionId < B.SessionId then Cmp := -1
-          else if A.SessionId > B.SessionId then Cmp := 1;
-        end;
+      if A.SessionId < B.SessionId then Cmp := -1
+      else if A.SessionId > B.SessionId then Cmp := 1;
+    end;
   else
     begin { Image Path }
       if UpperAsciiStr(A.ExePath) < UpperAsciiStr(B.ExePath) then Cmp := -1

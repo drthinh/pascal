@@ -75,7 +75,7 @@ try {
   Write-Host ("pascal.exe (WIN64_ONLY -Oz): {0} bytes | 0 non-Win64 units included" -f (Get-Item $ReleasePascal).Length)
 
   Write-Host "=== 3. Rebuilding 10 SDK static libraries (Release -Oz + Debug -O0/OPDF) & blaise.cfg ==="
-  & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs
+  & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs -GuiRoot $GuiRoot -UiLibsRoot (Join-Path $Workspace 'libs') -DbRoot (Join-Path $Workspace 'libs\db') -DelphiRoot (Join-Path $Workspace 'libs\delphi_compat')
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
   $CfgText = "rtl-lib=../lib`ndebug-lib=../lib-debug`ndocs-dir=../docs`ndocs-html=../docs/html`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"

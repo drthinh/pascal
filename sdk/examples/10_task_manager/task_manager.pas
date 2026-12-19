@@ -229,6 +229,20 @@ type
     function RunSelfTest(): Boolean;
   end;
 
+function LoadAppIcon(const AFile: string): Pointer;
+var
+  WPath: TWideBuf;
+  HIcon: Pointer;
+begin
+  WPath := Utf8ToWide(AFile);
+  HIcon := LoadImageW(nil, WidePtr(WPath), IMAGE_ICON, 16, 16,
+    LR_LOADFROMFILE or LR_DEFAULTSIZE);
+  if HIcon = nil then
+    { Fallback: system application icon }
+    HIcon := LoadIconW(nil, UInt64(IDI_APPLICATION));
+  Result := HIcon;
+end;
+
 function FmtCpuX10(AV: Int32): string;
 begin
   Result := IntToStrTiny(AV div 10) + '.' + IntToStrTiny(AV mod 10) + '%';
@@ -570,10 +584,10 @@ begin
 
   { Icon danh sách cho loại tiến trình & trạng thái ghim }
   FProcIcons := TImageList.Create(Self);
-  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('user.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
-  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('system.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
-  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('service.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
-  FProcIcons.AddIcon(LoadImageW(nil, WidePtr(Utf8ToWide('unknown.ico')), IMAGE_ICON, 16, 16, LR_LOADFROMFILE or LR_DEFAULTSIZE));
+  FProcIcons.AddIcon(LoadAppIcon('user.ico'));
+  FProcIcons.AddIcon(LoadAppIcon('system.ico'));
+  FProcIcons.AddIcon(LoadAppIcon('service.ico'));
+  FProcIcons.AddIcon(LoadAppIcon('unknown.ico'));
   FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }

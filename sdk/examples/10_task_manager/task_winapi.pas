@@ -1248,9 +1248,11 @@ begin
   for I := 0 to Count - 1 do
   begin
     Row := Base + 4 + UInt32(I) * 24;
-    Item.LocalAddr := FormatIpv4(PUInt32(Row)^);
-    Item.RemoteAddr := FormatIpv4(PUInt32(Row + 8)^);
-    State := PUInt32(Row + 16)^;
+    State := PUInt32(Row)^;          { dwState }
+    Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr }
+    Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort }
+    Item.RemoteAddr := FormatIpv4(PUInt32(Row + 12)^); { dwRemoteAddr }
+    Item.RemotePort := PUInt32(Row + 16)^;             { dwRemotePort }
     case State of
       1: Item.State := ncsClosed;
       2: Item.State := ncsListen;
@@ -1267,10 +1269,8 @@ begin
     else
       Item.State := ncsUnknown;
     end;
-    Pid := PUInt32(Row + 20)^;
+    Pid := PUInt32(Row + 20)^;       { dwOwningPid }
     Item.OwningPid := Pid;
-    Item.LocalPort := PUInt32(Row + 4)^;
-    Item.RemotePort := PUInt32(Row + 12)^;
     Item.ProcessName := '';
     if Pid > 0 then
     begin

@@ -1245,8 +1245,9 @@ begin
   if Err <> 0 then Exit;
   Base := @Buf[0];
   Count := PUInt32(Base)^;
-  { Defensive: buffer must hold header + at least one row }
+  { Defensive: buffer must hold header + at least one row; Count must fit }
   if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then Exit;
+  if UInt64(Count) * 24 + 4 > UInt64(Size) then Count := (Size - 4) div 24;
   SetLength(AOut, Int(Count));
   for I := 0 to Count - 1 do
   begin

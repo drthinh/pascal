@@ -44,6 +44,8 @@ const
 
 function GetFocus(): Pointer; cdecl;
 external 'user32' name 'GetFocus';
+function DrawMenuBar(AHwnd: Pointer): Int32; cdecl;
+external 'user32' name 'DrawMenuBar';
 
 type
   TShownProcRow = record
@@ -466,21 +468,38 @@ end;
 
 procedure TTaskMgrForm.RefreshUI;
 begin
-  BuildMenus();
+  { Detach old menu from window handle before freeing }
+  if Self.Menu <> nil then
+    Self.Menu := nil;
+  { Free old popup menu }
+  if FProcMenu <> nil then
+  begin
+    FProcMenu.Free();
+    FProcMenu := nil;
+  end;
+  { Free old tabs before building new ones }
   if FTabs <> nil then
   begin
-    while FTabs.PageCount() > 0 do
-      FTabs.RemovePage(0);
+    FTabs.Free();
+    FTabs := nil;
   end;
+  BuildMenus();
   BuildTabs();
   LayoutPerfTab();
   LayoutNetworkTab();
   LayoutServicesTab();
   LayoutStartupTab();
   LayoutSysTab();
+  { Attach new menu to window handle and refresh the bar }
+  Self.Menu := FMenu;
+  if HandleNeeded() <> nil then
+    DrawMenuBar(HandleNeeded());
 end;
 
 procedure TTaskMgrForm.BuildTabs;
+var
+  I: Int32;
+  HIcon: Pointer;
 begin
   FTabs := TPageControl.Create(Self);
   FTabs.Parent := Self;
@@ -600,10 +619,14 @@ begin
 
   { Icon danh sách cho loại tiến trình & trạng thái ghim (nhúng qua rcc trong app.rc) }
   FProcIcons := TImageList.Create(Self);
-  FProcIcons.AddIcon(LoadResIcon(101)); { user }
-  FProcIcons.AddIcon(LoadResIcon(102)); { system }
-  FProcIcons.AddIcon(LoadResIcon(103)); { service }
-  FProcIcons.AddIcon(LoadResIcon(104)); { unknown }
+  for I := 101 to 104 do
+  begin
+    HIcon := LoadResIcon(UInt16(I));
+    if HIcon <> nil then
+      FProcIcons.AddIcon(HIcon)
+    else
+      FProcIcons.AddIcon(LoadIconW(nil, UInt64(IDI_APPLICATION)));
+  end;
   FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }
@@ -1245,7 +1268,7 @@ begin
       end
       else
       begin
-        IconIdx := Ord(RowData.Kind);
+        IconIdx := Ord(NextRows[I].Kind);
         J := FLvProcs.AddRowImage(NextRows[I].Cols[0], IconIdx);
         for K := 1 to PROC_COLS - 1 do
           FLvProcs.SetSubItem(J, K, NextRows[I].Cols[K]);
@@ -1418,6 +1441,7 @@ begin
     if not FSysLoaded then
     begin
       RefreshSysVle();
+      FSysLoaded := True;
       _MemTrimCaches();
     end;
   end;

@@ -1226,6 +1226,7 @@ var
   Count, I: UInt32;
   Base: Pointer;
   Row: Pointer;
+  RowOff: UInt32;
   Pid: UInt32;
   State: UInt32;
   Item: TNetConnection;
@@ -1249,9 +1250,10 @@ begin
   SetLength(AOut, Int(Count));
   for I := 0 to Count - 1 do
   begin
-    Row := Base + 4 + UInt32(I) * 24;
-    { Bounds-check each row read }
-    if UInt32(Row) - UInt32(Base) + 24 > Size then Break;
+    { Row offset from buffer start: header(4) + I * row(24) }
+    RowOff := 4 + UInt32(I) * 24;
+    if RowOff + 24 > Size then Break;
+    Row := Pointer(UInt64(Base) + RowOff);
     State := PUInt32(Row)^;          { dwState }
     Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr }
     Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort }

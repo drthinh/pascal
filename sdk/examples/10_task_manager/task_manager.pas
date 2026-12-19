@@ -61,6 +61,9 @@ type
     FMnuLangEn, FMnuLangVi: TMenuItem;
     FMLang: TMenuItem;
     FMnuTop, FMnuSpdFast, FMnuSpdNorm, FMnuSpdLow, FMnuSpdPause: TMenuItem;
+    FMnuFileRunNewTask, FMnuFileExportCsv, FMnuFileTrimMem, FMnuFileExit: TMenuItem;
+    FMnuViewRefresh, FMnuHelpAbout: TMenuItem;
+    FMnuCtxEndTask, FMnuCtxEndTree, FMnuCtxOpenLoc, FMnuCtxRefresh: TMenuItem;
     FProcMenu: TPopupMenu;
     FMnuCtxSuspend, FMnuCtxPin: TMenuItem;
     FMnuCtxKillLock: TMenuItem;
@@ -221,6 +224,7 @@ type
     procedure HandleSpeedPause(Sender: TObject);
     procedure HandleLangEnClick(Sender: TObject);
     procedure HandleLangViClick(Sender: TObject);
+    procedure RefreshUI;
     procedure HandleAboutClick(Sender: TObject);
     procedure HandleExitClick(Sender: TObject);
   public
@@ -234,7 +238,7 @@ var
   HMod: Pointer;
 begin
   HMod := GetModuleHandleW(nil);
-  Result := LoadIconW(HMod, UInt64(AResId));
+  Result := LoadImageW(HMod, Pointer(UInt64(AResId)), IMAGE_ICON, 16, 16, 0);
   if Result = nil then
     Result := LoadIconW(nil, UInt64(IDI_APPLICATION));
 end;
@@ -419,11 +423,11 @@ begin
   FMenu := TMainMenu.Create(Self);
 
   MFile := FMenu.AddMenu(L('&File', '&Tệp'));
-  MFile.AddItem(L('&Run new task...', '&Chạy tác vụ mới...'), @Self.HandleRunNewTask);
-  MFile.AddItem(L('&Export processes CSV...', '&Xuất danh sách tiến trình CSV...'), @Self.HandleExportClick);
+  FMnuFileRunNewTask := MFile.AddItem(L('&Run new task...', '&Chạy tác vụ mới...'), @Self.HandleRunNewTask);
+  FMnuFileExportCsv := MFile.AddItem(L('&Export processes CSV...', '&Xuất danh sách tiến trình CSV...'), @Self.HandleExportClick);
   MFile.AddItem(L('&Trim memory caches', '&Xoá bộ nhớ đệm'), @Self.HandleTrimMemClick);
   MFile.AddSeparator();
-  MFile.AddItem(L('E&xit', 'T&hoát'), @Self.HandleExitClick);
+  FMnuFileExit := MFile.AddItem(L('E&xit', 'T&hoát'), @Self.HandleExitClick);
 
   MOpts := FMenu.AddMenu(L('&Options', '&Tùy chọn'));
   FMnuTop := MOpts.AddItem(L('&Always on top', '&Luôn trên cùng'), @Self.HandleToggleOnTop);
@@ -441,10 +445,10 @@ begin
   else FMnuLangVi.Checked := True;
 
   MView := FMenu.AddMenu(L('&View', '&Xem'));
-  MView.AddItem(L('&Refresh now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
+  FMnuViewRefresh := MView.AddItem(L('&Refresh now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
 
   MHelp := FMenu.AddMenu(L('&Help', '&Trợ giúp'));
-  MHelp.AddItem(L('&About Task Manager', '&Giới thiệu Task Manager'), @Self.HandleAboutClick);
+  FMnuHelpAbout := MHelp.AddItem(L('&About Task Manager', '&Giới thiệu Task Manager'), @Self.HandleAboutClick);
 
   Self.Menu := FMenu;
 
@@ -458,6 +462,22 @@ begin
   FProcMenu.AddItem(L('&Open File Location', '&Mở vị trí tệp'), @Self.HandleOpenLocClick);
   FProcMenu.AddSeparator();
   FProcMenu.AddItem(L('&Refresh Now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
+end;
+
+procedure TTaskMgrForm.RefreshUI;
+begin
+  BuildMenus();
+  if FTabs <> nil then
+  begin
+    while FTabs.PageCount() > 0 do
+      FTabs.RemovePage(0);
+  end;
+  BuildTabs();
+  LayoutPerfTab();
+  LayoutNetworkTab();
+  LayoutServicesTab();
+  LayoutStartupTab();
+  LayoutSysTab();
 end;
 
 procedure TTaskMgrForm.BuildTabs;
@@ -1952,15 +1972,13 @@ end;
 procedure TTaskMgrForm.HandleLangEnClick(Sender: TObject);
 begin
   SetLang(liEnglish);
-  FMnuLangEn.Checked := True;
-  FMnuLangVi.Checked := False;
+  RefreshUI();
 end;
 
 procedure TTaskMgrForm.HandleLangViClick(Sender: TObject);
 begin
   SetLang(liVietnamese);
-  FMnuLangVi.Checked := True;
-  FMnuLangEn.Checked := False;
+  RefreshUI();
 end;
 
 procedure TTaskMgrForm.ShowModalNotice(const ATitle, AMsg: string);

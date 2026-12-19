@@ -15,6 +15,8 @@ uses
 const
   TH32CS_SNAPPROCESS = $00000002;
   PROCESS_QUERY_LIMITED_INFORMATION = $1000;
+  OPEN_ALWAYS = 4;
+  FILE_END = 2;
   PROCESS_VM_READ = $0010;
   PROCESS_TERMINATE = $0001;
   PROCESS_SET_INFORMATION = $0200;
@@ -286,6 +288,8 @@ function DeleteFileW(AFileName: Pointer): Int32; cdecl;
 external 'kernel32' name 'DeleteFileW';
 function GetTempPathW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
 external 'kernel32' name 'GetTempPathW';
+function SetFilePointer(AHFile: Pointer; ADistToMove: Int32; ADistToMoveHigh: Pointer; ADwMoveMethod: UInt32): UInt32; cdecl;
+external 'kernel32' name 'SetFilePointer';
 
 function PriorityClassToStr(APri: UInt32): string;
 function ServiceStateToStr(AState: UInt32): string;

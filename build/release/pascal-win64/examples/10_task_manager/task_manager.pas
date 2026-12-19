@@ -47,6 +47,66 @@ external 'user32' name 'GetFocus';
 function DrawMenuBar(AHwnd: Pointer): Int32; cdecl;
 external 'user32' name 'DrawMenuBar';
 
+const
+  BM_SETIMAGE = $00F7;
+  IMAGE_ICON  = 1;
+  ILD_NORMAL  = $00000000;
+
+type
+  { IconButton: TButton with an ImageList icon + Hint tooltip }
+  TIconButton = class(TButton)
+  private
+    FImageList: TImageList;
+    FImageIndex: Int32;
+    procedure SetImageList(AValue: TImageList);
+    procedure SetImageIndex(AValue: Int32);
+    procedure UpdateImage;
+  public
+    constructor Create(AOwner: TComponent); override;
+    procedure AfterCreateHandle; override;
+    property ImageList: TImageList read FImageList write SetImageList;
+    property ImageIndex: Int32 read FImageIndex write SetImageIndex;
+  end;
+
+constructor TIconButton.Create(AOwner: TComponent);
+begin
+  inherited Create(AOwner);
+  FImageIndex := -1;
+end;
+
+procedure TIconButton.AfterCreateHandle;
+begin
+  inherited AfterCreateHandle();
+  UpdateImage();
+end;
+
+procedure TIconButton.SetImageList(AValue: TImageList);
+begin
+  FImageList := AValue;
+  UpdateImage();
+end;
+
+procedure TIconButton.SetImageIndex(AValue: Int32);
+begin
+  FImageIndex := AValue;
+  UpdateImage();
+end;
+
+function ImageList_GetIcon(Himl: Pointer; I: Int32; Flags: UInt32): Pointer; cdecl;
+external 'comctl32' name 'ImageList_GetIcon';
+
+procedure TIconButton.UpdateImage;
+var
+  HIcon: Pointer;
+begin
+  if HandleNeeded() = nil then Exit;
+  if (FImageList <> nil) and (FImageIndex >= 0) then
+  begin
+    HIcon := ImageList_GetIcon(FImageList.Handle, FImageIndex, ILD_NORMAL);
+    SendMessageW(HandleNeeded(), BM_SETIMAGE, UInt64(IMAGE_ICON), Int64(HIcon));
+  end;
+end;
+
 type
   TShownProcRow = record
     Pid: UInt32;
@@ -79,15 +139,15 @@ type
     FLblSearch: TLabel;
     FEdtFilter: TEdit;
     FCmbPri: TComboBox;
-    FBtnSetPri: TButton;
-    FBtnSuspend: TButton;
-    FBtnPin: TButton;
-    FBtnKillLock: TButton;
-    FBtnEndTask: TButton;
-    FBtnEndTree: TButton;
-    FBtnOpenLoc: TButton;
-    FBtnExport: TButton;
-    FBtnRefresh: TButton;
+    FBtnSetPri: TIconButton;
+    FBtnSuspend: TIconButton;
+    FBtnPin: TIconButton;
+    FBtnKillLock: TIconButton;
+    FBtnEndTask: TIconButton;
+    FBtnEndTree: TIconButton;
+    FBtnOpenLoc: TIconButton;
+    FBtnExport: TIconButton;
+    FBtnRefresh: TIconButton;
     FLvProcs: TListView;
     FProcIcons: TImageList;
     FPinnedCache: array of UInt32;
@@ -543,66 +603,114 @@ begin
   FCmbPri.Items.Add('Idle');
   FCmbPri.ItemIndex := 0;
 
-  FBtnSetPri := TButton.Create(Self);
+  { Create the process-icon ImageList first so buttons can reference it }
+  FProcIcons := TImageList.Create(Self);
+  for I := 101 to 104 do
+  begin
+    HIcon := LoadResIcon(UInt16(I));
+    if HIcon <> nil then
+      FProcIcons.AddIcon(HIcon)
+    else
+      FProcIcons.AddIcon(LoadIconW(nil, UInt64(IDI_APPLICATION)));
+  end;
+
+  { Icon mapping: index in FProcIcons -> process kind (0=user,1=system,2=service,3=unknown) }
+  FBtnSetPri := TIconButton.Create(Self);
   FBtnSetPri.Parent := FTopBar;
   FBtnSetPri.SetBounds(326, 8, 66, 25);
   FBtnSetPri.Caption := L('Set Pri', 'Đặt Độ ưu tiên');
+  FBtnSetPri.ImageList := FProcIcons;
+  FBtnSetPri.ImageIndex := 0;
+  FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
+  FBtnSetPri.ShowHint := True;
   FBtnSetPri.Cursor := crHandPoint;
   FBtnSetPri.OnClick := @Self.HandleSetPriClick;
 
-  FBtnSuspend := TButton.Create(Self);
+  FBtnSuspend := TIconButton.Create(Self);
   FBtnSuspend.Parent := FTopBar;
   FBtnSuspend.SetBounds(398, 8, 76, 25);
   FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
+  FBtnSuspend.ImageList := FProcIcons;
+  FBtnSuspend.ImageIndex := 1;
+  FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
+  FBtnSuspend.ShowHint := True;
   FBtnSuspend.Cursor := crHandPoint;
   FBtnSuspend.OnClick := @Self.HandleSuspendToggleClick;
 
-  FBtnPin := TButton.Create(Self);
+  FBtnPin := TIconButton.Create(Self);
   FBtnPin.Parent := FTopBar;
   FBtnPin.SetBounds(480, 8, 70, 25);
   FBtnPin.Caption := L('Pin', 'Ghim');
+  FBtnPin.ImageList := FProcIcons;
+  FBtnPin.ImageIndex := 2;
+  FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
+  FBtnPin.ShowHint := True;
   FBtnPin.Cursor := crHandPoint;
   FBtnPin.OnClick := @Self.HandlePinToggleClick;
 
-  FBtnKillLock := TButton.Create(Self);
+  FBtnKillLock := TIconButton.Create(Self);
   FBtnKillLock.Parent := FTopBar;
   FBtnKillLock.SetBounds(556, 8, 82, 25);
   FBtnKillLock.Caption := L('Kill Lock', 'Tìm khóa');
+  FBtnKillLock.ImageList := FProcIcons;
+  FBtnKillLock.ImageIndex := 3;
+  FBtnKillLock.Hint := L('Find file lock', 'Tìm ứng dụng khóa tệp');
+  FBtnKillLock.ShowHint := True;
   FBtnKillLock.Cursor := crHandPoint;
   FBtnKillLock.OnClick := @Self.HandleKillLockClick;
 
-  FBtnOpenLoc := TButton.Create(Self);
+  FBtnOpenLoc := TIconButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
   FBtnOpenLoc.SetBounds(642, 8, 76, 25);
   FBtnOpenLoc.Caption := L('Location', 'Vị trí');
+  FBtnOpenLoc.ImageList := FProcIcons;
+  FBtnOpenLoc.ImageIndex := 0;
+  FBtnOpenLoc.Hint := L('Open file location', 'Mở vị trí tệp');
+  FBtnOpenLoc.ShowHint := True;
   FBtnOpenLoc.Cursor := crHandPoint;
   FBtnOpenLoc.OnClick := @Self.HandleOpenLocClick;
 
-  FBtnExport := TButton.Create(Self);
+  FBtnExport := TIconButton.Create(Self);
   FBtnExport.Parent := FTopBar;
   FBtnExport.SetBounds(724, 8, 52, 25);
   FBtnExport.Caption := L('CSV', 'CSV');
+  FBtnExport.ImageList := FProcIcons;
+  FBtnExport.ImageIndex := 1;
+  FBtnExport.Hint := L('Export processes CSV', 'Xuất danh sách tiến trình CSV');
+  FBtnExport.ShowHint := True;
   FBtnExport.Cursor := crHandPoint;
   FBtnExport.OnClick := @Self.HandleExportClick;
 
-  FBtnRefresh := TButton.Create(Self);
+  FBtnRefresh := TIconButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
   FBtnRefresh.SetBounds(782, 8, 68, 25);
   FBtnRefresh.Caption := L('Refresh', 'Làm mới');
+  FBtnRefresh.ImageList := FProcIcons;
+  FBtnRefresh.ImageIndex := 2;
+  FBtnRefresh.Hint := L('Refresh now (F5)', 'Làm mới ngay (F5)');
+  FBtnRefresh.ShowHint := True;
   FBtnRefresh.Cursor := crHandPoint;
   FBtnRefresh.OnClick := @Self.HandleRefreshNow;
 
-  FBtnEndTree := TButton.Create(Self);
+  FBtnEndTree := TIconButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
   FBtnEndTree.SetBounds(856, 8, 80, 25);
   FBtnEndTree.Caption := L('End Tree', 'Kết thúc Cây');
+  FBtnEndTree.ImageList := FProcIcons;
+  FBtnEndTree.ImageIndex := 3;
+  FBtnEndTree.Hint := L('End process tree', 'Kết thúc cây tiến trình');
+  FBtnEndTree.ShowHint := True;
   FBtnEndTree.Cursor := crHandPoint;
   FBtnEndTree.OnClick := @Self.HandleEndTreeClick;
 
-  FBtnEndTask := TButton.Create(Self);
+  FBtnEndTask := TIconButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
   FBtnEndTask.SetBounds(942, 8, 84, 25);
   FBtnEndTask.Caption := L('End Task', 'Kết thúc Tác vụ');
+  FBtnEndTask.ImageList := FProcIcons;
+  FBtnEndTask.ImageIndex := 0;
+  FBtnEndTask.Hint := L('End selected task', 'Kết thúc tác vụ đã chọn');
+  FBtnEndTask.ShowHint := True;
   FBtnEndTask.Cursor := crHandPoint;
   FBtnEndTask.OnClick := @Self.HandleEndTaskClick;
 
@@ -624,17 +732,6 @@ begin
   FLvProcs.AddColumn(9, L('Priority', 'Độ ưu tiên'), 86);
   FLvProcs.AddColumn(10, L('Session', 'Phiên'), 58);
   FLvProcs.AddColumn(11, L('Image Path', 'Đường dẫn Ảnh'), 240);
-
-  { Icon danh sách cho loại tiến trình & trạng thái ghim (nhúng qua rcc trong app.rc) }
-  FProcIcons := TImageList.Create(Self);
-  for I := 101 to 104 do
-  begin
-    HIcon := LoadResIcon(UInt16(I));
-    if HIcon <> nil then
-      FProcIcons.AddIcon(HIcon)
-    else
-      FProcIcons.AddIcon(LoadIconW(nil, UInt64(IDI_APPLICATION)));
-  end;
   FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }
@@ -1357,6 +1454,7 @@ begin
 
   FilterTxt := Trim(FEdtNetFilter.Text);
   Cap := Length(FNetCache);
+  if FLvNetConns = nil then Exit;
   FLvNetConns.BeginUpdate();
   try
     FLvNetConns.Clear();
@@ -1374,12 +1472,15 @@ begin
 
       StStr := TcpStateToStr(FNetCache[I].State);
       Row := FLvNetConns.AddRow(FNetCache[I].LocalAddr);
-      FLvNetConns.SetSubItem(Row, 1, IntToStrTiny(Int64(FNetCache[I].LocalPort)));
-      FLvNetConns.SetSubItem(Row, 2, FNetCache[I].RemoteAddr);
-      FLvNetConns.SetSubItem(Row, 3, IntToStrTiny(Int64(FNetCache[I].RemotePort)));
-      FLvNetConns.SetSubItem(Row, 4, StStr);
-      FLvNetConns.SetSubItem(Row, 5, IntToStrTiny(Int64(FNetCache[I].OwningPid)));
-      FLvNetConns.SetSubItem(Row, 6, FNetCache[I].ProcessName);
+      if Row >= 0 then
+      begin
+        FLvNetConns.SetSubItem(Row, 1, IntToStrTiny(Int64(FNetCache[I].LocalPort)));
+        FLvNetConns.SetSubItem(Row, 2, FNetCache[I].RemoteAddr);
+        FLvNetConns.SetSubItem(Row, 3, IntToStrTiny(Int64(FNetCache[I].RemotePort)));
+        FLvNetConns.SetSubItem(Row, 4, StStr);
+        FLvNetConns.SetSubItem(Row, 5, IntToStrTiny(Int64(FNetCache[I].OwningPid)));
+        FLvNetConns.SetSubItem(Row, 6, FNetCache[I].ProcessName);
+      end;
       Inc(Cnt);
     end;
   finally

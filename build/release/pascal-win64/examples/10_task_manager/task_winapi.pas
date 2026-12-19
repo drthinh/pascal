@@ -1217,6 +1217,29 @@ type
     lpnProcInfo: PPointer; lpnMuiFilesNeeded: PUInt32; plpNumMuiFiles: PUInt32): UInt32; cdecl;
   TRmEndSessionFn = function(hSession: Pointer): UInt32; cdecl;
 
+{ ========================================================================
+  Debug tracing helper - writes each step to D:\taskmgr_net_dbg.txt so the
+  exact crash point in CollectNetworkConnections can be identified on Windows.
+  ======================================================================== }
+procedure DbgTraceNet(const Msg: string);
+var
+  WPath, WMsg: TWideBuf;
+  FH: Pointer;
+  Written: UInt32;
+begin
+  WPath := Utf8ToWide('D:\taskmgr_net_dbg.txt');
+  FH := CreateFileW(WidePtr(WPath), GENERIC_WRITE, FILE_SHARE_READ, nil,
+    OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
+  if Int64(FH) = -1 then Exit;
+  try
+    SetFilePointer(FH, 0, nil, FILE_END);
+    WMsg := Utf8ToWide(Msg + #13#10);
+    WriteFile(FH, Pointer(@WMsg[0]), UInt32(Length(WMsg) * 2), @Written, nil);
+  finally
+    CloseHandle(FH);
+  end;
+end;
+
 procedure CollectNetworkConnections(out AOut: TNetConnectionList);
 const
   GETEXTENDETABLE = 'GetExtendedTcpTable';
@@ -1237,21 +1260,27 @@ var
   ProcName: string;
 begin
   SetLength(AOut, 0);
+  DbgTraceNet('CollectNetworkConnections: start');
   HMod := LoadMod('iphlpapi.dll');
-  if HMod = nil then Exit;
+  if HMod = nil then begin DbgTraceNet('CollectNetworkConnections: HMod nil'); Exit; end;
+  DbgTraceNet('CollectNetworkConnections: HMod ok');
   PFn := GetProcAddress(HMod, PChar(GETEXTENDETABLE));
-  if PFn = nil then Exit;
+  if PFn = nil then begin DbgTraceNet('CollectNetworkConnections: PFn nil'); Exit; end;
+  DbgTraceNet('CollectNetworkConnections: PFn ok');
   Size := 0;
   Err := Fn(nil, @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
-  if (Size = 0) or (Size > 16777216) then Exit;
+  DbgTraceNet('CollectNetworkConnections: first call Size=' + IntToStrTiny(Int64(Size)) + ' Err=' + IntToStrTiny(Int64(Err)));
+  if (Size = 0) or (Size > 16777216) then begin DbgTraceNet('CollectNetworkConnections: bad Size'); Exit; end;
   SetLength(Buf, Int(Size));
   Err := Fn(@Buf[0], @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
-  if Err <> 0 then Exit;
+  DbgTraceNet('CollectNetworkConnections: second call Err=' + IntToStrTiny(Int64(Err)) + ' Size=' + IntToStrTiny(Int64(Size)));
+  if Err <> 0 then begin DbgTraceNet('CollectNetworkConnections: Err <> 0'); Exit; end;
   try
     Base := @Buf[0];
     Count := PUInt32(Base)^;
+    DbgTraceNet('CollectNetworkConnections: Count=' + IntToStrTiny(Int64(Count)) + ' Size=' + IntToStrTiny(Int64(Size)));
     { Defensive: buffer must hold header + at least one row; Count must fit }
-    if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then Exit;
+    if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then begin DbgTraceNet('CollectNetworkConnections: bad Count/Size'); Exit; end;
     if UInt64(Count) * 24 + 4 > UInt64(Size) then Count := (Size - 4) div 24;
     SetLength(AOut, Int(Count));
     for I := 0 to Count - 1 do
@@ -1259,8 +1288,9 @@ begin
       { Row offset from buffer start: header(4) + I * row(24) }
       RowOff := 4 + UInt32(I) * 24;
       { Bounds-check every field read (each field is 4 bytes, row is 24 bytes) }
-      if RowOff + 24 > Size then Break;
+      if RowOff + 24 > Size then begin DbgTraceNet('CollectNetworkConnections: break at I=' + IntToStrTiny(Int64(I))); Break; end;
       Row := Pointer(UInt64(Base) + RowOff);
+      DbgTraceNet('CollectNetworkConnections: reading row I=' + IntToStrTiny(Int64(I)) + ' RowOff=' + IntToStrTiny(Int64(RowOff)));
       State := PUInt32(Row)^;          { dwState at offset 0 }
       Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr at offset 4 }
       Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort at offset 8 }
@@ -1288,6 +1318,7 @@ begin
       Item.ProcessName := '';
       if (Pid > 0) and (Pid < 4000000) then
       begin
+        DbgTraceNet('CollectNetworkConnections: getting process name for Pid=' + IntToStrTiny(Int64(Pid)));
         ProcName := ProcessNameByPid(Pid);
         Item.ProcessName := ProcName;
       end;
@@ -1295,8 +1326,10 @@ begin
     end;
   except
     { Swallow any unexpected access violation so the Network tab never crashes }
+    DbgTraceNet('CollectNetworkConnections: EXCEPTION caught');
     SetLength(AOut, 0);
   end;
+  DbgTraceNet('CollectNetworkConnections: done, count=' + IntToStrTiny(Int64(Length(AOut))));
 end;
 
 function ProcessNameByPid(APid: UInt32): string;

@@ -615,10 +615,11 @@ begin
   end;
 
   { Icon mapping: index in FProcIcons -> process kind (0=user,1=system,2=service,3=unknown) }
+  { All process-tab buttons are now icon-only with tooltip hints }
   FBtnSetPri := TIconButton.Create(Self);
   FBtnSetPri.Parent := FTopBar;
-  FBtnSetPri.SetBounds(326, 8, 66, 25);
-  FBtnSetPri.Caption := L('Set Pri', 'Đặt Độ ưu tiên');
+  FBtnSetPri.SetBounds(326, 8, 32, 32);
+  FBtnSetPri.Caption := '';
   FBtnSetPri.ImageList := FProcIcons;
   FBtnSetPri.ImageIndex := 0;
   FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
@@ -628,8 +629,8 @@ begin
 
   FBtnSuspend := TIconButton.Create(Self);
   FBtnSuspend.Parent := FTopBar;
-  FBtnSuspend.SetBounds(398, 8, 76, 25);
-  FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
+  FBtnSuspend.SetBounds(364, 8, 32, 32);
+  FBtnSuspend.Caption := '';
   FBtnSuspend.ImageList := FProcIcons;
   FBtnSuspend.ImageIndex := 1;
   FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
@@ -639,8 +640,8 @@ begin
 
   FBtnPin := TIconButton.Create(Self);
   FBtnPin.Parent := FTopBar;
-  FBtnPin.SetBounds(480, 8, 70, 25);
-  FBtnPin.Caption := L('Pin', 'Ghim');
+  FBtnPin.SetBounds(402, 8, 32, 32);
+  FBtnPin.Caption := '';
   FBtnPin.ImageList := FProcIcons;
   FBtnPin.ImageIndex := 2;
   FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
@@ -650,8 +651,8 @@ begin
 
   FBtnKillLock := TIconButton.Create(Self);
   FBtnKillLock.Parent := FTopBar;
-  FBtnKillLock.SetBounds(556, 8, 82, 25);
-  FBtnKillLock.Caption := L('Kill Lock', 'Tìm khóa');
+  FBtnKillLock.SetBounds(440, 8, 32, 32);
+  FBtnKillLock.Caption := '';
   FBtnKillLock.ImageList := FProcIcons;
   FBtnKillLock.ImageIndex := 3;
   FBtnKillLock.Hint := L('Find file lock', 'Tìm ứng dụng khóa tệp');
@@ -661,8 +662,8 @@ begin
 
   FBtnOpenLoc := TIconButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
-  FBtnOpenLoc.SetBounds(642, 8, 76, 25);
-  FBtnOpenLoc.Caption := L('Location', 'Vị trí');
+  FBtnOpenLoc.SetBounds(478, 8, 32, 32);
+  FBtnOpenLoc.Caption := '';
   FBtnOpenLoc.ImageList := FProcIcons;
   FBtnOpenLoc.ImageIndex := 0;
   FBtnOpenLoc.Hint := L('Open file location', 'Mở vị trí tệp');
@@ -672,8 +673,8 @@ begin
 
   FBtnExport := TIconButton.Create(Self);
   FBtnExport.Parent := FTopBar;
-  FBtnExport.SetBounds(724, 8, 52, 25);
-  FBtnExport.Caption := L('CSV', 'CSV');
+  FBtnExport.SetBounds(516, 8, 32, 32);
+  FBtnExport.Caption := '';
   FBtnExport.ImageList := FProcIcons;
   FBtnExport.ImageIndex := 1;
   FBtnExport.Hint := L('Export processes CSV', 'Xuất danh sách tiến trình CSV');
@@ -683,8 +684,8 @@ begin
 
   FBtnRefresh := TIconButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
-  FBtnRefresh.SetBounds(782, 8, 68, 25);
-  FBtnRefresh.Caption := L('Refresh', 'Làm mới');
+  FBtnRefresh.SetBounds(554, 8, 32, 32);
+  FBtnRefresh.Caption := '';
   FBtnRefresh.ImageList := FProcIcons;
   FBtnRefresh.ImageIndex := 2;
   FBtnRefresh.Hint := L('Refresh now (F5)', 'Làm mới ngay (F5)');
@@ -694,8 +695,8 @@ begin
 
   FBtnEndTree := TIconButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
-  FBtnEndTree.SetBounds(856, 8, 80, 25);
-  FBtnEndTree.Caption := L('End Tree', 'Kết thúc Cây');
+  FBtnEndTree.SetBounds(592, 8, 32, 32);
+  FBtnEndTree.Caption := '';
   FBtnEndTree.ImageList := FProcIcons;
   FBtnEndTree.ImageIndex := 3;
   FBtnEndTree.Hint := L('End process tree', 'Kết thúc cây tiến trình');
@@ -705,8 +706,8 @@ begin
 
   FBtnEndTask := TIconButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
-  FBtnEndTask.SetBounds(942, 8, 84, 25);
-  FBtnEndTask.Caption := L('End Task', 'Kết thúc Tác vụ');
+  FBtnEndTask.SetBounds(630, 8, 32, 32);
+  FBtnEndTask.Caption := '';
   FBtnEndTask.ImageList := FProcIcons;
   FBtnEndTask.ImageIndex := 0;
   FBtnEndTask.Hint := L('End selected task', 'Kết thúc tác vụ đã chọn');

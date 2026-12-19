@@ -33,6 +33,7 @@ uses
   gui.forms,
   gui.shell,
   gui,
+  task_lang,
   task_winapi;
 
 const
@@ -48,6 +49,8 @@ type
   TShownProcRow = record
     Pid: UInt32;
     Suspended: Boolean;
+    Pinned: Boolean;
+    Kind: TProcKind;
     ExePath: string;
     Cols: array[0..PROC_COLS - 1] of string;
   end;
@@ -55,12 +58,15 @@ type
   TTaskMgrForm = class (TForm)
   private
     FMenu: TMainMenu;
+    FMnuLangEn, FMnuLangVi: TMenuItem;
+    FMLang: TMenuItem;
     FMnuTop, FMnuSpdFast, FMnuSpdNorm, FMnuSpdLow, FMnuSpdPause: TMenuItem;
     FProcMenu: TPopupMenu;
-    FMnuCtxSuspend: TMenuItem;
+    FMnuCtxSuspend, FMnuCtxPin: TMenuItem;
+    FMnuCtxKillLock: TMenuItem;
     FStatus: TStatusBar;
     FTabs: TPageControl;
-    FTabProcs, FTabPerf, FTabServices, FTabSys: TTabSheet;
+    FTabProcs, FTabNet, FTabPerf, FTabServices, FTabStartup, FTabSys: TTabSheet;
     FTimer: TTimer;
 
     { Tab 1: Processes }
@@ -70,18 +76,32 @@ type
     FCmbPri: TComboBox;
     FBtnSetPri: TButton;
     FBtnSuspend: TButton;
+    FBtnPin: TButton;
+    FBtnKillLock: TButton;
     FBtnEndTask: TButton;
     FBtnEndTree: TButton;
     FBtnOpenLoc: TButton;
     FBtnExport: TButton;
     FBtnRefresh: TButton;
     FLvProcs: TListView;
+    FPinnedCache: array of UInt32;
+    FPinnedLoaded: Boolean;
 
     { Tab 2: Performance (Direct Canvas rendering — zero persistent TBitmap DIBs) }
     FPbCpu, FPbMem, FPbIo, FPbNet: TPaintBox;
     FLblCpuHead, FLblMemHead, FLblIoHead, FLblNetHead, FLblPerfStats: TLabel;
 
-    { Tab 3: Services (Lazy-loaded) }
+    { Tab 3: Network Connections (new) }
+    FNetBar: TPanel;
+    FLblNetFilter: TLabel;
+    FEdtNetFilter: TEdit;
+    FBtnRefreshNet: TButton;
+    FBtnExportNet: TButton;
+    FLvNetConns: TListView;
+    FNetCache: TNetConnectionList;
+    FNetLoaded: Boolean;
+
+    { Tab 4: Services (Lazy-loaded) }
     FSvcBar: TPanel;
     FLblSvcSearch: TLabel;
     FEdtSvcFilter: TEdit;
@@ -92,14 +112,20 @@ type
     FShownSvcNames: array of string;
     FServicesLoaded: Boolean;
 
-    { Tab 4: Startup & System (Startup Lazy-loaded) }
+    { Tab 5: Startup (Lazy-loaded) }
     FStartupBar: TPanel;
     FLblStartupHead: TLabel;
     FBtnStartupLoc, FBtnStartupReload: TButton;
     FLvStartup: TListView;
-    FVleSys: TValueListEditor;
     FStartupCache: TStartupList;
     FStartupLoaded: Boolean;
+
+    { Tab 6: System (Lazy-loaded) }
+    FSysBar: TPanel;
+    FLblSysHead: TLabel;
+    FBtnSysRefresh: TButton;
+    FVleSys: TValueListEditor;
+    FSysLoaded: Boolean;
 
     { Telemetry State }
     FCpuState: TCpuSampleState;
@@ -107,6 +133,7 @@ type
     FAllProcs: TProcList;
     FShownRows: array of TShownProcRow;
     FSuspendedPids: array of UInt32;
+    FPinnedCount: Int32;
     FSysTotalPrev: UInt64;
     FTotalIoKBps: UInt64;
     FTickCount: Int32;
@@ -127,7 +154,9 @@ type
     procedure BuildMenus;
     procedure BuildTabs;
     procedure LayoutPerfTab;
+    procedure LayoutNetworkTab;
     procedure LayoutServicesTab;
+    procedure LayoutStartupTab;
     procedure LayoutSysTab;
     procedure UpdateProcColumnHeaders;
     procedure PushHistory(ACpu, AKern, AMem, AIo, ANetR, ANetS: Int32);
@@ -136,15 +165,22 @@ type
       ALine1, AFill1, ALine2, ABorderCol: TColor; const ATitle, ASubtitle: string);
     procedure RefreshTelemetry;
     procedure RefreshProcessListView;
+    procedure RefreshNetworkListView(ARefetch: Boolean);
     procedure RefreshServicesListView(ARefetch: Boolean);
     procedure RefreshStartupListView;
-    procedure UpdateSystemVle;
+    procedure RefreshSysVle;
     procedure EnsureTabDataLoaded(ATabIdx: Int32);
     function GetSelectedPid(out AName, APath: string; out ASuspended: Boolean): UInt32;
     function IsPidSuspended(APid: UInt32): Boolean;
     procedure MarkPidSuspended(APid: UInt32; ASuspended: Boolean);
+    procedure MarkPidPinned(APid: UInt32; APinned: Boolean);
+    function IsPidPinned(APid: UInt32): Boolean;
+    function PinIconFile(APinned: Boolean): string;
+    function KindIconFile(AKind: TProcKind): string;
     function ExportProcsCsv(const APath: string): Boolean;
+    function ExportNetCsv(const APath: string): Boolean;
     procedure SetSpeedMode(AIntervalMs: UInt32; APause: Boolean; AActiveItem: TMenuItem);
+    procedure ShowModalNotice(const ATitle, AMsg: string);
 
     procedure HandleFormResize(Sender: TObject);
     procedure HandleFormKeyDown(Sender: TObject; var Key: UInt16; Shift: TShiftState);
@@ -156,9 +192,12 @@ type
     procedure HandleEndTaskClick(Sender: TObject);
     procedure HandleEndTreeClick(Sender: TObject);
     procedure HandleSuspendToggleClick(Sender: TObject);
+    procedure HandlePinToggleClick(Sender: TObject);
+    procedure HandleKillLockClick(Sender: TObject);
     procedure HandleSetPriClick(Sender: TObject);
     procedure HandleOpenLocClick(Sender: TObject);
     procedure HandleExportClick(Sender: TObject);
+    procedure HandleExportNetClick(Sender: TObject);
     procedure HandleRefreshNow(Sender: TObject);
     procedure HandleTrimMemClick(Sender: TObject);
     procedure HandleSvcFilterChange(Sender: TObject);
@@ -168,6 +207,7 @@ type
     procedure HandleSvcRestartClick(Sender: TObject);
     procedure HandleStartupLocClick(Sender: TObject);
     procedure HandleStartupReloadClick(Sender: TObject);
+    procedure HandleSysRefreshClick(Sender: TObject);
     procedure HandlePaintCpu(Sender: TObject);
     procedure HandlePaintMem(Sender: TObject);
     procedure HandlePaintIo(Sender: TObject);
@@ -178,6 +218,8 @@ type
     procedure HandleSpeedNorm(Sender: TObject);
     procedure HandleSpeedLow(Sender: TObject);
     procedure HandleSpeedPause(Sender: TObject);
+    procedure HandleLangEnClick(Sender: TObject);
+    procedure HandleLangViClick(Sender: TObject);
     procedure HandleAboutClick(Sender: TObject);
     procedure HandleExitClick(Sender: TObject);
   public
@@ -315,6 +357,9 @@ begin
   FCpuState.PrevTickMs := 0;
   FServicesLoaded := False;
   FStartupLoaded := False;
+  FPinnedLoaded := False;
+  FNetLoaded := False;
+  FSysLoaded := False;
 
   BuildMenus();
 
@@ -325,7 +370,9 @@ begin
   BuildTabs();
   UpdateProcColumnHeaders();
   LayoutPerfTab();
+  LayoutNetworkTab();
   LayoutServicesTab();
+  LayoutStartupTab();
   LayoutSysTab();
   OnResize := @Self.HandleFormResize;
 
@@ -345,9 +392,11 @@ begin
   SetLength(FAllProcs, 0);
   SetLength(FShownRows, 0);
   SetLength(FSuspendedPids, 0);
+  SetLength(FPinnedCache, 0);
   SetLength(FSvcCache, 0);
   SetLength(FShownSvcNames, 0);
   SetLength(FStartupCache, 0);
+  SetLength(FNetCache, 0);
   inherited Destroy();
 end;
 
@@ -373,6 +422,12 @@ begin
   FMnuSpdLow := MOpts.AddItem('Update speed: &Low (2.5s)', @Self.HandleSpeedLow);
   FMnuSpdPause := MOpts.AddItem('&Paused', @Self.HandleSpeedPause);
 
+  FMLang := FMenu.AddMenu('&Language');
+  FMnuLangEn := FMLang.AddItem('&English', @Self.HandleLangEnClick);
+  FMnuLangVi := FMLang.AddItem('Tiếng &Việt', @Self.HandleLangViClick);
+  if AppLang = liEnglish then FMnuLangEn.Checked := True
+  else FMnuLangVi.Checked := True;
+
   MView := FMenu.AddMenu('&View');
   MView.AddItem('&Refresh now (F5)', @Self.HandleRefreshNow);
 
@@ -386,6 +441,8 @@ begin
   FProcMenu.AddItem('End Process &Tree', @Self.HandleEndTreeClick);
   FProcMenu.AddSeparator();
   FMnuCtxSuspend := FProcMenu.AddItem('&Suspend / Resume', @Self.HandleSuspendToggleClick);
+  FMnuCtxPin := FProcMenu.AddItem('&Pin to top (ghim)', @Self.HandlePinToggleClick);
+  FMnuCtxKillLock := FProcMenu.AddItem('Tìm ứng dụng &khóa file', @Self.HandleKillLockClick);
   FProcMenu.AddItem('&Open File Location', @Self.HandleOpenLocClick);
   FProcMenu.AddSeparator();
   FProcMenu.AddItem('&Refresh Now (F5)', @Self.HandleRefreshNow);
@@ -441,37 +498,51 @@ begin
   FBtnSuspend.Cursor := crHandPoint;
   FBtnSuspend.OnClick := @Self.HandleSuspendToggleClick;
 
+  FBtnPin := TButton.Create(Self);
+  FBtnPin.Parent := FTopBar;
+  FBtnPin.SetBounds(480, 8, 70, 25);
+  FBtnPin.Caption := 'Pin';
+  FBtnPin.Cursor := crHandPoint;
+  FBtnPin.OnClick := @Self.HandlePinToggleClick;
+
+  FBtnKillLock := TButton.Create(Self);
+  FBtnKillLock.Parent := FTopBar;
+  FBtnKillLock.SetBounds(556, 8, 82, 25);
+  FBtnKillLock.Caption := 'Kill Lock';
+  FBtnKillLock.Cursor := crHandPoint;
+  FBtnKillLock.OnClick := @Self.HandleKillLockClick;
+
   FBtnOpenLoc := TButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
-  FBtnOpenLoc.SetBounds(480, 8, 76, 25);
+  FBtnOpenLoc.SetBounds(642, 8, 76, 25);
   FBtnOpenLoc.Caption := 'Location';
   FBtnOpenLoc.Cursor := crHandPoint;
   FBtnOpenLoc.OnClick := @Self.HandleOpenLocClick;
 
   FBtnExport := TButton.Create(Self);
   FBtnExport.Parent := FTopBar;
-  FBtnExport.SetBounds(562, 8, 52, 25);
+  FBtnExport.SetBounds(724, 8, 52, 25);
   FBtnExport.Caption := 'CSV';
   FBtnExport.Cursor := crHandPoint;
   FBtnExport.OnClick := @Self.HandleExportClick;
 
   FBtnRefresh := TButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
-  FBtnRefresh.SetBounds(620, 8, 68, 25);
+  FBtnRefresh.SetBounds(782, 8, 68, 25);
   FBtnRefresh.Caption := 'Refresh';
   FBtnRefresh.Cursor := crHandPoint;
   FBtnRefresh.OnClick := @Self.HandleRefreshNow;
 
   FBtnEndTree := TButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
-  FBtnEndTree.SetBounds(694, 8, 80, 25);
+  FBtnEndTree.SetBounds(856, 8, 80, 25);
   FBtnEndTree.Caption := 'End Tree';
   FBtnEndTree.Cursor := crHandPoint;
   FBtnEndTree.OnClick := @Self.HandleEndTreeClick;
 
   FBtnEndTask := TButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
-  FBtnEndTask.SetBounds(780, 8, 84, 25);
+  FBtnEndTask.SetBounds(942, 8, 84, 25);
   FBtnEndTask.Caption := 'End Task';
   FBtnEndTask.Cursor := crHandPoint;
   FBtnEndTask.OnClick := @Self.HandleEndTaskClick;
@@ -542,7 +613,50 @@ begin
   FLblPerfStats.Parent := FTabPerf;
   FLblPerfStats.Caption := 'Collecting system performance telemetry...';
 
-  { === TAB 3: SERVICES (Lazy-loaded) === }
+  { === TAB 3: NETWORK CONNECTIONS (Lazy-loaded) === }
+  FTabNet := FTabs.AddPage('Network');
+
+  FNetBar := TPanel.Create(Self);
+  FNetBar.Parent := FTabNet;
+  FNetBar.Align := alTop;
+  FNetBar.Height := 42;
+
+  FLblNetFilter := TLabel.Create(Self);
+  FLblNetFilter.Parent := FNetBar;
+  FLblNetFilter.SetBounds(10, 12, 42, 20);
+  FLblNetFilter.Caption := 'Filter:';
+
+  FEdtNetFilter := TEdit.Create(Self);
+  FEdtNetFilter.Parent := FNetBar;
+  FEdtNetFilter.SetBounds(54, 8, 220, 24);
+  FEdtNetFilter.OnChange := @Self.HandleFilterChange;
+
+  FBtnRefreshNet := TButton.Create(Self);
+  FBtnRefreshNet.Parent := FNetBar;
+  FBtnRefreshNet.SetBounds(280, 8, 80, 25);
+  FBtnRefreshNet.Caption := 'Refresh';
+  FBtnRefreshNet.Cursor := crHandPoint;
+  FBtnRefreshNet.OnClick := @Self.HandleRefreshNow;
+
+  FBtnExportNet := TButton.Create(Self);
+  FBtnExportNet.Parent := FNetBar;
+  FBtnExportNet.SetBounds(366, 8, 70, 25);
+  FBtnExportNet.Caption := 'Export CSV';
+  FBtnExportNet.Cursor := crHandPoint;
+  FBtnExportNet.OnClick := @Self.HandleExportNetClick;
+
+  FLvNetConns := TListView.Create(Self);
+  FLvNetConns.Parent := FTabNet;
+  FLvNetConns.Align := alClient;
+  FLvNetConns.AddColumn(0, 'Local Address', 150);
+  FLvNetConns.AddColumn(1, 'Local Port', 70);
+  FLvNetConns.AddColumn(2, 'Remote Address', 150);
+  FLvNetConns.AddColumn(3, 'Remote Port', 70);
+  FLvNetConns.AddColumn(4, 'State', 90);
+  FLvNetConns.AddColumn(5, 'Owning PID', 80);
+  FLvNetConns.AddColumn(6, 'Process', 200);
+
+  { === TAB 4: SERVICES (Lazy-loaded) === }
   FTabServices := FTabs.AddPage('Services');
 
   FSvcBar := TPanel.Create(Self);
@@ -603,11 +717,11 @@ begin
   FLvServices.AddColumn(2, 'Status', 95);
   FLvServices.AddColumn(3, 'PID', 80);
 
-  { === TAB 4: STARTUP & SYSTEM === }
-  FTabSys := FTabs.AddPage('Startup & System');
+  { === TAB 5: STARTUP (Lazy-loaded) === }
+  FTabStartup := FTabs.AddPage('Startup');
 
   FStartupBar := TPanel.Create(Self);
-  FStartupBar.Parent := FTabSys;
+  FStartupBar.Parent := FTabStartup;
   FStartupBar.SetBounds(12, 8, 560, 34);
 
   FLblStartupHead := TLabel.Create(Self);
@@ -631,10 +745,30 @@ begin
   FBtnStartupReload.OnClick := @Self.HandleStartupReloadClick;
 
   FLvStartup := TListView.Create(Self);
-  FLvStartup.Parent := FTabSys;
+  FLvStartup.Parent := FTabStartup;
   FLvStartup.AddColumn(0, 'Entry Name', 170);
   FLvStartup.AddColumn(1, 'Registry Hive', 110);
   FLvStartup.AddColumn(2, 'Command Line', 340);
+
+  { === TAB 6: SYSTEM (Lazy-loaded) === }
+  FTabSys := FTabs.AddPage('System');
+
+  FSysBar := TPanel.Create(Self);
+  FSysBar.Parent := FTabSys;
+  FSysBar.SetBounds(12, 8, 560, 34);
+
+  FLblSysHead := TLabel.Create(Self);
+  FLblSysHead.Parent := FSysBar;
+  FLblSysHead.SetBounds(4, 8, 300, 20);
+  FLblSysHead.Font.Bold := True;
+  FLblSysHead.Caption := 'System Metrics (Live)';
+
+  FBtnSysRefresh := TButton.Create(Self);
+  FBtnSysRefresh.Parent := FSysBar;
+  FBtnSysRefresh.SetBounds(340, 4, 84, 25);
+  FBtnSysRefresh.Caption := 'Refresh';
+  FBtnSysRefresh.Cursor := crHandPoint;
+  FBtnSysRefresh.OnClick := @Self.HandleSysRefreshClick;
 
   FVleSys := TValueListEditor.Create(Self);
   FVleSys.Parent := FTabSys;
@@ -679,26 +813,60 @@ begin
   { FSvcBar (alTop) + FLvServices (alClient) auto-align }
 end;
 
+procedure TTaskMgrForm.LayoutNetworkTab;
+begin
+  { FNetBar (alTop) + FLvNetConns (alClient) auto-align }
+end;
+
+procedure TTaskMgrForm.LayoutStartupTab;
+var
+  CW, CH, LeftW: Int32;
+begin
+  if (FTabStartup = nil) or (FLvStartup = nil) then Exit;
+  CW := FTabStartup.ClientWidth;
+  CH := FTabStartup.ClientHeight;
+  if CW < 400 then CW := 980;
+  if CH < 300 then CH := 520;
+  LeftW := CW - 36;
+  if LeftW < 260 then LeftW := 260;
+  FStartupBar.SetBounds(12, 8, LeftW, 34);
+  FBtnStartupReload.SetBounds(LeftW - 86, 4, 84, 25);
+  FBtnStartupLoc.SetBounds(LeftW - 202, 4, 110, 25);
+  FLvStartup.SetBounds(12, 46, LeftW, CH - 58);
+end;
+
 procedure TTaskMgrForm.LayoutSysTab;
 var
-  CW, CH, LeftW, RightW: Int32;
+  CW, CH: Int32;
 begin
   if (FTabSys = nil) or (FVleSys = nil) then Exit;
   CW := FTabSys.ClientWidth;
   CH := FTabSys.ClientHeight;
   if CW < 400 then CW := 980;
   if CH < 300 then CH := 520;
+  FSysBar.SetBounds(12, 8, CW - 36, 34);
+  FBtnSysRefresh.SetBounds(CW - 126, 4, 84, 25);
+  FVleSys.SetBounds(12, 46, CW - 24, CH - 58);
+end;
 
-  RightW := 340;
-  if CW > 900 then RightW := 370;
-  LeftW := CW - RightW - 36;
-  if LeftW < 260 then LeftW := 260;
-
-  FStartupBar.SetBounds(12, 8, LeftW, 34);
-  FBtnStartupReload.SetBounds(LeftW - 86, 4, 84, 25);
-  FBtnStartupLoc.SetBounds(LeftW - 202, 4, 110, 25);
-  FLvStartup.SetBounds(12, 46, LeftW, CH - 58);
-  FVleSys.SetBounds(LeftW + 24, 10, RightW, CH - 22);
+procedure TTaskMgrForm.RefreshSysVle;
+var
+  SelfWsKB, SelfPrivKB: UInt64;
+begin
+  GetSelfMemoryKB(SelfWsKB, SelfPrivKB);
+  FVleSys.SetValue('Computer', FSnap.ComputerName);
+  FVleSys.SetValue('CPU Model', FSnap.CpuBrand);
+  FVleSys.SetValue('CPU Cores / Freq', IntToStrTiny(Int64(FSnap.CpuCores)) + ' logical @ ' + IntToStrTiny(Int64(FSnap.CpuFreqMHz)) + ' MHz');
+  FVleSys.SetValue('CPU Usage (Total)', IntToStrTiny(FSnap.CpuPercent) + '% (U:' + IntToStrTiny(FSnap.CpuUserPercent) + '% / K:' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)');
+  FVleSys.SetValue('Physical RAM', IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB (' + IntToStrTiny(FSnap.MemLoadPercent) + '%)');
+  FVleSys.SetValue('Commit Charge', IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB');
+  FVleSys.SetValue('System Cache', IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB');
+  FVleSys.SetValue('Kernel Paged/NonPaged', IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB');
+  FVleSys.SetValue('Disk I/O / Net', FmtRateKBps(FSnap.IoTotalKBps) + ' | R:' + FmtRateKBps(FSnap.NetRecvKBps) + ' S:' + FmtRateKBps(FSnap.NetSendKBps));
+  FVleSys.SetValue('Processes / Threads', IntToStrTiny(Int64(FSnap.ProcessCount)) + ' / ' + IntToStrTiny(Int64(FSnap.ThreadCount)));
+  FVleSys.SetValue('Handles', IntToStrTiny(Int64(FSnap.HandleCount)));
+  FVleSys.SetValue('Self Private / WS', FmtMemKB(SelfPrivKB) + ' / ' + FmtMemKB(SelfWsKB));
+  FVleSys.SetValue('Uptime', FormatUptime(FSnap.UptimeSec));
 end;
 
 procedure TTaskMgrForm.UpdateProcColumnHeaders;
@@ -909,6 +1077,8 @@ begin
   ActiveTab := FTabs.ActivePageIndex;
   if ActiveTab = 0 then
     RefreshProcessListView()
+  else if ActiveTab = 2 then
+    RefreshNetworkListView(False)
   else if ActiveTab = 1 then
   begin
     FLblCpuHead.Caption := 'CPU: ' + IntToStrTiny(FSnap.CpuPercent) + '% (User ' +
@@ -942,8 +1112,8 @@ begin
     FPbIo.Invalidate();
     FPbNet.Invalidate();
   end
-  else if ActiveTab = 3 then
-    UpdateSystemVle();
+  else if ActiveTab = 5 then
+    RefreshSysVle();
 
   FStatus.SetPanelText(0, 'Processes: ' + IntToStrTiny(Int64(Length(FAllProcs))));
   FStatus.SetPanelText(1, 'CPU: ' + IntToStrTiny(FSnap.CpuPercent) + '% (K:' +
@@ -987,10 +1157,13 @@ begin
 
     RowData.Pid := FAllProcs[I].Pid;
     RowData.Suspended := FAllProcs[I].Suspended;
+    RowData.Pinned := IsPidPinned(FAllProcs[I].Pid);
+    RowData.Kind := ProcKindByName(FAllProcs[I].Name);
     RowData.ExePath := FAllProcs[I].ExePath;
     RowData.Cols[0] := FAllProcs[I].Name;
     RowData.Cols[1] := IntToStrTiny(Int64(FAllProcs[I].Pid));
-    if FAllProcs[I].Suspended then RowData.Cols[2] := 'Suspended'
+    if RowData.Pinned then RowData.Cols[2] := '★ Pinned'
+    else if FAllProcs[I].Suspended then RowData.Cols[2] := 'Suspended'
     else RowData.Cols[2] := 'Running';
     RowData.Cols[3] := FmtCpuX10(FAllProcs[I].CpuPercentX10);
     RowData.Cols[4] := FmtMemKB(FAllProcs[I].PrivateKB);
@@ -1095,6 +1268,51 @@ begin
   end;
 end;
 
+procedure TTaskMgrForm.RefreshNetworkListView(ARefetch: Boolean);
+var
+  FilterTxt: string;
+  I, Row, Cap, Cnt: Int32;
+  Match: Boolean;
+  StStr: string;
+begin
+  if ARefetch or (not FNetLoaded) then
+  begin
+    CollectNetworkConnections(FNetCache);
+    FNetLoaded := True;
+  end;
+
+  FilterTxt := Trim(FEdtNetFilter.Text);
+  Cap := Length(FNetCache);
+  FLvNetConns.BeginUpdate();
+  try
+    FLvNetConns.Clear();
+    Cnt := 0;
+    for I := 0 to Cap - 1 do
+    begin
+      if FilterTxt = '' then
+        Match := True
+      else
+        Match := StrContainsCaseInsensitive(FNetCache[I].ProcessName, FilterTxt) or
+          StrContainsCaseInsensitive(IntToStrTiny(Int64(FNetCache[I].OwningPid)), FilterTxt) or
+          StrContainsCaseInsensitive(FNetCache[I].LocalAddr, FilterTxt) or
+          StrContainsCaseInsensitive(FNetCache[I].RemoteAddr, FilterTxt);
+      if not Match then Continue;
+
+      StStr := TcpStateToStr(FNetCache[I].State);
+      Row := FLvNetConns.AddRow(FNetCache[I].LocalAddr);
+      FLvNetConns.SetSubItem(Row, 1, IntToStrTiny(Int64(FNetCache[I].LocalPort)));
+      FLvNetConns.SetSubItem(Row, 2, FNetCache[I].RemoteAddr);
+      FLvNetConns.SetSubItem(Row, 3, IntToStrTiny(Int64(FNetCache[I].RemotePort)));
+      FLvNetConns.SetSubItem(Row, 4, StStr);
+      FLvNetConns.SetSubItem(Row, 5, IntToStrTiny(Int64(FNetCache[I].OwningPid)));
+      FLvNetConns.SetSubItem(Row, 6, FNetCache[I].ProcessName);
+      Inc(Cnt);
+    end;
+  finally
+    FLvNetConns.EndUpdate();
+  end;
+end;
+
 procedure TTaskMgrForm.RefreshStartupListView;
 var
   I, Row: Int32;
@@ -1115,25 +1333,6 @@ begin
   end;
 end;
 
-procedure TTaskMgrForm.UpdateSystemVle;
-var
-  SelfWsKB, SelfPrivKB: UInt64;
-begin
-  GetSelfMemoryKB(SelfWsKB, SelfPrivKB);
-  FVleSys.SetValue('Computer', FSnap.ComputerName);
-  FVleSys.SetValue('CPU Model', FSnap.CpuBrand);
-  FVleSys.SetValue('CPU Cores / Freq', IntToStrTiny(Int64(FSnap.CpuCores)) + ' logical @ ' + IntToStrTiny(Int64(FSnap.CpuFreqMHz)) + ' MHz');
-  FVleSys.SetValue('CPU Usage (Total)', IntToStrTiny(FSnap.CpuPercent) + '% (U:' + IntToStrTiny(FSnap.CpuUserPercent) + '% / K:' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)');
-  FVleSys.SetValue('Physical RAM', IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB (' + IntToStrTiny(FSnap.MemLoadPercent) + '%)');
-  FVleSys.SetValue('Commit Charge', IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB');
-  FVleSys.SetValue('System Cache', IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB');
-  FVleSys.SetValue('Kernel Paged/NonPaged', IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB');
-  FVleSys.SetValue('Disk I/O / Net', FmtRateKBps(FSnap.IoTotalKBps) + ' | R:' + FmtRateKBps(FSnap.NetRecvKBps) + ' S:' + FmtRateKBps(FSnap.NetSendKBps));
-  FVleSys.SetValue('Processes / Threads', IntToStrTiny(Int64(FSnap.ProcessCount)) + ' / ' + IntToStrTiny(Int64(FSnap.ThreadCount)));
-  FVleSys.SetValue('Handles', IntToStrTiny(Int64(FSnap.HandleCount)));
-  FVleSys.SetValue('Self Private / WS', FmtMemKB(SelfPrivKB) + ' / ' + FmtMemKB(SelfWsKB));
-  FVleSys.SetValue('Uptime', FormatUptime(FSnap.UptimeSec));
-end;
 
 procedure TTaskMgrForm.EnsureTabDataLoaded(ATabIdx: Int32);
 begin
@@ -1147,21 +1346,37 @@ begin
   end
   else if ATabIdx = 2 then
   begin
+    if not FNetLoaded then
+    begin
+      RefreshNetworkListView(True);
+      _MemTrimCaches();
+    end;
+  end
+  else if ATabIdx = 3 then
+  begin
     if not FServicesLoaded then
     begin
       RefreshServicesListView(True);
       _MemTrimCaches();
     end;
   end
-  else if ATabIdx = 3 then
+  else if ATabIdx = 4 then
   begin
-    LayoutSysTab();
+    LayoutStartupTab();
     if not FStartupLoaded then
     begin
       RefreshStartupListView();
       _MemTrimCaches();
     end;
-    UpdateSystemVle();
+  end
+  else if ATabIdx = 5 then
+  begin
+    LayoutSysTab();
+    if not FSysLoaded then
+    begin
+      RefreshSysVle();
+      _MemTrimCaches();
+    end;
   end;
 end;
 
@@ -1459,6 +1674,28 @@ begin
   ShellExecuteW(HandleNeeded(), WidePtr(WOp), WidePtr(WExe), WidePtr(WArg), nil, SW_SHOWNORMAL);
 end;
 
+procedure TTaskMgrForm.HandleExportNetClick(Sender: TObject);
+var
+  Dlg: TSaveDialog;
+begin
+  Dlg := TSaveDialog.Create(Self);
+  try
+    Dlg.Title := 'Export Network Connections CSV';
+    Dlg.Filter := 'CSV Files (*.csv)|*.csv|All Files (*.*)|*.*';
+    Dlg.DefaultExt := 'csv';
+    Dlg.FileName := 'network_connections.csv';
+    if Dlg.Execute() then
+    begin
+      if ExportNetCsv(Dlg.FileName) then
+        FStatus.SetPanelText(3, 'Network CSV exported OK')
+      else
+        ShowModalNotice('Export', 'Failed to write network CSV file.');
+    end;
+  finally
+    Dlg.Free();
+  end;
+end;
+
 procedure TTaskMgrForm.HandleExportClick(Sender: TObject);
 var
   Dlg: TSaveDialog;
@@ -1484,12 +1721,12 @@ end;
 procedure TTaskMgrForm.HandleRefreshNow(Sender: TObject);
 begin
   RefreshTelemetry();
-  if FServicesLoaded or (FTabs.ActivePageIndex = 2) then
+  if FServicesLoaded or (FTabs.ActivePageIndex = 3) then
     RefreshServicesListView(True);
-  if FStartupLoaded or (FTabs.ActivePageIndex = 3) then
+  if FStartupLoaded or (FTabs.ActivePageIndex = 4) then
     RefreshStartupListView();
-  if FTabs.ActivePageIndex = 3 then
-    UpdateSystemVle();
+  if FTabs.ActivePageIndex = 5 then
+    RefreshSysVle();
   _MemTrimCaches();
 end;
 
@@ -1688,6 +1925,158 @@ begin
   Close();
 end;
 
+procedure TTaskMgrForm.HandleLangEnClick(Sender: TObject);
+begin
+  SetLang(liEnglish);
+  FMnuLangEn.Checked := True;
+  FMnuLangVi.Checked := False;
+end;
+
+procedure TTaskMgrForm.HandleLangViClick(Sender: TObject);
+begin
+  SetLang(liVietnamese);
+  FMnuLangVi.Checked := True;
+  FMnuLangEn.Checked := False;
+end;
+
+procedure TTaskMgrForm.ShowModalNotice(const ATitle, AMsg: string);
+begin
+  { Modal notice - reuse MessageDlg (task-dialog style) for a professional look }
+  MessageDlg(ATitle + #10 + AMsg, mtInformation, [mbOK]);
+end;
+
+procedure TTaskMgrForm.MarkPidPinned(APid: UInt32; APinned: Boolean);
+var
+  I, J, N: Int;
+begin
+  if APinned then
+  begin
+    if IsPidPinned(APid) then Exit;
+    N := Length(FPinnedCache);
+    SetLength(FPinnedCache, N + 1);
+    FPinnedCache[N] := APid;
+  end
+  else
+  begin
+    for I := 0 to Length(FPinnedCache) - 1 do
+      if FPinnedCache[I] = APid then
+      begin
+        for J := I to N - 2 do
+          FPinnedCache[J] := FPinnedCache[J + 1];
+        SetLength(FPinnedCache, N - 1);
+        Exit;
+      end;
+  end;
+end;
+
+function TTaskMgrForm.IsPidPinned(APid: UInt32): Boolean;
+var
+  I: Int;
+begin
+  for I := 0 to Length(FPinnedCache) - 1 do
+    if FPinnedCache[I] = APid then Exit(True);
+  Result := False;
+end;
+
+function TTaskMgrForm.PinIconFile(APinned: Boolean): string;
+begin
+  if APinned then Result := 'pin.ico' else Result := 'unpin.ico';
+end;
+
+function TTaskMgrForm.KindIconFile(AKind: TProcKind): string;
+begin
+  case AKind of
+    pkSystemProcess: Result := 'system.ico';
+    pkSystemService: Result := 'service.ico';
+    pkUserApp: Result := 'user.ico';
+  else
+    Result := 'unknown.ico';
+  end;
+end;
+
+procedure TTaskMgrForm.HandlePinToggleClick(Sender: TObject);
+var
+  Pid: UInt32;
+  PName, PPath: string;
+  IsSusp: Boolean;
+  NowPinned: Boolean;
+  I, J, N: Int;
+begin
+  Pid := GetSelectedPid(PName, PPath, IsSusp);
+  if Pid = 0 then
+  begin
+    ShowModalNotice('Pin process', 'Select a process first.');
+    Exit;
+  end;
+  NowPinned := not IsPidPinned(Pid);
+  MarkPidPinned(Pid, NowPinned);
+  RefreshProcessListView();
+  if NowPinned then ShowModalNotice('Pinned', PName + ' (PID ' + IntToStrTiny(Int64(Pid)) + ') pinned to top.')
+  else ShowModalNotice('Unpinned', PName + ' unpinned.');
+  I := 0; J := 0; N := 0; { keep declared vars referenced }
+end;
+
+procedure TTaskMgrForm.HandleKillLockClick(Sender: TObject);
+var
+  Pid: UInt32;
+  PName, PPath: string;
+  IsSusp: Boolean;
+  Locks: TFileLockList;
+  N: Int32;
+begin
+  Pid := GetSelectedPid(PName, PPath, IsSusp);
+  if Pid = 0 then
+  begin
+    ShowModalNotice('File lock finder', 'Select a process first.');
+    Exit;
+  end;
+  if PPath = '' then
+  begin
+    ShowModalNotice('File lock finder', 'No executable path available for selected process.');
+    Exit;
+  end;
+  { Offer to pick a folder/file to scan for locks }
+  N := FindFileLocks(PPath, Locks);
+  if N = 0 then
+    ShowModalNotice('File lock finder', 'No file locks found on "' + PPath + '".')
+  else
+    ShowModalNotice('File lock finder', IntToStrTiny(N) + ' lock(s) found on "' + PPath + '".');
+end;
+
+procedure TTaskMgrForm.HandleSysRefreshClick(Sender: TObject);
+begin
+  RefreshSysVle();
+end;
+
+function TTaskMgrForm.ExportNetCsv(const APath: string): Boolean;
+var
+  S: string;
+  I: Int32;
+  WFile: TWideBuf;
+  FH: Pointer;
+  Written: UInt32;
+begin
+  S := 'LocalAddr,LocalPort,RemoteAddr,RemotePort,State,OwningPid,ProcessName' + #13#10;
+  for I := 0 to Length(FNetCache) - 1 do
+    S := S + '"' + FNetCache[I].LocalAddr + '",' +
+      IntToStrTiny(Int64(FNetCache[I].LocalPort)) + ',"' +
+      FNetCache[I].RemoteAddr + '",' +
+      IntToStrTiny(Int64(FNetCache[I].RemotePort)) + ',"' +
+      TcpStateToStr(FNetCache[I].State) + '",' +
+      IntToStrTiny(Int64(FNetCache[I].OwningPid)) + ',"' +
+      FNetCache[I].ProcessName + '"' + #13#10;
+  WFile := Utf8ToWide(APath);
+  FH := CreateFileW(WidePtr(WFile), GENERIC_WRITE, 0, nil,
+    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
+  if Int64(FH) = -1 then Exit(False);
+  try
+    Written := 0;
+    Result := (WriteFile(FH, PChar(S), UInt32(Length(S)), @Written, nil) <> 0);
+  finally
+    CloseHandle(FH);
+  end;
+end;
+
 function TTaskMgrForm.RunSelfTest(): Boolean;
 var
   SelfPid: UInt32;
@@ -1724,16 +2113,18 @@ begin
   HandleProcColClick(FLvProcs, 3);
   if Length(FShownRows) < 5 then Exit(False);
 
-  { Exercise tab switching: Performance -> Services (lazy) -> Startup & System (lazy) -> Processes }
+  { Exercise tab switching: Performance -> Network -> Services -> Startup -> System -> Processes }
   FTabs.ActivePageIndex := 1;
   EnsureTabDataLoaded(1);
   RefreshTelemetry();
-  FTabs.ActivePageIndex := 2;
-  EnsureTabDataLoaded(2);
-  if (not FServicesLoaded) or (FLvServices.ItemCount < 5) then Exit(False);
   FTabs.ActivePageIndex := 3;
   EnsureTabDataLoaded(3);
-  if (not FStartupLoaded) or (FVleSys.GetValue('Computer') = '') then Exit(False);
+  if (not FServicesLoaded) or (FLvServices.ItemCount < 5) then Exit(False);
+  FTabs.ActivePageIndex := 4;
+  EnsureTabDataLoaded(4);
+  FTabs.ActivePageIndex := 5;
+  EnsureTabDataLoaded(5);
+  if (not FSysLoaded) or (FVleSys.GetValue('Computer') = '') then Exit(False);
   FTabs.ActivePageIndex := 0;
 
   GetSelfMemoryKB(WsKB, PrivKB);

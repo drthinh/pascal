@@ -306,6 +306,60 @@ function ControlServiceByName(const AName: string; AStart: Boolean): Boolean;
 procedure CollectStartupEntries(out AOut: TStartupList);
 procedure GetSelfMemoryKB(out AWorkingSetKB, APrivateKB: UInt64);
 
+{ ========================================================================
+  Network connections / file locks / process classification (Win64 telemetry extensions)
+  ======================================================================== }
+
+const
+  AF_INET = 2;
+  TCP_TABLE_OWNER_PID_ALL = 5;
+
+  TCP_STATE_CLOSED = 1;
+  TCP_STATE_LISTEN = 2;
+  TCP_STATE_SYN_SENT = 3;
+  TCP_STATE_SYN_RECEIVED = 4;
+  TCP_STATE_ESTABLISHED = 5;
+  TCP_STATE_FIN_WAIT1 = 6;
+  TCP_STATE_FIN_WAIT2 = 7;
+  TCP_STATE_CLOSE_WAIT = 8;
+  TCP_STATE_CLOSING = 9;
+  TCP_STATE_LAST_ACK = 10;
+  TCP_STATE_TIME_WAIT = 11;
+  TCP_STATE_DELETE_TCB = 12;
+
+type
+  TProcKind = (pkUserApp, pkSystemService, pkSystemProcess, pkUnknown);
+
+  TNetConnState = (ncsClosed, ncsListen, ncsSynSent, ncsSynReceived, ncsEstablished,
+    ncsFinWait1, ncsFinWait2, ncsCloseWait, ncsClosing, ncsLastAck, ncsTimeWait,
+    ncsDeleteTcb, ncsUnknown);
+
+  TNetConnection = record
+    LocalAddr: string;
+    LocalPort: UInt16;
+    RemoteAddr: string;
+    RemotePort: UInt16;
+    State: TNetConnState;
+    OwningPid: UInt32;
+    ProcessName: string;
+  end;
+  TNetConnectionList = array of TNetConnection;
+
+  TFileAccessKind = (fakRead, fakWrite, fakDelete, fakUnknown);
+  TFileLock = record
+    Pid: UInt32;
+    ProcessName: string;
+    FilePath: string;
+    AccessKind: TFileAccessKind;
+  end;
+  TFileLockList = array of TFileLock;
+
+function ProcKindByName(const AName: string): TProcKind;
+function TcpStateToStr(AState: TNetConnState): string;
+function FileAccessKindToStr(AKind: TFileAccessKind): string;
+procedure CollectNetworkConnections(out AOut: TNetConnectionList);
+function FindFileLocks(const APath: string; out AOut: TFileLockList): Int32;
+
 implementation
 
 type
@@ -1079,6 +1133,242 @@ begin
     AWorkingSetKB := Pmc.WorkingSetSize div 1024;
     APrivateKB := Pmc.PrivateUsage div 1024;
     if APrivateKB = 0 then APrivateKB := AWorkingSetKB;
+  end;
+end;
+
+{ ----------------------------------------------------------------------
+  Process classification
+  ---------------------------------------------------------------------- }
+
+function ProcKindByName(const AName: string): TProcKind;
+var
+  S: string;
+begin
+  S := UpperAsciiStr(AName);
+  if (S = 'SYSTEM') or (S = 'SYSTEM IDLE PROCESS') or (S = 'SMSS.EXE') or
+     (S = 'CSRSS.EXE') or (S = 'WININIT.EXE') or (S = 'WINLOGON.EXE') or
+     (S = 'SERVICES.EXE') or (S = 'LSAS.EXE') or (S = 'SVCHOST.EXE') or
+     (S = 'DLLHOST.EXE') or (S = 'SPOOLSV.EXE') or (S = 'TASKHOST.EXE') or
+     (S = 'TASKHOSTW.EXE') or (S = 'DWM.EXE') or (S = 'EXPLORER.EXE') then
+    Result := pkSystemProcess
+  else if (S = 'TASK_MANAGER.EXE') or (S = 'PASCAL.EXE') or
+          (S = 'BLAISE.EXE') then
+    Result := pkSystemService
+  else
+    Result := pkUserApp;
+end;
+
+function TcpStateToStr(AState: TNetConnState): string;
+begin
+  case AState of
+    ncsClosed: Result := 'CLOSED';
+    ncsListen: Result := 'LISTEN';
+    ncsSynSent: Result := 'SYN_SENT';
+    ncsSynReceived: Result := 'SYN_RECEIVED';
+    ncsEstablished: Result := 'ESTABLISHED';
+    ncsFinWait1: Result := 'FIN_WAIT_1';
+    ncsFinWait2: Result := 'FIN_WAIT_2';
+    ncsCloseWait: Result := 'CLOSE_WAIT';
+    ncsClosing: Result := 'CLOSING';
+    ncsLastAck: Result := 'LAST_ACK';
+    ncsTimeWait: Result := 'TIME_WAIT';
+    ncsDeleteTcb: Result := 'DELETE_TCB';
+  else
+    Result := 'UNKNOWN';
+  end;
+end;
+
+function FileAccessKindToStr(AKind: TFileAccessKind): string;
+begin
+  case AKind of
+    fakRead: Result := 'READ';
+    fakWrite: Result := 'WRITE/DELETE';
+    fakDelete: Result := 'DELETE';
+  else
+    Result := 'UNKNOWN';
+  end;
+end;
+
+type
+  TGetExtendedTcpTableFn = function(pTcpTable: Pointer; pdwSize: PUInt32;
+    bOrder: Int32; ulAf: UInt32; TableClass: UInt32; Reserved: UInt32): UInt32; cdecl;
+  TRmStartSessionFn = function(psSessionHandle: Pointer; dwSessionFlags: UInt32;
+    strSessionKey: PUInt16): UInt32; cdecl;
+  TRmRegisterResourceFn = function(hSession: Pointer; nFiles: UInt32;
+    rgsFileNames: PPointer; nApplications: UInt32; rgApplications: Pointer;
+    nServices: UInt32; rgServiceNames: Pointer): UInt32; cdecl;
+  TRmGetListFn = function(hSession: Pointer; pnProcInfoNeeded: PUInt32;
+    lpnProcInfo: PPointer; lpnMuiFilesNeeded: PUInt32; plpNumMuiFiles: PUInt32): UInt32; cdecl;
+  TRmEndSessionFn = function(hSession: Pointer): UInt32; cdecl;
+
+procedure CollectNetworkConnections(out AOut: TNetConnectionList);
+const
+  GETEXTENDETABLE = 'GetExtendedTcpTable';
+var
+  HMod: Pointer;
+  PFn: Pointer;
+  Fn: TGetExtendedTcpTableFn;
+  Buf: array of UInt8;
+  Size: UInt32;
+  Err: UInt32;
+  Count, I: UInt32;
+  Base: Pointer;
+  Row: Pointer;
+  Pid: UInt32;
+  State: UInt32;
+  Item: TNetConnection;
+  ProcName: string;
+begin
+  SetLength(AOut, 0);
+  HMod := LoadMod('iphlpapi.dll');
+  if HMod = nil then Exit;
+  PFn := GetProcAddress(HMod, PChar(GETEXTENDETABLE));
+  if PFn = nil then Exit;
+  Size := 0;
+  Err := Fn(nil, @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
+  if (Size = 0) or (Size > 16777216) then Exit;
+  SetLength(Buf, Int(Size));
+  Err := Fn(@Buf[0], @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
+  if Err <> 0 then Exit;
+  Base := @Buf[0];
+  Count := PUInt32(Base + 4)^;
+  SetLength(AOut, Int(Count));
+  for I := 0 to Count - 1 do
+  begin
+    Row := Base + 8 + UInt32(I) * 128;
+    Item.LocalAddr := '';
+    Item.LocalPort := PUInt16(Row + 0)^;
+    Item.RemoteAddr := '';
+    Item.RemotePort := PUInt16(Row + 4)^;
+    State := PUInt32(Row + 8)^;
+    case State of
+      1: Item.State := ncsClosed;
+      2: Item.State := ncsListen;
+      3: Item.State := ncsSynSent;
+      4: Item.State := ncsSynReceived;
+      5: Item.State := ncsEstablished;
+      6: Item.State := ncsFinWait1;
+      7: Item.State := ncsFinWait2;
+      8: Item.State := ncsCloseWait;
+      9: Item.State := ncsClosing;
+      10: Item.State := ncsLastAck;
+      11: Item.State := ncsTimeWait;
+      12: Item.State := ncsDeleteTcb;
+    else
+      Item.State := ncsUnknown;
+    end;
+    Pid := PUInt32(Row + 20)^;
+    Item.OwningPid := Pid;
+    Item.ProcessName := '';
+    if Pid > 0 then
+    begin
+      ProcName := ProcessNameByPid(Pid);
+      Item.ProcessName := ProcName;
+    end;
+    AOut[I] := Item;
+  end;
+end;
+
+function ProcessNameByPid(APid: UInt32): string;
+var
+  HProc: Pointer;
+  WBuf: array[0..511] of UInt16;
+  PathLen: UInt32;
+begin
+  Result := '';
+  if APid = 0 then Exit;
+  HProc := OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, APid);
+  if HProc = nil then Exit;
+  try
+    PathLen := 511;
+    WBuf[0] := 0;
+    if QueryFullProcessImageNameW(HProc, 0, @WBuf[0], @PathLen) <> 0 then
+      Result := WideToUtf8(@WBuf[0], Int(PathLen));
+  finally
+    CloseHandle(HProc);
+  end;
+end;
+
+function FindFileLocks(const APath: string; out AOut: TFileLockList): Int32;
+var
+  HMod: Pointer;
+  PFnRsmStartSession: TRmStartSessionFn;
+  PFnRsmRegisterResource: TRmRegisterResourceFn;
+  PFnRsmGetList: TRmGetListFn;
+  PFnRsmEndSession: TRmEndSessionFn;
+  SessionHandle: Pointer;
+  SessionKeys: array of UInt8;
+  ResourceCount: UInt32;
+  Flags: UInt32;
+  Info: Pointer;
+  I: UInt32;
+  Item: TFileLock;
+  WPath: TWideBuf;
+  FilePtr: Pointer;
+  SessionKey: array[0..31] of UInt16;
+  KLen: Int32;
+begin
+  Result := 0;
+  SetLength(AOut, 0);
+  HMod := LoadMod('rstrtmgr.dll');
+  if HMod = nil then Exit;
+  PFnRsmStartSession := TRmStartSessionFn(GetProcAddress(HMod, PChar('RmStartSession')));
+  PFnRsmRegisterResource := TRmRegisterResourceFn(GetProcAddress(HMod, PChar('RmRegisterResource')));
+  PFnRsmGetList := TRmGetListFn(GetProcAddress(HMod, PChar('RmGetList')));
+  PFnRsmEndSession := TRmEndSessionFn(GetProcAddress(HMod, PChar('RmEndSession')));
+  if (PFnRsmStartSession = nil) or (PFnRsmRegisterResource = nil) or
+     (PFnRsmGetList = nil) or (PFnRsmEndSession = nil) then Exit;
+
+  { Build session key as UTF-16 buffer }
+  KLen := 0;
+  for I := 0 to 15 do
+  begin
+    case I of
+      0: SessionKey[I] := Ord('T');
+      1: SessionKey[I] := Ord('a');
+      2: SessionKey[I] := Ord('s');
+      3: SessionKey[I] := Ord('k');
+      4: SessionKey[I] := Ord('M');
+      5: SessionKey[I] := Ord('g');
+      6: SessionKey[I] := Ord('r');
+      7: SessionKey[I] := Ord('F');
+      8: SessionKey[I] := Ord('L');
+      9: SessionKey[I] := Ord('o');
+      10: SessionKey[I] := Ord('c');
+      11: SessionKey[I] := Ord('k');
+      12: SessionKey[I] := 0;
+    else
+      SessionKey[I] := 0;
+    end;
+  end;
+
+  SessionHandle := nil;
+  if PFnRsmStartSession(@SessionHandle, 0, @SessionKey[0]) <> 0 then Exit;
+  try
+    WPath := Utf8ToWide(APath);
+    ResourceCount := 0;
+    Flags := 0;
+    FilePtr := @WPath[0];
+    if PFnRsmRegisterResource(SessionHandle, 1, @FilePtr, 0, nil, 0, nil) <> 0 then Exit;
+    ResourceCount := 0;
+    if PFnRsmGetList(SessionHandle, @ResourceCount, nil, nil, @ResourceCount) <> 0 then Exit;
+    if ResourceCount = 0 then Exit;
+    SetLength(SessionKeys, Int(ResourceCount) * 256);
+    Info := @SessionKeys[0];
+    if PFnRsmGetList(SessionHandle, @ResourceCount, @Info, nil, @ResourceCount) <> 0 then Exit;
+    SetLength(AOut, Int(ResourceCount));
+    for I := 0 to ResourceCount - 1 do
+    begin
+      Item.Pid := PUInt32(Info + UInt32(I) * 256 + 4)^;
+      Item.ProcessName := ProcessNameByPid(Item.Pid);
+      Item.FilePath := APath;
+      Item.AccessKind := fakWrite;
+      AOut[I] := Item;
+      Inc(Result);
+    end;
+    SetLength(AOut, Result);
+  finally
+    PFnRsmEndSession(SessionHandle);
   end;
 end;
 

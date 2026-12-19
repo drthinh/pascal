@@ -229,18 +229,14 @@ type
     function RunSelfTest(): Boolean;
   end;
 
-function LoadAppIcon(const AFile: string): Pointer;
+function LoadResIcon(AResId: UInt16): Pointer;
 var
-  WPath: TWideBuf;
-  HIcon: Pointer;
+  HMod: Pointer;
 begin
-  WPath := Utf8ToWide(AFile);
-  HIcon := LoadImageW(nil, WidePtr(WPath), IMAGE_ICON, 16, 16,
-    LR_LOADFROMFILE or LR_DEFAULTSIZE);
-  if HIcon = nil then
-    { Fallback: system application icon }
-    HIcon := LoadIconW(nil, UInt64(IDI_APPLICATION));
-  Result := HIcon;
+  HMod := GetModuleHandleW(nil);
+  Result := LoadIconW(HMod, UInt64(AResId));
+  if Result = nil then
+    Result := LoadIconW(nil, UInt64(IDI_APPLICATION));
 end;
 
 function FmtCpuX10(AV: Int32): string;
@@ -582,12 +578,12 @@ begin
   FLvProcs.AddColumn(10, L('Session', 'Phiên'), 58);
   FLvProcs.AddColumn(11, L('Image Path', 'Đường dẫn Ảnh'), 240);
 
-  { Icon danh sách cho loại tiến trình & trạng thái ghim }
+  { Icon danh sách cho loại tiến trình & trạng thái ghim (nhúng qua rcc trong app.rc) }
   FProcIcons := TImageList.Create(Self);
-  FProcIcons.AddIcon(LoadAppIcon('user.ico'));
-  FProcIcons.AddIcon(LoadAppIcon('system.ico'));
-  FProcIcons.AddIcon(LoadAppIcon('service.ico'));
-  FProcIcons.AddIcon(LoadAppIcon('unknown.ico'));
+  FProcIcons.AddIcon(LoadResIcon(101)); { user }
+  FProcIcons.AddIcon(LoadResIcon(102)); { system }
+  FProcIcons.AddIcon(LoadResIcon(103)); { service }
+  FProcIcons.AddIcon(LoadResIcon(104)); { unknown }
   FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }

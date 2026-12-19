@@ -1244,10 +1244,14 @@ begin
   if Err <> 0 then Exit;
   Base := @Buf[0];
   Count := PUInt32(Base)^;
+  { Defensive: buffer must hold header + at least one row }
+  if (Size < 4 + 24) or (Count = 0) or (Count > 65536) then Exit;
   SetLength(AOut, Int(Count));
   for I := 0 to Count - 1 do
   begin
     Row := Base + 4 + UInt32(I) * 24;
+    { Bounds-check each row read }
+    if UInt32(Row) - UInt32(Base) + 24 > Size then Break;
     State := PUInt32(Row)^;          { dwState }
     Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr }
     Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort }

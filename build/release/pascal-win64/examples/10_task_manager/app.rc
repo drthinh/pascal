@@ -1,5 +1,10 @@
 1 ICON "taskmgr.ico"
 
+101 ICON "user.ico"
+102 ICON "system.ico"
+103 ICON "service.ico"
+104 ICON "unknown.ico"
+
 1 VERSIONINFO
 FILEVERSION 1,0,0,0
 PRODUCTVERSION 1,0,0,0

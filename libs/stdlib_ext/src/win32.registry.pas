@@ -1,13 +1,15 @@
 {
   Win32.Registry - Least-privilege UTF-16 Windows Registry wrapper (KEY_READ / KEY_WRITE).
+  Role: Lightweight stateless console/non-VCL API (TWinRegistry).
+  For Delphi VCL stateful compatibility (TRegistry), use gui.registry in libs/gui.
 }
 unit Win32.Registry;
 
 interface
 
 const
-  HKEY_CLASSES_ROOT  = UInt64($80000000);
-  HKEY_CURRENT_USER  = UInt64($80000001);
+  HKEY_CLASSES_ROOT = UInt64($80000000);
+  HKEY_CURRENT_USER = UInt64($80000001);
   HKEY_LOCAL_MACHINE = UInt64($80000002);
 
 type
@@ -35,9 +37,9 @@ uses
   Encoding.Utf16;
 
 const
-  KEY_READ  = UInt32($20019);
+  KEY_READ = UInt32($20019);
   KEY_WRITE = UInt32($20006);
-  REG_SZ    = UInt32(1);
+  REG_SZ = UInt32(1);
   REG_DWORD = UInt32(4);
 
 type
@@ -46,23 +48,23 @@ type
 
 function wr_RegOpenKeyExW(AHKey: UInt64; ASubKey: Pointer; AOpts, ASam: UInt32;
   AOutKey: PUInt64Ptr): Int32;
-  external 'advapi32' name 'RegOpenKeyExW';
+external 'advapi32' name 'RegOpenKeyExW';
 function wr_RegCreateKeyExW(AHKey: UInt64; ASubKey: Pointer; ARes: UInt32;
   AClass: Pointer; AOpt, ASam: UInt32; ASec: Pointer;
   AOutKey: PUInt64Ptr; ADisp: Pointer): Int32;
-  external 'advapi32' name 'RegCreateKeyExW';
+external 'advapi32' name 'RegCreateKeyExW';
 function wr_RegQueryValueExW(AHKey: UInt64; AName, ARes: Pointer;
   AType: PUInt32Ptr; AData: Pointer; ACb: PUInt32Ptr): Int32;
-  external 'advapi32' name 'RegQueryValueExW';
+external 'advapi32' name 'RegQueryValueExW';
 function wr_RegSetValueExW(AHKey: UInt64; AName: Pointer; ARes, AType: UInt32;
   AData: Pointer; ACb: UInt32): Int32;
-  external 'advapi32' name 'RegSetValueExW';
+external 'advapi32' name 'RegSetValueExW';
 function wr_RegDeleteValueW(AHKey: UInt64; AName: Pointer): Int32;
-  external 'advapi32' name 'RegDeleteValueW';
+external 'advapi32' name 'RegDeleteValueW';
 function wr_RegDeleteKeyW(AHKey: UInt64; ASubKey: Pointer): Int32;
-  external 'advapi32' name 'RegDeleteKeyW';
+external 'advapi32' name 'RegDeleteKeyW';
 function wr_RegCloseKey(AHKey: UInt64): Int32;
-  external 'advapi32' name 'RegCloseKey';
+external 'advapi32' name 'RegCloseKey';
 
 function WideZ(const S: string): string;
 begin
@@ -133,8 +135,8 @@ begin
     if wr_RegQueryValueExW(HK, Pointer(WName), nil, @ValType, Pointer(Buf), @Cb) <> 0 then Exit;
     Units := Int(Cb div 2);
     while (Units > 0) and
-          (UInt8(Buf[(Units - 1) * 2]) = 0) and
-          (UInt8(Buf[(Units - 1) * 2 + 1]) = 0) do
+      (UInt8(Buf[(Units - 1) * 2]) = 0) and
+      (UInt8(Buf[(Units - 1) * 2 + 1]) = 0) do
       Dec(Units);
     if Units <= 0 then Result := ''
     else Result := Utf16Decode(Pointer(Buf), Units);
@@ -179,7 +181,7 @@ begin
     Cb := 4;
     V := 0;
     if (wr_RegQueryValueExW(HK, Pointer(WName), nil, @ValType, @V, @Cb) = 0) and
-       (ValType = REG_DWORD) then
+      (ValType = REG_DWORD) then
       Result := V;
   finally
     wr_RegCloseKey(HK);

@@ -57,8 +57,9 @@ if [ -x "$PASCAL" ] && [ "$FAIL" -eq 0 ]; then
       */libs/gui/src/*) UP_ARGS="--unit-path $ROOT/libs/gui/src" ;;
       */libs/coreui/src/*) UP_ARGS="--unit-path $ROOT/libs/coreui/src" ;;
       */libs/flatui/src/*) UP_ARGS="--unit-path $ROOT/libs/flatui/src" ;;
-      */libs/2dui/src/*) UP_ARGS="--unit-path $ROOT/libs/2dui/src" ;;
+      */libs/ui2d/src/*) UP_ARGS="--unit-path $ROOT/libs/ui2d/src" ;;
       */libs/db/src/*) UP_ARGS="--unit-path $ROOT/libs/db/src" ;;
+      */libs/delphi/src/*) UP_ARGS="--unit-path $ROOT/libs/delphi/src" ;;
       */tools/ide/pascal_ide/src/*) UP_ARGS="--unit-path $ROOT/tools/ide/pascal_ide/src" ;;
       */tools/libinfo/src/*) UP_ARGS="--unit-path $ROOT/tools/libinfo/src --unit-path $ROOT/blaise-master/compiler/src/main/pascal" ;;
     esac

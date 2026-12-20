@@ -98,6 +98,11 @@ Tất cả thay đổi đã được commit vào nhánh `master`:
 | Thêm `scripts/win64/sync-upstream-blaise.ps1` | Script 1 lệnh để kiểm tra/merge/rebase bản vá mới từ `upstream/master`. |
 | Sửa đường dẫn sót & tài liệu | Cập nhật `build-release.ps1`, `rebuild-sdk-win64.ps1`, `scripts/git-hooks/pre-commit`, `tools/ide/pascal_ide/build.bat`, `ide.sdk.pas`, `run_pasfmt_tests.ps1`, `libinfo.explain.pas`, `ERROR_CATALOG.md`, `errors.html`, `CODING_STYLE.md`, `LANGUAGE_GUIDE.md`, `scripts/win64/README.md`, `packaging/blaise.cfg`. |
 
+### Đợt 2b: Chuẩn hóa thư mục `libs/`
+- Xóa bản trùng `libs/gui/examples/` và `libs/gui/assets/` (ví dụ nằm ở `sdk/examples/`, icon ở `packaging/assets/`).
+- Đổi tên thư mục `libs/2dui/` → `libs/ui2d/` và `libs/delphi_compat/` → `libs/delphi/` (giữ nguyên tên archive `lib2dui.a` và `libdelphi.a` để tương thích 100%).
+- Ghi chú rõ vai trò phân biệt giữa `gui.inifiles`/`gui.registry` (API VCL có trạng thái) và `Config.Ini`/`Win32.Registry` trong `libs/stdlib_ext/` (API console gọn nhẹ).
+
 ---
 
 ## Quy trình bắt buộc khi cập nhật upstream `graemeg/blaise`

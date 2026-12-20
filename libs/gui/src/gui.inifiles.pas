@@ -1,6 +1,8 @@
 {
   GUI IniFiles - Clean-Room Object Pascal INI Configuration File Classes
   Provides TCustomIniFile, TIniFile and TMemIniFile (UTF-8 without BOM).
+  Role: Delphi VCL stateful API (used by libs/delphi IniFiles / System.IniFiles).
+  For lightweight console/non-VCL code, prefer Config.Ini in libs/stdlib_ext.
 }
 unit gui.inifiles;
 
@@ -54,7 +56,7 @@ type
     property FileName: string read FFileName;
   end;
 
-  TIniFile = class(TCustomIniFile)
+  TIniFile = class (TCustomIniFile)
   public
     constructor Create(const AFileName: string); override;
     procedure WriteString(const ASection, AIdent, AValue: string); override;
@@ -63,7 +65,7 @@ type
     procedure UpdateFile; override;
   end;
 
-  TMemIniFile = class(TCustomIniFile)
+  TMemIniFile = class (TCustomIniFile)
   public
     constructor Create(const AFileName: string); override;
     procedure UpdateFile; override;
@@ -207,7 +209,7 @@ begin
       Result := Result + '[' + FSections[I].Name + ']' + #13#10;
     for J := 0 to Length(FSections[I].Entries) - 1 do
       Result := Result + FSections[I].Entries[J].Key + '=' +
-                FSections[I].Entries[J].Value + #13#10;
+        FSections[I].Entries[J].Value + #13#10;
     Result := Result + #13#10;
   end;
 end;
@@ -223,7 +225,7 @@ begin
   if FFileName = '' then Exit;
   WF := Utf8ToWide(FFileName);
   H := CreateFileW(WidePtr(WF), GENERIC_READ, FILE_SHARE_READ, nil,
-         OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nil);
+    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nil);
   if H = Pointer(Int64(-1)) then Exit;
   try
     Sz := GetFileSize(H, nil);
@@ -254,7 +256,7 @@ begin
   Data := RenderContent();
   WF := Utf8ToWide(FFileName);
   H := CreateFileW(WidePtr(WF), GENERIC_WRITE, 0, nil,
-         CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
+    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
   if H = Pointer(Int64(-1)) then Exit;
   try
     Written := 0;

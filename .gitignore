@@ -15,7 +15,6 @@ tools/ide/pascal_ide/pascal_ide.ini
 tools/ide/pascal_ide/bin/pascal_ide.exe
 
 # Compiled example & test runtime artifacts
-libs/gui/examples/*.exe
 sdk/examples/**/bin/
 sdk/tests/.test-work/
 sdk/tests/.blaise-test-work/

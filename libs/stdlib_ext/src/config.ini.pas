@@ -1,5 +1,7 @@
 {
   Config.Ini - Section-aware INI file parser and writer preserving spaces after '='.
+  Role: Lightweight console/non-VCL API (uses Classes.TStringList).
+  For Delphi VCL compatibility (TCustomIniFile/TMemIniFile), use gui.inifiles in libs/gui.
 }
 unit Config.Ini;
 
@@ -152,7 +154,7 @@ begin
     begin
       Line := Trim(Lines.Strings[I]);
       if (I = 0) and (Length(Line) >= 3) and
-         (UInt8(Line[0]) = $EF) and (UInt8(Line[1]) = $BB) and (UInt8(Line[2]) = $BF) then
+        (UInt8(Line[0]) = $EF) and (UInt8(Line[1]) = $BB) and (UInt8(Line[2]) = $BF) then
         Line := Trim(Copy(Line, 3, Length(Line) - 3));
       if Line = '' then Continue;
       if (UInt8(Line[0]) = 35) or (UInt8(Line[0]) = 59) then Continue; { '#' or ';' }

@@ -1,6 +1,6 @@
 # Blaise Win64 SDK — Quy chuẩn Coding Style & Ownership Standard
 
-Quy chuẩn lập trình Object Pascal chính thức cho toàn bộ dự án **Blaise Windows x64 SDK** (`libs/gui/`, `libs/db/`, `libs/delphi_compat/`, `libs/2dui/`, `libs/coreui/`, `libs/flatui/`, `tools/`, `tools/ide/pascal_ide/`, `sdk/examples/`, `sdk/tests/`).
+Quy chuẩn lập trình Object Pascal chính thức cho toàn bộ dự án **Blaise Windows x64 SDK** (`libs/gui/`, `libs/db/`, `libs/delphi/`, `libs/ui2d/`, `libs/coreui/`, `libs/flatui/`, `libs/stdlib_ext/`, `tools/`, `tools/ide/pascal_ide/`, `sdk/examples/`, `sdk/tests/`).
 
 Mục tiêu: duy trì tính nhất quán, an toàn bộ nhớ ARC/Win32/Direct2D, hiệu năng cao và dễ bảo trì khi phát triển nhiều phân hệ.
 
@@ -143,8 +143,8 @@ Dự án áp dụng **mô hình 3 lớp** trực tiếp vào công cụ phát tr
 ### Lớp 1 — Hình thức, Căn lề & Định dạng tự động (`pasfmt.exe v2.1.0` + `pascal_ide` + `pbuild fmt`)
 ```powershell
 # Kiểm tra / tự động format toàn bộ mã nguồn tương tự gofmt (thụt lề 2 dấu cách + khoảng cách toán tử + lowercase từ khóa)
-pasfmt.exe --check libs/gui libs/db libs/delphi_compat libs/2dui libs/coreui libs/flatui tools tools/ide/pascal_ide sdk\examples sdk\tests
-pasfmt.exe -w      libs/gui libs/db libs/delphi_compat libs/2dui libs/coreui libs/flatui tools tools/ide/pascal_ide sdk\examples sdk\tests
+pasfmt.exe --check libs/gui libs/db libs/delphi libs/ui2d libs/coreui libs/flatui libs/stdlib_ext tools tools/ide/pascal_ide sdk\examples sdk\tests
+pasfmt.exe -w      libs/gui libs/db libs/delphi libs/ui2d libs/coreui libs/flatui libs/stdlib_ext tools tools/ide/pascal_ide sdk\examples sdk\tests
 
 # Xem diff không ghi file / liệt kê file sai / xuất stdout / đổi cỡ thụt lề
 pasfmt.exe -d      MyUnit.pas

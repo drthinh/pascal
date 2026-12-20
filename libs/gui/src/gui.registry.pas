@@ -1,6 +1,8 @@
 {
   GUI Registry - Clean-Room Windows Registry Access Wrapper (advapi32)
   Provides TRegistry using Unicode (W) Win32 Registry APIs.
+  Role: Delphi VCL stateful API (OpenKey/GetKeyNames/GetValueNames; used by libs/delphi).
+  For lightweight stateless console access, prefer Win32.Registry in libs/stdlib_ext.
 }
 unit gui.registry;
 
@@ -11,26 +13,26 @@ uses
   gui.classes;
 
 const
-  KEY_QUERY_VALUE    = $0001;
-  KEY_SET_VALUE      = $0002;
+  KEY_QUERY_VALUE = $0001;
+  KEY_SET_VALUE = $0002;
   KEY_CREATE_SUB_KEY = $0004;
   KEY_ENUMERATE_SUB_KEYS = $0008;
   STANDARD_RIGHTS_READ = $00020000;
-  KEY_READ           = $00020019;
-  KEY_WRITE          = $00020006;
-  KEY_ALL_ACCESS     = $000F003F;
+  KEY_READ = $00020019;
+  KEY_WRITE = $00020006;
+  KEY_ALL_ACCESS = $000F003F;
 
-  REG_NONE      = 0;
-  REG_SZ        = 1;
+  REG_NONE = 0;
+  REG_SZ = 1;
   REG_EXPAND_SZ = 2;
-  REG_BINARY    = 3;
-  REG_DWORD     = 4;
+  REG_BINARY = 3;
+  REG_DWORD = 4;
 
 var
-  HKEY_CLASSES_ROOT:  Pointer;
-  HKEY_CURRENT_USER:  Pointer;
+  HKEY_CLASSES_ROOT: Pointer;
+  HKEY_CURRENT_USER: Pointer;
   HKEY_LOCAL_MACHINE: Pointer;
-  HKEY_USERS:         Pointer;
+  HKEY_USERS: Pointer;
 
 type
   TRegistry = class
@@ -70,27 +72,27 @@ implementation
 
 function RegOpenKeyExW(AKey, ASubKey: Pointer; AOpt, ASam: UInt32;
   AResPtr: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegOpenKeyExW';
+external 'advapi32' name 'RegOpenKeyExW';
 function RegCreateKeyExW(AKey, ASubKey: Pointer; ARes: UInt32; AClass: Pointer;
   AOpt, ASam: UInt32; ASec, AResPtr, ADispPtr: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegCreateKeyExW';
+external 'advapi32' name 'RegCreateKeyExW';
 function RegQueryValueExW(AKey, AName, ARes, ATypPtr, ADataPtr, ACbPtr: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegQueryValueExW';
+external 'advapi32' name 'RegQueryValueExW';
 function RegSetValueExW(AKey, AName: Pointer; ARes, ATyp: UInt32;
   ADataPtr: Pointer; ACb: UInt32): Int32; cdecl;
-  external 'advapi32' name 'RegSetValueExW';
+external 'advapi32' name 'RegSetValueExW';
 function RegDeleteValueW(AKey, AName: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegDeleteValueW';
+external 'advapi32' name 'RegDeleteValueW';
 function RegDeleteKeyW(AKey, ASubKey: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegDeleteKeyW';
+external 'advapi32' name 'RegDeleteKeyW';
 function RegCloseKey(AKey: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegCloseKey';
+external 'advapi32' name 'RegCloseKey';
 function RegEnumKeyExW(AKey: Pointer; AIdx: UInt32; ANameBuf, ANLenPtr,
   ARes, AClassBuf, ACLenPtr, ATimePtr: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegEnumKeyExW';
+external 'advapi32' name 'RegEnumKeyExW';
 function RegEnumValueW(AKey: Pointer; AIdx: UInt32; ANameBuf, ANLenPtr,
   ARes, ATypPtr, ADataPtr, ADLenPtr: Pointer): Int32; cdecl;
-  external 'advapi32' name 'RegEnumValueW';
+external 'advapi32' name 'RegEnumValueW';
 
 function StripLeadingSlash(const S: string): string;
 begin
@@ -149,7 +151,7 @@ begin
   begin
     Disp := 0;
     FLastError := RegCreateKeyExW(FRootKey, WidePtr(WK), 0, nil, 0,
-                    FAccess, nil, @NewH, @Disp);
+      FAccess, nil, @NewH, @Disp);
   end
   else
     FLastError := RegOpenKeyExW(FRootKey, WidePtr(WK), 0, FAccess, @NewH);
@@ -227,7 +229,7 @@ begin
   WN := Utf8ToWide(AName);
   WV := Utf8ToWide(AValue);
   FLastError := RegSetValueExW(FCurrentKey, WidePtr(WN), 0, REG_SZ,
-                  WidePtr(WV), UInt32(Length(WV) * 2));
+    WidePtr(WV), UInt32(Length(WV) * 2));
 end;
 
 function TRegistry.ReadInteger(const AName: string): Int32;
@@ -328,9 +330,9 @@ begin
 end;
 
 initialization
-  HKEY_CLASSES_ROOT  := Pointer(Int64(-2147483648));
-  HKEY_CURRENT_USER  := Pointer(Int64(-2147483647));
-  HKEY_LOCAL_MACHINE := Pointer(Int64(-2147483646));
-  HKEY_USERS         := Pointer(Int64(-2147483645));
+HKEY_CLASSES_ROOT := Pointer(Int64(-2147483648));
+HKEY_CURRENT_USER := Pointer(Int64(-2147483647));
+HKEY_LOCAL_MACHINE := Pointer(Int64(-2147483646));
+HKEY_USERS := Pointer(Int64(-2147483645));
 
 end.

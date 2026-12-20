@@ -15,7 +15,7 @@ if ([string]::IsNullOrWhiteSpace($SdkRoot))    { $SdkRoot    = Join-Path $Worksp
 if ([string]::IsNullOrWhiteSpace($GuiRoot))    { $GuiRoot    = Join-Path $Workspace 'libs\gui' }
 if ([string]::IsNullOrWhiteSpace($UiLibsRoot)) { $UiLibsRoot = Join-Path $Workspace 'libs' }
 if ([string]::IsNullOrWhiteSpace($DbRoot))     { $DbRoot     = Join-Path $Workspace 'libs\db' }
-if ([string]::IsNullOrWhiteSpace($DelphiRoot)) { $DelphiRoot = Join-Path $Workspace 'libs\delphi_compat' }
+if ([string]::IsNullOrWhiteSpace($DelphiRoot)) { $DelphiRoot = Join-Path $Workspace 'libs\delphi' }
 if ([string]::IsNullOrWhiteSpace($StdExtRoot)) { $StdExtRoot = Join-Path $Workspace 'libs\stdlib_ext' }
 
 $RepoRoot  = Join-Path $Workspace 'blaise-master'
@@ -241,7 +241,7 @@ function Invoke-SdkArchiveBuild {
   & python "$W\pack_ar.py" "$OutA\libflatui.a" @FlatObjs
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libflatui.a failed" }
 
-  $Ui2DSrc = Join-Path $UiLibsRoot '2dui\src'
+  $Ui2DSrc = Join-Path $UiLibsRoot 'ui2d\src'
   $Ui2DUnits = @('ui2d.charts', 'ui2d.scene')
   Write-Host ("=== [{0}] 7. lib2dui.a ({1} units) ===" -f $Tag, $Ui2DUnits.Count)
   $Ui2DObjs = @()

@@ -14,6 +14,7 @@ program WebSocketEchoDemo;
 uses
   SysUtils,
   Classes,
+  StrUtils,
   Net.Sockets,
   Net.WebSockets,
   Net.WebSocket.Client,
@@ -50,14 +51,64 @@ begin
   inherited Destroy();
 end;
 
-{ Handle one upgraded WebSocket connection: read masked text frames and echo
-  them back as unmasked text frames until the peer closes. }
+{ Handle one WebSocket connection end-to-end: read the HTTP upgrade head,
+  complete the RFC 6455 handshake (101 + Sec-WebSocket-Accept), then echo
+  masked text frames back as unmasked text frames until the peer closes. }
 procedure ServeWebSocket(AConnFd: Int);
 var
-  Chunk, FrameBuf: string;
+  Head, Key, Accept: string;
+  Chunk: string;
+  P: Int;
+  FrameBuf: string;
   Frame: TWsFrame;
   OutFrame: string;
 begin
+  { 1. Read the HTTP upgrade request head up to CRLFCRLF. }
+  Head := '';
+  while True do
+  begin
+    Chunk := RecvString(AConnFd, 8192);
+    if Chunk = '' then
+    begin
+      Close(AConnFd);
+      Exit;
+    end;
+    Head := Head + Chunk;
+    if PosEx(#13#10#13#10, Head, 0) > 0 then
+      Break;
+  end;
+
+  { 2. Extract Sec-WebSocket-Key. }
+  P := PosEx('sec-websocket-key:', LowerCase(Head), 0);
+  if P <= 0 then
+  begin
+    Close(AConnFd);
+    Exit;
+  end;
+  P := P + Length('sec-websocket-key:');
+  while (P <= Length(Head)) and ((Head[P] = ' ') or (Head[P] = #9)) do
+    P := P + 1;
+  Key := '';
+  while (P <= Length(Head)) and (Head[P] <> #13) and (Head[P] <> #10) do
+  begin
+    Key := Key + Head[P];
+    P := P + 1;
+  end;
+  Key := Trim(Key);
+
+  { 3. Send 101 Switching Protocols with Sec-WebSocket-Accept. }
+  Accept := WebSocketAccept(Key);
+  Chunk := 'HTTP/1.1 101 Switching Protocols'#13#10 +
+           'Upgrade: websocket'#13#10 +
+           'Connection: Upgrade'#13#10 +
+           'Sec-WebSocket-Accept: ' + Accept + #13#10 + #13#10;
+  if not SendAll(AConnFd, Chunk) then
+  begin
+    Close(AConnFd);
+    Exit;
+  end;
+
+  { 4. Echo loop: read masked text frames, reply with unmasked text frames. }
   FrameBuf := '';
   while True do
   begin
@@ -74,13 +125,14 @@ begin
       if Frame.Opcode = WS_OP_CLOSE then
       begin
         SendAll(AConnFd, EncodeMaskedTextFrame(''));
+        Close(AConnFd);
         Exit;
       end;
       if Frame.Opcode = WS_OP_TEXT then
       begin
         OutFrame := EncodeTextFrame(Frame.Payload);
         if not SendAll(AConnFd, OutFrame) then
-          Exit;
+          Break;
       end;
     end;
   end;
@@ -109,18 +161,12 @@ var
 begin
   Result := False;
   APort := 0;
-  Lfd := TcpListen(INADDR_LOOPBACK, 0, 8);
-  if Lfd < 0 then
-    Exit;
-  { TcpListen binds port 0 = OS-assigned; discover the real port is not exposed
-    by this helper, so pick a fixed port in the ephemeral range instead. }
-  Close(Lfd);
   Lfd := TcpListen(INADDR_LOOPBACK, 19100, 8);
   if Lfd < 0 then
     Exit;
-  APort := 19100;
   MakeNonBlocking(Lfd);
   TEchoListenerThread.Create(Lfd);
+  APort := 19100;
   Result := True;
 end;
 
@@ -130,9 +176,7 @@ var
   Client: TWebSocketClient;
   EchoBack: string;
   IsBinary: Boolean;
-  SW: TStopwatch;
 begin
-  SW := TStopwatch.StartNew();
   AssertTrue(StartEchoListener(Port), 'Could not bind loopback listener');
   Sleep(30);
 
@@ -150,8 +194,7 @@ begin
     Client.Free();
   end;
 
-  SW.Stop();
-  WriteLn('[PASS] 37_net_websocket_echo OK (port=', Port, ', ', Round(SW.ElapsedMs()), ' ms)');
+  WriteLn('[PASS] 37_net_websocket_echo OK (port=', Port, ')');
 end;
 
 begin

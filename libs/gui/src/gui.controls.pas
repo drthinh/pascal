@@ -12,15 +12,15 @@ uses
   gui.graphics;
 
 const
-  mrNone   = 0;
-  mrOk     = 1;
+  mrNone = 0;
+  mrOk = 1;
   mrCancel = 2;
-  mrAbort  = 3;
-  mrRetry  = 4;
+  mrAbort = 3;
+  mrRetry = 4;
   mrIgnore = 5;
-  mrYes    = 6;
-  mrNo     = 7;
-  mrAll    = 8;
+  mrYes = 6;
+  mrNo = 7;
+  mrAll = 8;
 
 type
   TAlign = (alNone, alTop, alBottom, alLeft, alRight, alClient);
@@ -31,6 +31,7 @@ type
 
   TDropFilesEvent = procedure(Sender: TObject; AFiles: TStringItems) of object;
   TAppNotifyHook = procedure(AEventKind: Int32);
+  TAppExceptionHook = procedure(ASender: TObject; const AMessage: string);
 
   TWinControl = class;
 
@@ -53,7 +54,7 @@ type
     property MaxHeight: Int32 read FMaxHeight write FMaxHeight;
   end;
 
-  TControl = class(TComponent)
+  TControl = class (TComponent)
   private
     [Weak] FParent: TWinControl;
     FLeft: Int32;
@@ -157,7 +158,7 @@ type
     property OnMouseLeave: TNotifyEvent read FOnMouseLeave write FOnMouseLeave;
   end;
 
-  TWinControl = class(TControl)
+  TWinControl = class (TControl)
   private
     FHandle: Pointer;
     FControls: array of TControl;
@@ -275,6 +276,7 @@ function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;
 
 procedure EnsureGuiInitialized();
 procedure SetAppNotifyHook(AHook: TAppNotifyHook);
+procedure SetAppExceptionHook(AHook: TAppExceptionHook);
 function FindWinControl(AHwnd: Pointer): TWinControl;
 function GetMainFormHwnd(): Pointer;
 procedure SetMainFormHwnd(AHwnd: Pointer);
@@ -285,6 +287,9 @@ function LoadAppExeIcon(ASmall: Boolean): Pointer;
 function DispatchMouseWheelMessage(var AMsg: TMsg): Boolean;
 
 implementation
+
+uses
+  SysUtils;
 
 var
   GGuiInitialized: Boolean;
@@ -298,11 +303,17 @@ var
   GOpenTopLevelForms: Int32;
   GToolTipHwnd: Pointer;
   GAppNotifyHook: TAppNotifyHook;
+  GAppExceptionHook: TAppExceptionHook;
   GMainWasMinimized: Boolean;
 
 procedure SetAppNotifyHook(AHook: TAppNotifyHook);
 begin
   GAppNotifyHook := AHook;
+end;
+
+procedure SetAppExceptionHook(AHook: TAppExceptionHook);
+begin
+  GAppExceptionHook := AHook;
 end;
 
 procedure TrackLeaveFor(AHwnd: Pointer);
@@ -749,7 +760,7 @@ begin
     WM_MOUSEMOVE:
       begin
         if (not ACtrl.FTrackingLeave) and
-           (ACtrl.FCustomPaint or Assigned(ACtrl.FOnMouseLeave)) then
+          (ACtrl.FCustomPaint or Assigned(ACtrl.FOnMouseLeave)) then
         begin
           ACtrl.FTrackingLeave := True;
           TrackLeaveFor(AHwnd);
@@ -777,11 +788,11 @@ begin
       ACtrl.HandleContextMenu(SignedLo16(ALParam), SignedHi16(ALParam));
     WM_SETCURSOR:
       if ((UInt64(ALParam) and $FFFF) = HTCLIENT) and (ACtrl.FCursorId <> 0) then
-      begin
-        Win32SetCursor(LoadCursorW(nil, ACtrl.FCursorId));
-        AHandled := True;
-        Result := 1;
-      end;
+        begin
+          Win32SetCursor(LoadCursorW(nil, ACtrl.FCursorId));
+          AHandled := True;
+          Result := 1;
+        end;
   end;
 end;
 
@@ -791,93 +802,109 @@ var
   Ctrl, Child: TWinControl;
   Handled: Boolean;
   Res: Int64;
+  WMsg, WCap: TWideBuf;
 begin
   Ctrl := FindWinControl(AHwnd);
   if Ctrl <> nil then
   begin
-    case AMsg of
-      WM_COMMAND:
-        Exit(HandleWndCommand(Ctrl, AWParam, ALParam));
-      WM_NOTIFY:
-        begin
-          Res := HandleWndNotify(ALParam, Handled);
-          if Handled then Exit(Res);
-        end;
-      WM_HSCROLL, WM_VSCROLL:
-        HandleWndScroll(Ctrl, AMsg, AWParam, ALParam);
-      WM_ERASEBKGND:
-        if Ctrl.FSkipGdiErase or
-           (Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint))) then
-          Exit(1);
-      WM_PAINT:
-        if HandleWndPaint(Ctrl, AHwnd) then Exit(0);
-      WM_SIZE:
-        HandleWndSize(Ctrl, AHwnd, AWParam);
-      WM_ACTIVATEAPP:
-        if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
-        begin
-          if AWParam <> 0 then GAppNotifyHook(0)
-          else GAppNotifyHook(1);
-        end;
-      WM_DRAWITEM:
-        if ALParam <> 0 then
-        begin
-          Child := FindWinControl(PDrawItemStruct(ALParam)^.HwndItem);
-          if (Child <> nil) and Child.HandleDrawItem(PDrawItemStruct(ALParam)) then
+    try
+      case AMsg of
+        WM_COMMAND:
+          Exit(HandleWndCommand(Ctrl, AWParam, ALParam));
+        WM_NOTIFY:
+          begin
+            Res := HandleWndNotify(ALParam, Handled);
+            if Handled then Exit(Res);
+          end;
+        WM_HSCROLL, WM_VSCROLL:
+          HandleWndScroll(Ctrl, AMsg, AWParam, ALParam);
+        WM_ERASEBKGND:
+          if Ctrl.FSkipGdiErase or
+            (Ctrl.FDoubleBuffered and (Ctrl.FCustomPaint or Assigned(Ctrl.FOnPaint))) then
             Exit(1);
-        end;
-      WM_MEASUREITEM:
-        if (ALParam <> 0) and Ctrl.HandleMeasureItem(PMeasureItemStruct(ALParam)) then
-          Exit(1);
-      WM_DPICHANGED:
+        WM_PAINT:
+          if HandleWndPaint(Ctrl, AHwnd) then Exit(0);
+        WM_SIZE:
+          HandleWndSize(Ctrl, AHwnd, AWParam);
+        WM_ACTIVATEAPP:
+          if (AHwnd = GMainFormHwnd) and Assigned(GAppNotifyHook) then
+            begin
+              if AWParam <> 0 then GAppNotifyHook(0)
+              else GAppNotifyHook(1);
+            end;
+        WM_DRAWITEM:
+          if ALParam <> 0 then
+            begin
+              Child := FindWinControl(PDrawItemStruct(ALParam)^.HwndItem);
+              if (Child <> nil) and Child.HandleDrawItem(PDrawItemStruct(ALParam)) then
+                Exit(1);
+            end;
+        WM_MEASUREITEM:
+          if (ALParam <> 0) and Ctrl.HandleMeasureItem(PMeasureItemStruct(ALParam)) then
+            Exit(1);
+        WM_DPICHANGED:
+          begin
+            HandleWndDpiChanged(Ctrl, AHwnd, AWParam, ALParam);
+            Exit(0);
+          end;
+        WM_GETMINMAXINFO:
+          HandleWndMinMaxInfo(Ctrl, ALParam);
+        WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN, WM_MOUSEMOVE,
+          WM_MOUSELEAVE, WM_MOUSEWHEEL, WM_CAPTURECHANGED, WM_LBUTTONUP,
+          WM_RBUTTONUP, WM_CONTEXTMENU, WM_SETCURSOR:
+          begin
+            Res := HandleWndMouse(Ctrl, AHwnd, AMsg, AWParam, ALParam, Handled);
+            if Handled then Exit(Res);
+          end;
+        WM_SETFOCUS:
+          begin
+            Ctrl.FFocused := True;
+            Ctrl.DoEnter();
+          end;
+        WM_KILLFOCUS:
+          begin
+            Ctrl.FFocused := False;
+            Ctrl.DoExit();
+          end;
+        WM_KEYDOWN:
+          Ctrl.HandleKeyDown(UInt16(AWParam));
+        WM_CHAR:
+          Ctrl.HandleChar(UInt16(AWParam));
+        WM_TIMER:
+          begin
+            Ctrl.HandleTimer(AWParam);
+            Exit(0);
+          end;
+        WM_DROPFILES:
+          begin
+            Ctrl.HandleDropFiles(Pointer(AWParam));
+            Exit(0);
+          end;
+        WM_CLOSE:
+          begin
+            if Ctrl.HandleCloseQuery() then
+              DestroyWindow(AHwnd);
+            Exit(0);
+          end;
+        WM_DESTROY:
+          begin
+            Ctrl.HandleDestroy();
+            Exit(0);
+          end;
+      end;
+    except
+      on E: Exception do
+      begin
+        if Assigned(GAppExceptionHook) then
+          GAppExceptionHook(Ctrl, E.Message)
+        else
         begin
-          HandleWndDpiChanged(Ctrl, AHwnd, AWParam, ALParam);
-          Exit(0);
+          WMsg := Utf8ToWide(E.Message);
+          WCap := Utf8ToWide('Application Error');
+          MessageBoxW(AHwnd, WidePtr(WMsg), WidePtr(WCap), $10);
         end;
-      WM_GETMINMAXINFO:
-        HandleWndMinMaxInfo(Ctrl, ALParam);
-      WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN, WM_MOUSEMOVE,
-      WM_MOUSELEAVE, WM_MOUSEWHEEL, WM_CAPTURECHANGED, WM_LBUTTONUP,
-      WM_RBUTTONUP, WM_CONTEXTMENU, WM_SETCURSOR:
-        begin
-          Res := HandleWndMouse(Ctrl, AHwnd, AMsg, AWParam, ALParam, Handled);
-          if Handled then Exit(Res);
-        end;
-      WM_SETFOCUS:
-        begin
-          Ctrl.FFocused := True;
-          Ctrl.DoEnter();
-        end;
-      WM_KILLFOCUS:
-        begin
-          Ctrl.FFocused := False;
-          Ctrl.DoExit();
-        end;
-      WM_KEYDOWN:
-        Ctrl.HandleKeyDown(UInt16(AWParam));
-      WM_CHAR:
-        Ctrl.HandleChar(UInt16(AWParam));
-      WM_TIMER:
-        begin
-          Ctrl.HandleTimer(AWParam);
-          Exit(0);
-        end;
-      WM_DROPFILES:
-        begin
-          Ctrl.HandleDropFiles(Pointer(AWParam));
-          Exit(0);
-        end;
-      WM_CLOSE:
-        begin
-          if Ctrl.HandleCloseQuery() then
-            DestroyWindow(AHwnd);
-          Exit(0);
-        end;
-      WM_DESTROY:
-        begin
-          Ctrl.HandleDestroy();
-          Exit(0);
-        end;
+        Exit(0);
+      end;
     end;
   end;
   Result := DefWindowProcW(AHwnd, AMsg, AWParam, ALParam);
@@ -925,8 +952,8 @@ begin
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   Icc.Size := SizeOf(TInitCommonControlsEx);
   Icc.ICC := ICC_WIN95_CLASSES or ICC_ANIMATE_CLASS or ICC_DATE_CLASSES or
-             ICC_USEREX_CLASSES or ICC_COOL_CLASSES or ICC_INTERNET_CLASSES or
-             ICC_PAGESCROLLER_CLASS or ICC_STANDARD_CLASSES or ICC_LINK_CLASS;
+    ICC_USEREX_CLASSES or ICC_COOL_CLASSES or ICC_INTERNET_CLASSES or
+    ICC_PAGESCROLLER_CLASS or ICC_STANDARD_CLASSES or ICC_LINK_CLASS;
   InitCommonControlsEx(@Icc);
 
   HInst := GetModuleHandleW(nil);
@@ -1006,15 +1033,15 @@ procedure TControl.SetCursor(AValue: TCursor);
 begin
   FCursor := AValue;
   case AValue of
-    crArrow:     FCursorId := IDC_ARROW;
-    crIBeam:     FCursorId := IDC_IBEAM;
-    crWait:      FCursorId := IDC_WAIT;
-    crCross:     FCursorId := IDC_CROSS;
+    crArrow: FCursorId := IDC_ARROW;
+    crIBeam: FCursorId := IDC_IBEAM;
+    crWait: FCursorId := IDC_WAIT;
+    crCross: FCursorId := IDC_CROSS;
     crHandPoint: FCursorId := IDC_HAND;
-    crSizeAll:   FCursorId := IDC_SIZEALL;
-    crNo:        FCursorId := IDC_NO;
-    crSizeWE:    FCursorId := IDC_SIZEWE;
-    crSizeNS:    FCursorId := IDC_SIZENS;
+    crSizeAll: FCursorId := IDC_SIZEALL;
+    crNo: FCursorId := IDC_NO;
+    crSizeWE: FCursorId := IDC_SIZEWE;
+    crSizeNS: FCursorId := IDC_SIZENS;
   else
     FCursorId := 0;
   end;
@@ -1224,23 +1251,23 @@ end;
 function AccessibleRoleToMsaa(ARole: TAccessibleRole): Int32;
 begin
   case ARole of
-    arWindow:      Result := $09; { ROLE_SYSTEM_WINDOW }
-    arPanel:       Result := $0A; { ROLE_SYSTEM_CLIENT }
-    arButton:      Result := $2B; { ROLE_SYSTEM_PUSHBUTTON }
-    arCheckBox:    Result := $2C; { ROLE_SYSTEM_CHECKBUTTON }
+    arWindow: Result := $09; { ROLE_SYSTEM_WINDOW }
+    arPanel: Result := $0A; { ROLE_SYSTEM_CLIENT }
+    arButton: Result := $2B; { ROLE_SYSTEM_PUSHBUTTON }
+    arCheckBox: Result := $2C; { ROLE_SYSTEM_CHECKBUTTON }
     arRadioButton: Result := $2D; { ROLE_SYSTEM_RADIOBUTTON }
-    arText:        Result := $2A; { ROLE_SYSTEM_TEXT }
-    arComboBox:    Result := $2E; { ROLE_SYSTEM_COMBOBOX }
-    arList:        Result := $21; { ROLE_SYSTEM_LIST }
-    arListItem:    Result := $22; { ROLE_SYSTEM_LISTITEM }
-    arTree:        Result := $23; { ROLE_SYSTEM_OUTLINE }
-    arGrid:        Result := $18; { ROLE_SYSTEM_TABLE }
-    arTab:         Result := $3C; { ROLE_SYSTEM_PAGETABLIST }
-    arSlider:      Result := $33; { ROLE_SYSTEM_SLIDER }
+    arText: Result := $2A; { ROLE_SYSTEM_TEXT }
+    arComboBox: Result := $2E; { ROLE_SYSTEM_COMBOBOX }
+    arList: Result := $21; { ROLE_SYSTEM_LIST }
+    arListItem: Result := $22; { ROLE_SYSTEM_LISTITEM }
+    arTree: Result := $23; { ROLE_SYSTEM_OUTLINE }
+    arGrid: Result := $18; { ROLE_SYSTEM_TABLE }
+    arTab: Result := $3C; { ROLE_SYSTEM_PAGETABLIST }
+    arSlider: Result := $33; { ROLE_SYSTEM_SLIDER }
     arProgressBar: Result := $30; { ROLE_SYSTEM_PROGRESSBAR }
-    arToolbar:     Result := $16; { ROLE_SYSTEM_TOOLBAR }
-    arStatusBar:   Result := $17; { ROLE_SYSTEM_STATUSBAR }
-    arLink:        Result := $1E; { ROLE_SYSTEM_LINK }
+    arToolbar: Result := $16; { ROLE_SYSTEM_TOOLBAR }
+    arStatusBar: Result := $17; { ROLE_SYSTEM_STATUSBAR }
+    arLink: Result := $1E; { ROLE_SYSTEM_LINK }
   else
     Result := 0;
   end;
@@ -1338,12 +1365,12 @@ begin
   N := Length(FControls);
   for I := 0 to N - 1 do
     if FControls[I] = ACtrl then
-    begin
-      for J := I to N - 2 do
-        FControls[J] := FControls[J + 1];
-      SetLength(FControls, N - 1);
-      Exit;
-    end;
+  begin
+    for J := I to N - 2 do
+      FControls[J] := FControls[J + 1];
+    SetLength(FControls, N - 1);
+    Exit;
+  end;
 end;
 
 function TWinControl.ControlCount(): Int32;
@@ -1379,7 +1406,7 @@ begin
   if FAcceptDropFiles then
   begin
     if (GetWindowLongPtrW(FHandle, GWLP_WNDPROC) <> Int64(@WinControlWndProc)) and
-       (FOldDropProc = nil) then
+      (FOldDropProc = nil) then
       FOldDropProc := Pointer(SetWindowLongPtrW(FHandle, GWLP_WNDPROC, Int64(@ChildDropWndProc)));
     DragAcceptFiles(FHandle, 1);
   end;
@@ -1555,7 +1582,7 @@ begin
     if AValue then
     begin
       if (GetWindowLongPtrW(FHandle, GWLP_WNDPROC) <> Int64(@WinControlWndProc)) and
-         (FOldDropProc = nil) then
+        (FOldDropProc = nil) then
         FOldDropProc := Pointer(SetWindowLongPtrW(FHandle, GWLP_WNDPROC, Int64(@ChildDropWndProc)));
       DragAcceptFiles(FHandle, 1);
     end

@@ -282,11 +282,18 @@ function Invoke-SdkArchiveBuild {
     'Buttons', 'Menus', 'ActnList', 'Mask', 'Printers', 'IniFiles',
     'Registry', 'ShellAPI', 'ExtCtrls', 'ComCtrls', 'Grids', 'Forms', 'Dialogs',
     'Data.DB', 'DBCtrls', 'DBGrids',
+    'IOUtils', 'SyncObjs', 'Clipbrd', 'ImgList', 'ValEdit', 'CheckLst',
+    'FileCtrl', 'ExtDlgs', 'DBClient',
     'Winapi.Windows', 'System.Types', 'System.UITypes', 'Vcl.Graphics', 'Vcl.Controls',
     'Vcl.StdCtrls', 'Vcl.Buttons', 'Vcl.Menus', 'Vcl.ActnList', 'Vcl.Mask',
     'Vcl.Printers', 'System.IniFiles', 'System.Win.Registry', 'Winapi.ShellAPI',
     'Vcl.ExtCtrls', 'Vcl.ComCtrls', 'Vcl.Grids', 'Vcl.Forms', 'Vcl.Dialogs',
-    'Vcl.DBCtrls', 'Vcl.DBGrids'
+    'Vcl.DBCtrls', 'Vcl.DBGrids',
+    'System.IOUtils', 'System.SyncObjs', 'Vcl.Clipbrd', 'Vcl.ImgList',
+    'Vcl.ValEdit', 'Vcl.CheckLst', 'Vcl.FileCtrl', 'Vcl.ExtDlgs',
+    'Datasnap.DBClient',
+    'System.Diagnostics', 'System.RegularExpressions', 'System.NetEncoding',
+    'System.Hash', 'System.JSON', 'System.Zip'
   )
   Write-Host ("=== [{0}] 9. libdelphi.a ({1} units) ===" -f $Tag, $DelphiUnits.Count)
   $DelphiObjs = @()

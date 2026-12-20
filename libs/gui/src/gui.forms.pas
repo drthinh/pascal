@@ -41,7 +41,7 @@ type
     property PixelsPerInch: UInt32 read GetPixelsPerInch;
   end;
 
-  TForm = class(TWinControl)
+  TForm = class (TWinControl)
   private
     FPosition: TFormPosition;
     FBorderStyle: TFormBorderStyle;
@@ -103,7 +103,7 @@ type
     property OnDpiChanged: TDpiChangedEvent read FOnDpiChanged write FOnDpiChanged;
   end;
 
-  TFrame = class(TWinControl)
+  TFrame = class (TWinControl)
   private
     FOnCreate: TNotifyEvent;
   protected
@@ -115,7 +115,7 @@ type
     property OnCreate: TNotifyEvent read FOnCreate write FOnCreate;
   end;
 
-  TApplicationEvents = class(TComponent)
+  TApplicationEvents = class (TComponent)
   private
     FOnIdle: TIdleEvent;
     FOnException: TExceptionEvent;
@@ -478,7 +478,7 @@ var
   IsMain: Boolean;
 begin
   IsMain := (GetMainFormHwnd() = HandleNeeded()) or
-            ((Application <> nil) and (Application.FMainForm = Self));
+    ((Application <> nil) and (Application.FMainForm = Self));
   inherited HandleDestroy();
   DecOpenTopLevelForms();
   if IsMain then
@@ -623,6 +623,12 @@ begin
     Application.DispatchNotifyEvent(AKind);
 end;
 
+procedure GlobalAppExceptionDispatch(ASender: TObject; const AMessage: string);
+begin
+  if Application <> nil then
+    Application.HandleException(ASender, AMessage);
+end;
+
 { TApplication }
 
 constructor TApplication.Create;
@@ -662,14 +668,14 @@ begin
   N := Length(FEventSlots);
   for I := 0 to N - 1 do
     if (FEventSlots[I] <> nil) and (FEventSlots[I].Target = AEv) then
-    begin
-      FEventSlots[I].Target := nil;
-      for J := I to N - 2 do
-        FEventSlots[J] := FEventSlots[J + 1];
-      FEventSlots[N - 1] := nil;
-      SetLength(FEventSlots, N - 1);
-      Exit;
-    end;
+  begin
+    FEventSlots[I].Target := nil;
+    for J := I to N - 2 do
+      FEventSlots[J] := FEventSlots[J + 1];
+    FEventSlots[N - 1] := nil;
+    SetLength(FEventSlots, N - 1);
+    Exit;
+  end;
 end;
 
 function TApplication.HasIdleHandlers(): Boolean;
@@ -679,10 +685,10 @@ var
 begin
   for I := 0 to Length(FEventSlots) - 1 do
     if (FEventSlots[I] <> nil) and (FEventSlots[I].Target <> nil) then
-    begin
-      Ev := FEventSlots[I].Target.FOnIdle;
-      if Assigned(Ev) then Exit(True);
-    end;
+  begin
+    Ev := FEventSlots[I].Target.FOnIdle;
+    if Assigned(Ev) then Exit(True);
+  end;
   Result := False;
 end;
 
@@ -693,10 +699,10 @@ var
 begin
   for I := 0 to Length(FEventSlots) - 1 do
     if (FEventSlots[I] <> nil) and (FEventSlots[I].Target <> nil) then
-    begin
-      Ev := FEventSlots[I].Target.FOnException;
-      if Assigned(Ev) then Exit(True);
-    end;
+  begin
+    Ev := FEventSlots[I].Target.FOnException;
+    if Assigned(Ev) then Exit(True);
+  end;
   Result := False;
 end;
 
@@ -790,6 +796,7 @@ begin
   FInitialized := True;
   EnsureGuiInitialized();
   SetAppNotifyHook(@GlobalAppNotifyDispatch);
+  SetAppExceptionHook(@GlobalAppExceptionDispatch);
 end;
 
 function TApplication.ComCtlMajorVersion(): UInt32;
@@ -976,7 +983,7 @@ begin
 end;
 
 initialization
-  Application := TApplication.Create();
-  Screen := TScreen.Create();
+Application := TApplication.Create();
+Screen := TScreen.Create();
 
 end.

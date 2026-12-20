@@ -24,7 +24,7 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "Nguyễn Đức Thịnh"
-      VALUE "FileDescription", "Windows Task Manager (Clean-Room Object Pascal)"
+      VALUE "FileDescription", "Windows Task Manager (Blaise Pascal)"
       VALUE "FileVersion", "1.0.0.0"
       VALUE "InternalName", "task_manager"
       VALUE "LegalCopyright", "Copyright (C) 2026 Nguyễn Đức Thịnh"

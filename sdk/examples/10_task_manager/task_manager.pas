@@ -1,19 +1,21 @@
 (*
-  Example 10: Windows Task Manager (Clean-Room Object Pascal + Real Win64 Telemetry)
+  Example 10: Windows Task Manager (Blaise Pascal + Real Win64 Telemetry)
   Features:
   - Processes Tab: Live Win32 Toolhelp + K32 Private Memory + CPU% Delta + Disk I/O +
-    Handles + Arch + Session + Clickable Column Sort + Filter + Priority +
-    Suspend/Resume + End Task + End Process Tree + Open Location + CSV Export +
-    In-place zero-flicker ListView updates preserving selection
+    Uptime + Handles + Arch + Session + Pin-to-top + Group by kind + Clickable Column Sort +
+    Filter + Bilingual Priority + Suspend/Resume + End Task + End Process Tree + Open Location +
+    CSV Export + In-place zero-flicker ListView updates preserving selection
   - Performance Tab: 4 real-time 60-sample direct-canvas charts (CPU Total/Kernel/User,
-    Physical RAM, Disk I/O KB/s, Network Recv/Send KB/s) with 0 persistent TBitmap DIBs
+    Physical RAM, Disk I/O KB/s, Network Recv/Send KB/s) + integrated 3-column System card
+  - Network Tab: Live TCP connections viewer (isolated unit task_net)
   - Services Tab (Lazy-loaded): Live Win32 SCM Services + Filter + Running Only +
     Start / Stop / Restart controls
   - Startup Tab (Lazy-loaded): HKCU & HKLM Run entries + Open Location
-  - Integrated System & Hardware Overview Card inside Performance Tab
+  - Storage & Files Tab (Lazy-loaded): Logical drives, folder/file size & share %,
+    locked-file inspector (Restart Manager), safe Delete / Rename / Move & Unlock
   - Modern custom About Dialog with embedded icon, version badge & live host summary
-  - Headless --test mode verifying live OS telemetry, tab switching, sorting,
-    CSV export, memory metrics, and 0 ARC leaks under --debug
+  - Headless --test mode verifying live OS telemetry, pin-to-top, grouping, disk tab,
+    tab switching, sorting, CSV export, memory metrics, and 0 ARC leaks under --debug
 *)
 program task_manager;
 {$APPTYPE GUI}
@@ -36,6 +38,7 @@ uses
   gui,
   task_lang,
   task_net,
+  task_disk,
   task_winapi;
 
 const
@@ -45,7 +48,7 @@ const
   DT_RIGHT = $0002;
   DT_WORDBREAK = $0010;
   DT_END_ELLIPSIS = $8000;
-  PROC_COLS = 12;
+  PROC_COLS = 13;
 
 function GetFocus(): Pointer; cdecl;
 external 'user32' name 'GetFocus';
@@ -62,29 +65,53 @@ const
   BS_PUSHBUTTON = $00000000;
 
 type
-  { IconButton: TButton with BS_ICON style + ImageList icon + Hint tooltip }
+  { IconButton: TButton with BS_ICON style + crisp 24x24 resource HICON + Hint tooltip }
   TIconButton = class (TButton)
   private
     FImageList: TImageList;
     FImageIndex: Int32;
+    FIconResId: UInt16;
+    FIconHandle: Pointer;
+    FOwnsIcon: Boolean;
     procedure SetImageList(AValue: TImageList);
     procedure SetImageIndex(AValue: Int32);
+    procedure SetIconResId(AValue: UInt16);
+    procedure ReleaseOwnIcon;
     procedure UpdateImage;
   public
     constructor Create(AOwner: TComponent); override;
+    destructor Destroy; override;
     procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
       var AParentHwnd: Pointer); override;
     procedure AfterCreateHandle; override;
     property ImageList: TImageList read FImageList write SetImageList;
     property ImageIndex: Int32 read FImageIndex write SetImageIndex;
+    property IconResId: UInt16 read FIconResId write SetIconResId;
   end;
 
 constructor TIconButton.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FImageIndex := -1;
-  Width := 32;
-  Height := 32;
+  FIconResId := 0;
+  FIconHandle := nil;
+  FOwnsIcon := False;
+  Width := 38;
+  Height := 34;
+end;
+
+destructor TIconButton.Destroy;
+begin
+  ReleaseOwnIcon();
+  inherited Destroy();
+end;
+
+procedure TIconButton.ReleaseOwnIcon;
+begin
+  if FOwnsIcon and (FIconHandle <> nil) then
+    DestroyIcon(FIconHandle);
+  FIconHandle := nil;
+  FOwnsIcon := False;
 end;
 
 procedure TIconButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
@@ -113,14 +140,39 @@ begin
   UpdateImage();
 end;
 
+procedure TIconButton.SetIconResId(AValue: UInt16);
+begin
+  if FIconResId = AValue then Exit;
+  FIconResId := AValue;
+  ReleaseOwnIcon();
+  UpdateImage();
+end;
+
 function ImageList_GetIcon(Himl: Pointer; I: Int32; Flags: UInt32): Pointer; cdecl;
 external 'comctl32' name 'ImageList_GetIcon';
 
 procedure TIconButton.UpdateImage;
 var
-  HIcon: Pointer;
+  HMod, HIcon: Pointer;
 begin
   if HandleNeeded() = nil then Exit;
+  if FIconResId <> 0 then
+  begin
+    if FIconHandle = nil then
+    begin
+      HMod := GetModuleHandleW(nil);
+      FIconHandle := LoadImageW(HMod, Pointer(UInt64(FIconResId)), IMAGE_ICON, 24, 24, 0);
+      if FIconHandle <> nil then
+        FOwnsIcon := True
+      else
+      begin
+        FIconHandle := LoadIconW(nil, UInt64(IDI_APPLICATION));
+        FOwnsIcon := False;
+      end;
+    end;
+    SendMessageW(HandleNeeded(), BM_SETIMAGE, UInt64(IMAGE_ICON), Int64(FIconHandle));
+    Exit;
+  end;
   if (FImageList <> nil) and (FImageIndex >= 0) then
   begin
     HIcon := ImageList_GetIcon(FImageList.Handle, FImageIndex, ILD_NORMAL);
@@ -173,7 +225,7 @@ type
     FMnuCtxKillLock: TMenuItem;
     FStatus: TStatusBar;
     FTabs: TPageControl;
-    FTabProcs, FTabNet, FTabPerf, FTabServices, FTabStartup: TTabSheet;
+    FTabProcs, FTabNet, FTabPerf, FTabServices, FTabStartup, FTabDisk: TTabSheet;
     FTimer: TTimer;
 
     { Tab 1: Processes }
@@ -181,6 +233,7 @@ type
     FLblSearch: TLabel;
     FEdtFilter: TEdit;
     FCmbPri: TComboBox;
+    FChkGroup: TCheckBox;
     FBtnSetPri: TIconButton;
     FBtnSuspend: TIconButton;
     FBtnPin: TIconButton;
@@ -194,6 +247,7 @@ type
     FProcIcons: TImageList;
     FPinnedCache: array of UInt32;
     FPinnedLoaded: Boolean;
+    FGroupByKind: Boolean;
 
     { Tab 2: Performance (Direct Canvas rendering — zero persistent TBitmap DIBs) }
     FPbCpu, FPbMem, FPbIo, FPbNet, FPbPerfSummary: TPaintBox;
@@ -220,6 +274,9 @@ type
     FLvStartup: TListView;
     FStartupCache: TStartupList;
     FStartupLoaded: Boolean;
+
+    { Tab 6: Storage & Files (isolated unit) }
+    FDiskTab: TDiskTab;
 
     { Telemetry State }
     FCpuState: TCpuSampleState;
@@ -251,6 +308,7 @@ type
     procedure LayoutNetworkTab;
     procedure LayoutServicesTab;
     procedure LayoutStartupTab;
+    procedure PopulatePriorityCombo;
     procedure UpdateProcColumnHeaders;
     procedure PushHistory(ACpu, AKern, AMem, AIo, ANetR, ANetS: Int32);
     procedure RenderChart(ACanvas: TCanvas; W, H: Int32;
@@ -277,6 +335,7 @@ type
     procedure HandleTabChange(Sender: TObject);
     procedure HandleTimerTick(Sender: TObject);
     procedure HandleFilterChange(Sender: TObject);
+    procedure HandleGroupToggle(Sender: TObject);
     procedure HandleProcColClick(Sender: TObject; AColIndex: Int32);
     procedure HandleProcSelect(Sender: TObject);
     procedure HandleEndTaskClick(Sender: TObject);
@@ -429,7 +488,7 @@ begin
   C.Font.Size := 9;
   C.Font.Bold := False;
   C.Font.Color := RGB(148, 163, 184);
-  C.TextOut(86, 51, L('Clean-Room Object Pascal · Windows x64', 'Object Pascal Thuần Khiết · Windows x64'));
+  C.TextOut(86, 51, L('Blaise Pascal · Windows x64', 'Blaise Pascal · Windows x64'));
 
   { Version badge pill on the right }
   C.Brush.Color := RGB(15, 118, 110);
@@ -568,18 +627,19 @@ end;
 function BaseColTitle(ACol: Int32): string;
 begin
   case ACol of
-    0: Result := 'Process Name';
-    1: Result := 'PID';
-    2: Result := 'Status';
-    3: Result := 'CPU %';
-    4: Result := 'Memory (Private)';
-    5: Result := 'Disk I/O';
-    6: Result := 'Threads';
-    7: Result := 'Handles';
-    8: Result := 'Arch';
-    9: Result := 'Priority';
-    10: Result := 'Session';
-    11: Result := 'Image Path';
+    0: Result := L('Process Name', 'Tên Tiến Trình');
+    1: Result := L('PID', 'Mã PID');
+    2: Result := L('Status', 'Trạng Thái');
+    3: Result := L('CPU %', 'CPU %');
+    4: Result := L('Memory (Private)', 'Bộ nhớ (Riêng)');
+    5: Result := L('Disk I/O', 'Ổ Cứng I/O');
+    6: Result := L('Threads', 'Luồng');
+    7: Result := L('Handles', 'Đề mục');
+    8: Result := L('Arch', 'Kiến trúc');
+    9: Result := L('Priority', 'Độ ưu tiên');
+    10: Result := L('Uptime', 'Thời gian chạy');
+    11: Result := L('Session', 'Phiên');
+    12: Result := L('Image Path', 'Đường dẫn Ảnh');
   else
     Result := '';
   end;
@@ -619,12 +679,12 @@ var
   I: Int32;
 begin
   inherited Create(AOwner);
-  Caption := L('Task Manager — Clean-Room Object Pascal (Win64)',
-    'Task Manager — Pascal Thuần Khiết (Win64)');
-  Width := 1040;
-  Height := 660;
-  Constraints.MinWidth := 820;
-  Constraints.MinHeight := 540;
+  Caption := L('Task Manager — Blaise Pascal (Win64)',
+    'Quản lý Tác vụ — Blaise Pascal (Win64)');
+  Width := 1120;
+  Height := 690;
+  Constraints.MinWidth := 920;
+  Constraints.MinHeight := 560;
   Position := poScreenCenter;
   KeyPreview := True;
   OnKeyDown := @Self.HandleFormKeyDown;
@@ -653,6 +713,7 @@ begin
   FServicesLoaded := False;
   FStartupLoaded := False;
   FPinnedLoaded := False;
+  FGroupByKind := False;
 
   BuildMenus();
 
@@ -732,8 +793,8 @@ begin
   FProcMenu.AddItem(L('End Process &Tree', 'Kết thúc Quá trình &Cây'), @Self.HandleEndTreeClick);
   FProcMenu.AddSeparator();
   FMnuCtxSuspend := FProcMenu.AddItem(L('&Suspend / Resume', '&Tạm hoãn / Tiếp tục'), @Self.HandleSuspendToggleClick);
-  FMnuCtxPin := FProcMenu.AddItem(L('&Pin to top (ghim)', '&Ghim lên trên cùng (ghim)'), @Self.HandlePinToggleClick);
-  FMnuCtxKillLock := FProcMenu.AddItem(L('Tìm ứng dụng &khóa file', 'Tìm ứng dụng đang &khóa tệp'), @Self.HandleKillLockClick);
+  FMnuCtxPin := FProcMenu.AddItem(L('&Pin / Unpin to top', '&Ghim / Bỏ ghim lên đầu'), @Self.HandlePinToggleClick);
+  FMnuCtxKillLock := FProcMenu.AddItem(L('Find &file lock', 'Tìm ứng dụng đang &khóa tệp'), @Self.HandleKillLockClick);
   FProcMenu.AddItem(L('&Open File Location', '&Mở vị trí tệp'), @Self.HandleOpenLocClick);
   FProcMenu.AddSeparator();
   FProcMenu.AddItem(L('&Refresh Now (F5)', '&Làm mới ngay (F5)'), @Self.HandleRefreshNow);
@@ -755,15 +816,18 @@ begin
     DrawMenuBar(HandleNeeded());
 
   { Update window & tab captions IN-PLACE (keeps active tab, filters & state intact!) }
-  Self.Caption := L('Task Manager', 'Quản lý Tác vụ');
+  Self.Caption := L('Task Manager — Blaise Pascal (Win64)', 'Quản lý Tác vụ — Blaise Pascal (Win64)');
   if FTabProcs <> nil then FTabProcs.Caption := L('Processes', 'Tiến Trình');
   if FTabPerf <> nil then FTabPerf.Caption := L('Performance', 'Hiệu Suất');
   if FTabNet <> nil then FTabNet.Caption := L('Network', 'Mạng');
   if FTabServices <> nil then FTabServices.Caption := L('Services', 'Dịch Vụ');
   if FTabStartup <> nil then FTabStartup.Caption := L('Startup', 'Khởi động Tự Động');
+  if FTabDisk <> nil then FTabDisk.Caption := L('Storage & Files', 'Tệp & Đĩa');
 
   { Tab 1: Processes }
   if FLblSearch <> nil then FLblSearch.Caption := L('Filter:', 'Lọc:');
+  if FChkGroup <> nil then FChkGroup.Caption := L('Group', 'Nhóm');
+  PopulatePriorityCombo();
   if FBtnSetPri <> nil then FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
   if FBtnSuspend <> nil then FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
   if FBtnPin <> nil then FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
@@ -822,6 +886,10 @@ begin
     FLvStartup.SetColumnCaption(2, L('Command Line', 'Dòng lệnh'));
   end;
 
+  { Tab 6: Storage & Files }
+  if FDiskTab <> nil then
+    FDiskTab.ApplyLanguage();
+
   RefreshTelemetry();
 end;
 
@@ -841,32 +909,27 @@ begin
   FTopBar := TPanel.Create(Self);
   FTopBar.Parent := FTabProcs;
   FTopBar.Align := alTop;
-  FTopBar.Height := 42;
+  FTopBar.Height := 48;
 
   FLblSearch := TLabel.Create(Self);
   FLblSearch.Parent := FTopBar;
-  FLblSearch.SetBounds(10, 12, 42, 20);
+  FLblSearch.SetBounds(10, 15, 42, 20);
   FLblSearch.Caption := L('Filter:', 'Lọc:');
 
   FEdtFilter := TEdit.Create(Self);
   FEdtFilter.Parent := FTopBar;
-  FEdtFilter.SetBounds(52, 8, 150, 24);
+  FEdtFilter.SetBounds(52, 12, 150, 24);
   FEdtFilter.OnChange := @Self.HandleFilterChange;
 
   FCmbPri := TComboBox.Create(Self);
   FCmbPri.Parent := FTopBar;
   FCmbPri.Style := csDropDownList;
-  FCmbPri.SetBounds(212, 8, 108, 24);
-  FCmbPri.Items.Add('Normal');
-  FCmbPri.Items.Add('Below Normal');
-  FCmbPri.Items.Add('Above Normal');
-  FCmbPri.Items.Add('High');
-  FCmbPri.Items.Add('Idle');
-  FCmbPri.ItemIndex := 0;
+  FCmbPri.SetBounds(212, 12, 134, 24);
+  PopulatePriorityCombo();
 
-  { Load Tabler MIT icons: 101..104 = process kinds (0..3), 105..113 = toolbar actions (4..12) }
+  { Load 16x16 Tabler MIT icons for ListView process kinds (101..104) }
   FProcIcons := TImageList.Create(Self);
-  for I := 101 to 113 do
+  for I := 101 to 104 do
   begin
     HIcon := LoadResIcon(UInt16(I));
     if HIcon <> nil then
@@ -875,13 +938,12 @@ begin
       FProcIcons.AddIcon(LoadIconW(nil, UInt64(IDI_APPLICATION)));
   end;
 
-  { All process-tab buttons use dedicated semantic Tabler icons with tooltips }
+  { All process-tab buttons are roomy 38x34 with crisp 24x24 Tabler icons & tooltips }
   FBtnSetPri := TIconButton.Create(Self);
   FBtnSetPri.Parent := FTopBar;
-  FBtnSetPri.SetBounds(326, 6, 30, 30);
+  FBtnSetPri.SetBounds(354, 7, 38, 34);
   FBtnSetPri.Caption := '';
-  FBtnSetPri.ImageList := FProcIcons;
-  FBtnSetPri.ImageIndex := 4;
+  FBtnSetPri.IconResId := 105;
   FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
   FBtnSetPri.ShowHint := True;
   FBtnSetPri.Cursor := crHandPoint;
@@ -889,10 +951,9 @@ begin
 
   FBtnSuspend := TIconButton.Create(Self);
   FBtnSuspend.Parent := FTopBar;
-  FBtnSuspend.SetBounds(362, 6, 30, 30);
+  FBtnSuspend.SetBounds(398, 7, 38, 34);
   FBtnSuspend.Caption := '';
-  FBtnSuspend.ImageList := FProcIcons;
-  FBtnSuspend.ImageIndex := 5;
+  FBtnSuspend.IconResId := 106;
   FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
   FBtnSuspend.ShowHint := True;
   FBtnSuspend.Cursor := crHandPoint;
@@ -900,21 +961,19 @@ begin
 
   FBtnPin := TIconButton.Create(Self);
   FBtnPin.Parent := FTopBar;
-  FBtnPin.SetBounds(398, 6, 30, 30);
+  FBtnPin.SetBounds(442, 7, 38, 34);
   FBtnPin.Caption := '';
-  FBtnPin.ImageList := FProcIcons;
-  FBtnPin.ImageIndex := 6;
-  FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
+  FBtnPin.IconResId := 107;
+  FBtnPin.Hint := L('Pin / Unpin to top', 'Ghim / Bỏ ghim lên đầu');
   FBtnPin.ShowHint := True;
   FBtnPin.Cursor := crHandPoint;
   FBtnPin.OnClick := @Self.HandlePinToggleClick;
 
   FBtnKillLock := TIconButton.Create(Self);
   FBtnKillLock.Parent := FTopBar;
-  FBtnKillLock.SetBounds(434, 6, 30, 30);
+  FBtnKillLock.SetBounds(486, 7, 38, 34);
   FBtnKillLock.Caption := '';
-  FBtnKillLock.ImageList := FProcIcons;
-  FBtnKillLock.ImageIndex := 7;
+  FBtnKillLock.IconResId := 108;
   FBtnKillLock.Hint := L('Find file lock', 'Tìm ứng dụng khóa tệp');
   FBtnKillLock.ShowHint := True;
   FBtnKillLock.Cursor := crHandPoint;
@@ -922,10 +981,9 @@ begin
 
   FBtnOpenLoc := TIconButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
-  FBtnOpenLoc.SetBounds(470, 6, 30, 30);
+  FBtnOpenLoc.SetBounds(530, 7, 38, 34);
   FBtnOpenLoc.Caption := '';
-  FBtnOpenLoc.ImageList := FProcIcons;
-  FBtnOpenLoc.ImageIndex := 8;
+  FBtnOpenLoc.IconResId := 109;
   FBtnOpenLoc.Hint := L('Open file location', 'Mở vị trí tệp');
   FBtnOpenLoc.ShowHint := True;
   FBtnOpenLoc.Cursor := crHandPoint;
@@ -933,10 +991,9 @@ begin
 
   FBtnExport := TIconButton.Create(Self);
   FBtnExport.Parent := FTopBar;
-  FBtnExport.SetBounds(506, 6, 30, 30);
+  FBtnExport.SetBounds(574, 7, 38, 34);
   FBtnExport.Caption := '';
-  FBtnExport.ImageList := FProcIcons;
-  FBtnExport.ImageIndex := 9;
+  FBtnExport.IconResId := 110;
   FBtnExport.Hint := L('Export processes CSV', 'Xuất danh sách tiến trình CSV');
   FBtnExport.ShowHint := True;
   FBtnExport.Cursor := crHandPoint;
@@ -944,10 +1001,9 @@ begin
 
   FBtnRefresh := TIconButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
-  FBtnRefresh.SetBounds(542, 6, 30, 30);
+  FBtnRefresh.SetBounds(618, 7, 38, 34);
   FBtnRefresh.Caption := '';
-  FBtnRefresh.ImageList := FProcIcons;
-  FBtnRefresh.ImageIndex := 10;
+  FBtnRefresh.IconResId := 111;
   FBtnRefresh.Hint := L('Refresh now (F5)', 'Làm mới ngay (F5)');
   FBtnRefresh.ShowHint := True;
   FBtnRefresh.Cursor := crHandPoint;
@@ -955,10 +1011,9 @@ begin
 
   FBtnEndTree := TIconButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
-  FBtnEndTree.SetBounds(578, 6, 30, 30);
+  FBtnEndTree.SetBounds(662, 7, 38, 34);
   FBtnEndTree.Caption := '';
-  FBtnEndTree.ImageList := FProcIcons;
-  FBtnEndTree.ImageIndex := 11;
+  FBtnEndTree.IconResId := 112;
   FBtnEndTree.Hint := L('End process tree', 'Kết thúc cây tiến trình');
   FBtnEndTree.ShowHint := True;
   FBtnEndTree.Cursor := crHandPoint;
@@ -966,14 +1021,20 @@ begin
 
   FBtnEndTask := TIconButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
-  FBtnEndTask.SetBounds(614, 6, 30, 30);
+  FBtnEndTask.SetBounds(706, 7, 38, 34);
   FBtnEndTask.Caption := '';
-  FBtnEndTask.ImageList := FProcIcons;
-  FBtnEndTask.ImageIndex := 12;
+  FBtnEndTask.IconResId := 113;
   FBtnEndTask.Hint := L('End selected task', 'Kết thúc tác vụ đã chọn');
   FBtnEndTask.ShowHint := True;
   FBtnEndTask.Cursor := crHandPoint;
   FBtnEndTask.OnClick := @Self.HandleEndTaskClick;
+
+  FChkGroup := TCheckBox.Create(Self);
+  FChkGroup.Parent := FTopBar;
+  FChkGroup.SetBounds(758, 13, 88, 22);
+  FChkGroup.Caption := L('Group', 'Nhóm');
+  FChkGroup.Checked := False;
+  FChkGroup.OnClick := @Self.HandleGroupToggle;
 
   FLvProcs := TListView.Create(Self);
   FLvProcs.Parent := FTabProcs;
@@ -981,18 +1042,19 @@ begin
   Self.PopupMenu := FProcMenu;
   FLvProcs.OnColumnClick := @Self.HandleProcColClick;
   FLvProcs.OnSelectItem := @Self.HandleProcSelect;
-  FLvProcs.AddColumn(0, L('Process Name', 'Tên Tiến Trình'), 175);
-  FLvProcs.AddColumn(1, L('PID', 'Mã PID'), 62);
-  FLvProcs.AddColumn(2, L('Status', 'Trạng Thái'), 78);
-  FLvProcs.AddColumn(3, L('CPU %', 'CPU %'), 66);
-  FLvProcs.AddColumn(4, L('Memory (Private)', 'Bộ nhớ (Riêng)'), 112);
-  FLvProcs.AddColumn(5, L('Disk I/O', 'Ổ Cứng I/O'), 84);
-  FLvProcs.AddColumn(6, L('Threads', 'Luồng'), 64);
-  FLvProcs.AddColumn(7, L('Handles', 'Đề mục'), 66);
-  FLvProcs.AddColumn(8, L('Arch', 'Kiến trúc'), 52);
-  FLvProcs.AddColumn(9, L('Priority', 'Độ ưu tiên'), 86);
-  FLvProcs.AddColumn(10, L('Session', 'Phiên'), 58);
-  FLvProcs.AddColumn(11, L('Image Path', 'Đường dẫn Ảnh'), 240);
+  FLvProcs.AddColumn(0, L('Process Name', 'Tên Tiến Trình'), 185);
+  FLvProcs.AddColumn(1, L('PID', 'Mã PID'), 60);
+  FLvProcs.AddColumn(2, L('Status', 'Trạng Thái'), 82);
+  FLvProcs.AddColumn(3, L('CPU %', 'CPU %'), 62);
+  FLvProcs.AddColumn(4, L('Memory (Private)', 'Bộ nhớ (Riêng)'), 106);
+  FLvProcs.AddColumn(5, L('Disk I/O', 'Ổ Cứng I/O'), 80);
+  FLvProcs.AddColumn(6, L('Threads', 'Luồng'), 58);
+  FLvProcs.AddColumn(7, L('Handles', 'Đề mục'), 62);
+  FLvProcs.AddColumn(8, L('Arch', 'Kiến trúc'), 54);
+  FLvProcs.AddColumn(9, L('Priority', 'Độ ưu tiên'), 88);
+  FLvProcs.AddColumn(10, L('Uptime', 'Thời gian chạy'), 92);
+  FLvProcs.AddColumn(11, L('Session', 'Phiên'), 54);
+  FLvProcs.AddColumn(12, L('Image Path', 'Đường dẫn Ảnh'), 220);
   FLvProcs.SmallImages := FProcIcons;
 
   { === TAB 2: PERFORMANCE === }
@@ -1140,6 +1202,29 @@ begin
   FLvStartup.AddColumn(0, L('Entry Name', 'Tên mục'), 170);
   FLvStartup.AddColumn(1, L('Registry Hive', 'Hive Registry'), 110);
   FLvStartup.AddColumn(2, L('Command Line', 'Dòng lệnh'), 340);
+
+  { === TAB 6: STORAGE & FILES (Lazy-loaded, isolated unit) === }
+  FTabDisk := FTabs.AddPage(L('Storage & Files', 'Tệp & Đĩa'));
+  FDiskTab := TDiskTab.Create(FTabDisk);
+end;
+
+procedure TTaskMgrForm.PopulatePriorityCombo;
+var
+  PrevIdx: Int32;
+begin
+  if FCmbPri = nil then Exit;
+  PrevIdx := FCmbPri.ItemIndex;
+  if PrevIdx < 0 then PrevIdx := 0;
+  FCmbPri.Items.Clear();
+  FCmbPri.Items.Add(L('Normal', 'Bình thường'));
+  FCmbPri.Items.Add(L('Below Normal', 'Dưới BT'));
+  FCmbPri.Items.Add(L('Above Normal', 'Trên BT'));
+  FCmbPri.Items.Add(L('High', 'Cao'));
+  FCmbPri.Items.Add(L('Idle', 'Thấp'));
+  if PrevIdx < FCmbPri.Items.Count() then
+    FCmbPri.ItemIndex := PrevIdx
+  else
+    FCmbPri.ItemIndex := 0;
 end;
 
 procedure TTaskMgrForm.LayoutPerfTab;
@@ -1401,7 +1486,7 @@ begin
   FAllProcs := NewProcs;
   FTotalIoKBps := IoKBps;
   FSnap.IoTotalKBps := IoKBps;
-  SortProcesses(FAllProcs, FSortCol, FSortAsc);
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
 
   PushHistory(FSnap.CpuPercent, FSnap.CpuKernelPercent, FSnap.MemLoadPercent,
     Int32(IoKBps), Int32(FSnap.NetRecvKBps), Int32(FSnap.NetSendKBps));
@@ -1431,13 +1516,13 @@ begin
     FPbPerfSummary.Invalidate();
   end;
 
-  FStatus.SetPanelText(0, 'Processes: ' + IntToStrTiny(Int64(Length(FAllProcs))));
+  FStatus.SetPanelText(0, L('Processes: ', 'Tiến trình: ') + IntToStrTiny(Int64(Length(FAllProcs))));
   FStatus.SetPanelText(1, 'CPU: ' + IntToStrTiny(FSnap.CpuPercent) + '% (K:' +
     IntToStrTiny(FSnap.CpuKernelPercent) + '% U:' + IntToStrTiny(FSnap.CpuUserPercent) + '%)');
   FStatus.SetPanelText(2, 'RAM: ' + IntToStrTiny(FSnap.MemLoadPercent) + '% (' +
     IntToStrTiny(Int64(FSnap.UsedPhysMB)) + '/' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB)');
-  FStatus.SetPanelText(3, 'I/O: ' + FmtRateKBps(FSnap.IoTotalKBps) + ' | Net: ' +
-    FmtRateKBps(FSnap.NetRecvKBps + FSnap.NetSendKBps) + ' | Up ' + FormatUptime(FSnap.UptimeSec));
+  FStatus.SetPanelText(3, 'I/O: ' + FmtRateKBps(FSnap.IoTotalKBps) + ' | ' + L('Net: ', 'Mạng: ') +
+    FmtRateKBps(FSnap.NetRecvKBps + FSnap.NetSendKBps) + ' | ' + L('Up ', 'Chạy ') + FormatUptime(FSnap.UptimeSec));
 
   Inc(FTickCount);
   if (FTickCount mod 15) = 0 then
@@ -1476,7 +1561,10 @@ begin
     RowData.Pinned := IsPidPinned(FAllProcs[I].Pid);
     RowData.Kind := ProcKindByName(FAllProcs[I].Name);
     RowData.ExePath := FAllProcs[I].ExePath;
-    RowData.Cols[0] := FAllProcs[I].Name;
+    if FGroupByKind and (not RowData.Pinned) then
+      RowData.Cols[0] := ProcKindLabel(RowData.Kind) + ' ' + FAllProcs[I].Name
+    else
+      RowData.Cols[0] := FAllProcs[I].Name;
     RowData.Cols[1] := IntToStrTiny(Int64(FAllProcs[I].Pid));
     if RowData.Pinned then RowData.Cols[2] := L('★ Pinned', '★ Đã ghim')
     else if FAllProcs[I].Suspended then RowData.Cols[2] := L('Suspended', 'Tạm hoãn')
@@ -1490,8 +1578,12 @@ begin
     if FAllProcs[I].IsWow64 then RowData.Cols[8] := '32-bit'
     else RowData.Cols[8] := '64-bit';
     RowData.Cols[9] := PriorityClassToStr(FAllProcs[I].PriorityClass);
-    RowData.Cols[10] := IntToStrTiny(Int64(FAllProcs[I].SessionId));
-    RowData.Cols[11] := FAllProcs[I].ExePath;
+    if FAllProcs[I].HasStartTime then
+      RowData.Cols[10] := FormatUptime(FAllProcs[I].UptimeSec)
+    else
+      RowData.Cols[10] := '—';
+    RowData.Cols[11] := IntToStrTiny(Int64(FAllProcs[I].SessionId));
+    RowData.Cols[12] := FAllProcs[I].ExePath;
 
     if (PrevSelPid > 0) and (RowData.Pid = PrevSelPid) then
       NewSelIdx := NewCnt;
@@ -1637,6 +1729,12 @@ begin
       RefreshStartupListView();
       _MemTrimCaches();
     end;
+  end
+  else if ATabIdx = 5 then
+  begin
+    if FDiskTab <> nil then
+      FDiskTab.EnsureLoaded();
+    _MemTrimCaches();
   end;
 end;
 
@@ -1739,6 +1837,8 @@ end;
 procedure TTaskMgrForm.HandleFormResize(Sender: TObject);
 begin
   LayoutPerfTab();
+  if FDiskTab <> nil then
+    FDiskTab.Layout();
 end;
 
 procedure TTaskMgrForm.HandleFormKeyDown(Sender: TObject; var Key: UInt16; Shift: TShiftState);
@@ -1772,6 +1872,13 @@ begin
   RefreshProcessListView();
 end;
 
+procedure TTaskMgrForm.HandleGroupToggle(Sender: TObject);
+begin
+  FGroupByKind := (FChkGroup <> nil) and FChkGroup.Checked;
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
+  RefreshProcessListView();
+end;
+
 procedure TTaskMgrForm.HandleProcColClick(Sender: TObject; AColIndex: Int32);
 begin
   if AColIndex = FSortCol then
@@ -1780,10 +1887,10 @@ begin
   begin
     FSortCol := AColIndex;
     { Numeric/metric columns default descending; text/PID columns default ascending }
-    FSortAsc := (AColIndex = 0) or (AColIndex = 1) or (AColIndex = 10) or (AColIndex = 11);
+    FSortAsc := (AColIndex = 0) or (AColIndex = 1) or (AColIndex = 11) or (AColIndex = 12);
   end;
   UpdateProcColumnHeaders();
-  SortProcesses(FAllProcs, FSortCol, FSortAsc);
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
   RefreshProcessListView();
 end;
 
@@ -1794,10 +1901,10 @@ var
   IsSusp: Boolean;
 begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
-  if Pid > 0 then
+  if (Pid > 0) and (FBtnSuspend <> nil) then
   begin
-    if IsSusp then FBtnSuspend.Caption := L('Resume', 'Tiếp tục')
-    else FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
+    if IsSusp then FBtnSuspend.Hint := L('Resume process', 'Tiếp tục tiến trình')
+    else FBtnSuspend.Hint := L('Suspend process', 'Tạm hoãn tiến trình');
   end;
 end;
 
@@ -1810,15 +1917,16 @@ begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid = 0 then
   begin
-    ShowMessage('Select a process first.');
+    ShowMessage(L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
     Exit;
   end;
   if Pid = GetCurrentProcessId() then
   begin
-    ShowMessage('Refusing to terminate Task Manager itself.');
+    ShowMessage(L('Refusing to terminate Task Manager itself.', 'Không được kết thúc chính Quản lý Tác vụ.'));
     Exit;
   end;
-  if MessageDlg('Terminate process "' + PName + '" (PID ' + IntToStrTiny(Int64(Pid)) + ')?',
+  if MessageDlg(L('Terminate process "', 'Kết thúc tiến trình "') + PName +
+    '" (PID ' + IntToStrTiny(Int64(Pid)) + ')?',
     mtConfirmation, [mbYes, mbNo]) = mrYes then
   begin
     if TerminatePid(Pid) then
@@ -1827,7 +1935,8 @@ begin
       RefreshTelemetry();
     end
     else
-      ShowMessage('Unable to terminate PID ' + IntToStrTiny(Int64(Pid)) + ' (access denied or exited).');
+      ShowMessage(L('Unable to terminate PID ', 'Không thể kết thúc PID ') + IntToStrTiny(Int64(Pid)) +
+        L(' (access denied or exited).', ' (bị từ chối quyền hoặc đã thoát).'));
   end;
 end;
 
@@ -1841,25 +1950,27 @@ begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid = 0 then
   begin
-    ShowMessage('Select a process first.');
+    ShowMessage(L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
     Exit;
   end;
   if Pid = GetCurrentProcessId() then
   begin
-    ShowMessage('Refusing to terminate Task Manager process tree.');
+    ShowMessage(L('Refusing to terminate Task Manager process tree.', 'Không được kết thúc cây tiến trình Quản lý Tác vụ.'));
     Exit;
   end;
-  if MessageDlg('Terminate "' + PName + '" (PID ' + IntToStrTiny(Int64(Pid)) + ') and all child processes?',
+  if MessageDlg(L('Terminate "', 'Kết thúc "') + PName + '" (PID ' + IntToStrTiny(Int64(Pid)) +
+    L(') and all child processes?', ') và tất cả tiến trình con?'),
     mtConfirmation, [mbYes, mbNo]) = mrYes then
   begin
     Killed := TerminateProcessTree(Pid, FAllProcs);
     if Killed > 0 then
     begin
-      FStatus.SetPanelText(3, 'Ended ' + IntToStrTiny(Killed) + ' process(es)');
+      FStatus.SetPanelText(3, L('Ended ', 'Đã kết thúc ') + IntToStrTiny(Killed) + L(' process(es)', ' tiến trình'));
       RefreshTelemetry();
     end
     else
-      ShowMessage('Unable to terminate process tree (access denied or exited).');
+      ShowMessage(L('Unable to terminate process tree (access denied or exited).',
+        'Không thể kết thúc cây tiến trình (bị từ chối quyền hoặc đã thoát).'));
   end;
 end;
 
@@ -1872,24 +1983,25 @@ begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid = 0 then
   begin
-    ShowMessage('Select a process first.');
+    ShowMessage(L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
     Exit;
   end;
   if Pid = GetCurrentProcessId() then
   begin
-    ShowMessage('Refusing to suspend Task Manager itself.');
+    ShowMessage(L('Refusing to suspend Task Manager itself.', 'Không được tạm hoãn chính Quản lý Tác vụ.'));
     Exit;
   end;
   WantSusp := not IsSusp;
   if SuspendResumePid(Pid, WantSusp) then
   begin
     MarkPidSuspended(Pid, WantSusp);
-    if WantSusp then FBtnSuspend.Caption := L('Resume', 'Tiếp tục')
-    else FBtnSuspend.Caption := L('Suspend', 'Tạm hoãn');
+    if WantSusp then FBtnSuspend.Hint := L('Resume process', 'Tiếp tục tiến trình')
+    else FBtnSuspend.Hint := L('Suspend process', 'Tạm hoãn tiến trình');
     RefreshTelemetry();
   end
   else
-    ShowMessage('Could not suspend/resume PID ' + IntToStrTiny(Int64(Pid)) + ' (requires privileges).');
+    ShowMessage(L('Could not suspend/resume PID ', 'Không thể tạm hoãn/tiếp tục PID ') +
+      IntToStrTiny(Int64(Pid)) + L(' (requires privileges).', ' (cần quyền cao hơn).'));
 end;
 
 procedure TTaskMgrForm.HandleSetPriClick(Sender: TObject);
@@ -1899,7 +2011,11 @@ var
   IsSusp: Boolean;
 begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
-  if Pid = 0 then Exit;
+  if Pid = 0 then
+  begin
+    ShowMessage(L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
+    Exit;
+  end;
   case FCmbPri.ItemIndex of
     1: Pri := BELOW_NORMAL_PRIORITY_CLASS;
     2: Pri := ABOVE_NORMAL_PRIORITY_CLASS;
@@ -1911,7 +2027,8 @@ begin
   if SetPidPriority(Pid, Pri) then
     RefreshTelemetry()
   else
-    ShowMessage('Could not change priority (requires sufficient privileges).');
+    ShowMessage(L('Could not change priority (requires sufficient privileges).',
+      'Không thể thay đổi độ ưu tiên (cần quyền quản trị).'));
 end;
 
 procedure TTaskMgrForm.HandleOpenLocClick(Sender: TObject);
@@ -1924,7 +2041,8 @@ begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if (Pid = 0) or (PPath = '') then
   begin
-    ShowMessage('Executable path unavailable for selected process.');
+    ShowMessage(L('Executable path unavailable for selected process.',
+      'Không có đường dẫn tệp thực thi cho tiến trình đã chọn.'));
     Exit;
   end;
   WOp := Utf8ToWide('open');
@@ -1939,16 +2057,16 @@ var
 begin
   Dlg := TSaveDialog.Create(Self);
   try
-    Dlg.Title := 'Export Process Snapshot CSV';
-    Dlg.Filter := 'CSV Files (*.csv)|*.csv|All Files (*.*)|*.*';
+    Dlg.Title := L('Export Process Snapshot CSV', 'Xuất danh sách tiến trình CSV');
+    Dlg.Filter := L('CSV Files (*.csv)|*.csv|All Files (*.*)|*.*', 'Tệp CSV (*.csv)|*.csv|Tất cả (*.*)|*.*');
     Dlg.DefaultExt := 'csv';
     Dlg.FileName := 'processes.csv';
     if Dlg.Execute() then
     begin
       if ExportProcsCsv(Dlg.FileName) then
-        FStatus.SetPanelText(3, 'Exported CSV OK')
+        FStatus.SetPanelText(3, L('Exported CSV OK', 'Đã xuất CSV thành công'))
       else
-        ShowMessage('Failed to write CSV file.');
+        ShowMessage(L('Failed to write CSV file.', 'Không thể ghi tệp CSV.'));
     end;
   finally
     Dlg.Free();
@@ -1971,7 +2089,7 @@ var
 begin
   _MemTrimCaches();
   GetSelfMemoryKB(WsKB, PrivKB);
-  FStatus.SetPanelText(3, 'Caches trimmed | Self Private: ' + FmtMemKB(PrivKB));
+  FStatus.SetPanelText(3, L('Caches trimmed | Self Private: ', 'Đã dọn cache | Bộ nhớ riêng: ') + FmtMemKB(PrivKB));
 end;
 
 procedure TTaskMgrForm.HandleSvcFilterChange(Sender: TObject);
@@ -1992,14 +2110,15 @@ begin
   Idx := FLvServices.SelectedIndex;
   if (Idx < 0) or (Idx >= Length(FShownSvcNames)) then
   begin
-    ShowMessage('Select a service first.');
+    ShowMessage(L('Select a service first.', 'Hãy chọn một dịch vụ trước.'));
     Exit;
   end;
   SvcName := FShownSvcNames[Idx];
   if ControlServiceByName(SvcName, True) then
     RefreshServicesListView(True)
   else
-    ShowMessage('Unable to start service "' + SvcName + '" (requires Administrator privileges).');
+    ShowMessage(L('Unable to start service "', 'Không thể khởi động dịch vụ "') + SvcName +
+      L('" (requires Administrator privileges).', '" (cần quyền Quản trị).'));
 end;
 
 procedure TTaskMgrForm.HandleSvcStopClick(Sender: TObject);
@@ -2010,14 +2129,15 @@ begin
   Idx := FLvServices.SelectedIndex;
   if (Idx < 0) or (Idx >= Length(FShownSvcNames)) then
   begin
-    ShowMessage('Select a service first.');
+    ShowMessage(L('Select a service first.', 'Hãy chọn một dịch vụ trước.'));
     Exit;
   end;
   SvcName := FShownSvcNames[Idx];
   if ControlServiceByName(SvcName, False) then
     RefreshServicesListView(True)
   else
-    ShowMessage('Unable to stop service "' + SvcName + '" (requires Administrator privileges).');
+    ShowMessage(L('Unable to stop service "', 'Không thể dừng dịch vụ "') + SvcName +
+      L('" (requires Administrator privileges).', '" (cần quyền Quản trị).'));
 end;
 
 procedure TTaskMgrForm.HandleSvcRestartClick(Sender: TObject);
@@ -2028,7 +2148,7 @@ begin
   Idx := FLvServices.SelectedIndex;
   if (Idx < 0) or (Idx >= Length(FShownSvcNames)) then
   begin
-    ShowMessage('Select a service first.');
+    ShowMessage(L('Select a service first.', 'Hãy chọn một dịch vụ trước.'));
     Exit;
   end;
   SvcName := FShownSvcNames[Idx];
@@ -2036,7 +2156,8 @@ begin
   if ControlServiceByName(SvcName, True) then
     RefreshServicesListView(True)
   else
-    ShowMessage('Restart failed for "' + SvcName + '" (may require Administrator or longer stop wait).');
+    ShowMessage(L('Restart failed for "', 'Không thể khởi động lại "') + SvcName +
+      L('" (may require Administrator or longer stop wait).', '" (cần quyền Quản trị hoặc thời gian chờ).'));
 end;
 
 procedure TTaskMgrForm.HandleStartupLocClick(Sender: TObject);
@@ -2048,7 +2169,7 @@ begin
   Idx := FLvStartup.SelectedIndex;
   if (Idx < 0) or (Idx >= Length(FStartupCache)) then
   begin
-    ShowMessage('Select a startup entry first.');
+    ShowMessage(L('Select a startup entry first.', 'Hãy chọn một mục khởi động trước.'));
     Exit;
   end;
   ExeP := ExtractExePathFromCmd(FStartupCache[Idx].Command);
@@ -2070,7 +2191,7 @@ begin
     FCpuHist, FKernHist, FHistCount, 100,
     RGB(52, 211, 153), RGB(6, 78, 59), RGB(251, 146, 60), RGB(16, 185, 129),
     'CPU: ' + IntToStrTiny(FSnap.CpuPercent) + '%',
-    'Green=Total  Orange=Kernel (' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)');
+    L('Green=Total  Orange=Kernel (', 'Xanh=Tổng  Cam=Nhân (') + IntToStrTiny(FSnap.CpuKernelPercent) + '%)');
 end;
 
 procedure TTaskMgrForm.HandlePaintMem(Sender: TObject);
@@ -2080,7 +2201,7 @@ begin
   RenderChart(FPbMem.Canvas, FPbMem.ClientWidth, FPbMem.ClientHeight,
     FMemHist, EmptyArr, FHistCount, 100,
     RGB(56, 189, 248), RGB(12, 74, 110), 0, RGB(14, 165, 233),
-    'Memory: ' + IntToStrTiny(FSnap.MemLoadPercent) + '%',
+    L('Memory: ', 'Bộ nhớ: ') + IntToStrTiny(FSnap.MemLoadPercent) + '%',
     IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB');
 end;
 
@@ -2093,8 +2214,8 @@ begin
   RenderChart(FPbIo.Canvas, FPbIo.ClientWidth, FPbIo.ClientHeight,
     FIoHist, EmptyArr, FHistCount, MaxSc,
     RGB(192, 132, 252), RGB(59, 7, 100), 0, RGB(168, 85, 247),
-    'Disk I/O: ' + FmtRateKBps(FSnap.IoTotalKBps),
-    'Scale: 0..' + FmtRateKBps(UInt64(MaxSc)));
+    L('Disk I/O: ', 'Ổ đĩa I/O: ') + FmtRateKBps(FSnap.IoTotalKBps),
+    L('Scale: 0..', 'Thang: 0..') + FmtRateKBps(UInt64(MaxSc)));
 end;
 
 procedure TTaskMgrForm.HandlePaintNet(Sender: TObject);
@@ -2105,8 +2226,8 @@ begin
   RenderChart(FPbNet.Canvas, FPbNet.ClientWidth, FPbNet.ClientHeight,
     FNetRecvHist, FNetSendHist, FHistCount, MaxSc,
     RGB(250, 204, 21), RGB(66, 32, 6), RGB(56, 189, 248), RGB(234, 179, 8),
-    'Net Down: ' + FmtRateKBps(FSnap.NetRecvKBps) + '  Up: ' + FmtRateKBps(FSnap.NetSendKBps),
-    'Yellow=Recv  Blue=Send (0..' + FmtRateKBps(UInt64(MaxSc)) + ')');
+    L('Net Down: ', 'Tải xuống: ') + FmtRateKBps(FSnap.NetRecvKBps) + L('  Up: ', '  Tải lên: ') + FmtRateKBps(FSnap.NetSendKBps),
+    L('Yellow=Recv  Blue=Send (0..', 'Vàng=Nhận  Xanh=Gửi (0..') + FmtRateKBps(UInt64(MaxSc)) + ')');
 end;
 
 procedure TTaskMgrForm.HandlePaintPerfSummary(Sender: TObject);
@@ -2217,7 +2338,8 @@ var
   Cmd: string;
 begin
   Cmd := 'notepad.exe';
-  if InputQuery('Create new task', 'Type the name of a program or URL:', Cmd) then
+  if InputQuery(L('Create new task', 'Chạy tác vụ mới'),
+    L('Type the name of a program or URL:', 'Nhập tên chương trình hoặc địa chỉ URL:'), Cmd) then
     if Trim(Cmd) <> '' then
       ShellOpen(Trim(Cmd));
 end;
@@ -2341,47 +2463,56 @@ var
   PName, PPath: string;
   IsSusp: Boolean;
   NowPinned: Boolean;
-  I, J, N: Int;
 begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid = 0 then
   begin
-    ShowModalNotice('Pin process', 'Select a process first.');
+    ShowModalNotice(L('Pin process', 'Ghim tiến trình'), L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
     Exit;
   end;
   NowPinned := not IsPidPinned(Pid);
   MarkPidPinned(Pid, NowPinned);
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
   RefreshProcessListView();
-  if NowPinned then ShowModalNotice('Pinned', PName + ' (PID ' + IntToStrTiny(Int64(Pid)) + ') pinned to top.')
-  else ShowModalNotice('Unpinned', PName + ' unpinned.');
-  I := 0; J := 0; N := 0; { keep declared vars referenced }
+  if NowPinned then
+    ShowModalNotice(L('Pinned', 'Đã ghim'), PName + ' (PID ' + IntToStrTiny(Int64(Pid)) +
+      L(') pinned to top.', ') đã ghim lên đầu danh sách.'))
+  else
+    ShowModalNotice(L('Unpinned', 'Đã bỏ ghim'), PName + L(' unpinned.', ' đã bỏ ghim.'));
 end;
 
 procedure TTaskMgrForm.HandleKillLockClick(Sender: TObject);
 var
   Pid: UInt32;
-  PName, PPath: string;
+  PName, PPath, Msg: string;
   IsSusp: Boolean;
   Locks: TFileLockList;
-  N: Int32;
+  N, I: Int32;
 begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
   if Pid = 0 then
   begin
-    ShowModalNotice('File lock finder', 'Select a process first.');
+    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
+      L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
     Exit;
   end;
   if PPath = '' then
   begin
-    ShowModalNotice('File lock finder', 'No executable path available for selected process.');
+    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
+      L('No executable path available for selected process.', 'Không có đường dẫn tệp thực thi cho tiến trình đã chọn.'));
     Exit;
   end;
-  { Offer to pick a folder/file to scan for locks }
   N := FindFileLocks(PPath, Locks);
   if N = 0 then
-    ShowModalNotice('File lock finder', 'No file locks found on "' + PPath + '".')
+    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
+      L('No file locks found on "', 'Không phát hiện tiến trình khóa tệp "') + PPath + '".')
   else
-    ShowModalNotice('File lock finder', IntToStrTiny(N) + ' lock(s) found on "' + PPath + '".');
+  begin
+    Msg := IntToStrTiny(N) + L(' lock(s) found on "', ' tiến trình đang khóa "') + PPath + '":' + #10;
+    for I := 0 to Length(Locks) - 1 do
+      Msg := Msg + '- ' + Locks[I].ProcessName + ' (PID ' + IntToStrTiny(Int64(Locks[I].Pid)) + ')' + #10;
+    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'), Msg);
+  end;
 end;
 
 function TTaskMgrForm.RunSelfTest(): Boolean;
@@ -2421,7 +2552,21 @@ begin
   HandleProcColClick(FLvProcs, 3);
   if Length(FShownRows) < 5 then Exit(False);
 
-  { Exercise tab switching: Performance -> Network -> Services -> Startup -> Processes }
+  { Verify Pin-to-top moves SelfPid to row 0 regardless of sort order }
+  MarkPidPinned(SelfPid, True);
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
+  RefreshProcessListView();
+  if (Length(FShownRows) < 1) or (FShownRows[0].Pid <> SelfPid) then Exit(False);
+  MarkPidPinned(SelfPid, False);
+
+  { Verify Group-by-kind toggle works cleanly }
+  FGroupByKind := True;
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
+  RefreshProcessListView();
+  FGroupByKind := False;
+  SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
+
+  { Exercise tab switching: Performance -> Network -> Services -> Startup -> Storage -> Processes }
   FTabs.ActivePageIndex := 1;
   EnsureTabDataLoaded(1);
   if FPbPerfSummary = nil then Exit(False);
@@ -2435,16 +2580,21 @@ begin
   if (not FServicesLoaded) or (FLvServices.ItemCount < 5) then Exit(False);
   FTabs.ActivePageIndex := 4;
   EnsureTabDataLoaded(4);
+  FTabs.ActivePageIndex := 5;
+  EnsureTabDataLoaded(5);
+  if (FDiskTab = nil) or (not FDiskTab.Loaded) or (FDiskTab.DriveCount < 1) then Exit(False);
 
-  { Verify in-place EN/VI language switching updates all 5 tabs }
+  { Verify in-place EN/VI language switching updates all 6 tabs + priority combo }
   SetLang(liEnglish);
   RefreshUI();
   if (FTabPerf.Caption <> 'Performance') or (FTabNet.Caption <> 'Network') or
-    (FTabServices.Caption <> 'Services') or (FTabStartup.Caption <> 'Startup') then Exit(False);
+    (FTabServices.Caption <> 'Services') or (FTabStartup.Caption <> 'Startup') or
+    (FTabDisk.Caption <> 'Storage & Files') or (FCmbPri.Items[0] <> 'Normal') then Exit(False);
   SetLang(liVietnamese);
   RefreshUI();
   if (FTabPerf.Caption <> 'Hiệu Suất') or (FTabNet.Caption <> 'Mạng') or
-    (FTabServices.Caption <> 'Dịch Vụ') or (FTabStartup.Caption <> 'Khởi động Tự Động') then Exit(False);
+    (FTabServices.Caption <> 'Dịch Vụ') or (FTabStartup.Caption <> 'Khởi động Tự Động') or
+    (FTabDisk.Caption <> 'Tệp & Đĩa') or (FCmbPri.Items[0] <> 'Bình thường') then Exit(False);
   FTabs.ActivePageIndex := 0;
 
   { Verify About dialog creation/destruction (without blocking ShowModal) }

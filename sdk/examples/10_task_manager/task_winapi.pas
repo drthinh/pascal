@@ -172,6 +172,8 @@ type
     IoTotalBytes: UInt64;
     IoRateKBps: UInt64;
     ProcTime100Ns: UInt64;
+    UptimeSec: UInt64;
+    HasStartTime: Boolean;
     CpuPercentX10: Int32; { e.g. 125 = 12.5% }
     IsWow64: Boolean;
     Suspended: Boolean;
@@ -300,7 +302,8 @@ procedure ReadCpuHwInfo(out ABrand: string; out AFreqMHz: UInt32);
 procedure CollectSystemSnapshot(var ACpuState: TCpuSampleState; out ASnap: TSysSnapshot);
 procedure CollectProcessList(const APrevList: TProcList; const ASuspendedPids: array of UInt32;
   ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ATotalIoKBps: UInt64);
-procedure SortProcesses(var AList: TProcList; ASortCol: Int32; AAscending: Boolean);
+procedure SortProcesses(var AList: TProcList; ASortCol: Int32; AAscending: Boolean;
+  const APinnedPids: array of UInt32; AGroupByKind: Boolean);
 function TerminatePid(APid: UInt32): Boolean;
 function TerminateProcessTree(ARootPid: UInt32; const AList: TProcList): Int32;
 function SetPidPriority(APid, APriorityClass: UInt32): Boolean;
@@ -359,12 +362,51 @@ type
   TFileLockList = array of TFileLock;
 
 function ProcKindByName(const AName: string): TProcKind;
+function ProcKindOrder(AKind: TProcKind): Int32;
+function ProcKindLabel(AKind: TProcKind): string;
 function TcpStateToStr(AState: TNetConnState): string;
 function FileAccessKindToStr(AKind: TFileAccessKind): string;
 procedure CollectNetworkConnections(out AOut: TNetConnectionList);
 function FindFileLocks(const APath: string; out AOut: TFileLockList): Int32;
 
+{ ========================================================================
+  Storage / Logical Drives / Directory Usage / Safe File Operations
+  ======================================================================== }
+
+type
+  TDriveInfo = record
+    RootPath: string;
+    VolumeLabel: string;
+    FileSystem: string;
+    DriveType: UInt32;
+    TotalBytes: UInt64;
+    FreeBytes: UInt64;
+    UsedBytes: UInt64;
+    UsedPercentX10: Int32;
+  end;
+  TDriveList = array of TDriveInfo;
+
+  TDirItemInfo = record
+    Name: string;
+    FullPath: string;
+    IsDir: Boolean;
+    SizeBytes: UInt64;
+    SharePercentX10: Int32;
+  end;
+  TDirItemList = array of TDirItemInfo;
+
+procedure CollectLogicalDrives(out AOut: TDriveList);
+procedure ScanDirectoryUsage(const ADir: string; out AOut: TDirItemList; out ATotalBytes: UInt64);
+function FmtBytesHuman(ABytes: UInt64): string;
+function DriveTypeLabel(AType: UInt32): string;
+function DeletePathSafe(const APath: string; AIsDir: Boolean): UInt32;
+function RenameOrMovePathSafe(const ASrcPath, ADstPath: string): UInt32;
+function WinErrMsg(ACode: UInt32): string;
+
 implementation
+
+uses
+  task_lang;
 
 type
   TNtSuspendResumeFn = function(AHProc: Pointer): Int32; cdecl;
@@ -396,27 +438,27 @@ end;
 function PriorityClassToStr(APri: UInt32): string;
 begin
   case APri of
-    IDLE_PRIORITY_CLASS: Result := 'Idle';
-    BELOW_NORMAL_PRIORITY_CLASS: Result := 'Below Normal';
-    NORMAL_PRIORITY_CLASS: Result := 'Normal';
-    ABOVE_NORMAL_PRIORITY_CLASS: Result := 'Above Normal';
-    HIGH_PRIORITY_CLASS: Result := 'High';
-    REALTIME_PRIORITY_CLASS: Result := 'Realtime';
+    IDLE_PRIORITY_CLASS: Result := L('Idle', 'Thấp');
+    BELOW_NORMAL_PRIORITY_CLASS: Result := L('Below Normal', 'Dưới BT');
+    NORMAL_PRIORITY_CLASS: Result := L('Normal', 'Bình thường');
+    ABOVE_NORMAL_PRIORITY_CLASS: Result := L('Above Normal', 'Trên BT');
+    HIGH_PRIORITY_CLASS: Result := L('High', 'Cao');
+    REALTIME_PRIORITY_CLASS: Result := L('Realtime', 'Thời gian thực');
   else
-    Result := 'Protected';
+    Result := L('Protected', 'Được bảo vệ');
   end;
 end;
 
 function ServiceStateToStr(AState: UInt32): string;
 begin
   case AState of
-    SERVICE_RUNNING: Result := 'Running';
-    SERVICE_STOPPED: Result := 'Stopped';
-    SERVICE_PAUSED: Result := 'Paused';
-    SERVICE_START_PENDING: Result := 'Starting';
-    SERVICE_STOP_PENDING: Result := 'Stopping';
+    SERVICE_RUNNING: Result := L('Running', 'Đang chạy');
+    SERVICE_STOPPED: Result := L('Stopped', 'Đã dừng');
+    SERVICE_PAUSED: Result := L('Paused', 'Tạm dừng');
+    SERVICE_START_PENDING: Result := L('Starting', 'Đang khởi động');
+    SERVICE_STOP_PENDING: Result := L('Stopping', 'Đang dừng');
   else
-    Result := 'Pending';
+    Result := L('Pending', 'Đang chờ');
   end;
 end;
 
@@ -694,6 +736,31 @@ begin
   Result := False;
 end;
 
+function ProcKindOrder(AKind: TProcKind): Int32;
+begin
+  case AKind of
+    pkUserApp: Result := 0;
+    pkSystemService: Result := 1;
+    pkSystemProcess: Result := 2;
+  else
+    Result := 3;
+  end;
+end;
+
+function ProcKindLabel(AKind: TProcKind): string;
+begin
+  case AKind of
+    pkUserApp: Result := L('[App]', '[Ứng dụng]');
+    pkSystemService: Result := L('[Svc]', '[Dịch vụ]');
+    pkSystemProcess: Result := L('[Sys]', '[Hệ thống]');
+  else
+    Result := L('[Other]', '[Khác]');
+  end;
+end;
+
+procedure GetSystemTimeAsFileTimeWin(ALpFt: Pointer); cdecl;
+external 'kernel32' name 'GetSystemTimeAsFileTime';
+
 procedure CollectProcessList(const APrevList: TProcList; const ASuspendedPids: array of UInt32;
   ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ATotalIoKBps: UInt64);
 var
@@ -701,7 +768,8 @@ var
   Pe: TProcessEntry32W;
   Pmc: TProcessMemoryCountersEx;
   Io: TIoCounters;
-  FtC, FtE, FtK, FtU: TFileTime;
+  FtNow, FtC, FtE, FtK, FtU: TFileTime;
+  NowU64, StartU64: UInt64;
   WPath: array[0..511] of UInt16;
   PathLen, HCnt, Sess: UInt32;
   WowFlag: Int32;
@@ -711,6 +779,8 @@ var
 begin
   SetLength(AOutList, 0);
   ATotalIoKBps := 0;
+  GetSystemTimeAsFileTimeWin(@FtNow);
+  NowU64 := FileTimeToU64(FtNow);
   HSnap := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
   if Int64(HSnap) = -1 then Exit;
 
@@ -733,6 +803,8 @@ begin
       Item.IoTotalBytes := 0;
       Item.IoRateKBps := 0;
       Item.ProcTime100Ns := 0;
+      Item.UptimeSec := 0;
+      Item.HasStartTime := False;
       Item.CpuPercentX10 := 0;
       Item.IsWow64 := False;
       Item.Suspended := IsPidInList(ASuspendedPids, Item.Pid);
@@ -769,6 +841,12 @@ begin
 
             if GetProcessTimes(HProc, @FtC, @FtE, @FtK, @FtU) <> 0 then
             begin
+              StartU64 := FileTimeToU64(FtC);
+              if (StartU64 > 0) and (NowU64 >= StartU64) then
+              begin
+                Item.UptimeSec := (NowU64 - StartU64) div 10000000;
+                Item.HasStartTime := True;
+              end;
               CurT := FileTimeToU64(FtK) + FileTimeToU64(FtU);
               Item.ProcTime100Ns := CurT;
               if FindPrevProc(APrevList, Item.Pid, PrevT, PrevIo) then
@@ -814,10 +892,25 @@ begin
   end;
 end;
 
-function CompareProc(const A, B: TProcInfo; ASortCol: Int32; AAscending: Boolean): Boolean;
+function CompareProc(const A, B: TProcInfo; ASortCol: Int32; AAscending: Boolean;
+  const APinnedPids: array of UInt32; AGroupByKind: Boolean): Boolean;
 var
-  Cmp: Int32;
+  Cmp, KA, KB: Int32;
+  PinA, PinB: Boolean;
 begin
+  PinA := IsPidInList(APinnedPids, A.Pid);
+  PinB := IsPidInList(APinnedPids, B.Pid);
+  if PinA <> PinB then
+    Exit(PinA);
+
+  if AGroupByKind and (not PinA) then
+  begin
+    KA := ProcKindOrder(ProcKindByName(A.Name));
+    KB := ProcKindOrder(ProcKindByName(B.Name));
+    if KA <> KB then
+      Exit(KA < KB);
+  end;
+
   Cmp := 0;
   case ASortCol of
     0: begin { Name }
@@ -860,7 +953,11 @@ begin
       if A.PriorityClass < B.PriorityClass then Cmp := -1
       else if A.PriorityClass > B.PriorityClass then Cmp := 1;
     end;
-    10: begin { Session }
+    10: begin { Uptime }
+      if A.UptimeSec < B.UptimeSec then Cmp := -1
+      else if A.UptimeSec > B.UptimeSec then Cmp := 1;
+    end;
+    11: begin { Session }
       if A.SessionId < B.SessionId then Cmp := -1
       else if A.SessionId > B.SessionId then Cmp := 1;
     end;
@@ -883,7 +980,8 @@ begin
   else Result := Cmp > 0;
 end;
 
-procedure SortProcesses(var AList: TProcList; ASortCol: Int32; AAscending: Boolean);
+procedure SortProcesses(var AList: TProcList; ASortCol: Int32; AAscending: Boolean;
+  const APinnedPids: array of UInt32; AGroupByKind: Boolean);
 var
   I, J, Best, N: Int;
   Tmp: TProcInfo;
@@ -893,7 +991,7 @@ begin
   begin
     Best := I;
     for J := I + 1 to N - 1 do
-      if CompareProc(AList[J], AList[Best], ASortCol, AAscending) then
+      if CompareProc(AList[J], AList[Best], ASortCol, AAscending, APinnedPids, AGroupByKind) then
         Best := J;
     if Best <> I then
     begin
@@ -1208,14 +1306,14 @@ end;
 type
   TGetExtendedTcpTableFn = function(pTcpTable: Pointer; pdwSize: PUInt32;
     bOrder: Int32; ulAf: UInt32; TableClass: UInt32; Reserved: UInt32): UInt32; cdecl;
-  TRmStartSessionFn = function(psSessionHandle: Pointer; dwSessionFlags: UInt32;
-    strSessionKey: PUInt16): UInt32; cdecl;
-  TRmRegisterResourceFn = function(hSession: Pointer; nFiles: UInt32;
-    rgsFileNames: PPointer; nApplications: UInt32; rgApplications: Pointer;
-    nServices: UInt32; rgServiceNames: Pointer): UInt32; cdecl;
-  TRmGetListFn = function(hSession: Pointer; pnProcInfoNeeded: PUInt32;
-    lpnProcInfo: PPointer; lpnMuiFilesNeeded: PUInt32; plpNumMuiFiles: PUInt32): UInt32; cdecl;
-  TRmEndSessionFn = function(hSession: Pointer): UInt32; cdecl;
+  TRmStartSessionFn = function(psSessionHandle: PUInt32; dwSessionFlags: UInt32;
+    strSessionKey: Pointer): UInt32; cdecl;
+  TRmRegisterResourcesFn = function(dwSessionHandle: UInt32; nFiles: UInt32;
+    rgsFileNames: Pointer; nApplications: UInt32; rgApplications: Pointer;
+    nServices: UInt32; rgsServiceNames: Pointer): UInt32; cdecl;
+  TRmGetListFn = function(dwSessionHandle: UInt32; pnProcInfoNeeded: PUInt32;
+    pnProcInfo: PUInt32; rgAffectedApps: Pointer; lpdwRebootReasons: PUInt32): UInt32; cdecl;
+  TRmEndSessionFn = function(dwSessionHandle: UInt32): UInt32; cdecl;
 
   { ========================================================================
     Debug tracing helper - writes each step to D:\taskmgr_net_dbg.txt so the
@@ -1342,86 +1440,393 @@ begin
   end;
 end;
 
+type
+  TRmProcessInfo = record
+    DwProcessId: UInt32;
+    StartTimeLow: UInt32;
+    StartTimeHigh: UInt32;
+    StrAppName: array[0..255] of UInt16;
+    StrServiceShortName: array[0..63] of UInt16;
+    ApplicationType: UInt32;
+    AppStatus: UInt32;
+    TSSessionId: UInt32;
+    BRestartable: Int32;
+  end;
+
 function FindFileLocks(const APath: string; out AOut: TFileLockList): Int32;
+const
+  RM_ERROR_MORE_DATA = 234;
 var
-  HMod: Pointer;
-  PFnRsmStartSession: TRmStartSessionFn;
-  PFnRsmRegisterResource: TRmRegisterResourceFn;
-  PFnRsmGetList: TRmGetListFn;
-  PFnRsmEndSession: TRmEndSessionFn;
-  SessionHandle: Pointer;
-  SessionKeys: array of UInt8;
-  ResourceCount: UInt32;
-  Flags: UInt32;
-  Info: Pointer;
-  I: UInt32;
+  HMod, P1, P2, P3, P4: Pointer;
+  PFnStart: TRmStartSessionFn;
+  PFnReg: TRmRegisterResourcesFn;
+  PFnList: TRmGetListFn;
+  PFnEnd: TRmEndSessionFn;
+  SessionHandle: UInt32;
+  Needed, Count, Reasons, Rc, I: UInt32;
+  Apps: array of TRmProcessInfo;
   Item: TFileLock;
   WPath: TWideBuf;
   FilePtr: Pointer;
-  SessionKey: array[0..31] of UInt16;
-  KLen: Int32;
+  SessionKey: array[0..32] of UInt16;
 begin
   Result := 0;
   SetLength(AOut, 0);
+  if APath = '' then Exit;
   HMod := LoadMod('rstrtmgr.dll');
   if HMod = nil then Exit;
-  PFnRsmStartSession := TRmStartSessionFn(GetProcAddress(HMod, PChar('RmStartSession')));
-  PFnRsmRegisterResource := TRmRegisterResourceFn(GetProcAddress(HMod, PChar('RmRegisterResource')));
-  PFnRsmGetList := TRmGetListFn(GetProcAddress(HMod, PChar('RmGetList')));
-  PFnRsmEndSession := TRmEndSessionFn(GetProcAddress(HMod, PChar('RmEndSession')));
-  if (PFnRsmStartSession = nil) or (PFnRsmRegisterResource = nil) or
-    (PFnRsmGetList = nil) or (PFnRsmEndSession = nil) then Exit;
+  P1 := GetProcAddress(HMod, PChar('RmStartSession'));
+  P2 := GetProcAddress(HMod, PChar('RmRegisterResources'));
+  P3 := GetProcAddress(HMod, PChar('RmGetList'));
+  P4 := GetProcAddress(HMod, PChar('RmEndSession'));
+  if (P1 = nil) or (P2 = nil) or (P3 = nil) or (P4 = nil) then Exit;
+  PFnStart := TRmStartSessionFn(P1);
+  PFnReg := TRmRegisterResourcesFn(P2);
+  PFnList := TRmGetListFn(P3);
+  PFnEnd := TRmEndSessionFn(P4);
 
-  { Build session key as UTF-16 buffer }
-  KLen := 0;
-  for I := 0 to 15 do
-  begin
-    case I of
-      0: SessionKey[I] := Ord('T');
-      1: SessionKey[I] := Ord('a');
-      2: SessionKey[I] := Ord('s');
-      3: SessionKey[I] := Ord('k');
-      4: SessionKey[I] := Ord('M');
-      5: SessionKey[I] := Ord('g');
-      6: SessionKey[I] := Ord('r');
-      7: SessionKey[I] := Ord('F');
-      8: SessionKey[I] := Ord('L');
-      9: SessionKey[I] := Ord('o');
-      10: SessionKey[I] := Ord('c');
-      11: SessionKey[I] := Ord('k');
-      12: SessionKey[I] := 0;
-    else
-      SessionKey[I] := 0;
-    end;
-  end;
+  for I := 0 to 32 do SessionKey[I] := 0;
+  SessionKey[0] := Ord('B');
+  SessionKey[1] := Ord('T');
+  SessionKey[2] := Ord('M');
+  SessionKey[3] := Ord('F');
+  SessionKey[4] := Ord('L');
+  SessionKey[5] := Ord('0');
+  SessionKey[6] := Ord('1');
 
-  SessionHandle := nil;
-  if PFnRsmStartSession(@SessionHandle, 0, @SessionKey[0]) <> 0 then Exit;
+  SessionHandle := 0;
+  if PFnStart(@SessionHandle, 0, @SessionKey[0]) <> 0 then Exit;
   try
     WPath := Utf8ToWide(APath);
-    ResourceCount := 0;
-    Flags := 0;
-    FilePtr := @WPath[0];
-    if PFnRsmRegisterResource(SessionHandle, 1, @FilePtr, 0, nil, 0, nil) <> 0 then Exit;
-    ResourceCount := 0;
-    if PFnRsmGetList(SessionHandle, @ResourceCount, nil, nil, @ResourceCount) <> 0 then Exit;
-    if ResourceCount = 0 then Exit;
-    SetLength(SessionKeys, Int(ResourceCount) * 256);
-    Info := @SessionKeys[0];
-    if PFnRsmGetList(SessionHandle, @ResourceCount, @Info, nil, @ResourceCount) <> 0 then Exit;
-    SetLength(AOut, Int(ResourceCount));
-    for I := 0 to ResourceCount - 1 do
+    FilePtr := WidePtr(WPath);
+    if PFnReg(SessionHandle, 1, @FilePtr, 0, nil, 0, nil) <> 0 then Exit;
+    Needed := 0;
+    Count := 0;
+    Reasons := 0;
+    Rc := PFnList(SessionHandle, @Needed, @Count, nil, @Reasons);
+    if (Rc <> RM_ERROR_MORE_DATA) and (Rc <> 0) then Exit;
+    if Needed = 0 then Exit;
+    Count := Needed;
+    SetLength(Apps, Int(Count));
+    Rc := PFnList(SessionHandle, @Needed, @Count, @Apps[0], @Reasons);
+    if Rc <> 0 then Exit;
+    SetLength(AOut, Int(Count));
+    for I := 0 to Count - 1 do
     begin
-      Item.Pid := PUInt32(Info + UInt32(I) * 256 + 4)^;
-      Item.ProcessName := ProcessNameByPid(Item.Pid);
+      Item.Pid := Apps[Int(I)].DwProcessId;
+      Item.ProcessName := WideToUtf8(@Apps[Int(I)].StrAppName[0], -1);
+      if Item.ProcessName = '' then
+        Item.ProcessName := ProcessNameByPid(Item.Pid);
       Item.FilePath := APath;
       Item.AccessKind := fakWrite;
-      AOut[I] := Item;
+      AOut[Int(I)] := Item;
       Inc(Result);
     end;
     SetLength(AOut, Result);
   finally
-    PFnRsmEndSession(SessionHandle);
+    PFnEnd(SessionHandle);
+  end;
+end;
+
+{ ========================================================================
+  Storage / Logical Drives / Directory Usage / Safe File Operations
+  ======================================================================== }
+
+const
+  DISK_ATTR_DIRECTORY = $00000010;
+  DISK_MOVEFILE_REPLACE_EXISTING = $00000001;
+  DISK_MOVEFILE_COPY_ALLOWED = $00000002;
+
+type
+  TDiskFindDataW = record
+    DwFileAttributes: UInt32;
+    FtCreationTimeLow: UInt32;
+    FtCreationTimeHigh: UInt32;
+    FtLastAccessTimeLow: UInt32;
+    FtLastAccessTimeHigh: UInt32;
+    FtLastWriteTimeLow: UInt32;
+    FtLastWriteTimeHigh: UInt32;
+    NFileSizeHigh: UInt32;
+    NFileSizeLow: UInt32;
+    DwReserved0: UInt32;
+    DwReserved1: UInt32;
+    CFileName: array[0..259] of UInt16;
+    CAlternateFileName: array[0..13] of UInt16;
+  end;
+
+function dk_GetLogicalDriveStringsW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
+external 'kernel32' name 'GetLogicalDriveStringsW';
+function dk_GetDriveTypeW(ARoot: Pointer): UInt32; cdecl;
+external 'kernel32' name 'GetDriveTypeW';
+function dk_GetDiskFreeSpaceExW(ADir: Pointer; AFreeAvail, ATotal, ATotalFree: Pointer): Int32; cdecl;
+external 'kernel32' name 'GetDiskFreeSpaceExW';
+function dk_GetVolumeInformationW(ARoot, AVolBuf: Pointer; AVolLen: UInt32;
+  ASerial, AMaxComp, AFlags, AFsBuf: Pointer; AFsLen: UInt32): Int32; cdecl;
+external 'kernel32' name 'GetVolumeInformationW';
+function dk_FindFirstFileW(APat, AData: Pointer): Pointer; cdecl;
+external 'kernel32' name 'FindFirstFileW';
+function dk_FindNextFileW(AHandle, AData: Pointer): Int32; cdecl;
+external 'kernel32' name 'FindNextFileW';
+function dk_FindClose(AHandle: Pointer): Int32; cdecl;
+external 'kernel32' name 'FindClose';
+function dk_RemoveDirectoryW(APath: Pointer): Int32; cdecl;
+external 'kernel32' name 'RemoveDirectoryW';
+function dk_MoveFileExW(ASrc, ADst: Pointer; AFlags: UInt32): Int32; cdecl;
+external 'kernel32' name 'MoveFileExW';
+function dk_GetLastError(): UInt32; cdecl;
+external 'kernel32' name 'GetLastError';
+
+function DriveTypeLabel(AType: UInt32): string;
+begin
+  case AType of
+    2: Result := L('Removable', 'Di động');
+    3: Result := L('Fixed', 'Ổ cứng');
+    4: Result := L('Network', 'Mạng');
+    5: Result := L('CD-ROM', 'CD-ROM');
+    6: Result := L('RAM Disk', 'RAM Disk');
+  else
+    Result := L('Unknown', 'Không rõ');
+  end;
+end;
+
+function FmtBytesHuman(ABytes: UInt64): string;
+var
+  T10: UInt64;
+begin
+  if ABytes >= 1099511627776 then
+  begin
+    T10 := (ABytes * 10) div 1099511627776;
+    Result := IntToStrTiny(Int64(T10 div 10)) + '.' + IntToStrTiny(Int64(T10 mod 10)) + ' TB';
+  end
+  else if ABytes >= 1073741824 then
+  begin
+    T10 := (ABytes * 10) div 1073741824;
+    Result := IntToStrTiny(Int64(T10 div 10)) + '.' + IntToStrTiny(Int64(T10 mod 10)) + ' GB';
+  end
+  else if ABytes >= 1048576 then
+  begin
+    T10 := (ABytes * 10) div 1048576;
+    Result := IntToStrTiny(Int64(T10 div 10)) + '.' + IntToStrTiny(Int64(T10 mod 10)) + ' MB';
+  end
+  else if ABytes >= 1024 then
+  begin
+    T10 := (ABytes * 10) div 1024;
+    Result := IntToStrTiny(Int64(T10 div 10)) + '.' + IntToStrTiny(Int64(T10 mod 10)) + ' KB';
+  end
+  else
+    Result := IntToStrTiny(Int64(ABytes)) + ' B';
+end;
+
+procedure CollectLogicalDrives(out AOut: TDriveList);
+var
+  Buf: array[0..511] of UInt16;
+  VolBuf, FsBuf: array[0..127] of UInt16;
+  N, Off, Cnt: Int;
+  Root: string;
+  WRoot: TWideBuf;
+  FreeAvail, TotalB, TotalFree: UInt64;
+  Info: TDriveInfo;
+begin
+  SetLength(AOut, 0);
+  N := Int(dk_GetLogicalDriveStringsW(511, @Buf[0]));
+  if N <= 0 then Exit;
+  Off := 0;
+  Cnt := 0;
+  SetLength(AOut, 32);
+  while (Off < N) and (Buf[Off] <> 0) and (Cnt < 32) do
+  begin
+    Root := WideToUtf8(@Buf[Off], -1);
+    while (Off < N) and (Buf[Off] <> 0) do Inc(Off);
+    Inc(Off);
+
+    WRoot := Utf8ToWide(Root);
+    Info.RootPath := Root;
+    Info.DriveType := dk_GetDriveTypeW(WidePtr(WRoot));
+    Info.VolumeLabel := '';
+    Info.FileSystem := '';
+    Info.TotalBytes := 0;
+    Info.FreeBytes := 0;
+    Info.UsedBytes := 0;
+    Info.UsedPercentX10 := 0;
+
+    VolBuf[0] := 0;
+    FsBuf[0] := 0;
+    if dk_GetVolumeInformationW(WidePtr(WRoot), @VolBuf[0], 127, nil, nil, nil, @FsBuf[0], 127) <> 0 then
+    begin
+      Info.VolumeLabel := WideToUtf8(@VolBuf[0], -1);
+      Info.FileSystem := WideToUtf8(@FsBuf[0], -1);
+    end;
+    FreeAvail := 0; TotalB := 0; TotalFree := 0;
+    if dk_GetDiskFreeSpaceExW(WidePtr(WRoot), @FreeAvail, @TotalB, @TotalFree) <> 0 then
+    begin
+      Info.TotalBytes := TotalB;
+      Info.FreeBytes := TotalFree;
+      if TotalB >= TotalFree then
+        Info.UsedBytes := TotalB - TotalFree;
+      if TotalB > 0 then
+        Info.UsedPercentX10 := Int32((Info.UsedBytes * 1000) div TotalB);
+    end;
+    AOut[Cnt] := Info;
+    Inc(Cnt);
+  end;
+  SetLength(AOut, Cnt);
+end;
+
+function ComputeDirSizeBounded(const ADir: string; ADepth: Int32; var AFilesLeft: Int32): UInt64;
+var
+  Base, Name, Full: string;
+  WP: TWideBuf;
+  FD: TDiskFindDataW;
+  HF: Pointer;
+  Sz: UInt64;
+begin
+  Result := 0;
+  if (ADepth <= 0) or (AFilesLeft <= 0) then Exit;
+  Base := ADir;
+  if (Length(Base) > 0) and (Base[Length(Base) - 1] <> '\') then
+    Base := Base + '\';
+  WP := Utf8ToWide(Base + '*');
+  HF := dk_FindFirstFileW(WidePtr(WP), @FD);
+  if Int64(HF) = -1 then Exit;
+  try
+    repeat
+      if AFilesLeft <= 0 then Break;
+      Dec(AFilesLeft);
+      Name := WideToUtf8(@FD.CFileName[0], -1);
+      if (Name <> '.') and (Name <> '..') then
+      begin
+        if (FD.DwFileAttributes and DISK_ATTR_DIRECTORY) <> 0 then
+        begin
+          if ADepth > 1 then
+          begin
+            Full := Base + Name;
+            Result := Result + ComputeDirSizeBounded(Full, ADepth - 1, AFilesLeft);
+          end;
+        end
+        else
+        begin
+          Sz := (UInt64(FD.NFileSizeHigh) shl 32) or UInt64(FD.NFileSizeLow);
+          Result := Result + Sz;
+        end;
+      end;
+    until dk_FindNextFileW(HF, @FD) = 0;
+  finally
+    dk_FindClose(HF);
+  end;
+end;
+
+procedure ScanDirectoryUsage(const ADir: string; out AOut: TDirItemList; out ATotalBytes: UInt64);
+var
+  Base, Name, Full: string;
+  WP: TWideBuf;
+  FD: TDiskFindDataW;
+  HF: Pointer;
+  Cnt, Cap, I, J, Best: Int;
+  FilesLeft: Int32;
+  Item, Tmp: TDirItemInfo;
+begin
+  SetLength(AOut, 0);
+  ATotalBytes := 0;
+  if ADir = '' then Exit;
+  Base := ADir;
+  if (Length(Base) > 0) and (Base[Length(Base) - 1] <> '\') then
+    Base := Base + '\';
+  WP := Utf8ToWide(Base + '*');
+  HF := dk_FindFirstFileW(WidePtr(WP), @FD);
+  if Int64(HF) = -1 then Exit;
+
+  Cap := 64;
+  Cnt := 0;
+  SetLength(AOut, Cap);
+  try
+    repeat
+      Name := WideToUtf8(@FD.CFileName[0], -1);
+      if (Name <> '.') and (Name <> '..') then
+      begin
+        Full := Base + Name;
+        Item.Name := Name;
+        Item.FullPath := Full;
+        Item.IsDir := (FD.DwFileAttributes and DISK_ATTR_DIRECTORY) <> 0;
+        if Item.IsDir then
+        begin
+          FilesLeft := 1500;
+          Item.SizeBytes := ComputeDirSizeBounded(Full, 2, FilesLeft);
+        end
+        else
+          Item.SizeBytes := (UInt64(FD.NFileSizeHigh) shl 32) or UInt64(FD.NFileSizeLow);
+        Item.SharePercentX10 := 0;
+        ATotalBytes := ATotalBytes + Item.SizeBytes;
+        if Cnt >= Cap then
+        begin
+          Cap := Cap * 2;
+          SetLength(AOut, Cap);
+        end;
+        AOut[Cnt] := Item;
+        Inc(Cnt);
+      end;
+    until (Cnt >= 400) or (dk_FindNextFileW(HF, @FD) = 0);
+  finally
+    dk_FindClose(HF);
+  end;
+  SetLength(AOut, Cnt);
+
+  if ATotalBytes > 0 then
+    for I := 0 to Cnt - 1 do
+      AOut[I].SharePercentX10 := Int32((AOut[I].SizeBytes * 1000) div ATotalBytes);
+
+  for I := 0 to Cnt - 2 do
+  begin
+    Best := I;
+    for J := I + 1 to Cnt - 1 do
+      if AOut[J].SizeBytes > AOut[Best].SizeBytes then
+        Best := J;
+    if Best <> I then
+    begin
+      Tmp := AOut[I];
+      AOut[I] := AOut[Best];
+      AOut[Best] := Tmp;
+    end;
+  end;
+end;
+
+function DeletePathSafe(const APath: string; AIsDir: Boolean): UInt32;
+var
+  W: TWideBuf;
+  Ok: Int32;
+begin
+  W := Utf8ToWide(APath);
+  if AIsDir then Ok := dk_RemoveDirectoryW(WidePtr(W))
+  else Ok := DeleteFileW(WidePtr(W));
+  if Ok <> 0 then Result := 0
+  else Result := dk_GetLastError();
+end;
+
+function RenameOrMovePathSafe(const ASrcPath, ADstPath: string): UInt32;
+var
+  WS, WD: TWideBuf;
+begin
+  WS := Utf8ToWide(ASrcPath);
+  WD := Utf8ToWide(ADstPath);
+  if dk_MoveFileExW(WidePtr(WS), WidePtr(WD),
+    DISK_MOVEFILE_REPLACE_EXISTING or DISK_MOVEFILE_COPY_ALLOWED) <> 0 then
+    Result := 0
+  else
+    Result := dk_GetLastError();
+end;
+
+function WinErrMsg(ACode: UInt32): string;
+begin
+  case ACode of
+    0: Result := L('Success', 'Thành công');
+    2: Result := L('File not found (2)', 'Không tìm thấy tệp (2)');
+    3: Result := L('Path not found (3)', 'Không tìm thấy đường dẫn (3)');
+    5: Result := L('Access denied (5)', 'Từ chối truy cập (5)');
+    32: Result := L('File is locked by another process (32)', 'Tệp đang bị tiến trình khác khóa (32)');
+    33: Result := L('Lock violation (33)', 'Vi phạm khóa tệp (33)');
+    145: Result := L('Directory is not empty (145)', 'Thư mục không rỗng (145)');
+    183: Result := L('Target already exists (183)', 'Tệp đích đã tồn tại (183)');
+  else
+    Result := L('Win32 error #', 'Lỗi Win32 #') + IntToStrTiny(Int64(ACode));
   end;
 end;
 

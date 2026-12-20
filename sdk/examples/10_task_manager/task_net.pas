@@ -28,7 +28,7 @@ type
     FListView: TListView;
     FCache: TNetConnectionList;
     FLoaded: Boolean;
-    FOwnerForm: TObject;
+    [Weak] FOwnerForm: TObject;
     procedure HandleRefreshClick(Sender: TObject);
     procedure HandleExportClick(Sender: TObject);
     procedure HandleFilterChange(Sender: TObject);
@@ -36,7 +36,8 @@ type
     constructor Create(AOwner: TObject; AParentTab: TTabSheet);
     destructor Destroy; override;
     procedure Refresh(ARefetch: Boolean);
-    procedure ExportCsv;
+    procedure ApplyLanguage;
+    procedure ExportCsv(const AFilePath: string);
     property Loaded: Boolean read FLoaded;
     property ListView: TListView read FListView;
   end;
@@ -80,7 +81,7 @@ begin
 
   FBtnExport := TButton.Create(nil);
   FBtnExport.Parent := FBar;
-  FBtnExport.SetBounds(366, 8, 70, 25);
+  FBtnExport.SetBounds(366, 8, 84, 25);
   FBtnExport.Caption := L('Export CSV', 'Xuất CSV');
   FBtnExport.Cursor := crHandPoint;
   FBtnExport.OnClick := @Self.HandleExportClick;
@@ -109,18 +110,35 @@ begin
   Refresh(True);
 end;
 
+procedure TNetworkTab.ApplyLanguage;
+begin
+  if FLblFilter <> nil then FLblFilter.Caption := L('Filter:', 'Lọc:');
+  if FBtnRefresh <> nil then FBtnRefresh.Caption := L('Refresh', 'Làm mới');
+  if FBtnExport <> nil then FBtnExport.Caption := L('Export CSV', 'Xuất CSV');
+  if FListView <> nil then
+  begin
+    FListView.SetColumnCaption(0, L('Local Address', 'Địa chỉ Cục bộ'));
+    FListView.SetColumnCaption(1, L('Local Port', 'Cổng Cục bộ'));
+    FListView.SetColumnCaption(2, L('Remote Address', 'Địa chỉ Từ xa'));
+    FListView.SetColumnCaption(3, L('Remote Port', 'Cổng Từ xa'));
+    FListView.SetColumnCaption(4, L('State', 'Trạng Thái'));
+    FListView.SetColumnCaption(5, L('Owning PID', 'PID Chủ sở hữu'));
+    FListView.SetColumnCaption(6, L('Process', 'Tiến Trình'));
+  end;
+end;
+
 procedure TNetworkTab.HandleExportClick(Sender: TObject);
 var
   Dlg: TSaveDialog;
 begin
   Dlg := TSaveDialog.Create(nil);
   try
-    Dlg.Title := 'Export Network Connections CSV';
+    Dlg.Title := L('Export Network Connections CSV', 'Xuất kết nối mạng CSV');
     Dlg.Filter := 'CSV Files (*.csv)|*.csv|All Files (*.*)|*.*';
     Dlg.DefaultExt := 'csv';
     Dlg.FileName := 'network_connections.csv';
     if Dlg.Execute() then
-      ExportCsv();
+      ExportCsv(Dlg.FileName);
   finally
     Dlg.Free();
   end;
@@ -180,14 +198,17 @@ begin
   end;
 end;
 
-procedure TNetworkTab.ExportCsv;
+procedure TNetworkTab.ExportCsv(const AFilePath: string);
 var
-  S: string;
+  S, TargetPath: string;
   I: Int32;
   WFile: TWideBuf;
   FH: Pointer;
   Written: UInt32;
 begin
+  TargetPath := AFilePath;
+  if TargetPath = '' then
+    TargetPath := 'network_connections.csv';
   S := 'LocalAddr,LocalPort,RemoteAddr,RemotePort,State,OwningPid,ProcessName' + #13#10;
   for I := 0 to Length(FCache) - 1 do
     S := S + '"' + FCache[I].LocalAddr + '",' +
@@ -197,7 +218,7 @@ begin
       TcpStateToStr(FCache[I].State) + '",' +
       IntToStrTiny(Int64(FCache[I].OwningPid)) + ',"' +
       FCache[I].ProcessName + '"' + #13#10;
-  WFile := Utf8ToWide('network_connections.csv');
+  WFile := Utf8ToWide(TargetPath);
   FH := CreateFileW(WidePtr(WFile), GENERIC_WRITE, 0, nil,
     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
   if Int64(FH) = -1 then Exit;

@@ -5,6 +5,16 @@
 103 ICON "service.ico"
 104 ICON "unknown.ico"
 
+105 ICON "act_priority.ico"
+106 ICON "act_suspend.ico"
+107 ICON "act_pin.ico"
+108 ICON "act_lock.ico"
+109 ICON "act_folder.ico"
+110 ICON "act_export.ico"
+111 ICON "act_refresh.ico"
+112 ICON "act_endtree.ico"
+113 ICON "act_endtask.ico"
+
 1 VERSIONINFO
 FILEVERSION 1,0,0,0
 PRODUCTVERSION 1,0,0,0

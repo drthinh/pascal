@@ -531,39 +531,100 @@ end;
 
 procedure TTaskMgrForm.RefreshUI;
 begin
-  { Detach old menu from window handle before freeing }
+  { Rebuild menus safely (detach old menu from window handle first) }
   if Self.Menu <> nil then
     Self.Menu := nil;
-  { Free old popup menu }
   if FProcMenu <> nil then
   begin
     FProcMenu.Free();
     FProcMenu := nil;
   end;
-  { Free old tabs before building new ones }
-  if FTabs <> nil then
-  begin
-    FTabs.Free();
-    FTabs := nil;
-  end;
   BuildMenus();
-  BuildTabs();
-  LayoutPerfTab();
-  LayoutNetworkTab();
-  LayoutServicesTab();
-  LayoutStartupTab();
-  LayoutSysTab();
-  { Reset lazy-load flags so newly built tabs get populated on next show }
-  FServicesLoaded := False;
-  FStartupLoaded := False;
-  FSysLoaded := False;
-  { Attach new menu to window handle and refresh the bar }
   Self.Menu := FMenu;
   if HandleNeeded() <> nil then
     DrawMenuBar(HandleNeeded());
-  { Populate the newly-built tabs with current telemetry & translated text }
+
+  { Update window & tab captions IN-PLACE (keeps active tab, filters & state intact!) }
+  Self.Caption := L('Task Manager', 'Quản lý Tác vụ');
+  if FTabProcs <> nil then FTabProcs.Caption := L('Processes', 'Tiến Trình');
+  if FTabPerf <> nil then FTabPerf.Caption := L('Performance', 'Hiệu Suất');
+  if FTabNet <> nil then FTabNet.Caption := L('Network', 'Mạng');
+  if FTabServices <> nil then FTabServices.Caption := L('Services', 'Dịch Vụ');
+  if FTabStartup <> nil then FTabStartup.Caption := L('Startup', 'Khởi động Tự Động');
+  if FTabSys <> nil then FTabSys.Caption := L('System', 'Hệ thống');
+
+  { Tab 1: Processes }
+  if FLblSearch <> nil then FLblSearch.Caption := L('Filter:', 'Lọc:');
+  if FBtnSetPri <> nil then FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
+  if FBtnSuspend <> nil then FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
+  if FBtnPin <> nil then FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
+  if FBtnKillLock <> nil then FBtnKillLock.Hint := L('Find file lock', 'Tìm ứng dụng khóa tệp');
+  if FBtnOpenLoc <> nil then FBtnOpenLoc.Hint := L('Open file location', 'Mở vị trí tệp');
+  if FBtnExport <> nil then FBtnExport.Hint := L('Export processes CSV', 'Xuất danh sách tiến trình CSV');
+  if FBtnRefresh <> nil then FBtnRefresh.Hint := L('Refresh now (F5)', 'Làm mới ngay (F5)');
+  if FBtnEndTree <> nil then FBtnEndTree.Hint := L('End process tree', 'Kết thúc cây tiến trình');
+  if FBtnEndTask <> nil then FBtnEndTask.Hint := L('End selected task', 'Kết thúc tác vụ đã chọn');
+  if FLvProcs <> nil then
+  begin
+    Self.PopupMenu := FProcMenu;
+    UpdateProcColumnHeaders();
+  end;
+
+  { Tab 2: Performance }
+  if FLblCpuHead <> nil then FLblCpuHead.Caption := L('CPU Utilization (60s)', 'Mức Sử Dụng CPU (60s)');
+  if FLblMemHead <> nil then FLblMemHead.Caption := L('Physical Memory (60s)', 'Bộ nhớ Vật Lý (60s)');
+  if FLblIoHead <> nil then FLblIoHead.Caption := L('Disk I/O Activity (60s)', 'Hoạt động Ổ Cứng I/O (60s)');
+  if FLblNetHead <> nil then FLblNetHead.Caption := L('Network Throughput (60s)', 'Lưu lượng Mạng (60s)');
+  if FPbCpu <> nil then FPbCpu.Invalidate();
+  if FPbMem <> nil then FPbMem.Invalidate();
+  if FPbIo <> nil then FPbIo.Invalidate();
+  if FPbNet <> nil then FPbNet.Invalidate();
+
+  { Tab 3: Network }
+  if FNetTab <> nil then
+    FNetTab.ApplyLanguage();
+
+  { Tab 4: Services }
+  if FLblSvcSearch <> nil then FLblSvcSearch.Caption := L('Filter:', 'Lọc:');
+  if FChkRunningOnly <> nil then FChkRunningOnly.Caption := L('Running Only', 'Chỉ Đang Chạy');
+  if FBtnSvcStart <> nil then FBtnSvcStart.Caption := L('Start', 'Khởi động');
+  if FBtnSvcStop <> nil then FBtnSvcStop.Caption := L('Stop', 'Dừng');
+  if FBtnSvcRestart <> nil then FBtnSvcRestart.Caption := L('Restart', 'Khởi động lại');
+  if FBtnRefreshSvc <> nil then FBtnRefreshSvc.Caption := L('Reload SCM', 'Tải lại SCM');
+  if FLvServices <> nil then
+  begin
+    FLvServices.SetColumnCaption(0, L('Service Name', 'Tên Dịch Vụ'));
+    FLvServices.SetColumnCaption(1, L('Display Name', 'Tên Hiển Thị'));
+    FLvServices.SetColumnCaption(2, L('Status', 'Trạng Thái'));
+    FLvServices.SetColumnCaption(3, L('PID', 'Mã PID'));
+  end;
+
+  { Tab 5: Startup }
+  if FLblStartupHead <> nil then
+    FLblStartupHead.Caption := L('Windows Startup Entries (HKCU / HKLM Run)',
+      'Các mục Khởi động Windows (HKCU / HKLM Run)');
+  if FBtnStartupLoc <> nil then FBtnStartupLoc.Caption := L('Open Location', 'Mở Vị trí');
+  if FBtnStartupReload <> nil then FBtnStartupReload.Caption := L('Reload', 'Tải lại');
+  if FLvStartup <> nil then
+  begin
+    FLvStartup.SetColumnCaption(0, L('Entry Name', 'Tên mục'));
+    FLvStartup.SetColumnCaption(1, L('Registry Hive', 'Hive Registry'));
+    FLvStartup.SetColumnCaption(2, L('Command Line', 'Dòng lệnh'));
+  end;
+
+  { Tab 6: System }
+  if FLblSysHead <> nil then
+    FLblSysHead.Caption := L('System Overview & Live Metrics', 'Tổng quan Hệ thống & Chỉ số Sống');
+  if FBtnSysRefresh <> nil then
+    FBtnSysRefresh.Caption := L('Refresh', 'Làm mới');
+  if FVleSys <> nil then
+  begin
+    FVleSys.KeyTitle := L('System Metric', 'Chỉ số Hệ thống');
+    FVleSys.ValueTitle := L('Live Value', 'Giá trị Sống');
+    RefreshSysVle();
+  end;
+
   RefreshTelemetry();
-  UpdateProcColumnHeaders();
 end;
 
 procedure TTaskMgrForm.BuildTabs;
@@ -605,9 +666,9 @@ begin
   FCmbPri.Items.Add('Idle');
   FCmbPri.ItemIndex := 0;
 
-  { Create the process-icon ImageList first so buttons can reference it }
+  { Load Tabler MIT icons: 101..104 = process kinds (0..3), 105..113 = toolbar actions (4..12) }
   FProcIcons := TImageList.Create(Self);
-  for I := 101 to 104 do
+  for I := 101 to 113 do
   begin
     HIcon := LoadResIcon(UInt16(I));
     if HIcon <> nil then
@@ -616,14 +677,13 @@ begin
       FProcIcons.AddIcon(LoadIconW(nil, UInt64(IDI_APPLICATION)));
   end;
 
-  { Icon mapping: index in FProcIcons -> process kind (0=user,1=system,2=service,3=unknown) }
-  { All process-tab buttons are now icon-only with tooltip hints }
+  { All process-tab buttons use dedicated semantic Tabler icons with tooltips }
   FBtnSetPri := TIconButton.Create(Self);
   FBtnSetPri.Parent := FTopBar;
-  FBtnSetPri.SetBounds(326, 8, 32, 32);
+  FBtnSetPri.SetBounds(326, 6, 30, 30);
   FBtnSetPri.Caption := '';
   FBtnSetPri.ImageList := FProcIcons;
-  FBtnSetPri.ImageIndex := 0;
+  FBtnSetPri.ImageIndex := 4;
   FBtnSetPri.Hint := L('Set priority', 'Đặt độ ưu tiên');
   FBtnSetPri.ShowHint := True;
   FBtnSetPri.Cursor := crHandPoint;
@@ -631,10 +691,10 @@ begin
 
   FBtnSuspend := TIconButton.Create(Self);
   FBtnSuspend.Parent := FTopBar;
-  FBtnSuspend.SetBounds(364, 8, 32, 32);
+  FBtnSuspend.SetBounds(362, 6, 30, 30);
   FBtnSuspend.Caption := '';
   FBtnSuspend.ImageList := FProcIcons;
-  FBtnSuspend.ImageIndex := 1;
+  FBtnSuspend.ImageIndex := 5;
   FBtnSuspend.Hint := L('Suspend / Resume', 'Tạm hoãn / Tiếp tục');
   FBtnSuspend.ShowHint := True;
   FBtnSuspend.Cursor := crHandPoint;
@@ -642,10 +702,10 @@ begin
 
   FBtnPin := TIconButton.Create(Self);
   FBtnPin.Parent := FTopBar;
-  FBtnPin.SetBounds(402, 8, 32, 32);
+  FBtnPin.SetBounds(398, 6, 30, 30);
   FBtnPin.Caption := '';
   FBtnPin.ImageList := FProcIcons;
-  FBtnPin.ImageIndex := 2;
+  FBtnPin.ImageIndex := 6;
   FBtnPin.Hint := L('Pin / Unpin', 'Ghim / Bỏ ghim');
   FBtnPin.ShowHint := True;
   FBtnPin.Cursor := crHandPoint;
@@ -653,10 +713,10 @@ begin
 
   FBtnKillLock := TIconButton.Create(Self);
   FBtnKillLock.Parent := FTopBar;
-  FBtnKillLock.SetBounds(440, 8, 32, 32);
+  FBtnKillLock.SetBounds(434, 6, 30, 30);
   FBtnKillLock.Caption := '';
   FBtnKillLock.ImageList := FProcIcons;
-  FBtnKillLock.ImageIndex := 3;
+  FBtnKillLock.ImageIndex := 7;
   FBtnKillLock.Hint := L('Find file lock', 'Tìm ứng dụng khóa tệp');
   FBtnKillLock.ShowHint := True;
   FBtnKillLock.Cursor := crHandPoint;
@@ -664,10 +724,10 @@ begin
 
   FBtnOpenLoc := TIconButton.Create(Self);
   FBtnOpenLoc.Parent := FTopBar;
-  FBtnOpenLoc.SetBounds(478, 8, 32, 32);
+  FBtnOpenLoc.SetBounds(470, 6, 30, 30);
   FBtnOpenLoc.Caption := '';
   FBtnOpenLoc.ImageList := FProcIcons;
-  FBtnOpenLoc.ImageIndex := 0;
+  FBtnOpenLoc.ImageIndex := 8;
   FBtnOpenLoc.Hint := L('Open file location', 'Mở vị trí tệp');
   FBtnOpenLoc.ShowHint := True;
   FBtnOpenLoc.Cursor := crHandPoint;
@@ -675,10 +735,10 @@ begin
 
   FBtnExport := TIconButton.Create(Self);
   FBtnExport.Parent := FTopBar;
-  FBtnExport.SetBounds(516, 8, 32, 32);
+  FBtnExport.SetBounds(506, 6, 30, 30);
   FBtnExport.Caption := '';
   FBtnExport.ImageList := FProcIcons;
-  FBtnExport.ImageIndex := 1;
+  FBtnExport.ImageIndex := 9;
   FBtnExport.Hint := L('Export processes CSV', 'Xuất danh sách tiến trình CSV');
   FBtnExport.ShowHint := True;
   FBtnExport.Cursor := crHandPoint;
@@ -686,10 +746,10 @@ begin
 
   FBtnRefresh := TIconButton.Create(Self);
   FBtnRefresh.Parent := FTopBar;
-  FBtnRefresh.SetBounds(554, 8, 32, 32);
+  FBtnRefresh.SetBounds(542, 6, 30, 30);
   FBtnRefresh.Caption := '';
   FBtnRefresh.ImageList := FProcIcons;
-  FBtnRefresh.ImageIndex := 2;
+  FBtnRefresh.ImageIndex := 10;
   FBtnRefresh.Hint := L('Refresh now (F5)', 'Làm mới ngay (F5)');
   FBtnRefresh.ShowHint := True;
   FBtnRefresh.Cursor := crHandPoint;
@@ -697,10 +757,10 @@ begin
 
   FBtnEndTree := TIconButton.Create(Self);
   FBtnEndTree.Parent := FTopBar;
-  FBtnEndTree.SetBounds(592, 8, 32, 32);
+  FBtnEndTree.SetBounds(578, 6, 30, 30);
   FBtnEndTree.Caption := '';
   FBtnEndTree.ImageList := FProcIcons;
-  FBtnEndTree.ImageIndex := 3;
+  FBtnEndTree.ImageIndex := 11;
   FBtnEndTree.Hint := L('End process tree', 'Kết thúc cây tiến trình');
   FBtnEndTree.ShowHint := True;
   FBtnEndTree.Cursor := crHandPoint;
@@ -708,10 +768,10 @@ begin
 
   FBtnEndTask := TIconButton.Create(Self);
   FBtnEndTask.Parent := FTopBar;
-  FBtnEndTask.SetBounds(630, 8, 32, 32);
+  FBtnEndTask.SetBounds(614, 6, 30, 30);
   FBtnEndTask.Caption := '';
   FBtnEndTask.ImageList := FProcIcons;
-  FBtnEndTask.ImageIndex := 0;
+  FBtnEndTask.ImageIndex := 12;
   FBtnEndTask.Hint := L('End selected task', 'Kết thúc tác vụ đã chọn');
   FBtnEndTask.ShowHint := True;
   FBtnEndTask.Cursor := crHandPoint;
@@ -980,6 +1040,9 @@ begin
   FSysBar.SetBounds(12, 8, CW - 36, 34);
   FBtnSysRefresh.SetBounds(CW - 126, 4, 84, 25);
   FVleSys.SetBounds(12, 46, CW - 24, CH - 58);
+  FVleSys.SetColWidth(0, 260);
+  if CW - 24 - 260 - 24 > 200 then
+    FVleSys.SetColWidth(1, CW - 24 - 260 - 24);
 end;
 
 procedure TTaskMgrForm.RefreshSysVle;
@@ -987,19 +1050,51 @@ var
   SelfWsKB, SelfPrivKB: UInt64;
 begin
   GetSelfMemoryKB(SelfWsKB, SelfPrivKB);
-  FVleSys.SetValue('Computer', FSnap.ComputerName);
-  FVleSys.SetValue('CPU Model', FSnap.CpuBrand);
-  FVleSys.SetValue('CPU Cores / Freq', IntToStrTiny(Int64(FSnap.CpuCores)) + ' logical @ ' + IntToStrTiny(Int64(FSnap.CpuFreqMHz)) + ' MHz');
-  FVleSys.SetValue('CPU Usage (Total)', IntToStrTiny(FSnap.CpuPercent) + '% (U:' + IntToStrTiny(FSnap.CpuUserPercent) + '% / K:' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)');
-  FVleSys.SetValue('Physical RAM', IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB (' + IntToStrTiny(FSnap.MemLoadPercent) + '%)');
-  FVleSys.SetValue('Commit Charge', IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB');
-  FVleSys.SetValue('System Cache', IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB');
-  FVleSys.SetValue('Kernel Paged/NonPaged', IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB');
-  FVleSys.SetValue('Disk I/O / Net', FmtRateKBps(FSnap.IoTotalKBps) + ' | R:' + FmtRateKBps(FSnap.NetRecvKBps) + ' S:' + FmtRateKBps(FSnap.NetSendKBps));
-  FVleSys.SetValue('Processes / Threads', IntToStrTiny(Int64(FSnap.ProcessCount)) + ' / ' + IntToStrTiny(Int64(FSnap.ThreadCount)));
-  FVleSys.SetValue('Handles', IntToStrTiny(Int64(FSnap.HandleCount)));
-  FVleSys.SetValue('Self Private / WS', FmtMemKB(SelfPrivKB) + ' / ' + FmtMemKB(SelfWsKB));
-  FVleSys.SetValue('Uptime', FormatUptime(FSnap.UptimeSec));
+  FVleSys.Clear();
+  FVleSys.KeyTitle := L('System Metric', 'Chỉ số Hệ thống');
+  FVleSys.ValueTitle := L('Live Value', 'Giá trị Sống');
+
+  { Group 1: System }
+  FVleSys.SetValue(L('[1] System', '[1] Hệ thống'), '------------------------------');
+  FVleSys.SetValue(L('  Computer Name', '  Tên máy tính'), FSnap.ComputerName);
+  FVleSys.SetValue(L('  OS / Architecture', '  Hệ điều hành / Kiến trúc'), 'Windows x86-64');
+  FVleSys.SetValue(L('  Uptime', '  Thời gian hoạt động'), FormatUptime(FSnap.UptimeSec));
+
+  { Group 2: Processor }
+  FVleSys.SetValue(L('[2] Processor', '[2] Bộ xử lý'), '------------------------------');
+  FVleSys.SetValue(L('  CPU Model', '  Tên CPU'), FSnap.CpuBrand);
+  FVleSys.SetValue(L('  Cores / Frequency', '  Số luồng / Xung nhịp'),
+    IntToStrTiny(Int64(FSnap.CpuCores)) + ' logical @ ' + IntToStrTiny(Int64(FSnap.CpuFreqMHz)) + ' MHz');
+  FVleSys.SetValue(L('  CPU Usage (Total)', '  Mức dùng CPU (Tổng)'),
+    IntToStrTiny(FSnap.CpuPercent) + '%');
+  FVleSys.SetValue(L('  User / Kernel Split', '  Người dùng / Nhân hệ thống'),
+    IntToStrTiny(FSnap.CpuUserPercent) + '% / ' + IntToStrTiny(FSnap.CpuKernelPercent) + '%');
+
+  { Group 3: Memory }
+  FVleSys.SetValue(L('[3] Memory', '[3] Bộ nhớ'), '------------------------------');
+  FVleSys.SetValue(L('  Physical RAM', '  RAM vật lý'),
+    IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' + IntToStrTiny(Int64(FSnap.TotalPhysMB)) +
+    ' MB (' + IntToStrTiny(FSnap.MemLoadPercent) + '%)');
+  FVleSys.SetValue(L('  Commit Charge', '  Bộ nhớ Commit'),
+    IntToStrTiny(Int64(FSnap.CommitUsedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.CommitLimitMB)) + ' MB');
+  FVleSys.SetValue(L('  System Cache', '  Bộ nhớ đệm hệ thống'),
+    IntToStrTiny(Int64(FSnap.SystemCacheMB)) + ' MB');
+  FVleSys.SetValue(L('  Kernel Paged / NonPaged', '  Nhân Paged / NonPaged'),
+    IntToStrTiny(Int64(FSnap.KernelPagedMB)) + ' / ' + IntToStrTiny(Int64(FSnap.KernelNonPagedMB)) + ' MB');
+
+  { Group 4: I/O & Network }
+  FVleSys.SetValue(L('[4] I/O & Network', '[4] Ổ đĩa & Mạng'), '------------------------------');
+  FVleSys.SetValue(L('  Disk I/O Rate', '  Tốc độ đọc/ghi đĩa'), FmtRateKBps(FSnap.IoTotalKBps));
+  FVleSys.SetValue(L('  Network Recv / Send', '  Mạng Nhận / Gửi'),
+    FmtRateKBps(FSnap.NetRecvKBps) + ' / ' + FmtRateKBps(FSnap.NetSendKBps));
+
+  { Group 5: OS Resources }
+  FVleSys.SetValue(L('[5] OS Resources', '[5] Tài nguyên hệ thống'), '------------------------------');
+  FVleSys.SetValue(L('  Processes / Threads', '  Tiến trình / Luồng'),
+    IntToStrTiny(Int64(FSnap.ProcessCount)) + ' / ' + IntToStrTiny(Int64(FSnap.ThreadCount)));
+  FVleSys.SetValue(L('  Open Handles', '  Số Handle đang mở'), IntToStrTiny(Int64(FSnap.HandleCount)));
+  FVleSys.SetValue(L('  Task Manager (Priv / WS)', '  Task Manager (Riêng / WS)'),
+    FmtMemKB(SelfPrivKB) + ' / ' + FmtMemKB(SelfWsKB));
 end;
 
 procedure TTaskMgrForm.UpdateProcColumnHeaders;
@@ -2022,7 +2117,8 @@ begin
   end
   else
   begin
-    for I := 0 to Length(FPinnedCache) - 1 do
+    N := Length(FPinnedCache);
+    for I := 0 to N - 1 do
       if FPinnedCache[I] = APid then
     begin
       for J := I to N - 2 do
@@ -2152,6 +2248,10 @@ begin
   FTabs.ActivePageIndex := 1;
   EnsureTabDataLoaded(1);
   RefreshTelemetry();
+  FTabs.ActivePageIndex := 2;
+  EnsureTabDataLoaded(2);
+  if FNetTab = nil then Exit(False);
+  FNetTab.Refresh(True);
   FTabs.ActivePageIndex := 3;
   EnsureTabDataLoaded(3);
   if (not FServicesLoaded) or (FLvServices.ItemCount < 5) then Exit(False);
@@ -2159,7 +2259,15 @@ begin
   EnsureTabDataLoaded(4);
   FTabs.ActivePageIndex := 5;
   EnsureTabDataLoaded(5);
-  if (not FSysLoaded) or (FVleSys.GetValue('Computer') = '') then Exit(False);
+  if (not FSysLoaded) or (FVleSys.GetValue(L('  Computer Name', '  Tên máy tính')) = '') then Exit(False);
+
+  { Verify in-place EN/VI language switching updates all tabs & System tab }
+  SetLang(liEnglish);
+  RefreshUI();
+  if (FTabNet.Caption <> 'Network') or (FTabSys.Caption <> 'System') or (FVleSys.KeyTitle <> 'System Metric') then Exit(False);
+  SetLang(liVietnamese);
+  RefreshUI();
+  if (FTabNet.Caption <> 'Mạng') or (FTabSys.Caption <> 'Hệ thống') or (FVleSys.KeyTitle <> 'Chỉ số Hệ thống') then Exit(False);
   FTabs.ActivePageIndex := 0;
 
   GetSelfMemoryKB(WsKB, PrivKB);

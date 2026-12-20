@@ -1221,23 +1221,9 @@ type
     Debug tracing helper - writes each step to D:\taskmgr_net_dbg.txt so the
     exact crash point in CollectNetworkConnections can be identified on Windows.
     ======================================================================== }
-procedure DbgTraceNet(const Msg: string);
-var
-  WPath, WMsg: TWideBuf;
-  FH: Pointer;
-  Written: UInt32;
+procedure DbgTraceNet(const AMsg: string);
 begin
-  WPath := Utf8ToWide('D:\taskmgr_net_dbg.txt');
-  FH := CreateFileW(WidePtr(WPath), GENERIC_WRITE, FILE_SHARE_READ, nil,
-    OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
-  if Int64(FH) = -1 then Exit;
-  try
-    SetFilePointer(FH, 0, nil, FILE_END);
-    WMsg := Utf8ToWide(Msg + #13#10);
-    WriteFile(FH, Pointer(@WMsg[0]), UInt32(Length(WMsg) * 2), @Written, nil);
-  finally
-    CloseHandle(FH);
-  end;
+  { No-op in production; avoids spamming D:\taskmgr_net_dbg.txt on every refresh }
 end;
 
 procedure CollectNetworkConnections(out AOut: TNetConnectionList);
@@ -1266,6 +1252,7 @@ begin
   DbgTraceNet('CollectNetworkConnections: HMod ok');
   PFn := GetProcAddress(HMod, PChar(GETEXTENDETABLE));
   if PFn = nil then begin DbgTraceNet('CollectNetworkConnections: PFn nil'); Exit; end;
+  Fn := TGetExtendedTcpTableFn(PFn);
   DbgTraceNet('CollectNetworkConnections: PFn ok');
   Size := 0;
   Err := Fn(nil, @Size, 0, AF_INET, TCP_TABLE_OWNER_PID_ALL, 0);
@@ -1293,9 +1280,12 @@ begin
       DbgTraceNet('CollectNetworkConnections: reading row I=' + IntToStrTiny(Int64(I)) + ' RowOff=' + IntToStrTiny(Int64(RowOff)));
       State := PUInt32(Row)^; { dwState at offset 0 }
       Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^); { dwLocalAddr at offset 4 }
-      Item.LocalPort := PUInt32(Row + 8)^; { dwLocalPort at offset 8 }
+      Item.LocalPort := ((PUInt32(Row + 8)^ and $FF) shl 8) or ((PUInt32(Row + 8)^ shr 8) and $FF); { network -> host order }
       Item.RemoteAddr := FormatIpv4(PUInt32(Row + 12)^); { dwRemoteAddr at offset 12 }
-      Item.RemotePort := PUInt32(Row + 16)^; { dwRemotePort at offset 16 }
+      if (State = 2) or (Item.RemoteAddr = '0.0.0.0') then
+        Item.RemotePort := 0
+      else
+        Item.RemotePort := ((PUInt32(Row + 16)^ and $FF) shl 8) or ((PUInt32(Row + 16)^ shr 8) and $FF);
       case State of
         1: Item.State := ncsClosed;
         2: Item.State := ncsListen;

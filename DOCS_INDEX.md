@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **IDX-001** | `v1.1` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **IDX-001** | `v1.2` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Tài liệu này quản lý tập trung toàn bộ hồ sơ kỹ thuật, quy trình vận hành và nhật ký thay đổi của kho mã nguồn **`blaise2`** theo mã định danh thống nhất.
 
@@ -19,8 +19,8 @@ Tài liệu này quản lý tập trung toàn bộ hồ sơ kỹ thuật, quy tr
 
 | Mã | Tài liệu | Phiên bản | Ngày cập nhật | Nội dung chính |
 |---|---|---|---|---|
-| **IDX-001** | [DOCS_INDEX.md](DOCS_INDEX.md) | `v1.1` | `2026-12-20` | Danh mục & quy ước kiểm soát tài liệu dự án |
-| **CHG-001** | [CHANGELOG.md](CHANGELOG.md) | `v1.1` | `2026-12-20` | Nhật ký thay đổi có đánh số (`CHG-2026-001`..`CHG-2026-010`) |
+| **IDX-001** | [DOCS_INDEX.md](DOCS_INDEX.md) | `v1.2` | `2026-12-20` | Danh mục & quy ước kiểm soát tài liệu dự án |
+| **CHG-001** | [CHANGELOG.md](CHANGELOG.md) | `v1.2` | `2026-12-20` | Nhật ký thay đổi có đánh số (`CHG-2026-001`..`CHG-2026-011`) |
 | **OPS-001** | [PROJECT_RESTRUCTURE.md](PROJECT_RESTRUCTURE.md) | `v1.1` | `2026-12-20` | Cấu trúc repo `blaise2` & quy trình bắt buộc khi sync `graemeg/blaise` |
 | **LOG-001** | [UPSTREAM_SYNC_LOG.md](UPSTREAM_SYNC_LOG.md) | `v1.2` | `2026-12-20` | Nhật ký các đợt đồng bộ upstream, quyết định `libstdlib.a` & runtime |
 | **DOC-001** | [sdk/docs/PROJECT_OVERVIEW.md](sdk/docs/PROJECT_OVERVIEW.md) | `v1.0` | — | Tổng quan SDK Pascal Windows x64 |
@@ -28,7 +28,7 @@ Tài liệu này quản lý tập trung toàn bộ hồ sơ kỹ thuật, quy tr
 | **DOC-003** | [sdk/docs/LANGUAGE_GUIDE.md](sdk/docs/LANGUAGE_GUIDE.md) | `v1.0` | — | Hướng dẫn ngôn ngữ Object Pascal (Blaise) |
 | **DOC-004** | [sdk/docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md](sdk/docs/RUNTIME_STDLIB_GUI_USER_GUIDE.md) | `v1.0` | — | Hướng dẫn sử dụng Runtime, Stdlib & GUI |
 | **DOC-005** | [sdk/docs/GUI_AND_STDLIB_REFERENCE.md](sdk/docs/GUI_AND_STDLIB_REFERENCE.md) | `v1.0` | — | Tài liệu tham chiếu API GUI & Stdlib |
-| **DOC-006** | [sdk/docs/DELPHI_MIGRATION_GUIDE.md](sdk/docs/DELPHI_MIGRATION_GUIDE.md) | `v1.4` | `2026-12-20` | Cẩm nang port Delphi 7/2010, độ phủ 68 unit `libdelphi.a`, 108 unit `libstdlib.a`, 23 unit `libgui.a` & bảo vệ crash 3 tầng |
+| **DOC-006** | [sdk/docs/DELPHI_MIGRATION_GUIDE.md](sdk/docs/DELPHI_MIGRATION_GUIDE.md) | `v1.5` | `2026-12-20` | Cẩm nang port Delphi 7/2010/10.4, độ phủ 70 unit `libdelphi.a`, 110 unit `libstdlib.a`, 23 unit `libgui.a`, 6 unit `libdb.a` & bảo vệ crash 3 tầng |
 | **DOC-007** | [sdk/docs/TOOLS_AND_PBUILD_GUIDE.md](sdk/docs/TOOLS_AND_PBUILD_GUIDE.md) | `v1.0` | — | Hướng dẫn `pbuild`, `pasfmt`, `libinfo`, `rcc`, `frm2pas`, `pdr`, `blaise-guard` |
 | **DOC-008** | [sdk/docs/CODING_STYLE.md](sdk/docs/CODING_STYLE.md) | `v1.0` | — | Quy chuẩn viết mã & quy tắc lint |
 

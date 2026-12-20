@@ -171,7 +171,7 @@ function Invoke-SdkArchiveBuild {
     'Toml.Parser', 'Toml.Reader', 'Toml.Types', 'Toml.Writer',
     'Uuid', 'Win32.Paths', 'Win32.Registry',
     'Xml.Parser', 'Xml.Reader', 'Xml.Types', 'Xml.Writer',
-    'Data.Uuid.V7', 'Data.Xlsx'
+    'Data.Uuid.V7', 'Data.Xlsx', 'Report.Pdf', 'Net.Rest'
   )
   Write-Host ("=== [{0}] 3a. libstdlib.a ({1} units) ===" -f $Tag, $StdUnits.Count)
   $StdObjs = @()
@@ -265,7 +265,7 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack lib2dui.a failed" }
 
   $DbSrc = Join-Path $DbRoot 'src'
-  $DbUnits = @('db.core', 'db.mem', 'db.sqlite', 'db.controls', 'db')
+  $DbUnits = @('db.core', 'db.mem', 'db.sqlite', 'db.odbc', 'db.controls', 'db')
   Write-Host ("=== [{0}] 8. libdb.a ({1} units) ===" -f $Tag, $DbUnits.Count)
   $DbObjs = @()
   foreach ($u in $DbUnits) {
@@ -294,7 +294,8 @@ function Invoke-SdkArchiveBuild {
     'Vcl.ValEdit', 'Vcl.CheckLst', 'Vcl.FileCtrl', 'Vcl.ExtDlgs',
     'Datasnap.DBClient',
     'System.Diagnostics', 'System.RegularExpressions', 'System.NetEncoding',
-    'System.Hash', 'System.JSON', 'System.Zip', 'System.Threading'
+    'System.Hash', 'System.JSON', 'System.Zip', 'System.Threading',
+    'FmtBcd', 'Data.FmtBcd'
   )
   Write-Host ("=== [{0}] 9. libdelphi.a ({1} units) ===" -f $Tag, $DelphiUnits.Count)
   $DelphiObjs = @()

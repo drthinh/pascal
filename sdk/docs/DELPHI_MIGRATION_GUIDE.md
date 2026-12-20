@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **DOC-006** | `v1.4` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **DOC-006** | `v1.5` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Delphi 2010 / Object Pascal truyền thống** chuyển mã sang **Blaise / `pascal.exe` (Windows x64)** nhanh chóng mà không vướng các lỗi ngữ nghĩa thường gặp.
 
@@ -131,7 +131,11 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 | **Đợt 3** (Nâng cao VCL/RTL) | `FileCtrl` (`Vcl.FileCtrl`) | `DirectoryExists`, `ForceDirectories`, `SelectDirectory`, `MinimizeName` | ✅ Đã triển khai clean-room |
 | | `ExtDlgs` (`Vcl.ExtDlgs`) | `TOpenPictureDialog`, `TSavePictureDialog` | ✅ Đã triển khai clean-room |
 | | `TypInfo` (`System.TypInfo`) | Helper RTTI cho property/enum | ⏳ Kế hoạch tiếp theo |
-| | `Variants` / `FmtBcd` | Kiểu biến thể / số thập phân chính xác | ⏳ Kế hoạch tiếp theo |
+| | `FmtBcd` (`Data.FmtBcd`) | `TBcd` thập phân chính xác bọc `Numerics.Decimal` (`StrToBcd`, `BcdAdd`/`Sub`/`Mul`/`Div`/`RoundTo`) | ✅ Đã triển khai clean-room (`CHG-2026-011`) |
+| | `Variants` (`System.Variants`) | Kiểu biến thể động | ⏳ Kế hoạch tiếp theo |
+| **Đợt B & C** (Mở rộng `libdb.a` / `libstdlib.a`) | `db.odbc` (`libdb.a`) | `TOdbcConnection`, `TOdbcDataset` trên `odbc32.dll` | ✅ Đã triển khai clean-room (`CHG-2026-011`) |
+| | `Report.Pdf` (`libstdlib.a`) | Pure-Pascal PDF 1.4 writer (`TPdfDocument`, `TPdfPage`, Base-14 fonts, bảng) | ✅ Đã triển khai clean-room (`CHG-2026-011`) |
+| | `Net.Rest` (`libstdlib.a`) | `TRestClient`, `TRestResponse` trên `Net.Http.Client` + `Json.Parser` | ✅ Đã triển khai clean-room (`CHG-2026-011`) |
 
 ---
 

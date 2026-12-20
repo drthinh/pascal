@@ -5,7 +5,7 @@
     powershell -ExecutionPolicy Bypass -File tools\pasfmt\tests\run_pasfmt_tests.ps1
     ... -Update      regenerate cases\*.golden.pas from the current formatter (review the diff!)
     ... -Pasfmt X    test a specific pasfmt.exe  (default: tools\pasfmt\bin\pasfmt_dev.exe,
-                     else release\pascal-win64\bin\pasfmt.exe)
+                     else build\release\pascal-win64\bin\pasfmt.exe)
     ... -NoCompile   skip the pascal.exe --check step on golden files
 
   Per case (cases\<name>.in.pas -> cases\<name>.golden.pas):
@@ -26,10 +26,10 @@ $ErrorActionPreference = 'Continue'
 $here = $PSScriptRoot
 $root = (Resolve-Path (Join-Path $here '..\..\..')).Path
 if (-not $Pasfmt) {
-  $cand = @((Join-Path $root 'tools\pasfmt\bin\pasfmt_dev.exe'), (Join-Path $root 'release\pascal-win64\bin\pasfmt.exe'))
+  $cand = @((Join-Path $root 'tools\pasfmt\bin\pasfmt_dev.exe'), (Join-Path $root 'build\release\pascal-win64\bin\pasfmt.exe'))
   foreach ($c in $cand) { if (Test-Path $c) { $Pasfmt = $c; break } }
 }
-if (-not $Pascal) { $Pascal = Join-Path $root 'release\pascal-win64\bin\pascal.exe' }
+if (-not $Pascal) { $Pascal = Join-Path $root 'build\release\pascal-win64\bin\pascal.exe' }
 if (-not (Test-Path $Pasfmt)) { throw "pasfmt.exe not found: $Pasfmt" }
 $canCompile = (-not $NoCompile) -and (Test-Path $Pascal)
 

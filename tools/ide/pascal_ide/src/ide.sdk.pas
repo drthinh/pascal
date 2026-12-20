@@ -252,11 +252,11 @@ begin
       0: Cand := EnvRoot;
       1: Cand := PathJoin(ExeDir, '..');
       2: Cand := ExeDir;
-      3: Cand := PathJoin(ExeDir, '..\..\release\pascal-win64');
-      4: Cand := PathJoin(ExeDir, '..\..\..\release\pascal-win64');
-      5: Cand := PathJoin(ExeDir, '..\release\pascal-win64');
+      3: Cand := PathJoin(ExeDir, '..\..\build\release\pascal-win64');
+      4: Cand := PathJoin(ExeDir, '..\..\..\build\release\pascal-win64');
+      5: Cand := PathJoin(ExeDir, '..\..\..\..\build\release\pascal-win64');
     else
-      Cand := 'D:\projects\pascal\blaise\release\pascal-win64';
+      Cand := PathJoin(ExeDir, '..\build\release\pascal-win64');
     end;
     Cand := Trim(Cand);
     if Cand = '' then Continue;

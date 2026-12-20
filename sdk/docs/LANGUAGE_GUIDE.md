@@ -125,4 +125,4 @@ Blaise sử dụng tên kiểu tường minh về độ rộng bit:
     external 'user32' name 'MessageBoxW';
   ```
 - Export hàm từ DLL (biên dịch với `--shared` hoặc `type=dll` trong `project.ini`):
-  Đánh dấu từ khóa `export` ở cài đặt hàm hoặc xem ví dụ [07_lib_and_dll](file:///d:/Projects/blaise/release/pascal-win64/examples/07_lib_and_dll).
+  Đánh dấu từ khóa `export` ở cài đặt hàm hoặc xem ví dụ [07_lib_and_dll](../examples/07_lib_and_dll).

@@ -131,7 +131,7 @@ Trình biên dịch Blaise dùng **ARC (Automatic Reference Counting)** cho toà
 - Test mới đặt trong `sdk/tests/` (console hoặc `{$APPTYPE GUI}` tự đóng, thoát mã `0`).
 - Bắt buộc vượt qua kiểm tra rò rỉ bộ nhớ với `-d BLAISE_MEM_DEBUG` / `--debug` (exit code `0`, output không có `leak`).
 - Chạy `pascal.exe --check` kiểm tra cú pháp/ngữ nghĩa mọi unit đã sửa; chạy `sdk\tests\run_tests.ps1` (bao gồm regression test `frm2pas`) khi sửa `runtime`/`gui`/`tools`.
-- Khi thay đổi thư viện, chạy `blaise-master\scripts\rebuild-sdk-win64.ps1` (và tuyệt đối không chạy PE optimizer lên `pascal.exe` sau khi đã build `lib/*.a`).
+- Khi thay đổi thư viện, chạy `scripts\win64\rebuild-sdk-win64.ps1` (và tuyệt đối không chạy PE optimizer lên `pascal.exe` sau khi đã build `lib/*.a`).
 - Commit trên nhánh `master` theo quy ước Conventional Commits: `feat(gui): ...`, `fix(flatui): ...`, `refactor(coreui): ...`.
 
 ---
@@ -174,7 +174,7 @@ Trình biên dịch `pascal.exe` kiểm tra **15 quy tắc ngữ nghĩa/kiến t
 - `LINT-009`..`015`: Chi tiết tên (`P*` pointer, `A*` tham số, `UPPER_SNAKE_CASE` hằng), `DoPaint` đặt `BeginPaint` sai chỗ hoặc thiếu `EndPaint` trong `finally`, lớp `SubscribeControl`/`FTween` thiếu dọn ở `Destroy`, `SetLength(..., Length+1)` trong vòng lặp, vòng lặp chuỗi 0-based `1 to Length(S)`, `.Create()` cục bộ thiếu `try..finally`, đảo thứ tự visibility / trùng `uses`.
 - Bỏ qua cục bộ ngay trong mã nguồn bằng pragma `{$LINT OFF LINT-004}` ... `{$LINT ON LINT-004}` hoặc `// lint-disable-next-line LINT-004`.
 - Xem giải thích tiếng Việt kèm nguyên nhân + code mẫu sai/đúng cho mọi mã lỗi/lint: `libinfo.exe --explain LINT-006` hoặc `libinfo.exe --list-errors`.
-- Thư viện debug tùy chọn (step-into RTL/SDK bằng `pdr`/`pascal_ide`): `powershell -ExecutionPolicy Bypass -File blaise-master\scripts\rebuild-sdk-win64.ps1 -WithDebugLibs` sinh `release\pascal-win64\lib-debug\*.a`, được `pbuild debug` tự động ưu tiên khi tồn tại.
+- Thư viện debug tùy chọn (step-into RTL/SDK bằng `pdr`/`pascal_ide`): `powershell -ExecutionPolicy Bypass -File scripts\win64\rebuild-sdk-win64.ps1 -WithDebugLibs` sinh `build\release\pascal-win64\lib-debug\*.a`, được `pbuild debug` tự động ưu tiên khi tồn tại.
 ```powershell
 # 1. Xuất cảnh báo ra console (StdErr) kèm biên dịch hoặc kiểm tra cú pháp
 pascal.exe --check --lint --source MyUnit.pas

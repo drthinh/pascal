@@ -1,6 +1,0 @@
-working: Mon Tue Wed Thu Fri
-free weekdays: Mon Wed Fri
-all: Mon Tue Wed Thu Fri Sat Sun
-both: Tue Thu
-meetings: Tue Thu Sat
-True False

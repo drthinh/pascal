@@ -228,9 +228,9 @@ begin
     'Đọc `.blaise.iface` từ `.pbuild-cache` hoặc `lib\*.a`',
     'Bạn vừa nâng cấp/sửa `pascal.exe` nhưng `.pbuild-cache` hoặc file `.a` vẫn giữ mã máy/hash biên dịch từ bản `pascal.exe` cũ.',
     'Kiểm tra xem `pascal.exe` có bị chỉnh sửa sau khi build `lib\*.a` hay `.pbuild-cache` còn file cũ không.',
-    'Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.',
+    'Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `scripts\win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.',
     'Biên dịch lại compiler xong chạy thẳng `pbuild build` với .pbuild-cache cũ',
-    'win64\build-release.ps1 -> pbuild rebuild',
+    'scripts\win64\build-release.ps1 -> pbuild rebuild',
     'UNIT_NOT_FOUND');
   Push('STATIC_METHOD', 'Blaise Language Rule',
     'Dùng `class function/procedure/var` thay cho `static`',
@@ -437,16 +437,16 @@ begin
   Q := LowerCase(Trim(AQuery));
   for I := 0 to Cnt - 1 do
     if SameText(Items[I].Code, Q) then
-    begin
-      AEntry := Items[I];
-      Exit(True);
-    end;
+  begin
+    AEntry := Items[I];
+    Exit(True);
+  end;
   for I := 0 to Cnt - 1 do
     if MatchesExplain(Items[I], Q) then
-    begin
-      AEntry := Items[I];
-      Exit(True);
-    end;
+  begin
+    AEntry := Items[I];
+    Exit(True);
+  end;
   AEntry := MakeEntry('', '', '', '', '', '', '', '', '', '');
   Result := False;
 end;
@@ -495,19 +495,19 @@ begin
 
   for I := 0 to Cnt - 1 do
     if SameText(Items[I].Code, Q) then
-    begin
-      PrintExplainCard(Items[I]);
-      Exit(True);
-    end;
+  begin
+    PrintExplainCard(Items[I]);
+    Exit(True);
+  end;
 
   HitCnt := 0;
   LastIdx := -1;
   for I := 0 to Cnt - 1 do
     if MatchesExplain(Items[I], Q) then
-    begin
-      Inc(HitCnt);
-      LastIdx := I;
-    end;
+  begin
+    Inc(HitCnt);
+    LastIdx := I;
+  end;
 
   if HitCnt = 0 then
   begin

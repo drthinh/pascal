@@ -314,14 +314,14 @@ unit-path=src; deps  trong project.ini rồi chạy `pbuild build`
 - **Where**: Đọc `.blaise.iface` từ `.pbuild-cache` hoặc `lib\*.a`
 - **Cause**: Bạn vừa nâng cấp/sửa `pascal.exe` nhưng `.pbuild-cache` hoặc file `.a` vẫn giữ mã máy/hash biên dịch từ bản `pascal.exe` cũ.
 - **Debug Tip**: Kiểm tra xem `pascal.exe` có bị chỉnh sửa sau khi build `lib\*.a` hay `.pbuild-cache` còn file cũ không.
-- **Fix**: Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.
+- **Fix**: Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `scripts\win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.
 - **Avoid**:
 ```pascal
 Biên dịch lại compiler xong chạy thẳng `pbuild build` với .pbuild-cache cũ
 ```
 - **Recommended**:
 ```pascal
-win64\build-release.ps1 -> pbuild rebuild
+scripts\win64\build-release.ps1 -> pbuild rebuild
 ```
 - **See also**: `UNIT_NOT_FOUND`
 

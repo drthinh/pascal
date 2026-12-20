@@ -1,4 +1,0 @@
-STRINGTABLE
-BEGIN
-  701 "Resource from static .a via $R directive"
-END

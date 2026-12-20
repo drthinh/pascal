@@ -1,9 +1,10 @@
-# Build caches and compiled intermediate objects
+# Build outputs, caches and compiled intermediate objects
+build/
 *.o
 *.tmp
 *.log
+*.res
 .pbuild-cache/
-build/rtl-cache/
 tools/opdebugger-master/**/target/units/
 tools/opdebugger-master/**/target/pasbuild-status/
 tools/opdebugger-master/**/target/linux-x86_64/
@@ -12,15 +13,10 @@ tools/opdebugger-master/**/target/*.exe
 # Local IDE state & rebuilt binary (release binary lives in build/release/pascal-win64/bin/)
 tools/ide/pascal_ide/pascal_ide.ini
 tools/ide/pascal_ide/bin/pascal_ide.exe
-build/release/pascal-win64/pascal_ide.ini
 
 # Compiled example & test runtime artifacts
 libs/gui/examples/*.exe
 sdk/examples/**/bin/
-build/release/pascal-win64/examples/**/bin/
 sdk/tests/.test-work/
 sdk/tests/.blaise-test-work/
 sdk/tests/.full-test.stamp
-build/release/pascal-win64/tests/.test-work/
-build/release/pascal-win64/tests/.blaise-test-work/
-build/release/pascal-win64/tests/.full-test.stamp

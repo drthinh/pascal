@@ -466,9 +466,9 @@
 <p><strong>Where:</strong> Đọc `.blaise.iface` từ `.pbuild-cache` hoặc `lib\*.a`</p>
 <p><strong>Cause:</strong> Bạn vừa nâng cấp/sửa `pascal.exe` nhưng `.pbuild-cache` hoặc file `.a` vẫn giữ mã máy/hash biên dịch từ bản `pascal.exe` cũ.</p>
 <p><strong>Debug Tip:</strong> Kiểm tra xem `pascal.exe` có bị chỉnh sửa sau khi build `lib\*.a` hay `.pbuild-cache` còn file cũ không.</p>
-<p><strong>Fix:</strong> Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.</p>
+<p><strong>Fix:</strong> Chạy `pbuild rebuild` (`--force`) cho dự án, hoặc chạy `scripts\win64\build-release.ps1` để đồng bộ cả compiler lẫn 10 archive.</p>
 <div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* SAI / AVOID *)&#10;Biên dịch lại compiler xong chạy thẳng `pbuild build` với .pbuild-cache cũ</code></pre></div>
-<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;win64\build-release.ps1 -&gt; pbuild rebuild</code></pre></div>
+<div class="code-box"><button type="button" class="copy-btn">Copy</button><pre><code>(* DUNG / RECOMMENDED *)&#10;scripts\win64\build-release.ps1 -&gt; pbuild rebuild</code></pre></div>
 <p class="muted"><strong>See also:</strong> UNIT_NOT_FOUND</p>
 </div>
 <div class="card err-card" id="err-static_method" data-q="static_method blaise language rule dùng `class function/procedure/var` thay cho `static` blaise giữ từ khóa `class` cho `class operator`, còn method/field/property cấp lớp phải dùng `static`.">

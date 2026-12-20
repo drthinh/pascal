@@ -1,6 +1,0 @@
-STRINGTABLE
-BEGIN
-  201 "Loaded from second .rc file"
-END
-
-301 RCDATA "banner.txt"

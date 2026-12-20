@@ -1,0 +1,4 @@
+[submodule "blaise-master"]
+	path = blaise-master
+	url = https://github.com/graemeg/blaise.git
+	branch = win64-opt

@@ -7,8 +7,8 @@ if [ -z "$ROOT" ]; then
   exit 0
 fi
 
-PASFMT="$ROOT/release/pascal-win64/bin/pasfmt.exe"
-PASCAL="$ROOT/release/pascal-win64/bin/pascal.exe"
+PASFMT="$ROOT/build/release/pascal-win64/bin/pasfmt.exe"
+PASCAL="$ROOT/build/release/pascal-win64/bin/pascal.exe"
 
 if [ ! -x "$PASFMT" ]; then
   exit 0
@@ -43,7 +43,7 @@ fi
 
 echo "[pre-commit] Checking formatting via pasfmt.exe..."
 if ! "$PASFMT" --check $PAS_FILES; then
-  echo "[pre-commit] Style errors detected. Run: release/pascal-win64/bin/pasfmt.exe --fix <paths>"
+  echo "[pre-commit] Style errors detected. Run: build/release/pascal-win64/bin/pasfmt.exe --fix <paths>"
   FAIL=1
 fi
 
@@ -53,6 +53,7 @@ if [ -x "$PASCAL" ] && [ "$FAIL" -eq 0 ]; then
     LOW=$(printf '%s' "$P" | tr '[:upper:]' '[:lower:]')
     UP_ARGS=""
     case "$LOW" in
+      */libs/stdlib_ext/src/*) UP_ARGS="--unit-path $ROOT/libs/stdlib_ext/src --unit-path $ROOT/blaise-master/stdlib/src/main/pascal" ;;
       */libs/gui/src/*) UP_ARGS="--unit-path $ROOT/libs/gui/src" ;;
       */libs/coreui/src/*) UP_ARGS="--unit-path $ROOT/libs/coreui/src" ;;
       */libs/flatui/src/*) UP_ARGS="--unit-path $ROOT/libs/flatui/src" ;;

@@ -1,22 +1,32 @@
 ﻿param(
-  [string]$SeedCompiler = 'D:\projects\pascal\cl_prjs\blaise2\build\pascal.exe',
-  [string]$OutRoot = 'D:\projects\pascal\blaise\build\release\pascal-win64',
+  [string]$SeedCompiler = '',
+  [string]$OutRoot = '',
   [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
 $Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+if ([string]::IsNullOrWhiteSpace($SeedCompiler)) {
+  $SeedCompiler = Join-Path $Workspace 'build\pascal.exe'
+  if (-not (Test-Path $SeedCompiler)) {
+    $SeedCompiler = Join-Path $Workspace 'build\release\pascal-win64\bin\pascal.exe'
+  }
+}
+if ([string]::IsNullOrWhiteSpace($OutRoot)) {
+  $OutRoot = Join-Path $Workspace 'build\release\pascal-win64'
+}
 $BlaiseRoot = Join-Path $Workspace 'blaise-master'
 $RtlSrc = Join-Path $BlaiseRoot 'compiler\src\main\pascal'
 $StdSrc = Join-Path $BlaiseRoot 'stdlib\src\main\pascal'
+$StdExtRoot = Join-Path $Workspace 'libs\stdlib_ext'
 $GuiRoot = Join-Path $Workspace 'libs\gui'
 $ToolsRoot = Join-Path $Workspace 'tools'
 $DbgRoot = Join-Path $Workspace 'tools\opdebugger-master'
 $IdeDir = Join-Path $Workspace 'tools\ide\pascal_ide'
 $WsciteDir = Join-Path $Workspace 'tools\ide\wscite'
-$AssetsDir = Join-Path $Workspace 'build\assets'
+$AssetsDir = Join-Path $Workspace 'packaging\assets'
 $RcDir = Join-Path $AssetsDir 'rc'
-$LicensesDir = Join-Path $Workspace 'build\LICENSES'
+$LicensesDir = Join-Path $Workspace 'packaging\LICENSES'
 $SdkCanonical = Join-Path $Workspace 'sdk'
 $ExclFile = Join-Path $PSScriptRoot 'win64-excluded-units.txt'
 
@@ -52,7 +62,7 @@ try {
   $ProbeOk = ($LASTEXITCODE -eq 0)
   $ErrorActionPreference = 'Stop'
   if (-not $ProbeOk) {
-    throw "SeedCompiler '$SeedCompiler' lacks SSE2 assembler support (punpcklbw). Pass -SeedCompiler D:\projects\pascal\blaise\release\pascal-win64\bin\pascal.exe."
+    throw "SeedCompiler '$SeedCompiler' lacks SSE2 assembler support (punpcklbw). Pass -SeedCompiler build\release\pascal-win64\bin\pascal.exe."
   }
 
   & "$W\seed\pascal.exe" --source "$RtlSrc\Blaise.pas" --output "$W\s1\pascal.exe" -d WIN64_ONLY -Oz --rtl-src $RtlSrc --unit-path $RtlSrc --unit-path $StdSrc --unit-cache "$W\u_s1" --rtl-cache "$W\u_s1\rtl" | Out-Null
@@ -75,7 +85,7 @@ try {
   Write-Host ("pascal.exe (WIN64_ONLY -Oz): {0} bytes | 0 non-Win64 units included" -f (Get-Item $ReleasePascal).Length)
 
   Write-Host "=== 3. Rebuilding 10 SDK static libraries (Release -Oz + Debug -O0/OPDF) & blaise.cfg ==="
-  & powershell -NoProfile -ExecutionPolicy Bypass -File "$BlaiseRoot\scripts\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs -GuiRoot $GuiRoot -UiLibsRoot (Join-Path $Workspace 'libs') -DbRoot (Join-Path $Workspace 'libs\db') -DelphiRoot (Join-Path $Workspace 'libs\delphi_compat')
+  & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs -StdExtRoot $StdExtRoot -GuiRoot $GuiRoot -UiLibsRoot (Join-Path $Workspace 'libs') -DbRoot (Join-Path $Workspace 'libs\db') -DelphiRoot (Join-Path $Workspace 'libs\delphi_compat')
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
   $CfgText = "rtl-lib=../lib`ndebug-lib=../lib-debug`ndocs-dir=../docs`ndocs-html=../docs/html`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"

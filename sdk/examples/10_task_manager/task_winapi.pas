@@ -1150,13 +1150,13 @@ var
 begin
   S := UpperAsciiStr(AName);
   if (S = 'SYSTEM') or (S = 'SYSTEM IDLE PROCESS') or (S = 'SMSS.EXE') or
-     (S = 'CSRSS.EXE') or (S = 'WININIT.EXE') or (S = 'WINLOGON.EXE') or
-     (S = 'SERVICES.EXE') or (S = 'LSAS.EXE') or (S = 'SVCHOST.EXE') or
-     (S = 'DLLHOST.EXE') or (S = 'SPOOLSV.EXE') or (S = 'TASKHOST.EXE') or
-     (S = 'TASKHOSTW.EXE') or (S = 'DWM.EXE') or (S = 'EXPLORER.EXE') then
+    (S = 'CSRSS.EXE') or (S = 'WININIT.EXE') or (S = 'WINLOGON.EXE') or
+    (S = 'SERVICES.EXE') or (S = 'LSAS.EXE') or (S = 'SVCHOST.EXE') or
+    (S = 'DLLHOST.EXE') or (S = 'SPOOLSV.EXE') or (S = 'TASKHOST.EXE') or
+    (S = 'TASKHOSTW.EXE') or (S = 'DWM.EXE') or (S = 'EXPLORER.EXE') then
     Result := pkSystemProcess
   else if (S = 'TASK_MANAGER.EXE') or (S = 'PASCAL.EXE') or
-          (S = 'BLAISE.EXE') then
+    (S = 'BLAISE.EXE') then
     Result := pkSystemService
   else
     Result := pkUserApp;
@@ -1217,10 +1217,10 @@ type
     lpnProcInfo: PPointer; lpnMuiFilesNeeded: PUInt32; plpNumMuiFiles: PUInt32): UInt32; cdecl;
   TRmEndSessionFn = function(hSession: Pointer): UInt32; cdecl;
 
-{ ========================================================================
-  Debug tracing helper - writes each step to D:\taskmgr_net_dbg.txt so the
-  exact crash point in CollectNetworkConnections can be identified on Windows.
-  ======================================================================== }
+  { ========================================================================
+    Debug tracing helper - writes each step to D:\taskmgr_net_dbg.txt so the
+    exact crash point in CollectNetworkConnections can be identified on Windows.
+    ======================================================================== }
 procedure DbgTraceNet(const Msg: string);
 var
   WPath, WMsg: TWideBuf;
@@ -1291,11 +1291,11 @@ begin
       if RowOff + 24 > Size then begin DbgTraceNet('CollectNetworkConnections: break at I=' + IntToStrTiny(Int64(I))); Break; end;
       Row := Pointer(UInt64(Base) + RowOff);
       DbgTraceNet('CollectNetworkConnections: reading row I=' + IntToStrTiny(Int64(I)) + ' RowOff=' + IntToStrTiny(Int64(RowOff)));
-      State := PUInt32(Row)^;          { dwState at offset 0 }
-      Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^);   { dwLocalAddr at offset 4 }
-      Item.LocalPort := PUInt32(Row + 8)^;               { dwLocalPort at offset 8 }
+      State := PUInt32(Row)^; { dwState at offset 0 }
+      Item.LocalAddr := FormatIpv4(PUInt32(Row + 4)^); { dwLocalAddr at offset 4 }
+      Item.LocalPort := PUInt32(Row + 8)^; { dwLocalPort at offset 8 }
       Item.RemoteAddr := FormatIpv4(PUInt32(Row + 12)^); { dwRemoteAddr at offset 12 }
-      Item.RemotePort := PUInt32(Row + 16)^;             { dwRemotePort at offset 16 }
+      Item.RemotePort := PUInt32(Row + 16)^; { dwRemotePort at offset 16 }
       case State of
         1: Item.State := ncsClosed;
         2: Item.State := ncsListen;
@@ -1312,7 +1312,7 @@ begin
       else
         Item.State := ncsUnknown;
       end;
-      Pid := PUInt32(Row + 20)^;       { dwOwningPid at offset 20 }
+      Pid := PUInt32(Row + 20)^; { dwOwningPid at offset 20 }
       { Only accept sane PIDs; reject garbage that would crash ProcessNameByPid }
       Item.OwningPid := Pid;
       Item.ProcessName := '';
@@ -1380,7 +1380,7 @@ begin
   PFnRsmGetList := TRmGetListFn(GetProcAddress(HMod, PChar('RmGetList')));
   PFnRsmEndSession := TRmEndSessionFn(GetProcAddress(HMod, PChar('RmEndSession')));
   if (PFnRsmStartSession = nil) or (PFnRsmRegisterResource = nil) or
-     (PFnRsmGetList = nil) or (PFnRsmEndSession = nil) then Exit;
+    (PFnRsmGetList = nil) or (PFnRsmEndSession = nil) then Exit;
 
   { Build session key as UTF-16 buffer }
   KLen := 0;

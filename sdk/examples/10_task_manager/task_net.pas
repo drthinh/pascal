@@ -17,7 +17,7 @@ uses
   task_winapi;
 
 type
-  TNetworkTab = class(TObject)
+  TNetworkTab = class (TObject)
   private
     FTabSheet: TTabSheet;
     FBar: TPanel;

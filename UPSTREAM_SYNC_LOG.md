@@ -52,4 +52,29 @@ Chỉ loại 3 unit trust store đặc thù hệ điều hành khác (không li�
 - [x] `sdk/tests/test_upstream_sync.pas` — Kiểm thử `IO.Channels`, `Sync.Atomics`, `Security.Crypto` (`Sha384Hex`, `HmacSha384Hex`, `HmacSha512Hex`, `THmac`), `Security.Random`, `Security.Kdf`, `Security.Gcm` (`TAesGcm` Seal/Open + tamper check), và `[Weak]` zero-on-release (0 lỗi `-O2`, 0 leak `--debug`).
 - [x] `sdk/tests/test_suite.pas` & `sdk/tests/gui_stress.pas` — 0 lỗi, 0 leak.
 - [x] `tools/pasfmt/tests/run_pasfmt_tests.ps1` — 36/36 PASS.
-- [ ] *(Tùy chọn)* Thêm example GUI/CLI minh họa `IO.Channels` + `Sync.Atomics` trong `sdk/examples/` nếu cần hướng dẫn người dùng cuối.
+- [x] `sdk/examples/43_io_channels_atomics` & `sdk/examples/44_security_gcm_kdf` — Ví dụ minh họa `IO.Channels`, `Sync.Atomics`, `Security.{Random, Kdf, Gcm, Crypto}`.
+- [x] Đã sửa lỗi chuỗi 0-based trong `sdk/examples/37_net_websocket_echo/main.pas` và regex escape kép trong `sdk/examples/41_text_regex/main.pas`; chuẩn hóa `pasfmt` cho ví dụ `10`, `37`, `42`.
+
+---
+
+## Quyết định kiến trúc & Đánh giá kỹ thuật
+
+### A. Đóng gói `libstdlib.a` thống nhất (106 unit) + tách nguồn `libs/stdlib_ext/`
+- **Không làm phình file `.exe` cuối**: linker PE chỉ rút `.o` thực sự được `uses`/tham chiếu từ `.a` (chỉ tăng dung lượng `libstdlib.a` trên đĩa và thời gian chạy `rebuild-sdk-win64.ps1`).
+- **Sắp xếp & tối ưu `libs/stdlib_ext/`**: giữ phẳng 16 file Win64/app-level; ưu tiên gọi `Security.{Random, Kdf, Gcm}` chính chủ của upstream thay vì viết trùng crypto; giữ `Net.Tls.SChannel` cho HTTPS nhẹ dùng chứng chỉ Windows; đã dọn sạch cảnh báo `LINT-004` (`Config.Ini`) và `LINT-009` (`Net.Tls.SChannel`).
+
+### B. Tối ưu hóa `runtime` Win64
+- Các tối ưu đang có: SIMD SSE2 (`runtime.cstub.pas`, `runtime.str.pas`), làm phẳng `_Plat_*` + lazy teardown hooks + `runtime.start.minimal.windows.pas`, `GArcMultiThreaded` fast-path cho string/dynarray & `_ClassRelease`, `SRWLock` cho leak tracker, stack buffer `WideZBuf`/`WideZFree` (260 UTF-16 unit) cho `OpenPath`/`PathAttributes`, striped `PWeakBox` + `CLASS_DYING` từ upstream, per-thread lock-free arena trong `runtime.mem.pas`.
+- Cân nhắc tiếp theo (nếu benchmark cần): pool cấp phát nhỏ (`<= 64 B`) trong `runtime.mem.pas`.
+
+### C. Không duy trì 2 bản `runtime` / 2 bản `stdlib` song song
+- Không tách bản runtime/stdlib upstream riêng cho người dùng lựa chọn vì sẽ nhân đôi bảo trì và lệch ABI (`IFACE_VERSION`, cách trả string `count=1` vs `_StringDisown`, `PWeakBox`). Bản `win64-opt` đã gộp đủ 100% bản vá ngôn ngữ của upstream; cặp **`lib/` (`-Oz`)** vs **`lib-debug/` (`-O0 --debug --debug-opdf`)** đã phục vụ đủ nhu cầu release/debug.
+
+### D. Ảnh hưởng tới Debugger & Tools
+- `libinfo.exe`: bị ảnh hưởng bởi `IFACE_VERSION = 46`, đã rebuild & kiểm chứng.
+- `pdr.exe` / `pdr-dap.exe` / `opdf_dump.exe`: `OPDF_VERSION` giữ nguyên **`2`** (tương thích hoàn toàn), hưởng lợi từ sửa lỗi `uDebugOPDF.pas`. **Lưu ý nhỏ**: field `[Weak]` hiện giữ con trỏ `PWeakBox`, nên soi giá trị `[Weak]` trong debugger sẽ thấy địa chỉ box cho tới khi `opdebugger-master` hỗ trợ dereference `PWeakBox`.
+- `pbuild.exe` (có thêm `lint --full`), `pasfmt.exe`, `frm2pas.exe`, `rcc.exe`, `pascal_ide.exe`, `blaise-guard.exe`: hoạt động ổn định.
+
+### E. Đánh giá độ ổn định hiện tại
+- **Ổn định cho phát triển hàng ngày trên Windows x64**: toàn bộ compiler Stage-2, 22 archive Release/Debug, `test_suite` 0 leak, `gui_stress` 0 leak, `test_upstream_sync` 0 leak, `pasfmt` 36/36, và toàn bộ example 37–44 đều PASS.
+- **Lưu ý theo dõi**: upstream `graemeg/blaise` vẫn sửa lỗi ngôn ngữ rất thường xuyên (đặc biệt mảng `[Weak]`, generic, TLS 1.3), nên tiếp tục sync định kỳ bằng `scripts/win64/sync-upstream-blaise.ps1` và giữ `build/seed/` luôn là bản đã qua đủ cổng kiểm chứng.

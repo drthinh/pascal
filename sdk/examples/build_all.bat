@@ -111,4 +111,28 @@ if errorlevel 1 exit /b %errorlevel%
 "%PB%" test "%~dp036_delphi_compat_app\project.ini"
 if errorlevel 1 exit /b %errorlevel%
 
-echo [build_all] All 36 examples built and tested successfully.
+"%PB%" test "%~dp037_net_websocket_echo\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp038_crypto_hashing\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp039_toml_config\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp040_xml_document\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp041_text_regex\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp042_data_csv\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp043_io_channels_atomics\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+"%PB%" test "%~dp044_security_gcm_kdf\project.ini"
+if errorlevel 1 exit /b %errorlevel%
+
+echo [build_all] All 44 examples built and tested successfully.

@@ -28,7 +28,7 @@ begin
   // NOTE: pass options via a variable (Opts), not a bare set literal, to avoid
   // BUG-20260720 (set literal overload resolution against cached .bif).
   Opts := [];
-  Re := TRegex.Create('^\\d{3}-\\d{2}-\\d{4}$', Opts);
+  Re := TRegex.Create('^\d{3}-\d{2}-\d{4}$', Opts);
   try
     AssertTrue(Re.IsMatch('123-45-6789'), 'SSN format matches');
     AssertTrue(not Re.IsMatch('12-345-6789'), 'bad SSN format rejected');
@@ -39,7 +39,7 @@ begin
 
   // Capture groups: date YYYY-MM-DD
   Opts := [];
-  Re := TRegex.Create('^(\\d{4})-(\\d{2})-(\\d{2})$', Opts);
+  Re := TRegex.Create('^(\d{4})-(\d{2})-(\d{2})$', Opts);
   try
     M := Re.Match('2026-12-20');
     AssertTrue(M.Success, 'date matches');

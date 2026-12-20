@@ -45,9 +45,9 @@ var
 begin
   // ---- 1. Parse CSV with quoted fields ----------------------------------
   Src := 'name,role,note'#13#10 +
-         'Alice,Developer,"Works on Pascal compiler"'#13#10 +
-         'Bob,"Designer, UI","Likes ""quotes"" in text"'#13#10 +
-         'Charlie,Ops,"Line1'#13#10'Line2"';
+    'Alice,Developer,"Works on Pascal compiler"'#13#10 +
+    'Bob,"Designer, UI","Likes ""quotes"" in text"'#13#10 +
+    'Charlie,Ops,"Line1'#13#10'Line2"';
 
   Table := ParseCsv(Src);
   try

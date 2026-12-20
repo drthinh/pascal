@@ -87,7 +87,9 @@ bin\libinfo.exe --search TValueListEditor lib\libgui.a
 - [27_custom_dashboard_frm_frames](examples/27_custom_dashboard_frm_frames/dashboard_frm_app.pas) — **Dashboard đa `.frm` không tọa độ cứng**: nhúng 2 `TFrame` tái sử dụng (`kpi_card_frame.frm`) vào `dashboard_main.frm` với `TUiGridLayout`, `TD2DPaintBox`, `TApplicationEvents` & 8 theme
 - [28_flatui_wave2_studio](examples/28_flatui_wave2_studio/flatui_wave2_studio.pas) — **Studio `libflatui.a` Đợt 2 (5 units, 64 icons)**: `TFlatRibbon` (Quick Access Toolbar + `HoverHint`), `TFlatStatusStrip` (Office 2019 Zoom Slider), `TFlatTextBox`, `TFlatCheckBox` (3-state), `TFlatRadioButton`, `TFlatComboBox`, `TFlatSpinBox`, `TFlatSegmentedControl`, `TFlatColorSwatch`, `TFlatInfoBar`, `TFlatPopupMenu`, `TFlatChipBar`, `TFlatAvatar`, kèm tween `TFlatSwitch` & `TFlatTabBar`
 - [29_flatui_data_studio](examples/29_flatui_data_studio/flatui_data_studio.pas) — **Studio `libflatui.a` Đợt 3 (`flat.lists`, 6 units)**: `TFlatDataGrid` (`fckBadge`/`fckProgress`/Sort/Filter/`LoadFromSqlite`), `TFlatListBox` (2 dòng + MultiSelect), `TFlatTreeView` (Expand/Collapse) phối hợp `TFrame` từ `detail_card_frame.frm` (`frm2pas v1.4.2`)
-- [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`) và benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`)
+- [43_io_channels_atomics](examples/43_io_channels_atomics/main.pas) — **`IO.Channels` & `Sync.Atomics`**: đọc/ghi file theo offset + khóa tư vấn (`TryLock`/`Sync`/`Truncate`) và thao tác nguyên tử chuẩn C11 (`TAtomicInt32`, `CompareExchange`, `AtomicFence`)
+- [44_security_gcm_kdf](examples/44_security_gcm_kdf/main.pas) — **Bảo mật hiện đại (`Security.{Random, Kdf, Gcm, Crypto}`)**: CSPRNG hệ điều hành, dẫn xuất khóa `PBKDF2`/`HKDF`, mã hóa xác thực `AES-256-GCM` (tự nhận phần cứng AES-NI/PCLMULQDQ), `SHA-384` & `THmac-SHA512`
+- [tests\run_tests.ps1](tests/run_tests.ps1) — Bộ test ngôn ngữ & ARC stress 200K (`test_suite.pas`), GUI hash/GDI stress (`gui_stress.pas`), benchmark đa mức `-O0`..`-Oz` (`bench_suite.pas`) và `test_upstream_sync.pas`
 
 ---
 

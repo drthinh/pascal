@@ -190,8 +190,15 @@ pascal.exe --check --lint --diagnostics=json --lint-out lint_report.json --sourc
 # 4. Tích hợp qua pbuild / project.ini ([metadata], [hooks], [profile.*], cache .rc/.frm/.res)
 pbuild.exe lint
 pbuild.exe lint --strict --lint-out lint_report.txt
+pbuild.exe lint --full project.ini
 pbuild.exe build --fmt-check --lint-strict project.ini
 ```
+
+### Quy tắc bổ sung sau đợt đồng bộ upstream #1 (`graemeg/blaise` → `3624e9d8`)
+- **Trùng tên tham số (`f098bdef`)**: phần `implementation` bắt buộc lặp lại đúng tên tham số đã khai báo ở `interface`.
+- **`[Weak]` / `[Unretained]`**: không truyền slot `[Weak]`/`[Unretained]` vào tham số `var` hoặc `out`; gán `nil` hoặc kiểm tra trước khi dùng để tránh race.
+- **Bảo mật / Crypto**: ưu tiên dùng unit chính chủ `Security.Random`, `Security.Kdf`, `Security.Gcm` (và `Security.Crypto.THmac`) thay vì tự viết lại thuật toán crypto.
+- **Phân tích tĩnh mở rộng**: chạy `pbuild lint --full [project.ini]` để kết hợp `pascal.exe --lint` (`LINT-001..015`) với `blaise-guard.exe` (`BL-0000..3002`, cấu hình tại `blaise-guard.json`).
 - Trong `pascal_ide`: `CheckFileDiagnostics` gọi `pascal.exe --check --lint --diagnostics=json` nên mọi cảnh báo `[LINT-xxx]` hiện trực tiếp ở bảng **Problems** và gạch dưới ngay trong trình soạn thảo Scintilla.
 
 ---

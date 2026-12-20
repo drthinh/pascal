@@ -50,14 +50,14 @@ external 'user32' name 'DrawMenuBar';
 
 const
   BM_SETIMAGE = $00F7;
-  IMAGE_ICON  = 1;
-  ILD_NORMAL  = $00000000;
-  BS_ICON     = $00000040;
+  IMAGE_ICON = 1;
+  ILD_NORMAL = $00000000;
+  BS_ICON = $00000040;
   BS_PUSHBUTTON = $00000000;
 
 type
   { IconButton: TButton with BS_ICON style + ImageList icon + Hint tooltip }
-  TIconButton = class(TButton)
+  TIconButton = class (TButton)
   private
     FImageList: TImageList;
     FImageIndex: Int32;
@@ -1215,8 +1215,8 @@ begin
   else if ActiveTab = 1 then
   begin
     FLblCpuHead.Caption := L('CPU: ', 'CPU: ') + IntToStrTiny(FSnap.CpuPercent) + '% (' +
-    L('User', 'Người dùng') + ' ' + IntToStrTiny(FSnap.CpuUserPercent) + '% / ' +
-    L('Kernel', 'Kernel') + ' ' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)';
+      L('User', 'Người dùng') + ' ' + IntToStrTiny(FSnap.CpuUserPercent) + '% / ' +
+      L('Kernel', 'Kernel') + ' ' + IntToStrTiny(FSnap.CpuKernelPercent) + '%)';
     FLblMemHead.Caption := L('Memory: ', 'Bộ nhớ: ') + IntToStrTiny(Int64(FSnap.UsedPhysMB)) + ' / ' +
       IntToStrTiny(Int64(FSnap.TotalPhysMB)) + ' MB (' +
       IntToStrTiny(FSnap.MemLoadPercent) + '%)';
@@ -1422,7 +1422,6 @@ begin
     FLvStartup.EndUpdate();
   end;
 end;
-
 
 procedure TTaskMgrForm.EnsureTabDataLoaded(ATabIdx: Int32);
 begin
@@ -1984,7 +1983,7 @@ begin
     L('Author: ', 'Tác giả: ') + 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)' + #10 +
     'GUI: ' + GuiVersion() + #10 +
     L('Features: Live Telemetry, Direct-Canvas Perf Charts, In-Place Updates, SCM Control & Lazy Tabs',
-      'Tính năng: Thông số thực-time, Biểu đồ Canvas trực tiếp, Cập nhật tại chỗ, Kiểm soát SCM & Tab tải lười'));
+    'Tính năng: Thông số thực-time, Biểu đồ Canvas trực tiếp, Cập nhật tại chỗ, Kiểm soát SCM & Tab tải lười'));
 end;
 
 procedure TTaskMgrForm.HandleExitClick(Sender: TObject);
@@ -2025,12 +2024,12 @@ begin
   begin
     for I := 0 to Length(FPinnedCache) - 1 do
       if FPinnedCache[I] = APid then
-      begin
-        for J := I to N - 2 do
-          FPinnedCache[J] := FPinnedCache[J + 1];
-        SetLength(FPinnedCache, N - 1);
-        Exit;
-      end;
+    begin
+      for J := I to N - 2 do
+        FPinnedCache[J] := FPinnedCache[J + 1];
+      SetLength(FPinnedCache, N - 1);
+      Exit;
+    end;
   end;
 end;
 

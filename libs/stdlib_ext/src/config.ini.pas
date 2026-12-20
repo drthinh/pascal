@@ -12,13 +12,17 @@ uses
 
 type
   TIniSection = class
+  private
+    FName: string;
+    FKeys: TStringList;
+    FVals: TStringList;
   public
-    Name: string;
-    Keys: TStringList;
-    Vals: TStringList;
     constructor Create(const AName: string);
     destructor Destroy; override;
     function IndexOfKey(const AKey: string): Int;
+    property Name: string read FName;
+    property Keys: TStringList read FKeys;
+    property Vals: TStringList read FVals;
   end;
 
   TIniFile = class
@@ -73,15 +77,15 @@ end;
 constructor TIniSection.Create(const AName: string);
 begin
   inherited Create();
-  Name := AName;
-  Keys := TStringList.Create();
-  Vals := TStringList.Create();
+  FName := AName;
+  FKeys := TStringList.Create();
+  FVals := TStringList.Create();
 end;
 
 destructor TIniSection.Destroy;
 begin
-  Vals.Free();
-  Keys.Free();
+  FVals.Free();
+  FKeys.Free();
   inherited Destroy();
 end;
 
@@ -89,8 +93,8 @@ function TIniSection.IndexOfKey(const AKey: string): Int;
 var
   I: Int;
 begin
-  for I := 0 to Keys.Count - 1 do
-    if SameText(Keys.Strings[I], AKey) then Exit(I);
+  for I := 0 to FKeys.Count - 1 do
+    if SameText(FKeys.Strings[I], AKey) then Exit(I);
   Result := -1;
 end;
 

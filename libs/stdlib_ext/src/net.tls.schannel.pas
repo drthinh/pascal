@@ -39,11 +39,11 @@ type
     FDecLen: Int64;
     FDecOff: Int64;
     FDecCap: Int64;
-    function SendAllRaw(P: Pointer; Len: Int64): Boolean;
+    function SendAllRaw(P: Pointer; ALen: Int64): Boolean;
     function RecvChunk: Int64;
-    procedure AppendIn(P: Pointer; Len: Int64);
+    procedure AppendIn(P: Pointer; ALen: Int64);
     procedure ConsumeIn(N: Int64);
-    procedure SetDecrypted(P: Pointer; Len: Int64);
+    procedure SetDecrypted(P: Pointer; ALen: Int64);
   public
     constructor CreateSChannel(AFd: Int; const AHostName: string; AVerify: Boolean);
     destructor Destroy; override;
@@ -195,32 +195,32 @@ var
   c_ApplyControlToken: TFnApplyControlToken;
   c_FreeContextBuffer: TFnFreeContextBuffer;
 
-procedure ZeroBytes(P: Pointer; Size: Int64);
+procedure ZeroBytes(P: Pointer; ASize: Int64);
 var
   B: PChar;
   I: Int64;
 begin
   B := PChar(P);
-  for I := 0 to Size - 1 do
+  for I := 0 to ASize - 1 do
     B[I] := 0;
 end;
 
-procedure CopyBytes(Dst, Src: Pointer; Size: Int64);
+procedure CopyBytes(ADst, ASrc: Pointer; ASize: Int64);
 var
   D, S: PChar;
   I: Int64;
 begin
-  if Size <= 0 then Exit;
-  D := PChar(Dst);
-  S := PChar(Src);
-  for I := 0 to Size - 1 do
+  if ASize <= 0 then Exit;
+  D := PChar(ADst);
+  S := PChar(ASrc);
+  for I := 0 to ASize - 1 do
     D[I] := S[I];
 end;
 
-procedure WriteWideWord(W: PChar; Idx: Int64; Val: UInt16);
+procedure WriteWideWord(W: PChar; AIdx: Int64; AVal: UInt16);
 begin
-  W[Idx * 2] := Val and $FF;
-  W[Idx * 2 + 1] := (Val shr 8) and $FF;
+  W[AIdx * 2] := AVal and $FF;
+  W[AIdx * 2 + 1] := (AVal shr 8) and $FF;
 end;
 
 function AllocWideZ(const AU8: string): Pointer;
@@ -353,16 +353,16 @@ begin
   inherited Destroy();
 end;
 
-function TSChannelConn.SendAllRaw(P: Pointer; Len: Int64): Boolean;
+function TSChannelConn.SendAllRaw(P: Pointer; ALen: Int64): Boolean;
 var
   Off, Sent: Int64;
   B: PChar;
 begin
   Off := 0;
   B := PChar(P);
-  while Off < Len do
+  while Off < ALen do
   begin
-    Sent := FiberSendT(FFd, B + Off, Len - Off, FIoTimeoutMs);
+    Sent := FiberSendT(FFd, B + Off, ALen - Off, FIoTimeoutMs);
     if Sent <= 0 then
       Exit(False);
     Off := Off + Sent;
@@ -386,12 +386,12 @@ begin
   end;
 end;
 
-procedure TSChannelConn.AppendIn(P: Pointer; Len: Int64);
+procedure TSChannelConn.AppendIn(P: Pointer; ALen: Int64);
 var
   Need, NewCap: Int64;
 begin
-  if Len <= 0 then Exit;
-  Need := FInLen + Len;
+  if ALen <= 0 then Exit;
+  Need := FInLen + ALen;
   if Need > FInCap then
   begin
     NewCap := FInCap * 2;
@@ -404,7 +404,7 @@ begin
       FInBuf := PChar(ReallocMem(FInBuf, NewCap));
     FInCap := NewCap;
   end;
-  CopyBytes(FInBuf + FInLen, P, Len);
+  CopyBytes(FInBuf + FInLen, P, ALen);
   FInLen := Need;
 end;
 
@@ -423,23 +423,23 @@ begin
   FInLen := Rem;
 end;
 
-procedure TSChannelConn.SetDecrypted(P: Pointer; Len: Int64);
+procedure TSChannelConn.SetDecrypted(P: Pointer; ALen: Int64);
 var
   NewCap: Int64;
 begin
-  if Len <= 0 then Exit;
-  if Len > FDecCap then
+  if ALen <= 0 then Exit;
+  if ALen > FDecCap then
   begin
     NewCap := FDecCap * 2;
-    if NewCap < Len then NewCap := Len;
+    if NewCap < ALen then NewCap := ALen;
     if FDecBuf = nil then
       FDecBuf := PChar(GetMem(NewCap))
     else
       FDecBuf := PChar(ReallocMem(FDecBuf, NewCap));
     FDecCap := NewCap;
   end;
-  CopyBytes(FDecBuf, P, Len);
-  FDecLen := Len;
+  CopyBytes(FDecBuf, P, ALen);
+  FDecLen := ALen;
   FDecOff := 0;
 end;
 

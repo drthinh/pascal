@@ -74,22 +74,22 @@ begin
       Exit;
     end;
     Head := Head + Chunk;
-    if PosEx(#13#10#13#10, Head, 0) > 0 then
+    if PosEx(#13#10#13#10, Head, 0) >= 0 then
       Break;
   end;
 
-  { 2. Extract Sec-WebSocket-Key. }
+  { 2. Extract Sec-WebSocket-Key (0-based strings). }
   P := PosEx('sec-websocket-key:', LowerCase(Head), 0);
-  if P <= 0 then
+  if P < 0 then
   begin
     Close(AConnFd);
     Exit;
   end;
   P := P + Length('sec-websocket-key:');
-  while (P <= Length(Head)) and ((Head[P] = ' ') or (Head[P] = #9)) do
+  while (P < Length(Head)) and ((Head[P] = ' ') or (Head[P] = #9)) do
     P := P + 1;
   Key := '';
-  while (P <= Length(Head)) and (Head[P] <> #13) and (Head[P] <> #10) do
+  while (P < Length(Head)) and (Head[P] <> #13) and (Head[P] <> #10) do
   begin
     Key := Key + Chr(Byte(Head[P]));
     P := P + 1;
@@ -99,29 +99,45 @@ begin
   { 3. Send 101 Switching Protocols with Sec-WebSocket-Accept. }
   Accept := WebSocketAccept(Key);
   Chunk := 'HTTP/1.1 101 Switching Protocols'#13#10 +
-           'Upgrade: websocket'#13#10 +
-           'Connection: Upgrade'#13#10 +
-           'Sec-WebSocket-Accept: ' + Accept + #13#10 + #13#10;
+    'Upgrade: websocket'#13#10 +
+    'Connection: Upgrade'#13#10 +
+    'Sec-WebSocket-Accept: ' + Accept + #13#10 + #13#10;
   if not SendAll(AConnFd, Chunk) then
   begin
     Close(AConnFd);
     Exit;
   end;
 
-  { 4. Echo loop: read masked text frames, reply with unmasked text frames. }
-  FrameBuf := '';
+  { 4. Echo loop: preserve any bytes received right after CRLFCRLF. }
+  P := PosEx(#13#10#13#10, Head, 0);
+  if (P >= 0) and (P + 4 < Length(Head)) then
+    FrameBuf := Copy(Head, P + 4, Length(Head) - (P + 4))
+  else
+    FrameBuf := '';
   while True do
   begin
-    Chunk := RecvString(AConnFd, 8192);
-    if Chunk = '' then
-      Break;
-    FrameBuf := FrameBuf + Chunk;
+    if FrameBuf = '' then
+    begin
+      Chunk := RecvString(AConnFd, 8192);
+      if Chunk = '' then
+        Break;
+      FrameBuf := FrameBuf + Chunk;
+    end;
     while True do
     begin
       Frame := DecodeFrame(FrameBuf);
       if not Frame.Valid then
-        Break;
-      FrameBuf := Copy(FrameBuf, Frame.Consumed + 1, Length(FrameBuf) - Frame.Consumed);
+      begin
+        Chunk := RecvString(AConnFd, 8192);
+        if Chunk = '' then
+        begin
+          Close(AConnFd);
+          Exit;
+        end;
+        FrameBuf := FrameBuf + Chunk;
+        Continue;
+      end;
+      FrameBuf := Copy(FrameBuf, Frame.Consumed, Length(FrameBuf) - Frame.Consumed);
       if Frame.Opcode = WS_OP_CLOSE then
       begin
         SendAll(AConnFd, EncodeMaskedTextFrame(''));
@@ -155,17 +171,18 @@ begin
   end;
 end;
 
-function StartEchoListener(out APort: Int): Boolean;
+function StartEchoListener(out APort: Int; out AThread: TEchoListenerThread): Boolean;
 var
   Lfd: Int;
 begin
   Result := False;
   APort := 0;
+  AThread := nil;
   Lfd := TcpListen(INADDR_LOOPBACK, 19100, 8);
   if Lfd < 0 then
     Exit;
   MakeNonBlocking(Lfd);
-  TEchoListenerThread.Create(Lfd);
+  AThread := TEchoListenerThread.Create(Lfd);
   APort := 19100;
   Result := True;
 end;
@@ -173,25 +190,35 @@ end;
 procedure RunSelfTest;
 var
   Port: Int;
+  Listener: TEchoListenerThread;
   Client: TWebSocketClient;
   EchoBack: string;
   IsBinary: Boolean;
 begin
-  AssertTrue(StartEchoListener(Port), 'Could not bind loopback listener');
-  Sleep(30);
-
-  Client := TWebSocketClient.Create();
+  AssertTrue(StartEchoListener(Port, Listener), 'Could not bind loopback listener');
   try
-    AssertTrue(Client.Connect('ws://127.0.0.1:' + IntToStr(Port) + '/echo'),
-      'WebSocket handshake failed');
-    AssertTrue(Client.SendText('Hello WebSocket Pascal'), 'SendText failed');
-    AssertTrue(Client.ReadMessage(EchoBack, IsBinary), 'ReadMessage failed');
-    AssertTrue(not IsBinary, 'Expected a text message');
-    AssertTrue(EchoBack = 'Hello WebSocket Pascal',
-      'WebSocket echo mismatch: [' + EchoBack + ']');
-    Client.Close();
+    Sleep(30);
+
+    Client := TWebSocketClient.Create();
+    try
+      AssertTrue(Client.Connect('ws://127.0.0.1:' + IntToStr(Port) + '/echo'),
+        'WebSocket handshake failed');
+      AssertTrue(Client.SendText('Hello WebSocket Pascal'), 'SendText failed');
+      AssertTrue(Client.ReadMessage(EchoBack, IsBinary), 'ReadMessage failed');
+      AssertTrue(not IsBinary, 'Expected a text message');
+      AssertTrue(EchoBack = 'Hello WebSocket Pascal',
+        'WebSocket echo mismatch: [' + EchoBack + ']');
+      Client.Close();
+    finally
+      Client.Free();
+    end;
   finally
-    Client.Free();
+    if Listener <> nil then
+    begin
+      Listener.Terminate();
+      Listener.WaitFor();
+      Listener.Free();
+    end;
   end;
 
   WriteLn('[PASS] 37_net_websocket_echo OK (port=', Port, ')');

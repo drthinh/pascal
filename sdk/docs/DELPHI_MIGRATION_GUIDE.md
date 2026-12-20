@@ -68,7 +68,7 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 | Thành phần quen thuộc (Delphi 7) | Unit tương ứng trong SDK | Ghi chú |
 |---|---|---|
 | `Windows` | `gui.win32` (cho GUI) hoặc `external 'kernel32'/'user32'` | Tự chứa mọi hằng số & Win32 API chính |
-| `SysUtils`, `StrUtils`, `Classes`, `Math`, `DateUtils`, `Contnrs` | Cùng tên unit trong **`libstdlib.a`** | Đã biên dịch sẵn 64 unit |
+| `SysUtils`, `StrUtils`, `Classes`, `Math`, `DateUtils`, `Contnrs` | Cùng tên unit trong **`libstdlib.a`** | Đã biên dịch sẵn 106 unit (gồm cả `Security.*`, `TLS 1.3`, `X.509`, `Sync.Atomics`, `IO.Channels` từ upstream) |
 | `Generics.Collections`, `Generics.Defaults` | Cùng tên unit trong **`libstdlib.a`** | Hỗ trợ `TList<T>`, `TDictionary<K,V>`, `TStack<T>`... |
 | `Forms`, `Controls`, `StdCtrls`, `Buttons`, `ExtCtrls`, `Menus`, `ComCtrls`, `Dialogs`, `Grids`, `ActnList`, `Graphics` | **`libdelphi.a`** (`Forms`, `Vcl.Forms`, `Controls`, `Vcl.Controls`, ...) hoặc `gui.*` | Dùng trực tiếp tên unit Delphi 7 / 2010 qua `libdelphi.a` (đã link sẵn trong `blaise.cfg`) hoặc `gui.*` clean-room |
 | `IniFiles`, `Registry`, `ShellAPI`, `Mask`, `Printers` | **`IniFiles`/`System.IniFiles`**, `Registry`/`System.Win.Registry`, `ShellAPI`, `Mask`, `Printers` | Hoặc gọi trực tiếp `gui.inifiles`, `gui.registry`, `gui.shell`, `gui.mask`, `gui.printers` |
@@ -91,3 +91,61 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
    bin\libinfo.exe --explain EDatabaseError
    ```
 3. Kiểm tra rò rỉ bộ nhớ ARC bằng **`pbuild debug`** / **`pbuild test --debug`** (tự động dùng `lib-debug\*.a` đầy đủ ngữ cảnh & symbol OPDF) trước khi phát hành ở **`pbuild build --minimal`** (`-Os`) hoặc **`--release`** (`-O2`). Lưu ý xóa event handler trên Form (`Btn.OnClick := nil;`) và set `Form := nil` trước khi thoát để đạt `0 leaks`.
+
+---
+
+## 5. Đề xuất mở rộng & tổ chức thư viện theo chuẩn Delphi 2010 (Clean-Room)
+
+> **Nguyên tắc bản quyền (Clean-Room)**: Chỉ giữ sự tương đồng về **tên unit, tên lớp, chữ ký hàm/biến công khai** theo tài liệu đặc tả công khai; **tuyệt đối không sao chép mã nguồn** từ Delphi/Embarcadero.
+
+### Độ phủ hiện tại
+- **`libdelphi.a` (`libs/delphi/src/`, 43 unit)**: Đã phủ phần cốt lõi của Winapi/System/VCL/Data gồm `Windows`/`Winapi.Windows`, `Types`/`System.Types`, `UITypes`/`System.UITypes`, `IniFiles`/`System.IniFiles`, `Registry`/`System.Win.Registry`, `ShellAPI`/`Winapi.ShellAPI`, `Graphics`/`Vcl.Graphics`, `Controls`/`Vcl.Controls`, `StdCtrls`/`Vcl.StdCtrls`, `Buttons`/`Vcl.Buttons`, `Menus`/`Vcl.Menus`, `ActnList`/`Vcl.ActnList`, `Mask`/`Vcl.Mask`, `Printers`/`Vcl.Printers`, `ExtCtrls`/`Vcl.ExtCtrls`, `ComCtrls`/`Vcl.ComCtrls`, `Grids`/`Vcl.Grids`, `Forms`/`Vcl.Forms`, `Dialogs`/`Vcl.Dialogs`, `Data.DB`, `DBCtrls`/`Vcl.DBCtrls`, `DBGrids`/`Vcl.DBGrids`.
+- **`libstdlib.a` (106 unit)**: Đã có `SysUtils`, `Classes`, `StrUtils`, `DateUtils`, `Math`, `Contnrs`, `Generics.Collections`, `Generics.Defaults`, `Sync.Atomics`, `IO.Channels`, `Json.*`, `Text.Regex`, `Encoding.*`, `Compression.Zip`, `Security.*`, `Net.Tls.*`.
+
+### Nguyên tắc tổ chức kiến trúc
+- Giữ **`libs/gui`**, **`libs/db`**, **`libs/stdlib_ext`** làm tầng triển khai clean-room gốc (nhẹ, không phụ thuộc chéo thừa).
+- Đặt toàn bộ tên unit tương thích chuẩn Delphi 2010 dạng **facade / thin alias** trong **`libs/delphi/src/`** và đóng gói vào **`libdelphi.a`**. Nhờ cơ chế dead-code elimination ở bước link PE, thêm unit alias mới **không làm phình file `.exe` cuối**.
+
+### Lộ trình bổ sung đề xuất (3 đợt)
+
+| Đợt | Unit đề xuất (chuẩn Delphi 2010 / RTL hiện đại) | Lớp / API chính | Ánh xạ / Cách triển khai clean-room |
+|---|---|---|---|
+| **Đợt 1** (Cốt lõi RTL & GUI) | `IOUtils` (`System.IOUtils`) | `TPath`, `TFile`, `TDirectory` | Wrapper trên `io.files` / Win32 File API |
+| | `SyncObjs` (`System.SyncObjs`) | `TCriticalSection`, `TEvent`, `TCountdownEvent`, `TSemaphore` | Wrapper trên Win32 sync primitives / `Sync.Atomics` |
+| | `Clipbrd` (`Vcl.Clipbrd`) | `TClipboard`, `Clipboard` | Wrapper trên Win32 Clipboard API |
+| | `ImgList` (`Vcl.ImgList`) | `TCustomImageList` | Alias/mở rộng từ `gui.comctrls.TImageList` |
+| | `ValEdit` (`Vcl.ValEdit`) | `TValueListEditor` | Alias trực tiếp trên `gui.valedit` |
+| | `CheckLst` (`Vcl.CheckLst`) | `TCheckListBox` | Control mới trên Win32 ListBox owner-draw / check state |
+| **Đợt 2** (Thin Aliases lên `libstdlib.a`) | `System.Diagnostics` | `TStopwatch` | Thin alias lên `Time.Stopwatch` |
+| | `System.RegularExpressions` | `TRegEx`, `TMatch` | Thin alias lên `Text.Regex` |
+| | `System.NetEncoding` | `TNetEncoding` (Base64/URL/HTML) | Thin alias lên `Encoding.Base64` / `Url` / `Html` |
+| | `System.Hash` | `THashSHA2`, `THashMD5`, `THashHMAC` | Thin alias lên `Security.Crypto` |
+| | `System.JSON` | `TJSONObject`, `TJSONArray`, `TJSONValue` | Thin alias lên `Json.*` |
+| | `System.Zip` | `TZipFile` | Thin alias lên `Compression.Zip` |
+| | `DBClient` (`Datasnap.DBClient`) | `TClientDataSet` | Thin alias lên `db.mem.TMemDataset` |
+| **Đợt 3** (Nâng cao VCL/RTL) | `TypInfo` (`System.TypInfo`) | Helper RTTI cho property/enum | Clean-room dựa trên metadata compiler Blaise |
+| | `Variants` / `FmtBcd` | Kiểu biến thể / số thập phân chính xác | Triển khai tối giản phục vụ mã port DB/báo cáo |
+| | `FileCtrl` (`Vcl.FileCtrl`) | `SelectDirectory`, `TFileListBox` | Wrapper trên `IFileDialog` / `io.files` |
+| | `ExtDlgs` (`Vcl.ExtDlgs`) | `TOpenPictureDialog`, `TSavePictureDialog` | Kế thừa từ `TOpenDialog` / `TSaveDialog` kèm filter ảnh |
+
+---
+
+## 6. Xử lý lỗi `try..except` và lỗi phần cứng Win64 (`0xC0000005`)
+
+### Vì sao chương trình crash ngay lập tức dù đã bọc `try..except`?
+Trong các bản sửa trước (ví dụ lỗi gọi con trỏ hàm `nil` trong tab Network của `10_task_manager`), việc bọc `try..except` không ngăn được crash `0xC0000005` do **4 nguyên nhân kiến trúc**:
+
+1. **`try..except` của Blaise chỉ bắt ngoại lệ phần mềm (Pascal Exception)**: chỉ các lỗi phát sinh từ lệnh `raise` (đi qua hàm runtime `_Raise`) mới kích hoạt unwind sang khối `except`.
+2. **Startup mặc định (`runtime.start.windows.pas`) kết thúc tiến trình trực tiếp trong VEH**: handler đăng ký qua `AddVectoredExceptionHandler(1, @FaultHandler)` bắt các mã lỗi CPU (`$C0000005` Access Violation, `$C0000094` Integer Divide by Zero, `$C00000FD` Stack Overflow, ...), ghi `Runtime error: access violation (0xC0000005)` ra stderr rồi gọi thẳng `TerminateProcess()`, **không chuyển đổi** thành `EAccessViolation`.
+3. **Startup tối giản (`mode=minimal`, `runtime.start.minimal.windows.pas`) không đăng ký VEH**: nên Windows kết thúc process ngay khi CPU ném lỗi phần cứng.
+4. **Ranh giới callback Win32 `WndProc`**: các sự kiện UI được gọi từ `user32.dll!DispatchMessageW`. Một ngoại lệ Pascal không được bắt bên trong `WndProc` không thể unwind an toàn xuyên qua stack frame C/OS của Windows.
+
+### Chiến lược phòng vệ và khắc phục 3 tầng
+
+1. **Tầng ứng dụng (áp dụng ngay)**:
+   - Luôn kiểm tra `nil` cho mọi con trỏ lấy từ `GetProcAddress` / `LoadLibraryW` trước khi ép kiểu và gọi hàm (vd. `if PFn = nil then Exit; Fn := TMyFn(PFn);`).
+   - Kiểm tra biên kích thước buffer (`cbSize`, `Length`) trước khi đọc dữ liệu Win32 API thô.
+2. **Tầng GUI (`gui.forms` / `gui.controls`)**:
+   - Bọc điểm dispatch sự kiện bên trong `WndProc` bằng `try..except` để bắt các ngoại lệ Pascal, chuyển tiếp về `Application.OnException` (hoặc hiện hộp thoại báo lỗi an toàn thay vì sập xuyên qua `DispatchMessageW`).
+3. **Tầng Runtime (nâng cấp dài hạn cho bản non-minimal)**:
+   - Với bản build có đủ unwind table (không tắt bằng `-Oz`/`-Os` với `GNoUnwindTables`), trong `FaultHandler` có thể bắt các lỗi SEH có thể phục hồi (`$C0000005`, `$C0000094`), điều hướng `CONTEXT^.Rip` sang một trampoline gọi `_Raise(EAccessViolation.Create(...))` hoặc `_Raise(EDivByZero.Create(...))` tương tự kỹ thuật chuẩn của Delphi/FPC. (Riêng `$C00000FD` Stack Overflow vẫn cần guard stack riêng vì có thể không còn đủ stack để unwind).

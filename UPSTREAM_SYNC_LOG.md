@@ -78,3 +78,13 @@ Chỉ loại 3 unit trust store đặc thù hệ điều hành khác (không li�
 ### E. Đánh giá độ ổn định hiện tại
 - **Ổn định cho phát triển hàng ngày trên Windows x64**: toàn bộ compiler Stage-2, 22 archive Release/Debug, `test_suite` 0 leak, `gui_stress` 0 leak, `test_upstream_sync` 0 leak, `pasfmt` 36/36, và toàn bộ example 37–44 đều PASS.
 - **Lưu ý theo dõi**: upstream `graemeg/blaise` vẫn sửa lỗi ngôn ngữ rất thường xuyên (đặc biệt mảng `[Weak]`, generic, TLS 1.3), nên tiếp tục sync định kỳ bằng `scripts/win64/sync-upstream-blaise.ps1` và giữ `build/seed/` luôn là bản đã qua đủ cổng kiểm chứng.
+
+---
+
+## Cập nhật sau Đợt #1 (2026-12-20)
+- **`sdk/examples/10_task_manager`**:
+  - Gỡ tab thứ 6 `System` (`FTabSys` / `FVleSys`), tích hợp thẻ tổng quan **Hệ thống & Phần cứng 3 cột** (`FPbPerfSummary`) ngay bên dưới 4 biểu đồ trong tab `Performance` (`Hiệu Suất`), cập nhật sống & đổi ngôn ngữ EN/VI tại chỗ.
+  - Thiết kế lại hộp thoại giới thiệu (`TAboutDialog = class(TForm)`) với banner tối + vạch nhấn teal, icon 48×48 từ `app.rc`, pill phiên bản `v2.0 · Blaise SDK`, thông tin tác giả/GUI/runtime/máy tính sống, phím `ESC` đóng nhanh; pass `pbuild test --force`.
+- **`sdk/docs/DELPHI_MIGRATION_GUIDE.md`**:
+  - Cập nhật số unit `libstdlib.a` (64 → 106).
+  - Bổ sung **Mục 5** (lộ trình clean-room 3 đợt đạt độ phủ chuẩn Delphi 2010 qua thin alias trong `libdelphi.a`) và **Mục 6** (giải thích nguyên nhân crash phần cứng `0xC0000005` xuyên qua `try..except` do VEH trong `runtime.start.windows.pas` / `runtime.start.minimal.windows.pas` + ranh giới `WndProc`, kèm giải pháp 3 tầng).

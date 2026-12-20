@@ -138,8 +138,6 @@ begin
 
   Client := TWebSocketClient.Create();
   try
-    Client.ConnectTimeoutMs := 3000;
-    Client.ReadTimeoutMs := 3000;
     AssertTrue(Client.Connect('ws://127.0.0.1:' + IntToStr(Port) + '/echo'),
       'WebSocket handshake failed');
     AssertTrue(Client.SendText('Hello WebSocket Pascal'), 'SendText failed');

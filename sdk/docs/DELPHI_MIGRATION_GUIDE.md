@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **DOC-006** | `v1.5` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **DOC-006** | `v1.6` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Delphi 2010 / Object Pascal truyền thống** chuyển mã sang **Blaise / `pascal.exe` (Windows x64)** nhanh chóng mà không vướng các lỗi ngữ nghĩa thường gặp.
 
@@ -107,9 +107,15 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 - **`libstdlib.a` (108 unit)**: Đã có `SysUtils`, `Classes`, `StrUtils`, `DateUtils`, `Math`, `Contnrs`, `Generics.Collections`, `Generics.Defaults`, `Sync.Atomics`, `IO.Channels`, `IO.Process`, `IO.Watch`, `Uuid`, `Data.Uuid.V7`, `Xml.*`, `Data.Xlsx`, `Json.*`, `Text.Regex`, `Encoding.*`, `Compression.Zip`, `Numerics.Decimal`, `Security.*`, `Net.Tls.*`.
 - **`libgui.a` (23 unit)**: Đã bổ sung **`gui.imaging`** (GDI+ PNG/JPEG/BMP/GIF/TIFF save/load/resize/crop/grayscale) và **`gui.tray`** (`TTrayIcon`, `Shell_NotifyIconW`).
 
-### Nguyên tắc tổ chức kiến trúc
-- Giữ **`libs/gui`**, **`libs/db`**, **`libs/stdlib_ext`** làm tầng triển khai clean-room gốc (nhẹ, không phụ thuộc chéo thừa).
-- Đặt toàn bộ tên unit tương thích chuẩn Delphi 2010 dạng **facade / thin alias** trong **`libs/delphi/src/`** và đóng gói vào **`libdelphi.a`**. Nhờ cơ chế dead-code elimination ở bước link PE, thêm unit alias mới **không làm phình file `.exe` cuối**.
+### Nguyên tắc tổ chức kiến trúc (Native-First + Thin-Delphi-Facade)
+- **Triển khai gốc ở thư viện tương ứng trước**: mọi logic tái sử dụng (không đặc thù riêng Delphi) phải đặt ở thư viện native (`libs/stdlib_ext` → `libstdlib.a`, `libs/gui` → `libgui.a`, `libs/coreui` → `libcoreui.a`, `libs/flatui` → `libflatui.a`, `libs/ui2d` → `libui2d.a`, `libs/db` → `libdb.a`).
+- **Lớp mỏng trên `libdelphi.a`**: `libs/delphi/src/` chỉ chứa facade/alias mỏng bọc các thư viện native (trừ các unit chỉ dành riêng cho tương thích Delphi như `FmtBcd`/`ClassicPascalTypes`), tránh kéo theo một loạt khai báo không mong muốn vào ứng dụng Blaise thuần.
+- **Tổ chức tầng UI & 2D (từ `CHG-2026-012`)**:
+  - `libcoreui.a` (**3 unit**): chỉ chứa lõi `ui.theme`, `ui.layout`, `ui.animate`.
+  - `libflatui.a` (**8 unit**): chứa `flat.*` và `ui.widgets`.
+  - `libui2d.a` (**5 unit**, đổi tên từ `lib2dui.a`): `ui2d.math`, `ui2d.canvas`, `ui2d.charts`, `ui2d.scene`, `ui2d.diagram`.
+  - `libstdlib.a` (**121 unit**): đã gộp 8 unit từ `libnet_mail.a` cũ (`Net.Ftp*`, `Net.Imap`, `Net.Mail.Reply`, `Net.Nntp*`, `Net.Pop3`, `Net.Smtp`).
+- Nhờ dead-code elimination ở bước link PE, gộp archive hoặc thêm thin alias **không làm phình file `.exe` cuối**.
 
 ### Lộ trình bổ sung đề xuất (3 đợt)
 
@@ -130,7 +136,12 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 | | `DBClient` (`Datasnap.DBClient`) | `TClientDataSet` | ✅ Đã đóng gói |
 | **Đợt 3** (Nâng cao VCL/RTL) | `FileCtrl` (`Vcl.FileCtrl`) | `DirectoryExists`, `ForceDirectories`, `SelectDirectory`, `MinimizeName` | ✅ Đã triển khai clean-room |
 | | `ExtDlgs` (`Vcl.ExtDlgs`) | `TOpenPictureDialog`, `TSavePictureDialog` | ✅ Đã triển khai clean-room |
-| | `TypInfo` (`System.TypInfo`) | Helper RTTI cho property/enum | ⏳ Kế hoạch tiếp theo |
+| | `TypInfo` (`System.TypInfo`) | Thin facade lên `sys.rtti` (`TRttiRegistry`, `RegisterEnum`, `GetEnumName`/`Value`, `RegisterProp`, `ListProps`) | ✅ Đã triển khai clean-room (`CHG-2026-012`) |
+| | `System.Messaging` | Thin facade lên `sys.messaging` (`TMessageBus`, `TTextMessage`, `TIntMessage`, `Subscribe`/`Publish`) | ✅ Đã triển khai clean-room (`CHG-2026-012`) |
+| | `ComObj` (`System.Win.ComObj`) | Thin facade lên `win32.com` (`CoInitializeEx`, `CreateClassID`, `ProgIDToClassID`, `ProgIdExists`, `TComSession`) | ✅ Đã triển khai clean-room (`CHG-2026-012`) |
+| | `System.Net.HttpClient` | Thin facade lên upstream `Net.Http.Client` (`THttpClient`, `THttpClientResponse`) | ✅ Đã đóng gói (`CHG-2026-012`) |
+| | `REST.Client` | Thin facade lên native `Net.Rest` (`TRestClient`, `TRestResponse`) | ✅ Đã đóng gói (`CHG-2026-012`) |
+| | `Vcl.Edge` (WebView2) | Phụ thuộc runtime/DLL ngoài `WebView2Loader.dll` | ⏳ Tạm hoãn |
 | | `FmtBcd` (`Data.FmtBcd`) | `TBcd` thập phân chính xác bọc `Numerics.Decimal` (`StrToBcd`, `BcdAdd`/`Sub`/`Mul`/`Div`/`RoundTo`) | ✅ Đã triển khai clean-room (`CHG-2026-011`) |
 | | `Variants` (`System.Variants`) | Kiểu biến thể động | ⏳ Kế hoạch tiếp theo |
 | **Đợt B & C** (Mở rộng `libdb.a` / `libstdlib.a`) | `db.odbc` (`libdb.a`) | `TOdbcConnection`, `TOdbcDataset` trên `odbc32.dll` | ✅ Đã triển khai clean-room (`CHG-2026-011`) |

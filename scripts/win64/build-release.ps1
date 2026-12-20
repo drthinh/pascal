@@ -88,7 +88,7 @@ try {
   & powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\rebuild-sdk-win64.ps1" -SdkRoot $OutRoot -WithDebugLibs -StdExtRoot $StdExtRoot -GuiRoot $GuiRoot -UiLibsRoot (Join-Path $Workspace 'libs') -DbRoot (Join-Path $Workspace 'libs\db') -DelphiRoot (Join-Path $Workspace 'libs\delphi')
   if ($LASTEXITCODE -ne 0) { throw "rebuild-sdk-win64 failed ($LASTEXITCODE)" }
 
-  $CfgText = "rtl-lib=../lib`ndebug-lib=../lib-debug`ndocs-dir=../docs`ndocs-html=../docs/html`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libnet_mail.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/lib2dui.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"
+  $CfgText = "rtl-lib=../lib`ndebug-lib=../lib-debug`ndocs-dir=../docs`ndocs-html=../docs/html`nlib=../lib/librtl.a`nlib=../lib/libstdlib.a`nlib=../lib/libgui.a`nlib=../lib/libcoreui.a`nlib=../lib/libflatui.a`nlib=../lib/libui2d.a`nlib=../lib/libdb.a`nlib=../lib/libdelphi.a`n"
   for ($retry = 0; $retry -lt 5; $retry++) {
     try {
       [System.IO.File]::WriteAllText("$BinDir\blaise.cfg", $CfgText, [System.Text.UTF8Encoding]::new($false))

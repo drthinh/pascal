@@ -10,7 +10,7 @@ uses
   SysUtils, Classes, streams;
 
 function SetConsoleOutputCP(wCodePageID: UInt32): Int32;
-  external 'kernel32' name 'SetConsoleOutputCP';
+external 'kernel32' name 'SetConsoleOutputCP';
 
 type
   TFrmProp = record
@@ -138,7 +138,7 @@ begin
   begin
     Ch := S[I];
     if ((Ch >= Ord('a')) and (Ch <= Ord('z'))) or ((Ch >= Ord('A')) and (Ch <= Ord('Z'))) or
-       ((Ch >= Ord('0')) and (Ch <= Ord('9'))) or (Ch = Ord('_')) then
+      ((Ch >= Ord('0')) and (Ch <= Ord('9'))) or (Ch = Ord('_')) then
       Result := Result + Chr(Ch)
     else
       Result := Result + '_';
@@ -185,12 +185,12 @@ var
 begin
   L := LowerCase(Trim(AName));
   Result := (L = 'dock') or (L = 'dockside') or
-            (L = 'flex') or (L = 'fixedsize') or
-            (L = 'gridcol') or (L = 'gridrow') or (L = 'colspan') or (L = 'rowspan') or
-            (L = 'formlabel') or (L = 'rowheight') or
-            (L = 'slot') or (L = 'cardtitle') or
-            (L = 'columnspecs') or (L = 'rowspecs') or
-            (L = 'autoheight');
+    (L = 'flex') or (L = 'fixedsize') or
+    (L = 'gridcol') or (L = 'gridrow') or (L = 'colspan') or (L = 'rowspan') or
+    (L = 'formlabel') or (L = 'rowheight') or
+    (L = 'slot') or (L = 'cardtitle') or
+    (L = 'columnspecs') or (L = 'rowspecs') or
+    (L = 'autoheight');
 end;
 
 function IsUiEdgesPaddingContainer(const AClassName: string): Boolean;
@@ -199,8 +199,8 @@ var
 begin
   L := LowerCase(Trim(AClassName));
   Result := (L = 'tuistacklayout') or (L = 'tuiflexlayout') or
-            (L = 'tuidocklayout') or (L = 'tuiformlayout') or
-            (L = 'tuiscrolllayout');
+    (L = 'tuidocklayout') or (L = 'tuiformlayout') or
+    (L = 'tuiscrolllayout');
 end;
 
 function IsLayoutContainer(const AClassName: string): Boolean;
@@ -209,9 +209,9 @@ var
 begin
   L := LowerCase(Trim(AClassName));
   Result := (L = 'tuistacklayout') or (L = 'tuiflexlayout') or
-            (L = 'tuigridlayout') or (L = 'tuiwraplayout') or
-            (L = 'tuidocklayout') or (L = 'tuiformlayout') or
-            (L = 'tuisplitlayout') or (L = 'tuiscrolllayout');
+    (L = 'tuigridlayout') or (L = 'tuiwraplayout') or
+    (L = 'tuidocklayout') or (L = 'tuiformlayout') or
+    (L = 'tuisplitlayout') or (L = 'tuiscrolllayout');
 end;
 
 function ParseFrmText(const ASrc: string): TFrmNode;
@@ -283,8 +283,8 @@ var
         begin
           ItemsAcc := PVal;
           while (Length(ItemsAcc) > 0) and
-                (((ItemsAcc[0] = Ord('(')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(')'))) or
-                 ((ItemsAcc[0] = Ord('[')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(']')))) do
+            (((ItemsAcc[0] = Ord('(')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(')'))) or
+              ((ItemsAcc[0] = Ord('[')) and (ItemsAcc[Length(ItemsAcc) - 1] <> Ord(']')))) do
           begin
             if LineIdx >= Lines.Count then Break;
             ItemsAcc := ItemsAcc + ' ' + Trim(Lines.Strings[LineIdx]);
@@ -360,8 +360,8 @@ begin
   PL := LowerCase(Trim(APropName));
   if (PL = 'onselect') or (PL = 'onitemclick') or (PL = 'onremove') then
     if (CL = 'tflatnavbar') or (CL = 'tflattabbar') or (CL = 'tflatbreadcrumb') or
-       (CL = 'tflatsegmentedcontrol') or (CL = 'tflatchipbar') or
-       (CL = 'tflatlistbox') or (CL = 'tflattreeview') then
+      (CL = 'tflatsegmentedcontrol') or (CL = 'tflatchipbar') or
+      (CL = 'tflatlistbox') or (CL = 'tflattreeview') then
       Exit('(Sender: TObject; AIndex: Int32; const ATitle: string)');
   if (PL = 'oncommand') and ((CL = 'tflatribbon') or (CL = 'tflatcommandbar') or (CL = 'tflatpopupmenu')) then
     Exit('(Sender: TObject; ACmdId: Int32)');
@@ -406,7 +406,7 @@ var
     if Pos('TUi', CN) = 0 then NeedCoreUi := True;
     if Pos('TFlat', CN) = 0 then begin NeedCoreUi := True; NeedFlatUi := True; end;
     if (CN = 'TLineChart') or (CN = 'TBarChart') or (CN = 'TPieChart') or
-       (CN = 'TGaugeControl') or (CN = 'TSparkline') or (CN = 'TCanvas2DScene') then
+      (CN = 'TGaugeControl') or (CN = 'TSparkline') or (CN = 'TCanvas2DScene') then
     begin
       NeedD2D := True;
       NeedCoreUi := True;
@@ -417,11 +417,11 @@ var
     for K := 0 to Length(ANode.Props) - 1 do
       if ANode.Props[K].IsEvent then
         if Events.IndexOf(ANode.Props[K].Value) < 0 then
-        begin
-          Sig := EventParamsSigFor(CN, ANode.Props[K].Name);
-          Events.Add(ANode.Props[K].Value);
-          EventSigs.Add(Sig);
-        end;
+    begin
+      Sig := EventParamsSigFor(CN, ANode.Props[K].Name);
+      Events.Add(ANode.Props[K].Value);
+      EventSigs.Add(Sig);
+    end;
     for K := 0 to Length(ANode.Children) - 1 do
       CollectMeta(ANode.Children[K], False);
   end;
@@ -437,7 +437,7 @@ var
 
     { Virtual spacer inside TUiFlexLayout emits AddSpacer() without creating a control }
     if (not AIsRoot) and SameText(ANode.ClassNameStr, 'TUiSpacer') and
-       (LowParentClass = 'tuiflexlayout') then
+      (LowParentClass = 'tuiflexlayout') then
     begin
       FlexV := Trim(ANode.FindPropVal('Flex'));
       if FlexV = '' then FlexV := '1.0';
@@ -487,12 +487,12 @@ var
         for J := 0 to Length(ANode.Props[K].Items) - 1 do
         begin
           if SameText(ANode.ClassNameStr, 'TRadioGroup') or
-             SameText(ANode.ClassNameStr, 'TCheckListBox') or
-             SameText(ANode.ClassNameStr, 'TFlatNavBar') or
-             SameText(ANode.ClassNameStr, 'TFlatBreadcrumb') or
-             SameText(ANode.ClassNameStr, 'TFlatComboBox') or
-             SameText(ANode.ClassNameStr, 'TFlatListBox') or
-             SameText(ANode.ClassNameStr, 'TComboBoxEx') then
+            SameText(ANode.ClassNameStr, 'TCheckListBox') or
+            SameText(ANode.ClassNameStr, 'TFlatNavBar') or
+            SameText(ANode.ClassNameStr, 'TFlatBreadcrumb') or
+            SameText(ANode.ClassNameStr, 'TFlatComboBox') or
+            SameText(ANode.ClassNameStr, 'TFlatListBox') or
+            SameText(ANode.ClassNameStr, 'TComboBoxEx') then
             SL.Add('  ' + TargetRef + '.AddItem(' + ANode.Props[K].Items[J] + ');')
           else if SameText(ANode.ClassNameStr, 'TFlatTreeView') then
             SL.Add('  ' + TargetRef + '.AddNode(-1, ' + ANode.Props[K].Items[J] + ');')
@@ -513,7 +513,7 @@ var
       else if LowProp = 'rowspecs' then
         SL.Add('  ' + TargetRef + '.SetRowSpecs(' + PropV + ');')
       else if (LowProp = 'padding') and IsUiEdgesPaddingContainer(ANode.ClassNameStr) and
-              IsPureIntLiteral(PropV) then
+        IsPureIntLiteral(PropV) then
         SL.Add('  ' + TargetRef + '.SetPadding(' + Trim(PropV) + ');')
       else if IsLayoutPseudoProp(PropN) then
         { Consumed by parent layout attachment or post-children sizing }
@@ -603,7 +603,7 @@ begin
   end;
   RootAncestor := 'TForm';
   if SameText(ARoot.ClassNameStr, 'TFrame') or
-     ((Length(ARoot.ClassNameStr) >= 5) and
+    ((Length(ARoot.ClassNameStr) >= 5) and
       SameText(Copy(ARoot.ClassNameStr, Length(ARoot.ClassNameStr) - 5, 5), 'frame')) then
     RootAncestor := 'TFrame';
   BaseClassName := 'T' + ARoot.ObjName + 'Base';
@@ -638,8 +638,8 @@ begin
     begin
       SL.Add('  gui.comctrls, gui.dialogs, gui.forms, gui.mask,');
       if NeedD2D then SL.Add('  gui.d2d,');
-      if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate, ui.widgets,');
-      if NeedFlatUi then SL.Add('  flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays, flat.lists,');
+      if NeedCoreUi then SL.Add('  ui.theme, ui.layout, ui.animate,');
+      if NeedFlatUi then SL.Add('  flat.controls, flat.nav, flat.ribbon, flat.inputs, flat.overlays, flat.lists, ui.widgets,');
       if Need2DUi then SL.Add('  ui2d.charts, ui2d.scene,');
       { Trim trailing comma on last uses line }
       SL.Strings[SL.Count - 1] := Copy(SL.Strings[SL.Count - 1], 0, Length(SL.Strings[SL.Count - 1]) - 1) + ';';

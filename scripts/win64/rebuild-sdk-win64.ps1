@@ -110,7 +110,7 @@ function Invoke-SdkArchiveBuild {
 
   $B = Join-Path $W $Tag
   $OutA = Join-Path $B 'out'
-  New-Item -ItemType Directory -Force $OutA, "$B\u_start", "$B\u_rtl", "$B\u_std", "$B\u_mail", "$B\u_gui", "$B\u_coreui", "$B\u_flatui", "$B\u_2dui", "$B\u_db", "$B\u_delphi", "$B\o_rtl", "$B\o_std", "$B\o_mail", "$B\o_gui", "$B\o_coreui", "$B\o_flatui", "$B\o_2dui", "$B\o_db", "$B\o_delphi" | Out-Null
+  New-Item -ItemType Directory -Force $OutA, "$B\u_start", "$B\u_rtl", "$B\u_std", "$B\u_gui", "$B\u_coreui", "$B\u_flatui", "$B\u_ui2d", "$B\u_db", "$B\u_delphi", "$B\o_rtl", "$B\o_std", "$B\o_gui", "$B\o_coreui", "$B\o_flatui", "$B\o_ui2d", "$B\o_db", "$B\o_delphi" | Out-Null
 
   Write-Host "=== [$Tag] 1. librtl_start.a & librtl_start_min.a ==="
   & $IsoPascal --source "$RtlSrc\runtime.start.windows.pas" --rtl-src $RtlSrc --unit-path $RtlSrc --unit-cache "$B\u_start" --emit-lib "$OutA\librtl_start.a" @CompileFlags
@@ -171,7 +171,10 @@ function Invoke-SdkArchiveBuild {
     'Toml.Parser', 'Toml.Reader', 'Toml.Types', 'Toml.Writer',
     'Uuid', 'Win32.Paths', 'Win32.Registry',
     'Xml.Parser', 'Xml.Reader', 'Xml.Types', 'Xml.Writer',
-    'Data.Uuid.V7', 'Data.Xlsx', 'Report.Pdf', 'Net.Rest'
+    'Data.Uuid.V7', 'Data.Xlsx', 'Report.Pdf', 'Net.Rest',
+    'Net.Mail.Reply', 'Net.Smtp', 'Net.Pop3', 'Net.Imap',
+    'Net.Ftp', 'Net.Ftp.Server', 'Net.Nntp', 'Net.Nntp.Server',
+    'sys.messaging', 'win32.com', 'sys.rtti'
   )
   Write-Host ("=== [{0}] 3a. libstdlib.a ({1} units) ===" -f $Tag, $StdUnits.Count)
   $StdObjs = @()
@@ -187,23 +190,6 @@ function Invoke-SdkArchiveBuild {
   }
   & python "$W\pack_ar.py" "$OutA\libstdlib.a" @StdObjs
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libstdlib.a failed" }
-
-  $MailUnits = @(
-    'Net.Ftp', 'Net.Ftp.Server',
-    'Net.Imap', 'Net.Mail.Reply',
-    'Net.Nntp', 'Net.Nntp.Server',
-    'Net.Pop3', 'Net.Smtp'
-  )
-  Write-Host ("=== [{0}] 3b. libnet_mail.a ({1} units) ===" -f $Tag, $MailUnits.Count)
-  $MailObjs = @()
-  foreach ($u in $MailUnits) {
-    $obj = "$B\o_mail\$u.o"
-    & $IsoPascal --source "$StdSrc\$u.pas" --rtl-lib $OutA --lib "$OutA\librtl.a" --lib "$OutA\libstdlib.a" --unit-path $StdSrc --unit-path $StdExtSrc --unit-cache "$B\u_mail" --output $obj @CompileFlags | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "[$Tag] Mail/FTP unit $u failed" }
-    $MailObjs += $obj
-  }
-  & python "$W\pack_ar.py" "$OutA\libnet_mail.a" @MailObjs
-  if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libnet_mail.a failed" }
 
   $GuiUnits = @(
     'gui.win32', 'gui.classes', 'gui.graphics', 'gui.imaging', 'gui.controls', 'gui.menus',
@@ -226,7 +212,7 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libgui.a failed" }
 
   $CoreUiSrc = Join-Path $UiLibsRoot 'coreui\src'
-  $CoreUiUnits = @('ui.theme', 'ui.layout', 'ui.animate', 'ui.widgets')
+  $CoreUiUnits = @('ui.theme', 'ui.layout', 'ui.animate')
   Write-Host ("=== [{0}] 5. libcoreui.a ({1} units) ===" -f $Tag, $CoreUiUnits.Count)
   $CoreObjs = @()
   foreach ($u in $CoreUiUnits) {
@@ -239,7 +225,7 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libcoreui.a failed" }
 
   $FlatUiSrc = Join-Path $UiLibsRoot 'flatui\src'
-  $FlatUiUnits = @('flat.base', 'flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays', 'flat.lists')
+  $FlatUiUnits = @('flat.base', 'ui.widgets', 'flat.controls', 'flat.nav', 'flat.ribbon', 'flat.inputs', 'flat.overlays', 'flat.lists')
   Write-Host ("=== [{0}] 6. libflatui.a ({1} units) ===" -f $Tag, $FlatUiUnits.Count)
   $FlatObjs = @()
   foreach ($u in $FlatUiUnits) {
@@ -252,17 +238,17 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libflatui.a failed" }
 
   $Ui2DSrc = Join-Path $UiLibsRoot 'ui2d\src'
-  $Ui2DUnits = @('ui2d.charts', 'ui2d.scene')
-  Write-Host ("=== [{0}] 7. lib2dui.a ({1} units) ===" -f $Tag, $Ui2DUnits.Count)
+  $Ui2DUnits = @('ui2d.math', 'ui2d.canvas', 'ui2d.charts', 'ui2d.scene', 'ui2d.diagram')
+  Write-Host ("=== [{0}] 7. libui2d.a ({1} units) ===" -f $Tag, $Ui2DUnits.Count)
   $Ui2DObjs = @()
   foreach ($u in $Ui2DUnits) {
-    $obj = "$B\o_2dui\$u.o"
-    & $IsoPascal --source "$Ui2DSrc\$u.pas" --rtl-lib $OutA --lib "$OutA\librtl.a" --lib "$OutA\libstdlib.a" --lib "$OutA\libgui.a" --lib "$OutA\libcoreui.a" --unit-path $Ui2DSrc --unit-cache "$B\u_2dui" --output $obj @CompileFlags | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "[$Tag] 2DUI unit $u failed" }
+    $obj = "$B\o_ui2d\$u.o"
+    & $IsoPascal --source "$Ui2DSrc\$u.pas" --rtl-lib $OutA --lib "$OutA\librtl.a" --lib "$OutA\libstdlib.a" --lib "$OutA\libgui.a" --lib "$OutA\libcoreui.a" --unit-path $Ui2DSrc --unit-cache "$B\u_ui2d" --output $obj @CompileFlags | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "[$Tag] UI2D unit $u failed" }
     $Ui2DObjs += $obj
   }
-  & python "$W\pack_ar.py" "$OutA\lib2dui.a" @Ui2DObjs
-  if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack lib2dui.a failed" }
+  & python "$W\pack_ar.py" "$OutA\libui2d.a" @Ui2DObjs
+  if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libui2d.a failed" }
 
   $DbSrc = Join-Path $DbRoot 'src'
   $DbUnits = @('db.core', 'db.mem', 'db.sqlite', 'db.odbc', 'db.controls', 'db')
@@ -295,7 +281,9 @@ function Invoke-SdkArchiveBuild {
     'Datasnap.DBClient',
     'System.Diagnostics', 'System.RegularExpressions', 'System.NetEncoding',
     'System.Hash', 'System.JSON', 'System.Zip', 'System.Threading',
-    'FmtBcd', 'Data.FmtBcd'
+    'FmtBcd', 'Data.FmtBcd',
+    'System.Messaging', 'ComObj', 'System.Win.ComObj',
+    'TypInfo', 'System.TypInfo', 'System.Net.HttpClient', 'REST.Client'
   )
   Write-Host ("=== [{0}] 9. libdelphi.a ({1} units) ===" -f $Tag, $DelphiUnits.Count)
   $DelphiObjs = @()
@@ -309,7 +297,8 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libdelphi.a failed" }
 
   New-Item -ItemType Directory -Force -Path $DestLibDir | Out-Null
-  Write-Host "=== Copying 11 [$Tag] archives to $DestLibDir ==="
+  Remove-Item -Force (Join-Path $DestLibDir 'lib2dui.a'), (Join-Path $DestLibDir 'libnet_mail.a') -ErrorAction SilentlyContinue
+  Write-Host "=== Copying 10 [$Tag] archives to $DestLibDir ==="
   Copy-Item -Force "$OutA\*.a" $DestLibDir
 }
 

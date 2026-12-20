@@ -295,7 +295,7 @@ begin
   ASdk.GuiLib := PathJoin(ASdk.LibDir, 'libgui.a');
   ASdk.CoreUiLib := PathJoin(ASdk.LibDir, 'libcoreui.a');
   ASdk.FlatUiLib := PathJoin(ASdk.LibDir, 'libflatui.a');
-  ASdk.Ui2DLib := PathJoin(ASdk.LibDir, 'lib2dui.a');
+  ASdk.Ui2DLib := PathJoin(ASdk.LibDir, 'libui2d.a');
   ASdk.DbLib := PathJoin(ASdk.LibDir, 'libdb.a');
   ASdk.DelphiLib := PathJoin(ASdk.LibDir, 'libdelphi.a');
   Result := True;

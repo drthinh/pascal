@@ -19,7 +19,7 @@ uses
   SysUtils, Net.Tls.Provider;
 
 type
-  TSChannelConn = class(TTlsConn)
+  TSChannelConn = class (TTlsConn)
   private
     FHostName: string;
     FVerify: Boolean;
@@ -53,7 +53,7 @@ type
     procedure Close; override;
   end;
 
-  TSChannelContext = class(TTlsContext)
+  TSChannelContext = class (TTlsContext)
   private
     FVerify: Boolean;
   public
@@ -62,14 +62,14 @@ type
     function TrustCertFile(const APemPath: string): Boolean; override;
   end;
 
-  TSChannelProvider = class(TTlsProvider)
+  TSChannelProvider = class (TTlsProvider)
   public
     constructor Create;
     function CreateClientContext(const AVerify: Boolean): TTlsContext; override;
     function CreateServerContext(const ACertPemPath, AKeyPemPath: string): TTlsContext; override;
   end;
 
-{ Install TSChannelProvider as GTlsProvider (when nil, or always if AForce=True). }
+  { Install TSChannelProvider as GTlsProvider (when nil, or always if AForce=True). }
 procedure InstallSChannelProvider(AForce: Boolean = False);
 
 implementation
@@ -78,36 +78,36 @@ uses
   async.io;
 
 const
-  SECPKG_CRED_OUTBOUND            = 2;
-  SECURITY_NATIVE_DREP            = $00000010;
-  SCHANNEL_CRED_VERSION           = 4;
+  SECPKG_CRED_OUTBOUND = 2;
+  SECURITY_NATIVE_DREP = $00000010;
+  SCHANNEL_CRED_VERSION = 4;
   SCH_CRED_MANUAL_CRED_VALIDATION = $00000008;
-  SCH_CRED_NO_DEFAULT_CREDS       = $00000010;
-  SCH_USE_STRONG_CRYPTO           = $00400000;
-  SCHANNEL_SHUTDOWN               = 1;
+  SCH_CRED_NO_DEFAULT_CREDS = $00000010;
+  SCH_USE_STRONG_CRYPTO = $00400000;
+  SCHANNEL_SHUTDOWN = 1;
 
-  ISC_REQ_REPLAY_DETECT           = $00000004;
-  ISC_REQ_SEQUENCE_DETECT         = $00000008;
-  ISC_REQ_CONFIDENTIALITY         = $00000010;
-  ISC_REQ_ALLOCATE_MEMORY         = $00000100;
-  ISC_REQ_STREAM                  = $00008000;
-  ISC_REQ_MANUAL_CRED_VALIDATION  = $00080000;
+  ISC_REQ_REPLAY_DETECT = $00000004;
+  ISC_REQ_SEQUENCE_DETECT = $00000008;
+  ISC_REQ_CONFIDENTIALITY = $00000010;
+  ISC_REQ_ALLOCATE_MEMORY = $00000100;
+  ISC_REQ_STREAM = $00008000;
+  ISC_REQ_MANUAL_CRED_VALIDATION = $00080000;
 
-  SECBUFFER_VERSION               = 0;
-  SECBUFFER_EMPTY                 = 0;
-  SECBUFFER_DATA                  = 1;
-  SECBUFFER_TOKEN                 = 2;
-  SECBUFFER_EXTRA                 = 5;
-  SECBUFFER_STREAM_TRAILER        = 6;
-  SECBUFFER_STREAM_HEADER         = 7;
+  SECBUFFER_VERSION = 0;
+  SECBUFFER_EMPTY = 0;
+  SECBUFFER_DATA = 1;
+  SECBUFFER_TOKEN = 2;
+  SECBUFFER_EXTRA = 5;
+  SECBUFFER_STREAM_TRAILER = 6;
+  SECBUFFER_STREAM_HEADER = 7;
 
-  SECPKG_ATTR_STREAM_SIZES        = 4;
+  SECPKG_ATTR_STREAM_SIZES = 4;
 
-  SEC_E_OK                        = UInt32($00000000);
-  SEC_I_CONTINUE_NEEDED           = UInt32($00090312);
-  SEC_I_CONTEXT_EXPIRED           = UInt32($00090317);
-  SEC_E_INCOMPLETE_MESSAGE        = UInt32($80090318);
-  SEC_I_RENEGOTIATE               = UInt32($00090321);
+  SEC_E_OK = UInt32($00000000);
+  SEC_I_CONTINUE_NEEDED = UInt32($00090312);
+  SEC_I_CONTEXT_EXPIRED = UInt32($00090317);
+  SEC_E_INCOMPLETE_MESSAGE = UInt32($80090318);
+  SEC_I_RENEGOTIATE = UInt32($00090321);
 
 type
   TSecHandle = record
@@ -175,11 +175,11 @@ type
 
   PWordArray = ^UInt16;
 
-{$IFDEF WINDOWS}
+  {$IFDEF WINDOWS}
 function sc_LoadLibraryA(AName: PChar): Pointer;
-  external 'kernel32' name 'LoadLibraryA';
+external 'kernel32' name 'LoadLibraryA';
 function sc_GetProcAddress(AMod: Pointer; AName: PChar): Pointer;
-  external 'kernel32' name 'GetProcAddress';
+external 'kernel32' name 'GetProcAddress';
 {$ENDIF}
 
 var
@@ -301,10 +301,10 @@ begin
   c_ApplyControlToken := TFnApplyControlToken(sc_GetProcAddress(GSChannelMod, PChar('ApplyControlToken')));
   c_FreeContextBuffer := TFnFreeContextBuffer(sc_GetProcAddress(GSChannelMod, PChar('FreeContextBuffer')));
   if (not Assigned(c_AcquireCredentialsHandleW)) or (not Assigned(c_FreeCredentialsHandle)) or
-     (not Assigned(c_InitializeSecurityContextW)) or (not Assigned(c_DeleteSecurityContext)) or
-     (not Assigned(c_QueryContextAttributesW)) or (not Assigned(c_EncryptMessage)) or
-     (not Assigned(c_DecryptMessage)) or (not Assigned(c_ApplyControlToken)) or
-     (not Assigned(c_FreeContextBuffer)) then
+    (not Assigned(c_InitializeSecurityContextW)) or (not Assigned(c_DeleteSecurityContext)) or
+    (not Assigned(c_QueryContextAttributesW)) or (not Assigned(c_EncryptMessage)) or
+    (not Assigned(c_DecryptMessage)) or (not Assigned(c_ApplyControlToken)) or
+    (not Assigned(c_FreeContextBuffer)) then
     raise ETlsUnavailable.Create('SChannel TLS failed: required SSPI exports missing from secur32.dll');
   GSChannelLoaded := True;
   {$ELSE}
@@ -316,7 +316,7 @@ end;
 
 constructor TSChannelConn.CreateSChannel(AFd: Int; const AHostName: string; AVerify: Boolean);
 begin
-  inherited CreateBase(AFd, False);
+  inherited Create(AFd, False);
   FHostName := AHostName;
   FVerify := AVerify;
   FCredLow := 0;
@@ -482,7 +482,7 @@ begin
     FHaveCred := True;
 
     Flags := ISC_REQ_SEQUENCE_DETECT or ISC_REQ_REPLAY_DETECT or
-             ISC_REQ_CONFIDENTIALITY or ISC_REQ_ALLOCATE_MEMORY or ISC_REQ_STREAM;
+      ISC_REQ_CONFIDENTIALITY or ISC_REQ_ALLOCATE_MEMORY or ISC_REQ_STREAM;
     if not FVerify then
       Flags := Flags or ISC_REQ_MANUAL_CRED_VALIDATION;
 
@@ -822,7 +822,7 @@ begin
         ISC_REQ_CONFIDENTIALITY or ISC_REQ_ALLOCATE_MEMORY or ISC_REQ_STREAM,
         0, SECURITY_NATIVE_DREP, nil, 0, @CtxtH, @OutDesc, @OutFlags, @Expiry));
       if ((Status = SEC_E_OK) or (Status = SEC_I_CONTEXT_EXPIRED)) and
-         (OutBuf.pvBuffer <> nil) and (OutBuf.cbBuffer > 0) then
+        (OutBuf.pvBuffer <> nil) and (OutBuf.cbBuffer > 0) then
         Self.SendAllRaw(OutBuf.pvBuffer, Int64(OutBuf.cbBuffer));
       if OutBuf.pvBuffer <> nil then
         c_FreeContextBuffer(OutBuf.pvBuffer);
@@ -843,7 +843,7 @@ end;
 
 constructor TSChannelContext.CreateSChannel(AVerify: Boolean);
 begin
-  inherited CreateBase(False);
+  inherited Create(False);
   FVerify := AVerify;
 end;
 
@@ -884,7 +884,7 @@ begin
 end;
 
 initialization
-  GSChannelLoaded := False;
-  GSChannelMod := nil;
+GSChannelLoaded := False;
+GSChannelMod := nil;
 
 end.

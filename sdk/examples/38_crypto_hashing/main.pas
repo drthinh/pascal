@@ -53,8 +53,9 @@ begin
   Uid := TUuid.RandomUuid();
   UidStr := Uid.ToString();
   AssertTrue(Length(UidStr) = 36, 'UUID string length mismatch');
-  AssertTrue(UidStr[9] = '-' and UidStr[14] = '-' and UidStr[19] = '-'
-    and UidStr[24] = '-', 'UUID format mismatch (hyphens)');
+  AssertTrue(Byte(UidStr[9]) = Ord('-') and Byte(UidStr[14]) = Ord('-')
+    and Byte(UidStr[19]) = Ord('-') and Byte(UidStr[24]) = Ord('-'),
+    'UUID format mismatch (hyphens)');
   AssertTrue(Uid.Version() = 4, 'UUID version nibble must be 4 (random v4)');
 
   // TryParse round-trip: canonical string -> TUuid -> back to string

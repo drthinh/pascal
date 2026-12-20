@@ -170,7 +170,8 @@ function Invoke-SdkArchiveBuild {
     'Text.Html', 'Text.Regex', 'Text.Template', 'Time.Stopwatch',
     'Toml.Parser', 'Toml.Reader', 'Toml.Types', 'Toml.Writer',
     'Uuid', 'Win32.Paths', 'Win32.Registry',
-    'Xml.Parser', 'Xml.Reader', 'Xml.Types', 'Xml.Writer'
+    'Xml.Parser', 'Xml.Reader', 'Xml.Types', 'Xml.Writer',
+    'Data.Uuid.V7', 'Data.Xlsx'
   )
   Write-Host ("=== [{0}] 3a. libstdlib.a ({1} units) ===" -f $Tag, $StdUnits.Count)
   $StdObjs = @()
@@ -205,10 +206,10 @@ function Invoke-SdkArchiveBuild {
   if ($LASTEXITCODE -ne 0) { throw "[$Tag] pack libnet_mail.a failed" }
 
   $GuiUnits = @(
-    'gui.win32', 'gui.classes', 'gui.graphics', 'gui.controls', 'gui.menus',
+    'gui.win32', 'gui.classes', 'gui.graphics', 'gui.imaging', 'gui.controls', 'gui.menus',
     'gui.stdctrls', 'gui.buttons', 'gui.extctrls', 'gui.actnlist', 'gui.grids',
     'gui.comctrls', 'gui.forms', 'gui.dialogs', 'gui.printers', 'gui.inifiles',
-    'gui.registry', 'gui.shell', 'gui.mask', 'gui.validation', 'gui'
+    'gui.registry', 'gui.shell', 'gui.mask', 'gui.validation', 'gui.tray', 'gui'
   )
   if (Test-Path (Join-Path $GuiSrc 'gui.d2d.pas')) {
     $GuiUnits += 'gui.d2d'
@@ -293,7 +294,7 @@ function Invoke-SdkArchiveBuild {
     'Vcl.ValEdit', 'Vcl.CheckLst', 'Vcl.FileCtrl', 'Vcl.ExtDlgs',
     'Datasnap.DBClient',
     'System.Diagnostics', 'System.RegularExpressions', 'System.NetEncoding',
-    'System.Hash', 'System.JSON', 'System.Zip'
+    'System.Hash', 'System.JSON', 'System.Zip', 'System.Threading'
   )
   Write-Host ("=== [{0}] 9. libdelphi.a ({1} units) ===" -f $Tag, $DelphiUnits.Count)
   $DelphiObjs = @()

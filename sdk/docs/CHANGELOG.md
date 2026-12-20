@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **CHG-001** | `v1.0` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **CHG-001** | `v1.1` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Mọi mốc thay đổi chính của kho **`blaise2`** được đánh số tuần tự theo mẫu **`CHG-YYYY-NNN`**, gắn kèm mã commit và kết quả kiểm chứng thực tế.
 
@@ -12,7 +12,8 @@ Mọi mốc thay đổi chính của kho **`blaise2`** được đánh số tu�
 
 | Mã thay đổi | Ngày | Commit | Phạm vi chính | Kiểm chứng |
 |---|---|---|---|---|
-| **CHG-2026-009** | `2026-12-20` | *(hiện tại)* | Mở rộng bắt lỗi phần cứng (re-entrancy guard, `EIntOverflow`/`EMathError`/`EExternalException`, GUI error log); nâng cấp tab **Tệp & Đĩa** kiểu Windows Task Manager (biểu đồ tốc độ Đọc/Ghi + IOPS + Active % + Uptime, biểu đồ dung lượng dạng stacked bar); đồng bộ nút chỉ dùng icon (`TIconButton` 24×24) trên cả 6 tab; chuyển tìm khóa tệp về tab Tiến Trình; lập hệ thống tài liệu đánh số (`IDX-001`, `CHG-001`) | `SDK_REBUILD_OK`, `test_delphi2010_and_faults`, `10_task_manager --test`, `test_suite`, `gui_stress` |
+| **CHG-2026-010** | `2026-12-20` | *(hiện tại)* | Triển khai **Đợt A** (5 thư viện clean-room không trùng upstream): `Data.Uuid.V7` (`libstdlib.a` → 108 unit), `Data.Xlsx` (OOXML `.xlsx` trên `Compression.Zip` + `Xml.*`), `gui.imaging` (GDI+ PNG/JPEG/BMP/GIF/TIFF save/load/resize/crop/grayscale), `gui.tray` (`TTrayIcon`, `libgui.a` → 23 unit), `System.Threading` (`TTask`, `TParallel`, `libdelphi.a` → 68 unit); thêm `sdk/tests/test_wave_a_libs.pas` kiểm chứng cả 5 unit mới + `Uuid`/`Xml.*`/`IO.Process` sẵn có | `SDK_REBUILD_OK`, `test_wave_a_libs` (`-O2` & `--debug`) |
+| **CHG-2026-009** | `2026-12-20` | `f68a640` / `8d9f844e` | Mở rộng bắt lỗi phần cứng (re-entrancy guard, `EIntOverflow`/`EMathError`/`EExternalException`, GUI error log); nâng cấp tab **Tệp & Đĩa** kiểu Windows Task Manager (biểu đồ tốc độ Đọc/Ghi + IOPS + Active % + Uptime, biểu đồ dung lượng dạng stacked bar); đồng bộ nút chỉ dùng icon (`TIconButton` 24×24) trên cả 6 tab; chuyển tìm khóa tệp về tab Tiến Trình; lập hệ thống tài liệu đánh số (`IDX-001`, `CHG-001`) | `SDK_REBUILD_OK`, `test_delphi2010_and_faults`, `10_task_manager --test`, `test_suite`, `gui_stress` |
 | **CHG-2026-008** | `2026-12-20` | `6b1d783` / `448bc849` | Triển khai bảo vệ crash 3 tầng (`EAccessViolation` + VEH trampoline + `WinControlWndProc` `try..except`); thêm **24 unit clean-room Delphi 2010+** (`libdelphi.a` 43 → **67 unit**); nâng cấp `10_task_manager` (nút `38×34`, sửa pin-to-top, thêm Group, thêm cột Uptime, sửa `FindFileLocks`, song ngữ EN/VI, đổi `"Blaise Pascal"`) | `SDK_REBUILD_OK`, `test_delphi2010_and_faults` 44/44 (`-O2` & `--debug`), `pbuild test`, `test_suite`, `gui_stress` |
 | **CHG-2026-007** | `2026-12-20` | `5b8c737` | Gỡ tab System rời rạc → thẻ tổng quan 3 cột trong tab Performance; thiết kế lại hộp thoại About (`TAboutDialog`); bổ sung Mục 5 (lộ trình Delphi 2010) & Mục 6 (phân tích crash `0xC0000005`) vào `DOC-006` | `pbuild test --force`, `pre-commit` PASS |
 | **CHG-2026-006** | `2026-12-19` | `91cf652` | Sửa crash tab Network (`Fn := TGetExtendedTcpTableFn(PFn)`), sửa thứ tự byte cổng TCP, tải 14 MIT Tabler Icons, thêm `RefreshUI()` tại chỗ EN/VI | `pbuild test --force` PASS |

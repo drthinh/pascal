@@ -83,3 +83,66 @@ Tất cả thay đổi đã được commit vào nhánh `master`:
 
 - Khi viết script mới, hãy dùng đường dẫn tương đối theo gốc repo (`libs/gui`, `tools/ide/pascal_ide`, `build/release`, `scripts/win64`) thay theo cấu trúc cũ (`gui`, `new_ide`, `release`, `win64`).
 - Các thư viện static trong `build/release/pascal-win64/lib\` được khai báo trong `blaise.cfg` qua các dòng `lib=…` và liên kết vào mọi dự án compile bằng `pascal.exe`. Chỉ các unit thực sự được `uses` (và phụ thuộc transitively) mới được kéo vào `.exe` cuối cùng, do đó việc có nhiều file `.a` trong `lib\` không làm tăng đáng kể kích thước bản build nếu không dùng.
+
+---
+
+## Đợt 2: Dọn đường dẫn, tách `build/` → `packaging/`, tách `libs/stdlib_ext/` và submodule hóa `blaise-master` (`1b9ceb2`)
+
+| Thay đổi | Chi tiết |
+|---|---|
+| `build/{assets,LICENSES,NOTICE,THIRD_PARTY_NOTICES.txt,blaise.cfg}` → `packaging/` | Tách tài nguyên nguồn phục vụ đóng gói ra khỏi thư mục sản phẩm `build/`. |
+| Untrack `build/` và `*.res` | Xóa khỏi Git tracking (giữ nguyên file cục bộ trên đĩa), thêm `build/` và `*.res` vào `.gitignore`, xóa `build-release3.log` và `app.res`. |
+| `blaise-master/scripts/rebuild-sdk-win64.ps1` → `scripts/win64/rebuild-sdk-win64.ps1` | Đưa script build SDK ra khỏi cây upstream; bỏ toàn bộ đường dẫn cứng `D:\projects\pascal\blaise\...`. |
+| 16 unit stdlib tự viết → `libs/stdlib_ext/src/` | Tách `cli.args`, `config.env`, `config.ini`, `data.binary`, `data.csv`, `data.sqlite`, `encoding.hex`, `encoding.url`, `log.logger`, `net.tls.schannel`, `sync.threadpool`, `text.html`, `text.template`, `time.stopwatch`, `win32.paths`, `win32.registry` khỏi `blaise-master/stdlib/`. |
+| `blaise-master/` → Git submodule | Neo tại commit gốc upstream **`faaf9818`** (`https://github.com/graemeg/blaise.git`), chuẩn hóa LF, commit toàn bộ **51 file sửa + 5 file mới** lên nhánh `win64-opt` (`2c4eca17`), bật `rerere.enabled=true`, khai báo `.gitmodules`. |
+| Thêm `scripts/win64/sync-upstream-blaise.ps1` | Script 1 lệnh để kiểm tra/merge/rebase bản vá mới từ `upstream/master`. |
+| Sửa đường dẫn sót & tài liệu | Cập nhật `build-release.ps1`, `rebuild-sdk-win64.ps1`, `scripts/git-hooks/pre-commit`, `tools/ide/pascal_ide/build.bat`, `ide.sdk.pas`, `run_pasfmt_tests.ps1`, `libinfo.explain.pas`, `ERROR_CATALOG.md`, `errors.html`, `CODING_STYLE.md`, `LANGUAGE_GUIDE.md`, `scripts/win64/README.md`, `packaging/blaise.cfg`. |
+
+---
+
+## Quy trình bắt buộc khi cập nhật upstream `graemeg/blaise`
+
+Tất cả các lần thao tác và cập nhật sau này **phải tuân thủ nghiêm ngặt** quy tắc và các bước dưới đây:
+
+### A. Quy tắc kiến trúc bắt buộc
+1. **Không thêm script SDK hoặc unit stdlib tự viết vào `blaise-master/`**:
+   - Script build/đóng gói SDK đặt tại `scripts/win64/`.
+   - Unit thư viện mở rộng mới đặt tại `libs/stdlib_ext/src/` (và khai báo trong `scripts/win64/rebuild-sdk-win64.ps1`).
+2. **Cô lập chỉnh sửa trong `blaise-master/`**:
+   - Ưu tiên đặt tính năng mới ở unit riêng (theo mẫu `uLint.pas`, `blaise.codegen.native.x86_64.opt.pas`, `runtime.start.minimal.windows.pas`).
+   - Khi buộc phải sửa file upstream, giữ thay đổi gọn và bọc `{$IFDEF WIN64_ONLY}` khi có thể.
+3. **Giữ chuẩn Git trong submodule `blaise-master/`**:
+   - Giữ `core.autocrlf = false` (dùng **LF** đồng nhất với upstream để không phát sinh conflict giả CRLF/LF).
+   - Giữ `rerere.enabled = true` để tự nhớ cách giải quyết conflict lặp lại.
+   - Không commit trực tiếp lên nhánh `master` của `upstream`; mọi tùy biến chỉ nằm trên nhánh `win64-opt`.
+
+### B. 5 bước bắt buộc mỗi lần đồng bộ upstream
+1. **Xem trước commit mới (chế độ chỉ đọc)**:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\win64\sync-upstream-blaise.ps1 -DryRun
+   ```
+2. **Kiểm tra danh sách file giao nhau (dễ phát sinh conflict)** trước khi merge:
+   ```powershell
+   $ours = git -C blaise-master diff --name-only $(git -C blaise-master merge-base HEAD upstream/master)..HEAD
+   $ups  = git -C blaise-master diff --name-only $(git -C blaise-master merge-base HEAD upstream/master)..upstream/master
+   $ours | Where-Object { $ups -contains $_ } | Sort-Object
+   ```
+3. **Áp dụng đồng bộ** (khuyên dùng **merge** vì tần suất cập nhật cao; chỉ dùng `-Rebase` khi cần giữ chuỗi commit tuyến tính):
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\win64\sync-upstream-blaise.ps1 -Apply
+   # (hoặc thêm -Rebase nếu muốn rebase win64-opt lên đỉnh upstream/master)
+   ```
+   Khi có conflict, giải quyết cẩn thận sao cho **giữ nguyên các tối ưu Win64** (`WIN64_ONLY`, `-Oz`, SSE2 strings, Zero-cost EH, PDB/OPDF, `uLint`) đồng thời tiếp nhận đầy đủ bản vá ngôn ngữ mới từ upstream.
+4. **Cổng kiểm chứng bắt buộc** (không commit con trỏ submodule khi chưa qua cổng này):
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\win64\build-release.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\pasfmt\tests\run_pasfmt_tests.ps1
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\build\release\pascal-win64\tests\run_tests.ps1 -SkipUpstream -SkipCompiler
+   ```
+5. **Ghi nhận con trỏ submodule ở repo `blaise2`** (và đẩy lên fork cá nhân nếu đã cấu hình `origin`):
+   ```powershell
+   git add blaise-master
+   git commit -m "chore(compiler): sync upstream blaise fixes"
+   # Tùy chọn nếu đã có remote 'origin' (fork riêng trên GitHub):
+   # git -C blaise-master push origin win64-opt
+   ```

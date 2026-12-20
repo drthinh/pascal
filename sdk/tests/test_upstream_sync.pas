@@ -12,7 +12,10 @@ uses
   IO.Files,
   IO.Channels,
   Sync.Atomics,
-  Security.Crypto;
+  Security.Crypto,
+  Security.Random,
+  Security.Kdf,
+  Security.Gcm;
 
 type
   TWeakTarget = class
@@ -134,6 +137,30 @@ begin
   WriteLn('[PASS] Security.Crypto');
 end;
 
+procedure TestUpstreamSecurityStack;
+var
+  Key, Nonce, Salt, Derived, Plain, Sealed, Opened: string;
+  G: TAesGcm;
+begin
+  Key := Security.Random.RandomBytes(32);
+  Nonce := Security.Random.RandomBytes(12);
+  Salt := Security.Random.RandomBytes(16);
+  AssertTrue(Length(Key) = 32, 'Security.Random 32-byte key');
+  Derived := Security.Kdf.Hkdf(TSha256Digest, Salt, Key, 'blaise2-test', 32);
+  AssertTrue(Length(Derived) = 32, 'Security.Kdf Hkdf 32-byte output');
+  Plain := 'Authenticated Win64 payload';
+  G := TAesGcm.Create(Derived);
+  try
+    Sealed := G.Seal(Nonce, 'hdr', Plain);
+    AssertTrue(G.Open(Nonce, 'hdr', Sealed, Opened), 'Security.Gcm Open valid');
+    AssertTrue(Opened = Plain, 'Security.Gcm plaintext roundtrip');
+    AssertTrue(not G.Open(Nonce, 'bad', Sealed, Opened), 'Security.Gcm reject bad AAD');
+  finally
+    G.Free();
+  end;
+  WriteLn('[PASS] Security.{Random, Kdf, Gcm}');
+end;
+
 procedure TestWeakRefs;
 var
   Holder: TWeakHolder;
@@ -156,6 +183,7 @@ begin
   TestIOChannels();
   TestSyncAtomics();
   TestSecurityCrypto();
+  TestUpstreamSecurityStack();
   TestWeakRefs();
   WriteLn('[test_upstream_sync] ALL CHECKS PASSED (0 errors).');
 end.

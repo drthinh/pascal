@@ -29,26 +29,27 @@ Tài liệu này ghi nhận từng đợt đồng bộ từ `https://github.com/
   - `rtl.platform.abi.pas`: giữ trả trực tiếp `Pointer(_Plat_...(..))` (không gọi `_StringDisown`) trên 7 wrapper `_Plat_*` vì trên nhánh `win64-opt` cả 7 built-in đều trả `count=1` trực tiếp; đồng thời làm phẳng 8 hàm `Fs*` (`_Plat_FsOpen`..`_Plat_FsSyncDir`) để `IO.Channels` không dereference `GRtlPlatform = nil` (`97926312`).
   - `uUnitInterfaceIO.pas`: nâng `IFACE_VERSION = 46`.
 
-### 2. Tính năng Stdlib đã tiếp nhận & đóng gói vào `libstdlib.a` (77 unit)
+### 2. Tính năng Stdlib đã tiếp nhận & đóng gói vào `libstdlib.a` (106 unit)
 - [x] `IO.Channels` — File I/O theo offset tường minh (`ReadAt`, `WriteAt`, `ReadFullyAt`, `Truncate`, `Sync`, `TryLock`/`Unlock`).
 - [x] `Sync.Atomics` — Kiểu nguyên tử chuẩn C11 (`TAtomicInt32`, `TAtomicInt64`, `TAtomicPointer`, `TMemoryOrder`, `AtomicFence`). *Bắt buộc vì `async.deque.pas` phụ thuộc.*
 - [x] `Security.Crypto` — Nâng cấp `THmac` (xóa key khi hủy), `Sha384`/`Sha384Hex`, `HmacSha384`/`HmacSha384Hex`, `HmacSha512`/`HmacSha512Hex` (đã bỏ bản `HmacSha512` trùng cũ).
 - [x] `Net.Tls.Provider` — Chuyển `TTlsConn`/`TTlsContext` thành lớp cơ sở trừu tượng; đã cập nhật `libs/stdlib_ext/src/net.tls.schannel.pas` dùng `inherited Create(...)`.
+- [x] `Net.Tls.Blaise` (TLS thuần Pascal).
+- [x] `Security.Aes`, `Security.Gcm`, `Security.ChaCha`, `Security.Xts`.
+- [x] `Security.BigInt`, `Security.Asn1`, `Security.Ecdsa`, `Security.Ed25519`, `Security.X25519`, `Security.Rsa`, `Security.PrivateKey`.
+- [x] `Security.Kdf`, `Security.Random`, `Security.SaslPrep`, `Security.SaslPrep.Tables`, `Security.Scram`.
+- [x] `Security.Tls13.{Record, KeySchedule, Handshake, Engine, Client, Server}`.
+- [x] `Security.X509`, `Security.X509.Signatures`, `Security.X509.Verify`, `Security.X509.Trust`, `Security.X509.Trust.Windows`, `Security.X509.Trust.System`.
 - [x] Các bản sửa async/fiber/reactor (cancellation, single-worker fairness, task group, deadline) & HTTP/1.0/1.1/WebSocket.
 
-### 3. Unit mới từ upstream ĐÃ CÓ trong `blaise-master/stdlib/` nhưng CHƯA đóng gói vào `libstdlib.a`
-Danh sách này được ghi nhận để biết sẵn (hoãn lại nhằm giữ `libstdlib.a` gọn và tránh phình SDK khi chưa cần dùng):
-- [ ] `Net.Tls.Blaise` (TLS thuần Pascal)
-- [ ] `Security.Aes`, `Security.Gcm`, `Security.ChaCha`, `Security.Xts`
-- [ ] `Security.BigInt`, `Security.Asn1`, `Security.Ecdsa`, `Security.Ed25519`, `Security.X25519`, `Security.Rsa`, `Security.PrivateKey`
-- [ ] `Security.Kdf`, `Security.Random`, `Security.SaslPrep`, `Security.SaslPrep.Tables`, `Security.Scram`
-- [ ] `Security.Tls13.{Client, Engine, Handshake, KeySchedule, Record, Server}`
-- [ ] `Security.X509`, `Security.X509.Signatures`, `Security.X509.Verify`, `Security.X509.Trust*`
-
-Khi dự án cần bất kỳ unit nào ở trên, chỉ cần thêm tên unit vào `$StdUnits` trong `scripts/win64/rebuild-sdk-win64.ps1`, kiểm tra build Win64, bổ sung test vào `sdk/tests/test_upstream_sync.pas` và tích chọn `[x]` tại đây.
+### 3. Unit loại trừ có chủ đích trên Windows x64
+Chỉ loại 3 unit trust store đặc thù hệ điều hành khác (không liên quan Win64):
+- `Security.X509.Trust.Linux`
+- `Security.X509.Trust.MacOS`
+- `Security.X509.Trust.FreeBSD`
 
 ### 4. Kiểm thử & Minh họa
-- [x] `sdk/tests/test_upstream_sync.pas` — Kiểm thử `IO.Channels`, `Sync.Atomics`, `Security.Crypto` (`Sha384Hex`, `HmacSha384Hex`, `HmacSha512Hex`, `THmac`), và `[Weak]` zero-on-release (0 lỗi `-O2`, 0 leak `--debug`).
+- [x] `sdk/tests/test_upstream_sync.pas` — Kiểm thử `IO.Channels`, `Sync.Atomics`, `Security.Crypto` (`Sha384Hex`, `HmacSha384Hex`, `HmacSha512Hex`, `THmac`), `Security.Random`, `Security.Kdf`, `Security.Gcm` (`TAesGcm` Seal/Open + tamper check), và `[Weak]` zero-on-release (0 lỗi `-O2`, 0 leak `--debug`).
 - [x] `sdk/tests/test_suite.pas` & `sdk/tests/gui_stress.pas` — 0 lỗi, 0 leak.
 - [x] `tools/pasfmt/tests/run_pasfmt_tests.ps1` — 36/36 PASS.
 - [ ] *(Tùy chọn)* Thêm example GUI/CLI minh họa `IO.Channels` + `Sync.Atomics` trong `sdk/examples/` nếu cần hướng dẫn người dùng cuối.

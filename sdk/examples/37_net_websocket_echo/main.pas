@@ -91,7 +91,7 @@ begin
   Key := '';
   while (P <= Length(Head)) and (Head[P] <> #13) and (Head[P] <> #10) do
   begin
-    Key := Key + Head[P];
+    Key := Key + Chr(Byte(Head[P]));
     P := P + 1;
   end;
   Key := Trim(Key);

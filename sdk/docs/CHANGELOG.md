@@ -1,0 +1,44 @@
+# Nhật ký Thay đổi Dự án (`CHANGELOG`)
+
+| Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
+|---|---|---|---|---|
+| **CHG-001** | `v1.0` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+
+Mọi mốc thay đổi chính của kho **`blaise2`** được đánh số tuần tự theo mẫu **`CHG-YYYY-NNN`**, gắn kèm mã commit và kết quả kiểm chứng thực tế.
+
+---
+
+## Bảng tóm tắt
+
+| Mã thay đổi | Ngày | Commit | Phạm vi chính | Kiểm chứng |
+|---|---|---|---|---|
+| **CHG-2026-009** | `2026-12-20` | *(hiện tại)* | Mở rộng bắt lỗi phần cứng (re-entrancy guard, `EIntOverflow`/`EMathError`/`EExternalException`, GUI error log); nâng cấp tab **Tệp & Đĩa** kiểu Windows Task Manager (biểu đồ tốc độ Đọc/Ghi + IOPS + Active % + Uptime, biểu đồ dung lượng dạng stacked bar); đồng bộ nút chỉ dùng icon (`TIconButton` 24×24) trên cả 6 tab; chuyển tìm khóa tệp về tab Tiến Trình; lập hệ thống tài liệu đánh số (`IDX-001`, `CHG-001`) | `SDK_REBUILD_OK`, `test_delphi2010_and_faults`, `10_task_manager --test`, `test_suite`, `gui_stress` |
+| **CHG-2026-008** | `2026-12-20` | `6b1d783` / `448bc849` | Triển khai bảo vệ crash 3 tầng (`EAccessViolation` + VEH trampoline + `WinControlWndProc` `try..except`); thêm **24 unit clean-room Delphi 2010+** (`libdelphi.a` 43 → **67 unit**); nâng cấp `10_task_manager` (nút `38×34`, sửa pin-to-top, thêm Group, thêm cột Uptime, sửa `FindFileLocks`, song ngữ EN/VI, đổi `"Blaise Pascal"`) | `SDK_REBUILD_OK`, `test_delphi2010_and_faults` 44/44 (`-O2` & `--debug`), `pbuild test`, `test_suite`, `gui_stress` |
+| **CHG-2026-007** | `2026-12-20` | `5b8c737` | Gỡ tab System rời rạc → thẻ tổng quan 3 cột trong tab Performance; thiết kế lại hộp thoại About (`TAboutDialog`); bổ sung Mục 5 (lộ trình Delphi 2010) & Mục 6 (phân tích crash `0xC0000005`) vào `DOC-006` | `pbuild test --force`, `pre-commit` PASS |
+| **CHG-2026-006** | `2026-12-19` | `91cf652` | Sửa crash tab Network (`Fn := TGetExtendedTcpTableFn(PFn)`), sửa thứ tự byte cổng TCP, tải 14 MIT Tabler Icons, thêm `RefreshUI()` tại chỗ EN/VI | `pbuild test --force` PASS |
+| **CHG-2026-005** | `2026-12-19` | `d7c36fd` | Dọn lint `LINT-004`/`LINT-009` trong `stdlib_ext`; tối ưu `_ClassRelease` single-thread & stack UTF-16 `WideZBuf`; sửa ví dụ `37`/`41`, thêm ví dụ `43`/`44` | `run_tests.ps1` 9/9 PASS, `test_upstream_sync` 0 leak |
+| **CHG-2026-004** | `2026-12-19` | `48c97e3` | Đóng gói 29 unit `Security`/`TLS 1.3`/`X.509` từ upstream vào `libstdlib.a` (nâng lên **106 unit**) | `SDK_REBUILD_OK`, `test_suite` 0 leak |
+| **CHG-2026-003** | `2026-12-19` | `c0fb7e4` | Dọn `build/` thành `build/{seed,release,tmp}`; đóng gói `blaise-guard.exe` & `pbuild lint --full`; làm phẳng 8 helper `_Plat_Fs*`; tạo `LOG-001` & `test_upstream_sync.pas` | `test_upstream_sync` 0 leak |
+| **CHG-2026-002** | `2026-12-19` | `6f95c75` | Merge 168 commit upstream `graemeg/blaise` (`faaf9818` → `3624e9d8`) vào `blaise-master` (`win64-opt`), nâng `IFACE_VERSION = 46`, xử lý 13 conflict | `build-release` + `pasfmt` 36/36 + `test_suite` / `gui_stress` 0 leak |
+| **CHG-2026-001** | `2026-12-18` | `1b9ceb2` / `9d4c92b` / `3467dce` | Tái cấu trúc `blaise2`, chuyển `blaise-master` thành Git submodule (`win64-opt`), thêm `sync-upstream-blaise.ps1`, dọn `libs/` (`ui2d`, `delphi`, `stdlib_ext`), ghi quy trình `OPS-001` | `build-release` + `test_suite` 0 leak |
+
+---
+
+## Chi tiết `CHG-2026-009` (`2026-12-20`)
+
+### 1. Mở rộng bắt lỗi ứng dụng (`runtime` + `stdlib` + `gui`)
+- **`runtime.exc.pas`**: thêm cờ `threadvar g_in_hw_fault`, hàm `_TryEnterHwFault` / `_LeaveHwFault` chống đệ quy lỗi phần cứng, reset `g_in_hw_fault := 0` trong `_Raise` trước `_blaise_longjmp`.
+- **`sysutils.pas`**: thêm lớp ngoại lệ `EIntOverflow`, `EMathError`, `EExternalException`; ánh xạ đủ các mã `$C0000005`, `$C0000094`, `$C0000095`, `$C000008C`, `$C000008D..$C0000093`, `$C000001D`.
+- **`runtime.start.windows.pas`**: kiểm tra `_TryEnterHwFault() <> 0` trước khi chuyển hướng `CONTEXT^.Rip` sang `_HardwareFaultTrampoline`.
+- **`gui.forms.pas`**: thêm `AppendGuiErrorLog` ghi log có dấu thời gian ra `%TEMP%\blaise_gui_errors.log` trong `TApplication.HandleException` (bọc `try..except` an toàn, không bao giờ ném lỗi thứ cấp).
+
+### 2. Nâng cấp `sdk/examples/10_task_manager`
+- Tải thêm **9 MIT Tabler Icons** (`114..122` trong `app.rc`: Play, Stop, Restart, Up, Browse, Scan, Delete, Rename, Move).
+- Tách `TIconButton` + `MakeIconBtn` sang `task_ui.pas` dùng chung cho mọi tab; toàn bộ nút trên cả 6 tab chuyển sang **icon-only (`38×34`, icon 24×24)** kèm tooltip song ngữ EN/VI.
+- Mở rộng `task_winapi.pas` trả về `TDiskIoSnapshot` (Read KB/s, Write KB/s, Read IOPS, Write IOPS).
+- Thiết kế lại `task_disk.pas` giống tab Disk của Windows Task Manager: biểu đồ tốc độ Đọc/Ghi 60s + IOPS + Active % + Uptime; biểu đồ dung lượng dạng **horizontal stacked bar** Top-6 + Khác kèm chú giải; bỏ panel khóa tệp khỏi tab Đĩa và giao việc tìm/kết thúc tiến trình giữ tệp cho nút tìm khóa trên tab **Tiến Trình** (hỗ trợ chọn file bất kỳ qua `TOpenDialog` và xác nhận kết thúc tiến trình giữ tệp).
+
+### 3. Hệ thống tài liệu đánh số khoa học
+- Tạo [DOCS_INDEX.md](DOCS_INDEX.md) (**`IDX-001`**) và [CHANGELOG.md](CHANGELOG.md) (**`CHG-001`**).
+- Gắn bảng kiểm soát tài liệu chuẩn cho **`OPS-001`** (`PROJECT_RESTRUCTURE.md`), **`LOG-001`** (`UPSTREAM_SYNC_LOG.md`) và **`DOC-006`** (`DELPHI_MIGRATION_GUIDE.md`).
+- Bổ sung ghi chú bản quyền clean-room (phân biệt tên API/interface công khai vs mã nguồn có bản quyền) vào **`DOC-006`**.

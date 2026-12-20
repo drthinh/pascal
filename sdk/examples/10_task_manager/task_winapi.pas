@@ -170,6 +170,10 @@ type
     PrivateKB: UInt64;
     WorkingSetKB: UInt64;
     IoTotalBytes: UInt64;
+    IoReadBytes: UInt64;
+    IoWriteBytes: UInt64;
+    IoReadOps: UInt64;
+    IoWriteOps: UInt64;
     IoRateKBps: UInt64;
     ProcTime100Ns: UInt64;
     UptimeSec: UInt64;
@@ -299,9 +303,18 @@ function FormatUptime(ASec: UInt64): string;
 function StrContainsCaseInsensitive(const AHays, ANeedle: string): Boolean;
 procedure ReadCpuHwInfo(out ABrand: string; out AFreqMHz: UInt32);
 
+type
+  TDiskIoSnapshot = record
+    TotalKBps: UInt64;
+    ReadKBps: UInt64;
+    WriteKBps: UInt64;
+    ReadOpsPerSec: UInt64;
+    WriteOpsPerSec: UInt64;
+  end;
+
 procedure CollectSystemSnapshot(var ACpuState: TCpuSampleState; out ASnap: TSysSnapshot);
 procedure CollectProcessList(const APrevList: TProcList; const ASuspendedPids: array of UInt32;
-  ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ATotalIoKBps: UInt64);
+  ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ADiskIo: TDiskIoSnapshot);
 procedure SortProcesses(var AList: TProcList; ASortCol: Int32; AAscending: Boolean;
   const APinnedPids: array of UInt32; AGroupByKind: Boolean);
 function TerminatePid(APid: UInt32): Boolean;
@@ -711,7 +724,7 @@ begin
 end;
 
 function FindPrevProc(const APrevList: TProcList; APid: UInt32;
-  out APrevTime, APrevIo: UInt64): Boolean;
+  out APrevTime, APrevIo, APrevRead, APrevWrite, APrevROps, APrevWOps: UInt64): Boolean;
 var
   I: Int;
 begin
@@ -720,10 +733,18 @@ begin
   begin
     APrevTime := APrevList[I].ProcTime100Ns;
     APrevIo := APrevList[I].IoTotalBytes;
+    APrevRead := APrevList[I].IoReadBytes;
+    APrevWrite := APrevList[I].IoWriteBytes;
+    APrevROps := APrevList[I].IoReadOps;
+    APrevWOps := APrevList[I].IoWriteOps;
     Exit(True);
   end;
   APrevTime := 0;
   APrevIo := 0;
+  APrevRead := 0;
+  APrevWrite := 0;
+  APrevROps := 0;
+  APrevWOps := 0;
   Result := False;
 end;
 
@@ -762,7 +783,7 @@ procedure GetSystemTimeAsFileTimeWin(ALpFt: Pointer); cdecl;
 external 'kernel32' name 'GetSystemTimeAsFileTime';
 
 procedure CollectProcessList(const APrevList: TProcList; const ASuspendedPids: array of UInt32;
-  ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ATotalIoKBps: UInt64);
+  ASysDelta100Ns, ADeltaMs: UInt64; out AOutList: TProcList; out ADiskIo: TDiskIoSnapshot);
 var
   HSnap, HProc: Pointer;
   Pe: TProcessEntry32W;
@@ -775,10 +796,14 @@ var
   WowFlag: Int32;
   Cnt, Cap, Ok: Int;
   Item: TProcInfo;
-  PrevT, PrevIo, CurT, DT, DIo, RateKB: UInt64;
+  PrevT, PrevIo, PrevR, PrevW, PrevROps, PrevWOps, CurT, DT, DIo, RateKB: UInt64;
 begin
   SetLength(AOutList, 0);
-  ATotalIoKBps := 0;
+  ADiskIo.TotalKBps := 0;
+  ADiskIo.ReadKBps := 0;
+  ADiskIo.WriteKBps := 0;
+  ADiskIo.ReadOpsPerSec := 0;
+  ADiskIo.WriteOpsPerSec := 0;
   GetSystemTimeAsFileTimeWin(@FtNow);
   NowU64 := FileTimeToU64(FtNow);
   HSnap := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -801,6 +826,10 @@ begin
       Item.PrivateKB := 0;
       Item.WorkingSetKB := 0;
       Item.IoTotalBytes := 0;
+      Item.IoReadBytes := 0;
+      Item.IoWriteBytes := 0;
+      Item.IoReadOps := 0;
+      Item.IoWriteOps := 0;
       Item.IoRateKBps := 0;
       Item.ProcTime100Ns := 0;
       Item.UptimeSec := 0;
@@ -837,7 +866,13 @@ begin
             if IsWow64Process(HProc, @WowFlag) <> 0 then
               Item.IsWow64 := (WowFlag <> 0);
             if GetProcessIoCounters(HProc, @Io) <> 0 then
+            begin
+              Item.IoReadBytes := Io.ReadTransferCount;
+              Item.IoWriteBytes := Io.WriteTransferCount;
+              Item.IoReadOps := Io.ReadOperationCount;
+              Item.IoWriteOps := Io.WriteOperationCount;
               Item.IoTotalBytes := Io.ReadTransferCount + Io.WriteTransferCount;
+            end;
 
             if GetProcessTimes(HProc, @FtC, @FtE, @FtK, @FtU) <> 0 then
             begin
@@ -849,7 +884,7 @@ begin
               end;
               CurT := FileTimeToU64(FtK) + FileTimeToU64(FtU);
               Item.ProcTime100Ns := CurT;
-              if FindPrevProc(APrevList, Item.Pid, PrevT, PrevIo) then
+              if FindPrevProc(APrevList, Item.Pid, PrevT, PrevIo, PrevR, PrevW, PrevROps, PrevWOps) then
               begin
                 if (ASysDelta100Ns > 0) and (CurT >= PrevT) then
                 begin
@@ -857,12 +892,23 @@ begin
                   Item.CpuPercentX10 := Int32((DT * 1000) div ASysDelta100Ns);
                   if Item.CpuPercentX10 > 1000 then Item.CpuPercentX10 := 1000;
                 end;
-                if (ADeltaMs > 0) and (Item.IoTotalBytes >= PrevIo) then
+                if ADeltaMs > 0 then
                 begin
-                  DIo := Item.IoTotalBytes - PrevIo;
-                  RateKB := (DIo * 1000) div (ADeltaMs * 1024);
-                  Item.IoRateKBps := RateKB;
-                  ATotalIoKBps := ATotalIoKBps + RateKB;
+                  if Item.IoTotalBytes >= PrevIo then
+                  begin
+                    DIo := Item.IoTotalBytes - PrevIo;
+                    RateKB := (DIo * 1000) div (ADeltaMs * 1024);
+                    Item.IoRateKBps := RateKB;
+                    ADiskIo.TotalKBps := ADiskIo.TotalKBps + RateKB;
+                  end;
+                  if Item.IoReadBytes >= PrevR then
+                    ADiskIo.ReadKBps := ADiskIo.ReadKBps + ((Item.IoReadBytes - PrevR) * 1000) div (ADeltaMs * 1024);
+                  if Item.IoWriteBytes >= PrevW then
+                    ADiskIo.WriteKBps := ADiskIo.WriteKBps + ((Item.IoWriteBytes - PrevW) * 1000) div (ADeltaMs * 1024);
+                  if Item.IoReadOps >= PrevROps then
+                    ADiskIo.ReadOpsPerSec := ADiskIo.ReadOpsPerSec + ((Item.IoReadOps - PrevROps) * 1000) div ADeltaMs;
+                  if Item.IoWriteOps >= PrevWOps then
+                    ADiskIo.WriteOpsPerSec := ADiskIo.WriteOpsPerSec + ((Item.IoWriteOps - PrevWOps) * 1000) div ADeltaMs;
                 end;
               end;
             end;

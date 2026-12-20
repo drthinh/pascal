@@ -37,6 +37,7 @@ uses
   gui.shell,
   gui,
   task_lang,
+  task_ui,
   task_net,
   task_disk,
   task_winapi;
@@ -54,131 +55,6 @@ function GetFocus(): Pointer; cdecl;
 external 'user32' name 'GetFocus';
 function DrawMenuBar(AHwnd: Pointer): Int32; cdecl;
 external 'user32' name 'DrawMenuBar';
-function DestroyIcon(AHIcon: Pointer): Int32; cdecl;
-external 'user32' name 'DestroyIcon';
-
-const
-  BM_SETIMAGE = $00F7;
-  IMAGE_ICON = 1;
-  ILD_NORMAL = $00000000;
-  BS_ICON = $00000040;
-  BS_PUSHBUTTON = $00000000;
-
-type
-  { IconButton: TButton with BS_ICON style + crisp 24x24 resource HICON + Hint tooltip }
-  TIconButton = class (TButton)
-  private
-    FImageList: TImageList;
-    FImageIndex: Int32;
-    FIconResId: UInt16;
-    FIconHandle: Pointer;
-    FOwnsIcon: Boolean;
-    procedure SetImageList(AValue: TImageList);
-    procedure SetImageIndex(AValue: Int32);
-    procedure SetIconResId(AValue: UInt16);
-    procedure ReleaseOwnIcon;
-    procedure UpdateImage;
-  public
-    constructor Create(AOwner: TComponent); override;
-    destructor Destroy; override;
-    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
-      var AParentHwnd: Pointer); override;
-    procedure AfterCreateHandle; override;
-    property ImageList: TImageList read FImageList write SetImageList;
-    property ImageIndex: Int32 read FImageIndex write SetImageIndex;
-    property IconResId: UInt16 read FIconResId write SetIconResId;
-  end;
-
-constructor TIconButton.Create(AOwner: TComponent);
-begin
-  inherited Create(AOwner);
-  FImageIndex := -1;
-  FIconResId := 0;
-  FIconHandle := nil;
-  FOwnsIcon := False;
-  Width := 38;
-  Height := 34;
-end;
-
-destructor TIconButton.Destroy;
-begin
-  ReleaseOwnIcon();
-  inherited Destroy();
-end;
-
-procedure TIconButton.ReleaseOwnIcon;
-begin
-  if FOwnsIcon and (FIconHandle <> nil) then
-    DestroyIcon(FIconHandle);
-  FIconHandle := nil;
-  FOwnsIcon := False;
-end;
-
-procedure TIconButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
-  var AParentHwnd: Pointer);
-begin
-  inherited GetWindowParams(AClassName, AExStyle, AStyle, AParentHwnd);
-  { Replace BS_PUSHBUTTON with BS_ICON so Windows draws the HICON from BM_SETIMAGE }
-  AStyle := AStyle and (not UInt64(BS_PUSHBUTTON)) or UInt64(BS_ICON);
-end;
-
-procedure TIconButton.AfterCreateHandle;
-begin
-  inherited AfterCreateHandle();
-  UpdateImage();
-end;
-
-procedure TIconButton.SetImageList(AValue: TImageList);
-begin
-  FImageList := AValue;
-  UpdateImage();
-end;
-
-procedure TIconButton.SetImageIndex(AValue: Int32);
-begin
-  FImageIndex := AValue;
-  UpdateImage();
-end;
-
-procedure TIconButton.SetIconResId(AValue: UInt16);
-begin
-  if FIconResId = AValue then Exit;
-  FIconResId := AValue;
-  ReleaseOwnIcon();
-  UpdateImage();
-end;
-
-function ImageList_GetIcon(Himl: Pointer; I: Int32; Flags: UInt32): Pointer; cdecl;
-external 'comctl32' name 'ImageList_GetIcon';
-
-procedure TIconButton.UpdateImage;
-var
-  HMod, HIcon: Pointer;
-begin
-  if HandleNeeded() = nil then Exit;
-  if FIconResId <> 0 then
-  begin
-    if FIconHandle = nil then
-    begin
-      HMod := GetModuleHandleW(nil);
-      FIconHandle := LoadImageW(HMod, Pointer(UInt64(FIconResId)), IMAGE_ICON, 24, 24, 0);
-      if FIconHandle <> nil then
-        FOwnsIcon := True
-      else
-      begin
-        FIconHandle := LoadIconW(nil, UInt64(IDI_APPLICATION));
-        FOwnsIcon := False;
-      end;
-    end;
-    SendMessageW(HandleNeeded(), BM_SETIMAGE, UInt64(IMAGE_ICON), Int64(FIconHandle));
-    Exit;
-  end;
-  if (FImageList <> nil) and (FImageIndex >= 0) then
-  begin
-    HIcon := ImageList_GetIcon(FImageList.Handle, FImageIndex, ILD_NORMAL);
-    SendMessageW(HandleNeeded(), BM_SETIMAGE, UInt64(IMAGE_ICON), Int64(HIcon));
-  end;
-end;
 
 type
   TShownProcRow = record
@@ -261,7 +137,7 @@ type
     FLblSvcSearch: TLabel;
     FEdtSvcFilter: TEdit;
     FChkRunningOnly: TCheckBox;
-    FBtnSvcStart, FBtnSvcStop, FBtnSvcRestart, FBtnRefreshSvc: TButton;
+    FBtnSvcStart, FBtnSvcStop, FBtnSvcRestart, FBtnRefreshSvc: TIconButton;
     FLvServices: TListView;
     FSvcCache: TServiceList;
     FShownSvcNames: array of string;
@@ -270,7 +146,7 @@ type
     { Tab 5: Startup (Lazy-loaded) }
     FStartupBar: TPanel;
     FLblStartupHead: TLabel;
-    FBtnStartupLoc, FBtnStartupReload: TButton;
+    FBtnStartupLoc, FBtnStartupReload: TIconButton;
     FLvStartup: TListView;
     FStartupCache: TStartupList;
     FStartupLoaded: Boolean;
@@ -377,29 +253,7 @@ type
     function RunSelfTest(): Boolean;
   end;
 
-function LoadResIconSize(AResId: UInt16; ASize: Int32; out AOwnsHandle: Boolean): Pointer;
-var
-  HMod: Pointer;
-begin
-  HMod := GetModuleHandleW(nil);
-  Result := LoadImageW(HMod, Pointer(UInt64(AResId)), IMAGE_ICON, ASize, ASize, 0);
-  if Result <> nil then
-    AOwnsHandle := True
-  else
-  begin
-    Result := LoadIconW(nil, UInt64(IDI_APPLICATION));
-    AOwnsHandle := False;
-  end;
-end;
-
-function LoadResIcon(AResId: UInt16): Pointer;
-var
-  OwnsDummy: Boolean;
-begin
-  Result := LoadResIconSize(AResId, 16, OwnsDummy);
-end;
-
-{ TAboutDialog }
+  { TAboutDialog }
 
 constructor TAboutDialog.CreateForSnapshot(AOwner: TComponent; const ASnap: TSysSnapshot);
 begin
@@ -454,7 +308,7 @@ begin
   OnKeyDown := nil;
   if FOwnsIcon and (FAppIcon <> nil) then
   begin
-    DestroyIcon(FAppIcon);
+    DestroyIconWin(FAppIcon);
     FAppIcon := nil;
   end;
   inherited Destroy();
@@ -861,10 +715,10 @@ begin
   { Tab 4: Services }
   if FLblSvcSearch <> nil then FLblSvcSearch.Caption := L('Filter:', 'Lọc:');
   if FChkRunningOnly <> nil then FChkRunningOnly.Caption := L('Running Only', 'Chỉ Đang Chạy');
-  if FBtnSvcStart <> nil then FBtnSvcStart.Caption := L('Start', 'Khởi động');
-  if FBtnSvcStop <> nil then FBtnSvcStop.Caption := L('Stop', 'Dừng');
-  if FBtnSvcRestart <> nil then FBtnSvcRestart.Caption := L('Restart', 'Khởi động lại');
-  if FBtnRefreshSvc <> nil then FBtnRefreshSvc.Caption := L('Reload SCM', 'Tải lại SCM');
+  if FBtnSvcStart <> nil then FBtnSvcStart.Hint := L('Start service', 'Khởi động dịch vụ');
+  if FBtnSvcStop <> nil then FBtnSvcStop.Hint := L('Stop service', 'Dừng dịch vụ');
+  if FBtnSvcRestart <> nil then FBtnSvcRestart.Hint := L('Restart service', 'Khởi động lại dịch vụ');
+  if FBtnRefreshSvc <> nil then FBtnRefreshSvc.Hint := L('Reload services (SCM)', 'Tải lại danh sách dịch vụ');
   if FLvServices <> nil then
   begin
     FLvServices.SetColumnCaption(0, L('Service Name', 'Tên Dịch Vụ'));
@@ -877,8 +731,8 @@ begin
   if FLblStartupHead <> nil then
     FLblStartupHead.Caption := L('Windows Startup Entries (HKCU / HKLM Run)',
       'Các mục Khởi động Windows (HKCU / HKLM Run)');
-  if FBtnStartupLoc <> nil then FBtnStartupLoc.Caption := L('Open Location', 'Mở Vị trí');
-  if FBtnStartupReload <> nil then FBtnStartupReload.Caption := L('Reload', 'Tải lại');
+  if FBtnStartupLoc <> nil then FBtnStartupLoc.Hint := L('Open file location', 'Mở vị trí tệp');
+  if FBtnStartupReload <> nil then FBtnStartupReload.Hint := L('Reload startup entries', 'Tải lại mục khởi động');
   if FLvStartup <> nil then
   begin
     FLvStartup.SetColumnCaption(0, L('Entry Name', 'Tên mục'));
@@ -1114,52 +968,29 @@ begin
   FSvcBar := TPanel.Create(Self);
   FSvcBar.Parent := FTabServices;
   FSvcBar.Align := alTop;
-  FSvcBar.Height := 42;
+  FSvcBar.Height := 48;
 
   FLblSvcSearch := TLabel.Create(Self);
   FLblSvcSearch.Parent := FSvcBar;
-  FLblSvcSearch.SetBounds(10, 12, 42, 20);
+  FLblSvcSearch.SetBounds(10, 15, 42, 20);
   FLblSvcSearch.Caption := L('Filter:', 'Lọc:');
 
   FEdtSvcFilter := TEdit.Create(Self);
   FEdtSvcFilter.Parent := FSvcBar;
-  FEdtSvcFilter.SetBounds(54, 8, 175, 24);
+  FEdtSvcFilter.SetBounds(54, 12, 175, 24);
   FEdtSvcFilter.OnChange := @Self.HandleSvcFilterChange;
 
   FChkRunningOnly := TCheckBox.Create(Self);
   FChkRunningOnly.Parent := FSvcBar;
-  FChkRunningOnly.SetBounds(240, 10, 130, 22);
+  FChkRunningOnly.SetBounds(240, 13, 130, 22);
   FChkRunningOnly.Caption := L('Running Only', 'Chỉ Đang Chạy');
   FChkRunningOnly.Checked := True;
   FChkRunningOnly.OnClick := @Self.HandleSvcReloadClick;
 
-  FBtnSvcStart := TButton.Create(Self);
-  FBtnSvcStart.Parent := FSvcBar;
-  FBtnSvcStart.SetBounds(380, 8, 68, 25);
-  FBtnSvcStart.Caption := L('Start', 'Khởi động');
-  FBtnSvcStart.Cursor := crHandPoint;
-  FBtnSvcStart.OnClick := @Self.HandleSvcStartClick;
-
-  FBtnSvcStop := TButton.Create(Self);
-  FBtnSvcStop.Parent := FSvcBar;
-  FBtnSvcStop.SetBounds(454, 8, 68, 25);
-  FBtnSvcStop.Caption := L('Stop', 'Dừng');
-  FBtnSvcStop.Cursor := crHandPoint;
-  FBtnSvcStop.OnClick := @Self.HandleSvcStopClick;
-
-  FBtnSvcRestart := TButton.Create(Self);
-  FBtnSvcRestart.Parent := FSvcBar;
-  FBtnSvcRestart.SetBounds(528, 8, 74, 25);
-  FBtnSvcRestart.Caption := L('Restart', 'Khởi động lại');
-  FBtnSvcRestart.Cursor := crHandPoint;
-  FBtnSvcRestart.OnClick := @Self.HandleSvcRestartClick;
-
-  FBtnRefreshSvc := TButton.Create(Self);
-  FBtnRefreshSvc.Parent := FSvcBar;
-  FBtnRefreshSvc.SetBounds(608, 8, 90, 25);
-  FBtnRefreshSvc.Caption := L('Reload SCM', 'Tải lại SCM');
-  FBtnRefreshSvc.Cursor := crHandPoint;
-  FBtnRefreshSvc.OnClick := @Self.HandleSvcReloadClick;
+  FBtnSvcStart := MakeIconBtn(Self, FSvcBar, 382, 7, 114, L('Start service', 'Khởi động dịch vụ'), @Self.HandleSvcStartClick);
+  FBtnSvcStop := MakeIconBtn(Self, FSvcBar, 426, 7, 115, L('Stop service', 'Dừng dịch vụ'), @Self.HandleSvcStopClick);
+  FBtnSvcRestart := MakeIconBtn(Self, FSvcBar, 470, 7, 116, L('Restart service', 'Khởi động lại dịch vụ'), @Self.HandleSvcRestartClick);
+  FBtnRefreshSvc := MakeIconBtn(Self, FSvcBar, 514, 7, 111, L('Reload services (SCM)', 'Tải lại danh sách dịch vụ'), @Self.HandleSvcReloadClick);
 
   FLvServices := TListView.Create(Self);
   FLvServices.Parent := FTabServices;
@@ -1174,28 +1005,17 @@ begin
 
   FStartupBar := TPanel.Create(Self);
   FStartupBar.Parent := FTabStartup;
-  FStartupBar.SetBounds(12, 8, 560, 34);
+  FStartupBar.SetBounds(12, 8, 560, 48);
 
   FLblStartupHead := TLabel.Create(Self);
   FLblStartupHead.Parent := FStartupBar;
-  FLblStartupHead.SetBounds(4, 8, 300, 20);
+  FLblStartupHead.SetBounds(8, 15, 360, 20);
   FLblStartupHead.Font.Bold := True;
   FLblStartupHead.Caption := L('Windows Startup Entries (HKCU / HKLM Run)',
     'Các mục Khởi động Windows (HKCU / HKLM Run)');
 
-  FBtnStartupLoc := TButton.Create(Self);
-  FBtnStartupLoc.Parent := FStartupBar;
-  FBtnStartupLoc.SetBounds(340, 4, 110, 25);
-  FBtnStartupLoc.Caption := L('Open Location', 'Mở Vị trí');
-  FBtnStartupLoc.Cursor := crHandPoint;
-  FBtnStartupLoc.OnClick := @Self.HandleStartupLocClick;
-
-  FBtnStartupReload := TButton.Create(Self);
-  FBtnStartupReload.Parent := FStartupBar;
-  FBtnStartupReload.SetBounds(456, 4, 84, 25);
-  FBtnStartupReload.Caption := L('Reload', 'Tải lại');
-  FBtnStartupReload.Cursor := crHandPoint;
-  FBtnStartupReload.OnClick := @Self.HandleStartupReloadClick;
+  FBtnStartupLoc := MakeIconBtn(Self, FStartupBar, 380, 7, 109, L('Open file location', 'Mở vị trí tệp'), @Self.HandleStartupLocClick);
+  FBtnStartupReload := MakeIconBtn(Self, FStartupBar, 424, 7, 111, L('Reload startup entries', 'Tải lại mục khởi động'), @Self.HandleStartupReloadClick);
 
   FLvStartup := TListView.Create(Self);
   FLvStartup.Parent := FTabStartup;
@@ -1280,10 +1100,10 @@ begin
   if CH < 300 then CH := 520;
   LeftW := CW - 36;
   if LeftW < 260 then LeftW := 260;
-  FStartupBar.SetBounds(12, 8, LeftW, 34);
-  FBtnStartupReload.SetBounds(LeftW - 86, 4, 84, 25);
-  FBtnStartupLoc.SetBounds(LeftW - 202, 4, 110, 25);
-  FLvStartup.SetBounds(12, 46, LeftW, CH - 58);
+  FStartupBar.SetBounds(12, 8, LeftW, 48);
+  FBtnStartupReload.SetBounds(LeftW - 44, 7, 38, 34);
+  FBtnStartupLoc.SetBounds(LeftW - 88, 7, 38, 34);
+  FLvStartup.SetBounds(12, 60, LeftW, CH - 72);
 end;
 
 procedure TTaskMgrForm.UpdateProcColumnHeaders;
@@ -1468,7 +1288,8 @@ end;
 
 procedure TTaskMgrForm.RefreshTelemetry;
 var
-  NewSysSum, SysDelta, IoKBps: UInt64;
+  NewSysSum, SysDelta: UInt64;
+  DiskIo: TDiskIoSnapshot;
   NewProcs: TProcList;
   SelfWsKB, SelfPrivKB: UInt64;
   ActiveTab: Int32;
@@ -1482,14 +1303,18 @@ begin
   FSysTotalPrev := NewSysSum;
 
   CollectProcessList(FAllProcs, FSuspendedPids, SysDelta, FCpuState.LastDeltaMs,
-    NewProcs, IoKBps);
+    NewProcs, DiskIo);
   FAllProcs := NewProcs;
-  FTotalIoKBps := IoKBps;
-  FSnap.IoTotalKBps := IoKBps;
+  FTotalIoKBps := DiskIo.TotalKBps;
+  FSnap.IoTotalKBps := DiskIo.TotalKBps;
   SortProcesses(FAllProcs, FSortCol, FSortAsc, FPinnedCache, FGroupByKind);
 
+  if FDiskTab <> nil then
+    FDiskTab.PushDiskSample(DiskIo.ReadKBps, DiskIo.WriteKBps,
+      DiskIo.ReadOpsPerSec, DiskIo.WriteOpsPerSec, FSnap.UptimeSec);
+
   PushHistory(FSnap.CpuPercent, FSnap.CpuKernelPercent, FSnap.MemLoadPercent,
-    Int32(IoKBps), Int32(FSnap.NetRecvKBps), Int32(FSnap.NetSendKBps));
+    Int32(DiskIo.TotalKBps), Int32(FSnap.NetRecvKBps), Int32(FSnap.NetSendKBps));
 
   ActiveTab := FTabs.ActivePageIndex;
   if ActiveTab = 0 then
@@ -2483,35 +2308,53 @@ end;
 
 procedure TTaskMgrForm.HandleKillLockClick(Sender: TObject);
 var
-  Pid: UInt32;
-  PName, PPath, Msg: string;
+  Pid, LockPid: UInt32;
+  PName, PPath, TargetPath, Msg: string;
   IsSusp: Boolean;
   Locks: TFileLockList;
+  Dlg: TOpenDialog;
   N, I: Int32;
 begin
   Pid := GetSelectedPid(PName, PPath, IsSusp);
-  if Pid = 0 then
+  TargetPath := PPath;
+  if TargetPath = '' then
   begin
-    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
-      L('Select a process first.', 'Hãy chọn một tiến trình trước.'));
-    Exit;
+    Dlg := TOpenDialog.Create(Self);
+    try
+      Dlg.Title := L('Choose a file to inspect active locks', 'Chọn tệp để kiểm tra tiến trình đang khóa');
+      Dlg.Filter := L('All Files (*.*)|*.*', 'Tất cả tệp (*.*)|*.*');
+      if not Dlg.Execute() then Exit;
+      TargetPath := Dlg.FileName;
+    finally
+      Dlg.Free();
+    end;
   end;
-  if PPath = '' then
-  begin
-    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
-      L('No executable path available for selected process.', 'Không có đường dẫn tệp thực thi cho tiến trình đã chọn.'));
-    Exit;
-  end;
-  N := FindFileLocks(PPath, Locks);
+  if TargetPath = '' then Exit;
+  N := FindFileLocks(TargetPath, Locks);
   if N = 0 then
-    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'),
-      L('No file locks found on "', 'Không phát hiện tiến trình khóa tệp "') + PPath + '".')
+    ShowModalNotice(L('File lock finder', 'Tìm tiến trình giữ tệp'),
+      L('No active lock found on "', 'Không phát hiện tiến trình khóa tệp "') + TargetPath + '".')
   else
   begin
-    Msg := IntToStrTiny(N) + L(' lock(s) found on "', ' tiến trình đang khóa "') + PPath + '":' + #10;
+    Msg := IntToStrTiny(N) + L(' process(es) locking "', ' tiến trình đang giữ "') + TargetPath + '":' + #10;
     for I := 0 to Length(Locks) - 1 do
       Msg := Msg + '- ' + Locks[I].ProcessName + ' (PID ' + IntToStrTiny(Int64(Locks[I].Pid)) + ')' + #10;
-    ShowModalNotice(L('File lock finder', 'Tìm ứng dụng khóa tệp'), Msg);
+    LockPid := Locks[0].Pid;
+    if (LockPid <> 0) and (LockPid <> GetCurrentProcessId()) then
+    begin
+      if MessageDlg(Msg + #10 + L('Terminate first locking process (PID ',
+        'Kết thúc tiến trình khóa đầu tiên (PID ') + IntToStrTiny(Int64(LockPid)) + ')?',
+        mtConfirmation, [mbYes, mbNo]) = mrYes then
+      begin
+        if TerminatePid(LockPid) then
+          RefreshTelemetry()
+        else
+          ShowModalNotice(L('File lock finder', 'Tìm tiến trình giữ tệp'),
+            L('Unable to terminate PID ', 'Không thể kết thúc PID ') + IntToStrTiny(Int64(LockPid)) + '.');
+      end;
+    end
+    else
+      ShowModalNotice(L('File lock finder', 'Tìm tiến trình giữ tệp'), Msg);
   end;
 end;
 
@@ -2583,6 +2426,8 @@ begin
   FTabs.ActivePageIndex := 5;
   EnsureTabDataLoaded(5);
   if (FDiskTab = nil) or (not FDiskTab.Loaded) or (FDiskTab.DriveCount < 1) then Exit(False);
+  if (FDiskTab.PerfChart = nil) or (FDiskTab.StorageChart = nil) then Exit(False);
+  FDiskTab.PushDiskSample(128, 64, 15, 8, FSnap.UptimeSec);
 
   { Verify in-place EN/VI language switching updates all 6 tabs + priority combo }
   SetLang(liEnglish);

@@ -750,6 +750,61 @@ begin
   end;
 end;
 
+function gf_GetTempPathW(ABufLen: UInt32; ABuf: Pointer): UInt32; cdecl;
+external 'kernel32' name 'GetTempPathW';
+function gf_SetFilePointerEx(AHandle: Pointer; ADist: Int64; ANewPos: Pointer; AMethod: UInt32): Int32; cdecl;
+external 'kernel32' name 'SetFilePointerEx';
+procedure gf_GetLocalTime(ASysTime: Pointer); cdecl;
+external 'kernel32' name 'GetLocalTime';
+
+procedure AppendGuiErrorLog(const AMessage: string);
+const
+  LOG_GENERIC_WRITE = $40000000;
+  LOG_FILE_SHARE_READ = $00000001;
+  LOG_OPEN_ALWAYS = 4;
+  LOG_FILE_END = 2;
+var
+  DirBuf: TWideBuf;
+  N: UInt32;
+  LogPath, Line: string;
+  WPath: TWideBuf;
+  H: Pointer;
+  NewPos: Int64;
+  Written: UInt32;
+  ST: array[0..7] of UInt16;
+
+  function TwoD(V: UInt16): string;
+  begin
+    if V < 10 then Result := '0' + IntToStr(Int64(V))
+    else Result := IntToStr(Int64(V));
+  end;
+
+begin
+  try
+    SetLength(DirBuf, 512);
+    N := gf_GetTempPathW(512, @DirBuf[0]);
+    if N = 0 then Exit;
+    LogPath := WideToUtf8(@DirBuf[0], Int(N)) + 'blaise_gui_errors.log';
+    gf_GetLocalTime(@ST[0]);
+    Line := '[' + IntToStr(Int64(ST[0])) + '-' + TwoD(ST[1]) + '-' + TwoD(ST[3]) + ' ' +
+      TwoD(ST[4]) + ':' + TwoD(ST[5]) + ':' + TwoD(ST[6]) + '] ' + AMessage + #13#10;
+    WPath := Utf8ToWide(LogPath);
+    H := CreateFileW(WidePtr(WPath), LOG_GENERIC_WRITE, LOG_FILE_SHARE_READ, nil,
+      LOG_OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
+    if Int64(H) = -1 then Exit;
+    try
+      NewPos := 0;
+      gf_SetFilePointerEx(H, 0, @NewPos, LOG_FILE_END);
+      Written := 0;
+      WriteFile(H, PChar(Line), UInt32(Length(Line)), @Written, nil);
+    finally
+      CloseHandle(H);
+    end;
+  except
+    { Logging must never raise a secondary error }
+  end;
+end;
+
 procedure TApplication.HandleException(ASender: TObject; const AMessage: string);
 var
   I: Int;
@@ -757,6 +812,7 @@ var
   Ev: TExceptionEvent;
   Handled: Boolean;
 begin
+  AppendGuiErrorLog(AMessage);
   Handled := False;
   for I := 0 to Length(FEventSlots) - 1 do
   begin

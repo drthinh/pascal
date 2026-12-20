@@ -14,6 +14,7 @@ uses
   gui.extctrls,
   gui.comctrls,
   gui.dialogs,
+  task_ui,
   task_winapi;
 
 type
@@ -23,8 +24,8 @@ type
     FBar: TPanel;
     FLblFilter: TLabel;
     FEdtFilter: TEdit;
-    FBtnRefresh: TButton;
-    FBtnExport: TButton;
+    FBtnRefresh: TIconButton;
+    FBtnExport: TIconButton;
     FListView: TListView;
     FCache: TNetConnectionList;
     FLoaded: Boolean;
@@ -60,31 +61,20 @@ begin
   FBar := TPanel.Create(nil);
   FBar.Parent := FTabSheet;
   FBar.Align := alTop;
-  FBar.Height := 42;
+  FBar.Height := 48;
 
   FLblFilter := TLabel.Create(nil);
   FLblFilter.Parent := FBar;
-  FLblFilter.SetBounds(10, 12, 42, 20);
+  FLblFilter.SetBounds(10, 15, 42, 20);
   FLblFilter.Caption := L('Filter:', 'Lọc:');
 
   FEdtFilter := TEdit.Create(nil);
   FEdtFilter.Parent := FBar;
-  FEdtFilter.SetBounds(54, 8, 220, 24);
+  FEdtFilter.SetBounds(54, 12, 220, 24);
   FEdtFilter.OnChange := @Self.HandleFilterChange;
 
-  FBtnRefresh := TButton.Create(nil);
-  FBtnRefresh.Parent := FBar;
-  FBtnRefresh.SetBounds(280, 8, 80, 25);
-  FBtnRefresh.Caption := L('Refresh', 'Làm mới');
-  FBtnRefresh.Cursor := crHandPoint;
-  FBtnRefresh.OnClick := @Self.HandleRefreshClick;
-
-  FBtnExport := TButton.Create(nil);
-  FBtnExport.Parent := FBar;
-  FBtnExport.SetBounds(366, 8, 84, 25);
-  FBtnExport.Caption := L('Export CSV', 'Xuất CSV');
-  FBtnExport.Cursor := crHandPoint;
-  FBtnExport.OnClick := @Self.HandleExportClick;
+  FBtnRefresh := MakeIconBtn(nil, FBar, 282, 7, 111, L('Refresh connections', 'Làm mới kết nối'), @Self.HandleRefreshClick);
+  FBtnExport := MakeIconBtn(nil, FBar, 326, 7, 110, L('Export CSV', 'Xuất CSV'), @Self.HandleExportClick);
 
   { ListView }
   FListView := TListView.Create(nil);
@@ -113,8 +103,8 @@ end;
 procedure TNetworkTab.ApplyLanguage;
 begin
   if FLblFilter <> nil then FLblFilter.Caption := L('Filter:', 'Lọc:');
-  if FBtnRefresh <> nil then FBtnRefresh.Caption := L('Refresh', 'Làm mới');
-  if FBtnExport <> nil then FBtnExport.Caption := L('Export CSV', 'Xuất CSV');
+  if FBtnRefresh <> nil then FBtnRefresh.Hint := L('Refresh connections', 'Làm mới kết nối');
+  if FBtnExport <> nil then FBtnExport.Hint := L('Export CSV', 'Xuất CSV');
   if FListView <> nil then
   begin
     FListView.SetColumnCaption(0, L('Local Address', 'Địa chỉ Cục bộ'));

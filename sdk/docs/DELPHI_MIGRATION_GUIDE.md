@@ -1,6 +1,10 @@
-# Cẩm nang Chuyển đổi cho Người dùng Delphi 7 (Migration Guide)
+# Cẩm nang Chuyển đổi cho Người dùng Delphi 7 / Delphi 2010 (Migration Guide)
 
-Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Object Pascal truyền thống** chuyển mã sang **Blaise / `pascal.exe` (Windows x64)** nhanh chóng mà không vướng các lỗi ngữ nghĩa thường gặp.
+| Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
+|---|---|---|---|---|
+| **DOC-006** | `v1.3` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+
+Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Delphi 2010 / Object Pascal truyền thống** chuyển mã sang **Blaise / `pascal.exe` (Windows x64)** nhanh chóng mà không vướng các lỗi ngữ nghĩa thường gặp.
 
 ---
 
@@ -96,7 +100,7 @@ Lưu ý: khi dùng `gui.*` (Clean-Room GUI không phụ thuộc `libstdlib.a` đ
 
 ## 5. Đề xuất mở rộng & tổ chức thư viện theo chuẩn Delphi 2010 (Clean-Room)
 
-> **Nguyên tắc bản quyền (Clean-Room)**: Chỉ giữ sự tương đồng về **tên unit, tên lớp, chữ ký hàm/biến công khai** theo tài liệu đặc tả công khai; **tuyệt đối không sao chép mã nguồn** từ Delphi/Embarcadero.
+> **Nguyên tắc bản quyền (Clean-Room)**: Chỉ giữ sự tương đồng về **tên unit, tên lớp, chữ ký hàm/biến công khai** theo tài liệu đặc tả công khai nhằm phục vụ khả năng tương thích mã nguồn; **tuyệt đối không sao chép mã nguồn** từ Delphi/Embarcadero. Toàn bộ mã trong `libs/delphi/src/` (`IOUtils`, `SyncObjs`, `Clipbrd`, `CheckLst`, `FileCtrl`, `ExtDlgs`, ...) đều được viết mới độc lập trên API Win32/Blaise. Việc dùng tên file/unit tương tự API công khai (như `SysUtils`, `Classes`, `Forms`, `IOUtils`, `SyncObjs` vốn cũng được FreePascal/Lazarus sử dụng) không vi phạm bản quyền mã nguồn, miễn không sao chép implementation hay thương hiệu gây nhầm lẫn.
 
 ### Độ phủ hiện tại
 - **`libdelphi.a` (`libs/delphi/src/`, 67 unit)**: Đã phủ phần cốt lõi của Winapi/System/VCL/Data/Datasnap theo chuẩn Delphi 2010+ gồm 43 unit nền (`Windows`/`Winapi.Windows`, `Types`/`System.Types`, `UITypes`/`System.UITypes`, `IniFiles`/`System.IniFiles`, `Registry`/`System.Win.Registry`, `ShellAPI`/`Winapi.ShellAPI`, `Graphics`/`Vcl.Graphics`, `Controls`/`Vcl.Controls`, `StdCtrls`/`Vcl.StdCtrls`, `Buttons`/`Vcl.Buttons`, `Menus`/`Vcl.Menus`, `ActnList`/`Vcl.ActnList`, `Mask`/`Vcl.Mask`, `Printers`/`Vcl.Printers`, `ExtCtrls`/`Vcl.ExtCtrls`, `ComCtrls`/`Vcl.ComCtrls`, `Grids`/`Vcl.Grids`, `Forms`/`Vcl.Forms`, `Dialogs`/`Vcl.Dialogs`, `Data.DB`, `DBCtrls`/`Vcl.DBCtrls`, `DBGrids`/`Vcl.DBGrids`) **+ 24 unit bổ sung** (`IOUtils`/`System.IOUtils`, `SyncObjs`/`System.SyncObjs`, `Clipbrd`/`Vcl.Clipbrd`, `CheckLst`/`Vcl.CheckLst`, `FileCtrl`/`Vcl.FileCtrl`, `ExtDlgs`/`Vcl.ExtDlgs`, `ImgList`/`Vcl.ImgList`, `ValEdit`/`Vcl.ValEdit`, `DBClient`/`Datasnap.DBClient`, `System.Diagnostics`, `System.RegularExpressions`, `System.NetEncoding`, `System.Hash`, `System.JSON`, `System.Zip`).
@@ -140,8 +144,17 @@ Trong các bản sửa trước (ví dụ lỗi gọi con trỏ hàm `nil` trong
 3. **Startup tối giản (`mode=minimal`, `runtime.start.minimal.windows.pas`) không đăng ký VEH**: nên Windows kết thúc process ngay khi CPU ném lỗi phần cứng.
 4. **Ranh giới callback Win32 `WndProc`**: các sự kiện UI được gọi từ `user32.dll!DispatchMessageW`. Một ngoại lệ Pascal không được bắt bên trong `WndProc` không thể unwind an toàn xuyên qua stack frame C/OS của Windows.
 
-### Chiến lược phòng vệ và khắc phục 3 tầng *(ĐÃ TRIỂN KHAI)*
+### Chiến lược phòng vệ và khắc phục 3 tầng *(ĐÃ TRIỂN KHAI & MỞ RỘNG — `CHG-2026-009`)*
 
 1. **Tầng ứng dụng**: kiểm tra `nil` cho mọi con trỏ lấy từ `GetProcAddress` / `LoadLibraryW` và kiểm tra biên buffer Win32 API (áp dụng trong `task_winapi.pas`, bao gồm `FindFileLocks` sửa đúng `RmRegisterResources`, `UInt32` handle, `TRmProcessInfo` 668 byte và `ERROR_MORE_DATA = 234`).
-2. **Tầng GUI (`gui.controls.pas` / `gui.forms.pas`)**: bọc toàn bộ dispatch sự kiện trong `WinControlWndProc` bằng `try..except`, chuyển tiếp về `SetAppExceptionHook` → `Application.HandleException` (fallback `MessageBoxW`).
-3. **Tầng Runtime (`runtime.exc.pas` / `SysUtils.pas` / `runtime.start.windows.pas`)**: thêm hook `_SetAccessViolationHook` / `_HasAccessViolationHook` / `_Raise_AccessViolation` và lớp `EAccessViolation`; trong `FaultHandler`, khi `$C0000005` hoặc `$C0000094` xảy ra bên trong `try..except` (`_ExcGetTop() <> nil`), điều hướng `CONTEXT^.Rip` sang `_HardwareFaultTrampoline` để ném `EAccessViolation` / `EDivByZero` bắt được (đã kiểm chứng bằng `sdk/tests/test_delphi2010_and_faults.pas` — cả dereference con trỏ `nil`, gọi hàm `nil` và chia `0` đều PASS ở `-O2` và `--debug`). Lưu ý: dùng `mode=release` (không dùng `mode=minimal`) cho ứng dụng cần cơ chế VEH này.
+2. **Tầng GUI (`gui.controls.pas` / `gui.forms.pas`)**: bọc toàn bộ dispatch sự kiện trong `WinControlWndProc` bằng `try..except`, chuyển tiếp về `SetAppExceptionHook` → `Application.HandleException` (fallback `MessageBoxW`), đồng thời ghi log có dấu thời gian ra **`%TEMP%\blaise_gui_errors.log`** (`AppendGuiErrorLog`, không bao giờ ném lỗi thứ cấp).
+3. **Tầng Runtime (`runtime.exc.pas` / `sysutils.pas` / `runtime.start.windows.pas`)**:
+   - Thêm chốt chống đệ quy `threadvar g_in_hw_fault` (`_TryEnterHwFault` / `_LeaveHwFault`, reset trong `_Raise` trước `_blaise_longjmp`).
+   - Mở rộng ánh xạ mã lỗi CPU trong `FaultHandler` → `_HardwareFaultTrampoline` → `RaiseAccessViolation`:
+     - `$C0000005` → `EAccessViolation` (đã kiểm chứng cả dereference con trỏ `nil` lẫn gọi con trỏ hàm `nil`).
+     - `$C0000094` → `EDivByZero`.
+     - `$C0000095` → `EIntOverflow`.
+     - `$C000008C` → `ERangeError`.
+     - `$C000008D..$C0000093` → `EMathError`.
+     - `$C000001D` → `EExternalException`.
+   - Lưu ý: dùng `mode=release` (không dùng `mode=minimal`) cho ứng dụng cần cơ chế VEH này. Riêng `$C00000FD` (Stack Overflow) vẫn để handler ghi stderr và thoát an toàn vì không còn đủ stack để unwind.

@@ -15,6 +15,16 @@
 112 ICON "act_endtree.ico"
 113 ICON "act_endtask.ico"
 
+114 ICON "act_play.ico"
+115 ICON "act_stop.ico"
+116 ICON "act_restart.ico"
+117 ICON "act_up.ico"
+118 ICON "act_browse.ico"
+119 ICON "act_scan.ico"
+120 ICON "act_delete.ico"
+121 ICON "act_rename.ico"
+122 ICON "act_move.ico"
+
 1 VERSIONINFO
 FILEVERSION 1,0,0,0
 PRODUCTVERSION 1,0,0,0

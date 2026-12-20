@@ -1,5 +1,9 @@
 # Ghi nhớ thay đổi cấu trúc thư mục dự án
 
+| Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
+|---|---|---|---|---|
+| **OPS-001** | `v1.1` | `2026-12-20` | Bắt buộc tuân thủ | Nhóm SDK Blaise Win64 |
+
 ## Mục đích
 
 Tổ chức lại cây thư mục gốc của kho `blaise2` để phân chia rõ ràng vai trò các phân hệ: thư viện vào `libs/`, công cụ vào `tools/`, tập lệnh build vào `scripts/`, và bản xuất ra release vào `build/release/`.

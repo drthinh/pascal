@@ -1,5 +1,9 @@
 # Nhật ký đồng bộ upstream `graemeg/blaise`
 
+| Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
+|---|---|---|---|---|
+| **LOG-001** | `v1.2` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+
 Tài liệu này ghi nhận từng đợt đồng bộ từ `https://github.com/graemeg/blaise` vào submodule `blaise-master/` (nhánh `win64-opt`), các tính năng đã tiếp nhận, các unit chưa đóng gói (hoãn lại), và trạng thái test kiểm chứng — nhằm tránh rà soát lặp lại hoặc bỏ sót khi cập nhật các đợt sau.
 
 ## Bảng tổng hợp các đợt đồng bộ

@@ -34,6 +34,7 @@ uses
   gui.shell,
   gui,
   task_lang,
+  task_net,
   task_winapi;
 
 const
@@ -51,9 +52,11 @@ const
   BM_SETIMAGE = $00F7;
   IMAGE_ICON  = 1;
   ILD_NORMAL  = $00000000;
+  BS_ICON     = $00000040;
+  BS_PUSHBUTTON = $00000000;
 
 type
-  { IconButton: TButton with an ImageList icon + Hint tooltip }
+  { IconButton: TButton with BS_ICON style + ImageList icon + Hint tooltip }
   TIconButton = class(TButton)
   private
     FImageList: TImageList;
@@ -63,6 +66,8 @@ type
     procedure UpdateImage;
   public
     constructor Create(AOwner: TComponent); override;
+    procedure GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+      var AParentHwnd: Pointer); override;
     procedure AfterCreateHandle; override;
     property ImageList: TImageList read FImageList write SetImageList;
     property ImageIndex: Int32 read FImageIndex write SetImageIndex;
@@ -72,6 +77,16 @@ constructor TIconButton.Create(AOwner: TComponent);
 begin
   inherited Create(AOwner);
   FImageIndex := -1;
+  Width := 32;
+  Height := 32;
+end;
+
+procedure TIconButton.GetWindowParams(var AClassName: string; var AExStyle, AStyle: UInt32;
+  var AParentHwnd: Pointer);
+begin
+  inherited GetWindowParams(AClassName, AExStyle, AStyle, AParentHwnd);
+  { Replace BS_PUSHBUTTON with BS_ICON so Windows draws the HICON from BM_SETIMAGE }
+  AStyle := AStyle and (not UInt64(BS_PUSHBUTTON)) or UInt64(BS_ICON);
 end;
 
 procedure TIconButton.AfterCreateHandle;
@@ -157,15 +172,8 @@ type
     FPbCpu, FPbMem, FPbIo, FPbNet: TPaintBox;
     FLblCpuHead, FLblMemHead, FLblIoHead, FLblNetHead, FLblPerfStats: TLabel;
 
-    { Tab 3: Network Connections (new) }
-    FNetBar: TPanel;
-    FLblNetFilter: TLabel;
-    FEdtNetFilter: TEdit;
-    FBtnRefreshNet: TButton;
-    FBtnExportNet: TButton;
-    FLvNetConns: TListView;
-    FNetCache: TNetConnectionList;
-    FNetLoaded: Boolean;
+    { Tab 3: Network Connections (isolated unit) }
+    FNetTab: TNetworkTab;
 
     { Tab 4: Services (Lazy-loaded) }
     FSvcBar: TPanel;
@@ -231,7 +239,6 @@ type
       ALine1, AFill1, ALine2, ABorderCol: TColor; const ATitle, ASubtitle: string);
     procedure RefreshTelemetry;
     procedure RefreshProcessListView;
-    procedure RefreshNetworkListView(ARefetch: Boolean);
     procedure RefreshServicesListView(ARefetch: Boolean);
     procedure RefreshStartupListView;
     procedure RefreshSysVle;
@@ -244,7 +251,6 @@ type
     function PinIconFile(APinned: Boolean): string;
     function KindIconFile(AKind: TProcKind): string;
     function ExportProcsCsv(const APath: string): Boolean;
-    function ExportNetCsv(const APath: string): Boolean;
     procedure SetSpeedMode(AIntervalMs: UInt32; APause: Boolean; AActiveItem: TMenuItem);
     procedure ShowModalNotice(const ATitle, AMsg: string);
 
@@ -263,7 +269,6 @@ type
     procedure HandleSetPriClick(Sender: TObject);
     procedure HandleOpenLocClick(Sender: TObject);
     procedure HandleExportClick(Sender: TObject);
-    procedure HandleExportNetClick(Sender: TObject);
     procedure HandleRefreshNow(Sender: TObject);
     procedure HandleTrimMemClick(Sender: TObject);
     procedure HandleSvcFilterChange(Sender: TObject);
@@ -436,7 +441,6 @@ begin
   FServicesLoaded := False;
   FStartupLoaded := False;
   FPinnedLoaded := False;
-  FNetLoaded := False;
   FSysLoaded := False;
 
   BuildMenus();
@@ -474,7 +478,6 @@ begin
   SetLength(FSvcCache, 0);
   SetLength(FShownSvcNames, 0);
   SetLength(FStartupCache, 0);
-  SetLength(FNetCache, 0);
   inherited Destroy();
 end;
 
@@ -551,7 +554,6 @@ begin
   LayoutStartupTab();
   LayoutSysTab();
   { Reset lazy-load flags so newly built tabs get populated on next show }
-  FNetLoaded := False;
   FServicesLoaded := False;
   FStartupLoaded := False;
   FSysLoaded := False;
@@ -782,48 +784,9 @@ begin
   FLblPerfStats.Parent := FTabPerf;
   FLblPerfStats.Caption := L('Collecting system performance telemetry...', 'Đang thu thập thông số hiệu suất hệ thống...');
 
-  { === TAB 3: NETWORK CONNECTIONS (Lazy-loaded) === }
+  { === TAB 3: NETWORK CONNECTIONS (isolated unit) === }
   FTabNet := FTabs.AddPage(L('Network', 'Mạng'));
-
-  FNetBar := TPanel.Create(Self);
-  FNetBar.Parent := FTabNet;
-  FNetBar.Align := alTop;
-  FNetBar.Height := 42;
-
-  FLblNetFilter := TLabel.Create(Self);
-  FLblNetFilter.Parent := FNetBar;
-  FLblNetFilter.SetBounds(10, 12, 42, 20);
-  FLblNetFilter.Caption := L('Filter:', 'Lọc:');
-
-  FEdtNetFilter := TEdit.Create(Self);
-  FEdtNetFilter.Parent := FNetBar;
-  FEdtNetFilter.SetBounds(54, 8, 220, 24);
-  FEdtNetFilter.OnChange := @Self.HandleFilterChange;
-
-  FBtnRefreshNet := TButton.Create(Self);
-  FBtnRefreshNet.Parent := FNetBar;
-  FBtnRefreshNet.SetBounds(280, 8, 80, 25);
-  FBtnRefreshNet.Caption := L('Refresh', 'Làm mới');
-  FBtnRefreshNet.Cursor := crHandPoint;
-  FBtnRefreshNet.OnClick := @Self.HandleRefreshNow;
-
-  FBtnExportNet := TButton.Create(Self);
-  FBtnExportNet.Parent := FNetBar;
-  FBtnExportNet.SetBounds(366, 8, 70, 25);
-  FBtnExportNet.Caption := L('Export CSV', 'Xuất CSV');
-  FBtnExportNet.Cursor := crHandPoint;
-  FBtnExportNet.OnClick := @Self.HandleExportNetClick;
-
-  FLvNetConns := TListView.Create(Self);
-  FLvNetConns.Parent := FTabNet;
-  FLvNetConns.Align := alClient;
-  FLvNetConns.AddColumn(0, L('Local Address', 'Địa chỉ Cục bộ'), 150);
-  FLvNetConns.AddColumn(1, L('Local Port', 'Cổng Cục bộ'), 70);
-  FLvNetConns.AddColumn(2, L('Remote Address', 'Địa chỉ Từ xa'), 150);
-  FLvNetConns.AddColumn(3, L('Remote Port', 'Cổng Từ xa'), 70);
-  FLvNetConns.AddColumn(4, L('State', 'Trạng Thái'), 90);
-  FLvNetConns.AddColumn(5, L('Owning PID', 'PID Chủ sở hữu'), 80);
-  FLvNetConns.AddColumn(6, L('Process', 'Tiến Trình'), 200);
+  FNetTab := TNetworkTab.Create(Self, FTabNet);
 
   { === TAB 4: SERVICES (Lazy-loaded) === }
   FTabServices := FTabs.AddPage(L('Services', 'Dịch Vụ'));
@@ -1247,8 +1210,8 @@ begin
   ActiveTab := FTabs.ActivePageIndex;
   if ActiveTab = 0 then
     RefreshProcessListView()
-  else if ActiveTab = 2 then
-    RefreshNetworkListView(False)
+  else if (ActiveTab = 2) and (FNetTab <> nil) then
+    FNetTab.Refresh(False)
   else if ActiveTab = 1 then
   begin
     FLblCpuHead.Caption := L('CPU: ', 'CPU: ') + IntToStrTiny(FSnap.CpuPercent) + '% (' +
@@ -1440,55 +1403,6 @@ begin
   end;
 end;
 
-procedure TTaskMgrForm.RefreshNetworkListView(ARefetch: Boolean);
-var
-  FilterTxt: string;
-  I, Row, Cap, Cnt: Int32;
-  Match: Boolean;
-  StStr: string;
-begin
-  if ARefetch or (not FNetLoaded) then
-  begin
-    CollectNetworkConnections(FNetCache);
-    FNetLoaded := True;
-  end;
-
-  FilterTxt := Trim(FEdtNetFilter.Text);
-  Cap := Length(FNetCache);
-  if FLvNetConns = nil then Exit;
-  FLvNetConns.BeginUpdate();
-  try
-    FLvNetConns.Clear();
-    Cnt := 0;
-    for I := 0 to Cap - 1 do
-    begin
-      if FilterTxt = '' then
-        Match := True
-      else
-        Match := StrContainsCaseInsensitive(FNetCache[I].ProcessName, FilterTxt) or
-          StrContainsCaseInsensitive(IntToStrTiny(Int64(FNetCache[I].OwningPid)), FilterTxt) or
-          StrContainsCaseInsensitive(FNetCache[I].LocalAddr, FilterTxt) or
-          StrContainsCaseInsensitive(FNetCache[I].RemoteAddr, FilterTxt);
-      if not Match then Continue;
-
-      StStr := TcpStateToStr(FNetCache[I].State);
-      Row := FLvNetConns.AddRow(FNetCache[I].LocalAddr);
-      if Row >= 0 then
-      begin
-        FLvNetConns.SetSubItem(Row, 1, IntToStrTiny(Int64(FNetCache[I].LocalPort)));
-        FLvNetConns.SetSubItem(Row, 2, FNetCache[I].RemoteAddr);
-        FLvNetConns.SetSubItem(Row, 3, IntToStrTiny(Int64(FNetCache[I].RemotePort)));
-        FLvNetConns.SetSubItem(Row, 4, StStr);
-        FLvNetConns.SetSubItem(Row, 5, IntToStrTiny(Int64(FNetCache[I].OwningPid)));
-        FLvNetConns.SetSubItem(Row, 6, FNetCache[I].ProcessName);
-      end;
-      Inc(Cnt);
-    end;
-  finally
-    FLvNetConns.EndUpdate();
-  end;
-end;
-
 procedure TTaskMgrForm.RefreshStartupListView;
 var
   I, Row: Int32;
@@ -1522,11 +1436,8 @@ begin
   end
   else if ATabIdx = 2 then
   begin
-    if not FNetLoaded then
-    begin
-      RefreshNetworkListView(True);
-      _MemTrimCaches();
-    end;
+    if FNetTab <> nil then FNetTab.Refresh(False);
+    _MemTrimCaches();
   end
   else if ATabIdx = 3 then
   begin
@@ -1849,28 +1760,6 @@ begin
   WExe := Utf8ToWide('explorer.exe');
   WArg := Utf8ToWide('/select,"' + PPath + '"');
   ShellExecuteW(HandleNeeded(), WidePtr(WOp), WidePtr(WExe), WidePtr(WArg), nil, SW_SHOWNORMAL);
-end;
-
-procedure TTaskMgrForm.HandleExportNetClick(Sender: TObject);
-var
-  Dlg: TSaveDialog;
-begin
-  Dlg := TSaveDialog.Create(Self);
-  try
-    Dlg.Title := 'Export Network Connections CSV';
-    Dlg.Filter := 'CSV Files (*.csv)|*.csv|All Files (*.*)|*.*';
-    Dlg.DefaultExt := 'csv';
-    Dlg.FileName := 'network_connections.csv';
-    if Dlg.Execute() then
-    begin
-      if ExportNetCsv(Dlg.FileName) then
-        FStatus.SetPanelText(3, 'Network CSV exported OK')
-      else
-        ShowModalNotice('Export', 'Failed to write network CSV file.');
-    end;
-  finally
-    Dlg.Free();
-  end;
 end;
 
 procedure TTaskMgrForm.HandleExportClick(Sender: TObject);
@@ -2222,35 +2111,6 @@ end;
 procedure TTaskMgrForm.HandleSysRefreshClick(Sender: TObject);
 begin
   RefreshSysVle();
-end;
-
-function TTaskMgrForm.ExportNetCsv(const APath: string): Boolean;
-var
-  S: string;
-  I: Int32;
-  WFile: TWideBuf;
-  FH: Pointer;
-  Written: UInt32;
-begin
-  S := 'LocalAddr,LocalPort,RemoteAddr,RemotePort,State,OwningPid,ProcessName' + #13#10;
-  for I := 0 to Length(FNetCache) - 1 do
-    S := S + '"' + FNetCache[I].LocalAddr + '",' +
-      IntToStrTiny(Int64(FNetCache[I].LocalPort)) + ',"' +
-      FNetCache[I].RemoteAddr + '",' +
-      IntToStrTiny(Int64(FNetCache[I].RemotePort)) + ',"' +
-      TcpStateToStr(FNetCache[I].State) + '",' +
-      IntToStrTiny(Int64(FNetCache[I].OwningPid)) + ',"' +
-      FNetCache[I].ProcessName + '"' + #13#10;
-  WFile := Utf8ToWide(APath);
-  FH := CreateFileW(WidePtr(WFile), GENERIC_WRITE, 0, nil,
-    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nil);
-  if Int64(FH) = -1 then Exit(False);
-  try
-    Written := 0;
-    Result := (WriteFile(FH, PChar(S), UInt32(Length(S)), @Written, nil) <> 0);
-  finally
-    CloseHandle(FH);
-  end;
 end;
 
 function TTaskMgrForm.RunSelfTest(): Boolean;

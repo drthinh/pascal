@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $pb = Join-Path $PSScriptRoot '..\bin\pbuild.exe'
 
-foreach ($dir in @('01_hello', '02_generics_stdlib', '05_debug_demo', '31_stdlib_config_cli_log', '32_sync_async_concurrency', '35_debug_workflow_showcase')) {
+foreach ($dir in @('01_hello', '02_generics_stdlib', '05_debug_demo', '31_stdlib_config_cli_log', '32_sync_async_concurrency', '35_debug_workflow_showcase', '37_net_websocket_echo', '38_crypto_hashing', '39_toml_config', '40_xml_document', '41_text_regex', '42_data_csv')) {
   & $pb run (Join-Path $PSScriptRoot "$dir\project.ini")
   if ($LASTEXITCODE -ne 0) { throw "Run failed for $dir" }
 }
@@ -18,4 +18,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Run failed for 07_lib_and_dll\app' }
 & $pb test (Join-Path $PSScriptRoot '08_directives_and_desktop\desktop_app\project.ini')
 if ($LASTEXITCODE -ne 0) { throw 'Test failed for 08_directives_and_desktop\desktop_app' }
 
-Write-Output '[build_all] All 36 examples built and tested successfully.'
+Write-Output '[build_all] All 42 examples built and tested successfully.'

@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "BlaiseGuard configuration for Blaise Windows x64 SDK (blaise2).",
+    "Used by `blaise-guard.exe` and `pbuild lint --full` without modifying",
+    "upstream blaise-master/."
+  ],
+
+  "rules": {
+    "BL-0000": { "enabled": true, "severity": "warning" },
+    "BL-1001": { "enabled": true, "severity": "warning", "params": { "maxLength": 120 } },
+    "BL-1002": { "enabled": true, "severity": "warning", "params": { "maxLines": 180 } },
+    "BL-1003": { "enabled": true, "severity": "warning", "params": { "maxDepth": 6 } },
+    "BL-1004": { "enabled": true, "severity": "warning", "params": { "checkParameters": false } },
+    "BL-1005": { "enabled": true, "severity": "warning" },
+    "BL-1006": { "enabled": true, "severity": "warning" },
+    "BL-2001": { "enabled": true, "severity": "info", "params": { "includeDestroy": true } },
+    "BL-2002": { "enabled": true, "severity": "warning", "params": { "includeSelfReference": false } },
+    "BL-2003": { "enabled": true, "severity": "info" },
+    "BL-2004": { "enabled": true, "severity": "info" },
+    "BL-2005": { "enabled": true, "severity": "warning" },
+    "BL-2006": { "enabled": true, "severity": "info" },
+    "BL-3001": {
+      "enabled": true,
+      "severity": "warning",
+      "params": { "minTokens": 120, "ignoreIdentifierNames": false }
+    },
+    "BL-3002": { "enabled": true, "severity": "warning" }
+  }
+}

@@ -12,17 +12,17 @@ uses
 
 const
   PBUILD_VERSION = '2.3.0';
-  PBUILD_AUTHOR  = 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)';
+  PBUILD_AUTHOR = 'Nguyễn Đức Thịnh (dr.nguyenducthinh@gmail.com)';
   FILE_ATTRIBUTE_DIRECTORY = $10;
   INVALID_HANDLE_VALUE_U64 = UInt64($FFFFFFFFFFFFFFFF);
   STARTF_USESTDHANDLES = $00000100;
-  CREATE_NO_WINDOW     = $08000000;
-  GENERIC_WRITE_ACC    = $40000000;
-  FILE_SHARE_RW        = $00000003;
-  CREATE_ALWAYS_MODE   = 2;
-  FILE_ATTR_NORMAL     = $00000080;
-  WAIT_INFINITE        = $FFFFFFFF;
-  WAIT_FAILED_U32      = $FFFFFFFF;
+  CREATE_NO_WINDOW = $08000000;
+  GENERIC_WRITE_ACC = $40000000;
+  FILE_SHARE_RW = $00000003;
+  CREATE_ALWAYS_MODE = 2;
+  FILE_ATTR_NORMAL = $00000080;
+  WAIT_INFINITE = $FFFFFFFF;
+  WAIT_FAILED_U32 = $FFFFFFFF;
 
 type
   TWin32FileAttrData = record
@@ -94,40 +94,40 @@ type
   TWideBuf = array of UInt16;
 
 function GetModuleFileNameA(AModule: Pointer; ABuf: Pointer; ASize: UInt32): UInt32;
-  external 'kernel32' name 'GetModuleFileNameA';
+external 'kernel32' name 'GetModuleFileNameA';
 function SetConsoleOutputCP(wCodePageID: UInt32): Int32;
-  external 'kernel32' name 'SetConsoleOutputCP';
+external 'kernel32' name 'SetConsoleOutputCP';
 function GetFileAttributesExW(lpFileName: Pointer; fInfoLevelId: Int32;
   lpFileInformation: Pointer): Int32;
-  external 'kernel32' name 'GetFileAttributesExW';
+external 'kernel32' name 'GetFileAttributesExW';
 function FindFirstFileW(lpFileName: Pointer; lpFindFileData: Pointer): Pointer;
-  external 'kernel32' name 'FindFirstFileW';
+external 'kernel32' name 'FindFirstFileW';
 function FindNextFileW(hFindFile: Pointer; lpFindFileData: Pointer): Int32;
-  external 'kernel32' name 'FindNextFileW';
+external 'kernel32' name 'FindNextFileW';
 function FindClose(hFindFile: Pointer): Int32;
-  external 'kernel32' name 'FindClose';
+external 'kernel32' name 'FindClose';
 function CopyFileW(lpExistingFileName, lpNewFileName: Pointer; bFailIfExists: Int32): Int32;
-  external 'kernel32' name 'CopyFileW';
+external 'kernel32' name 'CopyFileW';
 function RemoveDirectoryW(lpPathName: Pointer): Int32;
-  external 'kernel32' name 'RemoveDirectoryW';
+external 'kernel32' name 'RemoveDirectoryW';
 function CreateFileW(lpFileName: Pointer; dwDesiredAccess, dwShareMode: UInt32;
   lpSecurityAttributes: Pointer; dwCreationDisposition, dwFlagsAndAttributes: UInt32;
   hTemplateFile: Pointer): Pointer;
-  external 'kernel32' name 'CreateFileW';
+external 'kernel32' name 'CreateFileW';
 function CreateProcessW(lpApplicationName, lpCommandLine: Pointer;
   lpProcessAttributes, lpThreadAttributes: Pointer; bInheritHandles: Int32;
   dwCreationFlags: UInt32; lpEnvironment, lpCurrentDirectory: Pointer;
   lpStartupInfo, lpProcessInformation: Pointer): Int32;
-  external 'kernel32' name 'CreateProcessW';
+external 'kernel32' name 'CreateProcessW';
 function WaitForMultipleObjects(nCount: UInt32; lpHandles: Pointer; bWaitAll: Int32;
   dwMilliseconds: UInt32): UInt32;
-  external 'kernel32' name 'WaitForMultipleObjects';
+external 'kernel32' name 'WaitForMultipleObjects';
 function GetExitCodeProcess(hProcess: Pointer; lpExitCode: Pointer): Int32;
-  external 'kernel32' name 'GetExitCodeProcess';
+external 'kernel32' name 'GetExitCodeProcess';
 function CloseHandle(hObject: Pointer): Int32;
-  external 'kernel32' name 'CloseHandle';
+external 'kernel32' name 'CloseHandle';
 function GetStdHandle(nStdHandle: UInt32): Pointer;
-  external 'kernel32' name 'GetStdHandle';
+external 'kernel32' name 'GetStdHandle';
 
 type
   TProfileOverride = class
@@ -165,15 +165,15 @@ type
     DebugScript: string;
     TargetName: string;
     Targets: TStringList;
-    ProjType: string;     { 'console' | 'gui' | 'obj' | 'lib' | 'dll' }
-    Optimize: string;     { 'size' | 'none' | 'o0'..'o3' | 'os' | 'oz' }
-    Mode: string;         { '' | 'debug' | 'release' | 'fast' | 'minimal' | 'tiny' }
-    Modes: TStringList;   { simultaneous build modes: modes=minimal;debug }
-    TestMode: string;     { optional mode override used by `pbuild test` }
-    FmtMode: string;      { 'off' | 'check' | 'fix' }
-    LintMode: string;     { 'off' | 'on' | 'strict' }
-    LintOut: string;      { optional report file path }
-    LintDisable: string;  { comma/semi list of disabled rules }
+    ProjType: string; { 'console' | 'gui' | 'obj' | 'lib' | 'dll' }
+    Optimize: string; { 'size' | 'none' | 'o0'..'o3' | 'os' | 'oz' }
+    Mode: string; { '' | 'debug' | 'release' | 'fast' | 'minimal' | 'tiny' }
+    Modes: TStringList; { simultaneous build modes: modes=minimal;debug }
+    TestMode: string; { optional mode override used by `pbuild test` }
+    FmtMode: string; { 'off' | 'check' | 'fix' }
+    LintMode: string; { 'off' | 'on' | 'strict' }
+    LintOut: string; { optional report file path }
+    LintDisable: string; { comma/semi list of disabled rules }
     MaxRoutineLines: Int32;
     LongLine: Int32;
     IconFile: string;
@@ -457,8 +457,8 @@ var
 begin
   Ext := LowerCase(ExtractFileExt(AName));
   Result := (Ext = '.pas') or (Ext = '.inc') or (Ext = '.frm') or
-            (Ext = '.rc') or (Ext = '.res') or (Ext = '.ico') or
-            (Ext = '.xml') or (LowerCase(AName) = 'project.ini');
+    (Ext = '.rc') or (Ext = '.res') or (Ext = '.ico') or
+    (Ext = '.xml') or (LowerCase(AName) = 'project.ini');
 end;
 
 function MaxDirSourceMTime(const ADir: string; AMaxDepth: Int): UInt64;
@@ -483,7 +483,7 @@ begin
       if (FD.DwFileAttributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
       begin
         if (LowName <> 'bin') and (LowName <> '.pbuild-cache') and
-           (LowName <> '_obj_cache') and (LowName <> '.git') then
+          (LowName <> '_obj_cache') and (LowName <> '.git') then
         begin
           T := MaxDirSourceMTime(SubPath, AMaxDepth - 1);
           if T > Result then Result := T;
@@ -1184,7 +1184,7 @@ begin
   end;
   if Idx < 4 then Parts[Idx] := Cur;
   Result := IntToStr(Parts[0]) + ',' + IntToStr(Parts[1]) + ',' +
-            IntToStr(Parts[2]) + ',' + IntToStr(Parts[3]);
+    IntToStr(Parts[2]) + ',' + IntToStr(Parts[3]);
 end;
 
 function RcEscapeStr(const S: string): string;
@@ -1206,7 +1206,7 @@ begin
   AResPath := '';
   Result := 0;
   if (not HasAppMetadata(ACfg)) or
-     ((ACfg.ProjType <> 'gui') and (ACfg.ProjType <> 'console') and (ACfg.ProjType <> 'dll')) then
+    ((ACfg.ProjType <> 'gui') and (ACfg.ProjType <> 'console') and (ACfg.ProjType <> 'dll')) then
     Exit(0);
   RccExe := FindSiblingExe('rcc.exe');
   if not FileExists(RccExe) then Exit(0);
@@ -1437,7 +1437,7 @@ begin
     SL.Add(AEffOpt);
     SL.Add(ACfg.Version + '|' + ACfg.Company + '|' + ACfg.Description + '|' + ACfg.Copyright);
     SL.Add(LowerCase(ACfg.IconFile) + '=' + HashFileContent(ACfg.IconFile) + '|' +
-           LowerCase(ACfg.ManifestFile) + '=' + HashFileContent(ACfg.ManifestFile));
+      LowerCase(ACfg.ManifestFile) + '=' + HashFileContent(ACfg.ManifestFile));
     SL.Add(AEffLint + '|' + LowerCase(AEffLintDis) + '|' + IntToStr(AEffMaxLines));
     SL.Add(LowerCase(ACfg.DebugOutputFile) + '|' + ACfg.TestMode + '|' + ACfg.RunArgs.Text);
     for I := 0 to ACfg.Defines.Count - 1 do SL.Add('D:' + ACfg.Defines.Strings[I]);
@@ -1600,6 +1600,36 @@ begin
   end;
 end;
 
+function RunBlaiseGuardForProject(ACfg: TProjectCfg; const AEffLint: string): Int;
+var
+  GuardExe, ScanDir: string;
+  Args: TStringList;
+begin
+  GuardExe := FindSiblingExe('blaise-guard.exe');
+  if not FileExists(GuardExe) then
+  begin
+    WriteLn(StdErr, 'pbuild warning: blaise-guard.exe not found beside pbuild.exe; skipping --full check');
+    Exit(0);
+  end;
+  ScanDir := IncludeTrailingPathDelimiter(ACfg.BaseDir) + 'src';
+  if not DirectoryExists(ScanDir) then
+    ScanDir := ACfg.BaseDir;
+  Args := TStringList.Create();
+  try
+    Args.Add('--scan');
+    Args.Add(ScanDir);
+    if AEffLint = 'strict' then
+    begin
+      Args.Add('--fail-on');
+      Args.Add('warning');
+    end;
+    WriteLn('[pbuild] Running blaise-guard -> ', ScanDir);
+    Result := RunTool(GuardExe, Args);
+  finally
+    Args.Free();
+  end;
+end;
+
 procedure AddOptFlagsForMode(ACfg: TProjectCfg; ADebugCmd: Boolean;
   const AEffMode, AEffOpt: string; AArgs: TStringList);
 begin
@@ -1734,7 +1764,7 @@ begin
 
   OutMT := GetFileMTimeU64(AOutBin);
   if (not AForce) and (not ADebugCmd) and (OutMT > 0) and
-     (ReadTextSafe(StampPath) = StampExpect) then
+    (ReadTextSafe(StampPath) = StampExpect) then
   begin
     InMT := ComputeInputsMaxMTime(ACfg, ADepOuts);
     if (InMT > 0) and (OutMT >= InMT) then
@@ -1909,7 +1939,7 @@ begin
         begin
           DstDll := MyOutDir + ExtractFileName(LocalDlls.Strings[J]);
           if (LowerCase(DstDll) <> LowerCase(LocalDlls.Strings[J])) and
-             ((not FileExists(DstDll)) or
+            ((not FileExists(DstDll)) or
               (GetFileMTimeU64(LocalDlls.Strings[J]) > GetFileMTimeU64(DstDll))) then
           begin
             if CopyFileWin(LocalDlls.Strings[J], DstDll) then
@@ -2046,7 +2076,7 @@ begin
 
       CmdW := Utf8ToWide(ACmdLines.Strings[NextJob]);
       if CreateProcessW(nil, Pointer(CmdW), nil, nil, 1, CREATE_NO_WINDOW,
-           nil, nil, @SI, @PI) = 0 then
+        nil, nil, @SI, @PI) = 0 then
       begin
         CloseHandle(HLog[Slot]);
         HLog[Slot] := nil;
@@ -2067,11 +2097,11 @@ begin
     WaitN := 0;
     for I := 0 to PoolLimit - 1 do
       if SlotUsed[I] then
-      begin
-        WaitHandles[WaitN] := HProc[I];
-        WaitSlots[WaitN] := I;
-        Inc(WaitN);
-      end;
+    begin
+      WaitHandles[WaitN] := HProc[I];
+      WaitSlots[WaitN] := I;
+      Inc(WaitN);
+    end;
     WaitRes := WaitForMultipleObjects(UInt32(WaitN), @WaitHandles[0], 0, WAIT_INFINITE);
     if (WaitRes = WAIT_FAILED_U32) or (WaitRes >= UInt32(WaitN)) then
     begin
@@ -2551,7 +2581,7 @@ begin
   WriteLn('  pbuild debug   [dir|ini]                   Build -O0 --debug --debug-opdf (uses lib-debug\ if present)');
   WriteLn('  pbuild graph   [dir|ini]                   Print project dependency DAG');
   WriteLn('  pbuild fmt     [--check] [dir|ini]         Format/check project Pascal files via pasfmt');
-  WriteLn('  pbuild lint    [--strict] [--lint-out=f] [dir|ini]  Run AST style linter (pascal --check --lint)');
+  WriteLn('  pbuild lint    [--strict] [--full] [--lint-out=f] [dir|ini]  Run AST linter (+ blaise-guard with --full)');
   WriteLn('  pbuild clean   [--all] [dir|ini]           Remove outputs, cache, *_ui.pas');
   WriteLn('  pbuild manifest [dir|ini] [--out <file>]   Emit JSON compile database (compile_commands.json)');
   WriteLn('  pbuild inspect [libinfo args...]           Inspect .a / .o declarations via libinfo.exe');
@@ -2830,7 +2860,7 @@ var
   Rc, K, JobsCount: Int;
   PdrArgs, InfoArgs, RunArgs, ActiveStack, BuiltKeys, BuiltBins, BuiltTypes, BuiltDlls, Visited: TStringList;
   CliModes, TargetModes, CliTargets: TStringList;
-  HasCmd, HasTarget, ForceBuild, ForceSelfOnly, CleanAll, FmtCheckFlag, AllModesFlag, AllTargetsFlag, EmitManifestFlag, IsMulti: Boolean;
+  HasCmd, HasTarget, ForceBuild, ForceSelfOnly, CleanAll, FmtCheckFlag, LintFullFlag, AllModesFlag, AllTargetsFlag, EmitManifestFlag, IsMulti: Boolean;
 begin
   SetConsoleOutputCP(65001);
   Cmd := 'build';
@@ -2849,6 +2879,7 @@ begin
   ForceSelfOnly := False;
   CleanAll := False;
   FmtCheckFlag := False;
+  LintFullFlag := False;
   AllModesFlag := False;
   AllTargetsFlag := False;
   EmitManifestFlag := False;
@@ -3043,15 +3074,16 @@ begin
     else if Copy(Arg, 0, 17) = '--lint-max-lines=' then
       GCliLintMaxLines := StrToIntDef(Copy(Arg, 17, Length(Arg) - 17), 0)
     else if Arg = '--check' then FmtCheckFlag := True
+    else if Arg = '--full' then LintFullFlag := True
     else if (Arg = '--force') or (Arg = '-f') then ForceBuild := True
     else if Arg = '--force-self' then begin ForceBuild := True; ForceSelfOnly := True; end
     else if Arg = '--all' then CleanAll := True
     else if (not HasCmd) and (
-       (Arg = 'build') or (Arg = 'rebuild') or (Arg = 'run') or
-       (Arg = 'test') or (Arg = 'debug') or (Arg = 'graph') or
-       (Arg = 'clean') or (Arg = 'fmt') or (Arg = 'lint') or
-       (Arg = 'manifest') or
-       (Arg = 'init-gui') or (Arg = 'init-console')) then
+      (Arg = 'build') or (Arg = 'rebuild') or (Arg = 'run') or
+      (Arg = 'test') or (Arg = 'debug') or (Arg = 'graph') or
+      (Arg = 'clean') or (Arg = 'fmt') or (Arg = 'lint') or
+      (Arg = 'manifest') or
+      (Arg = 'init-gui') or (Arg = 'init-console')) then
     begin
       Cmd := Arg;
       HasCmd := True;
@@ -3128,6 +3160,11 @@ begin
       end;
       if LintOutOverride = '' then LintOutOverride := Cfg.LintOut;
       Rc := RunProjectLint(Cfg, LintOverride, LintOutOverride);
+      if LintFullFlag then
+      begin
+        if RunBlaiseGuardForProject(Cfg, LintOverride) <> 0 then
+          Rc := 1;
+      end;
       Halt(Rc);
     finally
       Cfg.Free();
@@ -3204,7 +3241,7 @@ begin
     ModeOverride := TargetModes.Strings[0];
 
   if (WorkerMultiPrimary = '') and (not ForceSelfOnly) and (Cmd = 'build') and
-     ((TargetModes.Count > 1) or (CliTargets.Count > 1) or (CliTargetName <> '')) then
+    ((TargetModes.Count > 1) or (CliTargets.Count > 1) or (CliTargetName <> '')) then
   begin
     Rc := RunTargetsWaveAndWorkers(Target, CliTargets, TargetModes, PrimaryMode,
       FmtOverride, LintOverride, LintOutOverride, ForceBuild, JobsCount);

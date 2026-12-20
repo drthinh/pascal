@@ -7,7 +7,7 @@
 $ErrorActionPreference = 'Stop'
 $Workspace = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ([string]::IsNullOrWhiteSpace($SeedCompiler)) {
-  $SeedCompiler = Join-Path $Workspace 'build\pascal.exe'
+  $SeedCompiler = Join-Path $Workspace 'build\seed\pascal.exe'
   if (-not (Test-Path $SeedCompiler)) {
     $SeedCompiler = Join-Path $Workspace 'build\release\pascal-win64\bin\pascal.exe'
   }
@@ -36,7 +36,7 @@ $Excluded = @(Get-Content $ExclFile | ForEach-Object { $_.Trim() } | Where-Objec
 
 $W = Join-Path $env:TEMP ('win64_release_' + [System.Diagnostics.Process]::GetCurrentProcess().Id)
 if (Test-Path $W) { Remove-Item -Recurse -Force $W }
-New-Item -ItemType Directory -Force "$W\seed","$W\s1","$W\u_s1","$W\u_s1\rtl","$W\u_s2","$W\u_s2\rtl","$W\u_tools","$W\u_libinfo","$W\u_opdbg","$W\res","$W\stash","$W\base_src" | Out-Null
+New-Item -ItemType Directory -Force "$W\seed","$W\s1","$W\u_s1","$W\u_s1\rtl","$W\u_s2","$W\u_s2\rtl","$W\u_tools","$W\u_libinfo","$W\u_guard","$W\u_opdbg","$W\res","$W\stash","$W\base_src" | Out-Null
 
 $BinDir = Join-Path $OutRoot 'bin'
 $LibDir = Join-Path $OutRoot 'lib'
@@ -45,7 +45,7 @@ New-Item -ItemType Directory -Force $BinDir, $LibDir, "$BinDir\assets", "$OutRoo
 
 try {
   Write-Host "=== 1. Compiling Win32 .res resources ==="
-  $RccSeed = Join-Path $Workspace 'build\rcc.exe'
+  $RccSeed = Join-Path $Workspace 'build\seed\rcc.exe'
   if (-not (Test-Path $RccSeed)) { $RccSeed = Join-Path $BinDir 'rcc.exe' }
   if (-not (Test-Path $RccSeed)) { throw "Seed rcc.exe not found" }
   foreach ($r in @('pascal','rcc','frm2pas','libinfo','pbuild','pasfmt','pdr','pdr_dap','opdf_dump')) {
@@ -117,6 +117,14 @@ try {
       & $ReleasePascal --source $src --output "$BinDir\$n.exe" -Oz --icon $ico --res $res --unit-cache "$W\u_tools" | Out-Null
     }
     if ($LASTEXITCODE -ne 0) { throw "Failed compiling tool $n ($LASTEXITCODE)" }
+  }
+
+  Write-Host "=== 4b. Building blaise-guard.exe (-Oz) ==="
+  $GuardSrc = "$BlaiseRoot\tools\blaise-guard\src\main\pascal"
+  & $ReleasePascal --source "$GuardSrc\BlaiseGuard.pas" --output "$BinDir\blaise-guard.exe" -Oz --icon "$AssetsDir\app_console.ico" --unit-path $GuardSrc --unit-path $RtlSrc --unit-path $StdSrc --unit-cache "$W\u_guard" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Failed compiling blaise-guard.exe ($LASTEXITCODE)" }
+  if (Test-Path "$Workspace\blaise-guard.json") {
+    Copy-Item "$Workspace\blaise-guard.json" "$BinDir\blaise-guard.json" -Force
   }
 
   Write-Host "=== 5. Building OPDF debugger suite (pdr, pdr-dap, opdf_dump) (-Oz) ==="

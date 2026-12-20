@@ -103,6 +103,11 @@ Tất cả thay đổi đã được commit vào nhánh `master`:
 - Đổi tên thư mục `libs/2dui/` → `libs/ui2d/` và `libs/delphi_compat/` → `libs/delphi/` (giữ nguyên tên archive `lib2dui.a` và `libdelphi.a` để tương thích 100%).
 - Ghi chú rõ vai trò phân biệt giữa `gui.inifiles`/`gui.registry` (API VCL có trạng thái) và `Config.Ini`/`Win32.Registry` trong `libs/stdlib_ext/` (API console gọn nhẹ).
 
+### Đợt 2c: Tổ chức gọn `build/`, đóng gói `blaise-guard.exe`, và nhật ký đồng bộ upstream
+- Chuẩn hóa thư mục cục bộ `build/` chỉ còn đúng 3 thư mục: `build/seed/` (`pascal.exe`, `rcc.exe`), `build/release/` (`pascal-win64/`, `pascal-win64.zip`), `build/tmp/`.
+- Đóng gói `blaise-guard.exe` + `blaise-guard.json` (ở gốc `blaise2`, không sửa `blaise-master/`) và tích hợp vào `pbuild lint --full`.
+- Ghi nhận lịch sử tiếp nhận tính năng upstream tại `UPSTREAM_SYNC_LOG.md` và test kiểm chứng tại `sdk/tests/test_upstream_sync.pas`.
+
 ---
 
 ## Quy trình bắt buộc khi cập nhật upstream `graemeg/blaise`

@@ -13,8 +13,8 @@
 program test_dap;
 
 uses
-  Classes, SysUtils, Streams, Json.Types, Json.Reader, opdf_types, pdr_ports, pdr_disasm_x64,
-  dap_wire, dap_backend, dap_session;
+  Classes, SysUtils, Streams, Json.Types, Json.Reader, pdr_ports, dap_wire, dap_backend,
+  dap_session;
 
 type
   TFakeBackend = class(IDebugBackend)
@@ -28,11 +28,7 @@ type
     destructor Destroy; override;
     function Launch(const AProgram: String; const AArgs: array of String; const ACwd: String;
       out AError: String): Boolean;
-    function AttachPid(APid: Int; const AProgram: String; out AError: String): Boolean;
-    procedure Detach;
     function SetBreakpoint(const APath: String; ALine: Int; const ACondition: String): TBreakpointResult;
-    function SetBreakpointEx(const APath: String; ALine: Int;
-      const ACondition, AHitCondition: String): TBreakpointResult;
     procedure ClearBreakpoint(AHandle: Int);
     function Resume: TStopInfo;
     function StepOver: TStopInfo;
@@ -42,11 +38,6 @@ type
     function Locals(AFrame: Int): TVariableValueArray;
     function Globals: TVariableValueArray;
     function Evaluate(AFrame: Int; const AExpr: String): TVariableValue;
-    function SetVariable(AFrame: Int; const AName, AValue: String;
-      out AResult: TVariableValue; out AError: String): Boolean;
-    function ReadMemory(AAddress: UInt64; ACount: UInt32; out ABytes: TBytes): Boolean;
-    function Disassemble(AAddress: UInt64; ACount: Int): TDisasmArray;
-    function VariableChildren(AFrame: Int; const AExpr: String): TVariableValueArray;
     procedure Terminate;
     procedure Pause;
     procedure SetCatchExceptions(ACatch: Boolean);
@@ -111,31 +102,9 @@ begin
   Result := not LaunchFails;
 end;
 
-function TFakeBackend.AttachPid(APid: Int; const AProgram: String;
-  out AError: String): Boolean;
-begin
-  Log.Add('attach ' + IntToStr(APid) + ' ' + AProgram);
-  AError := '';
-  Result := APid > 0;
-end;
-
-procedure TFakeBackend.Detach;
-begin
-  Log.Add('detach');
-end;
-
 function TFakeBackend.SetBreakpoint(const APath: String; ALine: Int; const ACondition: String): TBreakpointResult;
 begin
-  Result := SetBreakpointEx(APath, ALine, ACondition, '');
-end;
-
-function TFakeBackend.SetBreakpointEx(const APath: String; ALine: Int;
-  const ACondition, AHitCondition: String): TBreakpointResult;
-begin
-  if AHitCondition <> '' then
-    Log.Add(Format('break %s:%d %s hit=%s', [ExtractFileName(APath), ALine, ACondition, AHitCondition]))
-  else
-    Log.Add(Format('break %s:%d %s', [ExtractFileName(APath), ALine, ACondition]));
+  Log.Add(Format('break %s:%d %s', [ExtractFileName(APath), ALine, ACondition]));
   Result.Line := ALine;
   Result.Message := '';
   Result.Verified := ALine <> 999;
@@ -237,51 +206,6 @@ begin
   Result.TypeName := 'Int32';
   Result.Value := '7';
   Result.IsValid := AExpr <> 'nope';
-end;
-
-function TFakeBackend.SetVariable(AFrame: Int; const AName, AValue: String;
-  out AResult: TVariableValue; out AError: String): Boolean;
-begin
-  Log.Add(Format('setvar %d %s=%s', [AFrame, AName, AValue]));
-  AResult.Name := AName;
-  AResult.TypeName := 'Int32';
-  AResult.Value := AValue;
-  AResult.IsValid := True;
-  AError := '';
-  Result := True;
-end;
-
-function TFakeBackend.ReadMemory(AAddress: UInt64; ACount: UInt32;
-  out ABytes: TBytes): Boolean;
-var
-  I: Int;
-begin
-  Log.Add(Format('readmem 0x%x %d', [AAddress, ACount]));
-  SetLength(ABytes, ACount);
-  for I := 0 to Int(ACount) - 1 do
-    ABytes[I] := UInt8((I + 65) and $FF);
-  Result := True;
-end;
-
-function TFakeBackend.Disassemble(AAddress: UInt64; ACount: Int): TDisasmArray;
-begin
-  Log.Add(Format('disasm 0x%x %d', [AAddress, ACount]));
-  SetLength(Result, 1);
-  Result[0].Address := AAddress;
-  Result[0].RawHex := '90';
-  Result[0].Mnemonic := 'nop';
-  Result[0].ByteLen := 1;
-end;
-
-function TFakeBackend.VariableChildren(AFrame: Int;
-  const AExpr: String): TVariableValueArray;
-begin
-  Log.Add(Format('children %d %s', [AFrame, AExpr]));
-  SetLength(Result, 1);
-  Result[0].Name := 'X';
-  Result[0].TypeName := 'Int32';
-  Result[0].Value := '99';
-  Result[0].IsValid := True;
 end;
 
 procedure TFakeBackend.Terminate;
@@ -670,48 +594,6 @@ begin
   CheckEquals('pause', M.Objects['body'].Strings['reason'], 'stopped because paused');
 end;
 
-procedure TestExtendedDapRequests;
-var
-  B: TFakeBackend;
-  C: TCapture;
-  S: TDapSession;
-  M: TJSONObject;
-begin
-  NewSession(B, C, S);
-  S.Handle(Req('initialize', ''));
-  M := C.Find('response', 'initialize');
-  Check(M.Objects['body'].Booleans['supportsHitConditionalBreakpoints'], 'cap hitConditional');
-  Check(M.Objects['body'].Booleans['supportsSetVariable'], 'cap setVariable');
-  Check(M.Objects['body'].Booleans['supportsReadMemoryRequest'], 'cap readMemory');
-  Check(M.Objects['body'].Booleans['supportsDisassembleRequest'], 'cap disassemble');
-
-  S.Handle(Req('attach', '{"processId": 4321, "program": "/tmp/app.exe"}'));
-  M := C.Find('response', 'attach');
-  Check((M <> nil) and M.Booleans['success'], 'attach succeeds');
-
-  S.Handle(Req('setBreakpoints',
-    '{"source": {"path": "/src/demo.pas"}, "breakpoints": [{"line": 10, "hitCondition": "3"}]}'));
-  Check(Pos('hit=3', B.Log[B.Log.Count - 1]) >= 0, 'hitCondition forwarded');
-
-  S.Handle(Req('setVariable', '{"variablesReference": 1, "name": "N", "value": "123"}'));
-  M := C.Find('response', 'setVariable');
-  Check((M <> nil) and M.Booleans['success'] and (M.Objects['body'].Strings['value'] = '123'),
-    'setVariable updates value');
-
-  S.Handle(Req('readMemory', '{"memoryReference": "0x1000", "count": 3}'));
-  M := C.Find('response', 'readMemory');
-  Check((M <> nil) and M.Booleans['success'] and (M.Objects['body'].Strings['data'] = 'QUJD'),
-    'readMemory returns Base64 ABC');
-
-  S.Handle(Req('disassemble', '{"memoryReference": "0x1000", "instructionCount": 1}'));
-  M := C.Find('response', 'disassemble');
-  Check((M <> nil) and M.Booleans['success'] and (M.Objects['body'].Arrays['instructions'].Count = 1),
-    'disassemble returns instruction');
-
-  S.Handle(Req('disconnect', '{}'));
-  CheckEquals('detach', B.Log[B.Log.Count - 1], 'attached disconnect detaches cleanly');
-end;
-
 begin
   Failures := 0;
   Checks := 0;
@@ -727,7 +609,6 @@ begin
   TestSequenceNumbers();
   TestExceptionFilters();
   TestPause();
-  TestExtendedDapRequests();
   WriteLn(Checks - Failures, '/', Checks, ' checks passed');
   if Failures > 0 then
     Halt(1);

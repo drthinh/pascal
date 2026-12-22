@@ -2200,7 +2200,7 @@ var
   RIP, Addr, RBP: UInt64;
   VarInfo: TVariableInfo;
   TypeInfo: TTypeInfo;
-  Slot: Int;
+  Slot, I, ActiveCount: Int;
   Entry: TWatchpointEntry;
   WatchSize: Byte;
   CurVal: TVariableValue;
@@ -2284,7 +2284,15 @@ begin
   Slot := FProcessController.SetWatchpoint(Addr, WatchSize, WatchType);
   if Slot < 0 then
   begin
-    WriteLn(StdErr, '[ERROR] Cannot set watchpoint (all 4 hardware slots in use)');
+    { The adapter reports why it refused, save when every slot is taken. }
+    ActiveCount := 0;
+    for I := 0 to High(FWatchpoints) do
+      if FWatchpoints[I].Active then
+        Inc(ActiveCount);
+    if ActiveCount >= 4 then
+      WriteLn(StdErr, '[ERROR] Cannot set watchpoint (all 4 hardware slots in use)')
+    else
+      WriteLn(StdErr, '[ERROR] Cannot set watchpoint');
     Exit;
   end;
 
@@ -2632,6 +2640,18 @@ begin
   begin
     AddLine('[INSPECT] Error: type not found for: ' + Expr);
     Exit;
+  end;
+
+  { A [Weak] slot: inspect the class or interface its box names.  The
+    values below come through EvaluateExpression, which reads the box. }
+  if TypeInfo.Category = tcWeakRef then
+  begin
+    AddLine('[INSPECT] ' + Expr + ': ' + TypeInfo.Name + ' (weak reference)');
+    if not FDebugInfoReader.FindType(TypeInfo.PointerTo, TypeInfo) then
+    begin
+      AddLine('[INSPECT] Error: type not found for: ' + Expr);
+      Exit;
+    end;
   end;
 
   case TypeInfo.Category of
@@ -3465,8 +3485,8 @@ end;
 procedure TDebuggerEngine.BuildFrameCache;
 var
   Regs: TRegisters;
-  FramePtr, RetAddr: UInt64;
-  Count: Int;
+  FramePtr, RetAddr, StackPtr: UInt64;
+  Count, Step: Int;
 begin
   if FFrameCacheValid then
     Exit;
@@ -3485,6 +3505,7 @@ begin
   if RetAddr = 0 then
     RetAddr := Regs.PC;
 
+  StackPtr := Regs.SP;
   while (FramePtr <> 0) and (Count < 256) do
   begin
     SetLength(FFrameRBPs, Count + 1);
@@ -3493,10 +3514,26 @@ begin
     FFrameRIPs[Count] := RetAddr;
     Inc(Count);
 
-    if not ReadWord(FramePtr + FArchAdapter.GetPointerSize(), RetAddr) then
-      Break;
-    if not ReadWord(FramePtr, FramePtr) then
-      Break;
+    { Stopped at the start of a hook (_Raise, _RuntimeError): its frame is
+      not built, so the frame pointer is still its caller's and the
+      caller's return address is in the link register or on the stack.
+      The caller is the next frame, with the same frame pointer, as
+      GetStackFrames lists it. }
+    Step := -1;
+    if Count = 1 then
+      Step := HookEntryStep(RetAddr);
+    if Step >= 0 then
+    begin
+      if not FArchAdapter.GetCallerAtEntry(Regs, Step, StackPtr, RetAddr) then
+        Break;
+    end
+    else
+    begin
+      if not ReadWord(FramePtr + FArchAdapter.GetPointerSize(), RetAddr) then
+        Break;
+      if not ReadWord(FramePtr, FramePtr) then
+        Break;
+    end;
   end;
 
   FFrameCacheValid := True;
@@ -3775,6 +3812,12 @@ begin
     Exit;
   if not FDebugInfoReader.FindType(VarInfo.TypeID, TypeInfo) then
     Exit;
+
+  if TypeInfo.Category = tcWeakRef then
+  begin
+    if not FDebugInfoReader.FindType(TypeInfo.PointerTo, TypeInfo) then
+      Exit;
+  end;
 
   case TypeInfo.Category of
     tcRecord:

@@ -36,7 +36,7 @@ $Excluded = @(Get-Content $ExclFile | ForEach-Object { $_.Trim() } | Where-Objec
 
 $W = Join-Path $env:TEMP ('win64_release_' + [System.Diagnostics.Process]::GetCurrentProcess().Id)
 if (Test-Path $W) { Remove-Item -Recurse -Force $W }
-New-Item -ItemType Directory -Force "$W\seed","$W\s1","$W\u_s1","$W\u_s1\rtl","$W\u_s2","$W\u_s2\rtl","$W\u_tools","$W\u_libinfo","$W\u_guard","$W\u_opdbg","$W\res","$W\stash","$W\base_src" | Out-Null
+New-Item -ItemType Directory -Force "$W\seed","$W\s1","$W\u_s1","$W\u_s1\rtl","$W\u_s2","$W\u_s2\rtl","$W\u_tools","$W\u_libinfo","$W\u_guard","$W\u_migrate","$W\u_opdbg","$W\res","$W\stash","$W\base_src" | Out-Null
 
 $BinDir = Join-Path $OutRoot 'bin'
 $LibDir = Join-Path $OutRoot 'lib'
@@ -126,6 +126,11 @@ try {
   if (Test-Path "$Workspace\blaise-guard.json") {
     Copy-Item "$Workspace\blaise-guard.json" "$BinDir\blaise-guard.json" -Force
   }
+
+  Write-Host "=== 4c. Building blaise-migrate.exe (-Oz) ==="
+  $MigrateSrc = "$BlaiseRoot\tools\migration-analyser\src\main\pascal"
+  & $ReleasePascal --source "$MigrateSrc\MigrationAnalyser.pas" --output "$BinDir\blaise-migrate.exe" -Oz --icon "$AssetsDir\app_console.ico" --unit-path $MigrateSrc --unit-path $RtlSrc --unit-path $StdSrc --unit-cache "$W\u_migrate" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Failed compiling blaise-migrate.exe ($LASTEXITCODE)" }
 
   Write-Host "=== 5. Building OPDF debugger suite (pdr, pdr-dap, opdf_dump) (-Oz) ==="
   $OpdfLib  = "$DbgRoot\opdf-lib\src\main\pascal"

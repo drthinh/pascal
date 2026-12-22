@@ -1,14 +1,21 @@
 {
-  Verification test for features adopted from upstream graemeg/blaise Round #1 (faaf9818 -> 3624e9d8):
+  Verification test for features adopted from upstream graemeg/blaise:
+  Round #1 (faaf9818 -> 3624e9d8):
   - IO.Channels (positioned & durable file I/O + advisory lock)
   - Sync.Atomics (C11 atomic operations)
   - Security.Crypto (Sha384Hex, HmacSha384Hex, HmacSha512Hex, THmac incremental)
   - [Weak] reference zeroing upon owner release (0 leaks under --debug)
+  Round #2 (3624e9d8 -> v0.17.0 a95836ec):
+  - Store-before-release (destructor observes new value before old is released)
+  - [Weak] loop variable in for..in
+  - ClassName / ClassType on class references (class of)
+  - UInt64 bit patterns above High(Int64) in array constants
 }
 program TestUpstreamSync;
 
 uses
   SysUtils,
+  Generics.Collections,
   IO.Files,
   IO.Channels,
   Sync.Atomics,
@@ -33,6 +40,36 @@ type
     procedure SetRef(AObj: TWeakTarget);
     function IsAlive: Boolean;
   end;
+
+  TWeakTargetClass = class of TWeakTarget;
+
+  TStoreOrderObj = class
+  private
+    FName: string;
+  public
+    constructor Create(const AName: string);
+    destructor Destroy; override;
+    property Name: string read FName;
+  end;
+
+var
+  GStoreOrderSlot: TStoreOrderObj;
+  GSawSlotInDestroy: string;
+
+constructor TStoreOrderObj.Create(const AName: string);
+begin
+  inherited Create();
+  FName := AName;
+end;
+
+destructor TStoreOrderObj.Destroy;
+begin
+  if GStoreOrderSlot = nil then
+    GSawSlotInDestroy := '<nil>'
+  else
+    GSawSlotInDestroy := GStoreOrderSlot.Name;
+  inherited Destroy();
+end;
 
 constructor TWeakTarget.Create(const ATag: string);
 begin
@@ -179,11 +216,69 @@ begin
   WriteLn('[PASS] [Weak] atomic zeroing');
 end;
 
+procedure TestV017StoreBeforeRelease;
+begin
+  GSawSlotInDestroy := '';
+  GStoreOrderSlot := TStoreOrderObj.Create('first');
+  GStoreOrderSlot := TStoreOrderObj.Create('second');
+  AssertTrue(GSawSlotInDestroy = 'second',
+    'v0.17 store-before-release sees new value on replace (got ' + GSawSlotInDestroy + ')');
+  GSawSlotInDestroy := '';
+  GStoreOrderSlot := nil;
+  AssertTrue(GSawSlotInDestroy = '<nil>',
+    'v0.17 store-before-release sees nil on clear (got ' + GSawSlotInDestroy + ')');
+  WriteLn('[PASS] v0.17 store-before-release');
+end;
+
+procedure TestV017WeakForIn;
+var
+  Items: TList<TWeakTarget>;
+  [Weak] W: TWeakTarget;
+  Seen: Int;
+begin
+  Items := TList<TWeakTarget>.Create();
+  try
+    Items.Add(TWeakTarget.Create('a'));
+    Items.Add(TWeakTarget.Create('b'));
+    Seen := 0;
+    for W in Items do
+      if W <> nil then
+        Inc(Seen);
+    AssertTrue(Seen = 2, 'v0.17 [Weak] for..in sees both items');
+    AssertTrue(W <> nil, 'v0.17 [Weak] for..in keeps last alive while list owns it');
+    Items.Clear();
+    AssertTrue(W = nil, 'v0.17 [Weak] for..in zeroed after list clears');
+  finally
+    Items.Free();
+  end;
+  WriteLn('[PASS] v0.17 [Weak] for..in');
+end;
+
+procedure TestV017ClassRefAndUInt64Consts;
+const
+  BIG_U64: array[0..1] of UInt64 = ($8000000000000000, $FFFFFFFFFFFFFFFF);
+var
+  Cls: TWeakTargetClass;
+  Obj: TWeakTarget;
+begin
+  Cls := TWeakTarget;
+  AssertTrue(Cls.ClassName = 'TWeakTarget', 'v0.17 metaclass ClassName');
+  AssertTrue(TWeakTarget.ClassName = 'TWeakTarget', 'v0.17 type ClassName');
+  Obj := TWeakTarget.Create('c');
+  AssertTrue(Cls.ClassType = Obj.ClassType, 'v0.17 metaclass ClassType');
+  AssertTrue(BIG_U64[0] = UInt64($8000000000000000), 'v0.17 UInt64 array const high bit');
+  AssertTrue(BIG_U64[1] = UInt64($FFFFFFFFFFFFFFFF), 'v0.17 UInt64 array const max');
+  WriteLn('[PASS] v0.17 ClassName/ClassType on class ref & UInt64 array consts');
+end;
+
 begin
   TestIOChannels();
   TestSyncAtomics();
   TestSecurityCrypto();
   TestUpstreamSecurityStack();
   TestWeakRefs();
+  TestV017StoreBeforeRelease();
+  TestV017WeakForIn();
+  TestV017ClassRefAndUInt64Consts();
   WriteLn('[test_upstream_sync] ALL CHECKS PASSED (0 errors).');
 end.

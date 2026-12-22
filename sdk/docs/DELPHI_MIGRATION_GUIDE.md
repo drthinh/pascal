@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **DOC-006** | `v1.6` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **DOC-006** | `v1.7` | `2026-12-22` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Delphi 2010 / Object Pascal truyền thống** chuyển mã sang **Blaise / `pascal.exe` (Windows x64)** nhanh chóng mà không vướng các lỗi ngữ nghĩa thường gặp.
 
@@ -20,7 +20,9 @@ Tài liệu này giúp lập trình viên quen thuộc **Delphi 7 / Delphi 2010 
 | Biến vòng lặp `for` | Sửa được nhẹ ở vài case | Cấm lồng 2 `for` dùng chung 1 biến đếm `I` | Đổi biến đếm khác nhau hoặc dùng `while` |
 | Gọi hàm Win32 | `stdcall` | `cdecl` (ABI x64 thống nhất trên Win64) | Viết `cdecl; external 'kernel32' name '...';` |
 | Nhúng Form & Resource | `{$R *.dfm}`, `{$R *.res}` | **`{$R *.frm}`**, **`{$R *.rc}`**, **`{$R *.res}`** | Có thể đặt trực tiếp `{$R}` trong `.pas` hoặc `form=` / `rc=` trong `project.ini` |
-| Include & `{$IF}` | `{$I file.inc}`, `{$IF expr}` | **Không hỗ trợ** `{$I}` / `{$IF}` | Tách code thành `unit` (`uses`) và dùng `{$IFDEF SYM}` |
+| Include & `{$IF}` | `{$I file.inc}`, `{$IF expr}` | Hỗ trợ **`{$I file}`** và **`{$IF}`** (từ v0.17.0) | Ưu tiên tách `unit` (`uses`) khi có thể |
+| Quản lý `for` & `const` | Lỏng hơn ở vài case | Biến đếm `for` bất biến; cấm gán `const`; `implementation` phải lặp đúng tên tham số; bắt buộc bounds-check mọi mảng/chuỗi | Dùng biến đếm riêng, không gán/truyền `var`/`out` biến vòng `for` |
+| Store-before-release (ARC) | — | Gán managed lưu giá trị mới trước rồi mới release giá trị cũ; vi phạm refcount khi kết thúc destructor dừng với **Runtime error 204** | Bảng đăng ký toàn cục (như `GHwndVals`, `GTimers`) tự unregister trong `Destroy` phải dùng mảng non-owning (`Pointer` hoặc `[Weak]`) |
 | Tìm file thư mục | `FindFirst` / `FindNext` / `FindClose` | **`io.files` (`ListDirectory`)** | Dùng `ListDirectory(Path)` trả về mảng `TDirEntry` |
 | Unit kết thúc `begin` | Hỗ trợ `begin ... end.` ở unit | Dùng **`initialization ...`** và **`finalization ...`** | Đổi `begin` cuối unit thành `initialization` |
 | Biểu diễn `True` với WinAPI | Tương tự `LongBool` | `Boolean` là 1 byte, API Win32 nhận `Int32` | Dùng `Int32` (`<> 0`) cho `BOOL` trả về từ DLL Win32 |
@@ -174,3 +176,18 @@ Trong các bản sửa trước (ví dụ lỗi gọi con trỏ hàm `nil` trong
      - `$C000008D..$C0000093` → `EMathError`.
      - `$C000001D` → `EExternalException`.
    - Lưu ý: dùng `mode=release` (không dùng `mode=minimal`) cho ứng dụng cần cơ chế VEH này. Riêng `$C00000FD` (Stack Overflow) vẫn để handler ghi stderr và thoát an toàn vì không còn đủ stack để unwind.
+
+---
+
+## 7. Chuyển đổi tự động với `blaise-migrate.exe` & Lưu ý v0.17.0 (`Runtime error 204`)
+
+1. **Quét & chuyển đổi tự động bằng `bin\blaise-migrate.exe`** (36 rule `MIG-*`, đóng gói từ Blaise v0.17.0):
+   ```powershell
+   bin\blaise-migrate.exe --rules
+   bin\blaise-migrate.exe --fix --report migration_report.md src\
+   ```
+   Tự động sửa các cấu trúc tương đương ngữ nghĩa (`MIG-CALLCONV`, `MIG-GENERICKW`, `MIG-UNIT`, `MIG-RENAME`, `MIG-FREEANDNIL`, `MIG-PARENS`, ...) và xuất báo cáo Markdown chỉ rõ mục cần đọc cho các đoạn phải thiết kế lại (như `Variant`, 0-based strings, `FindFirst`).
+2. **Store-before-release & `Runtime error 204`**:
+   - Khi gán vào đích managed, Blaise `v0.17.0` **lưu giá trị mới trước rồi mới release giá trị cũ** để destructor đọc biến đó luôn thấy giá trị mới/`nil`.
+   - Khi destructor kết thúc mà refcount khác `CLASS_DYING` (có tham chiếu giữ lại thoát khỏi destructor hoặc bị over-release bởi tham chiếu không sở hữu), chương trình dừng với **`Runtime error 204`** (ở chế độ `--debug`, thông báo nêu rõ tên class).
+   - **Quy tắc cho bảng registry toàn cục**: không lưu `Self` bằng strong reference trong mảng toàn cục nếu `Destroy` tự xóa `Self` khỏi mảng đó (trong `libs/gui`, `GHwndVals` và `GTimers` đã được chuyển sang mảng `Pointer` non-owning).

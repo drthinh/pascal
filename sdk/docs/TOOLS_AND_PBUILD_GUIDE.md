@@ -1,4 +1,8 @@
-# Hướng dẫn Công cụ & Xây dựng Dự án (`pascal.exe`, `pbuild.exe`, Debugger, `libinfo.exe`)
+# Hướng dẫn Công cụ & Xây dựng Dự án (`pascal.exe`, `pbuild.exe`, Debugger, `libinfo.exe`, `blaise-migrate.exe`)
+
+| Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
+|---|---|---|---|---|
+| **DOC-007** | `v1.1` | `2026-12-22` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 ---
 
@@ -102,18 +106,34 @@ define = APP_PRO; LOGGING
 
 ---
 
-## 3. Bộ công cụ Gỡ lỗi OPDF (`pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe`)
+## 3. Bộ công cụ Gỡ lỗi OPDF v0.6.0 (`pdr.exe`, `pdr-dap.exe`, `opdf_dump.exe`)
 
 - **Gỡ lỗi OPDF & `lib-debug\*.a`**:
   1. Kiểm tra rò rỉ bộ nhớ ARC hàng ngày: dùng **`pascal.exe --debug`** (hoặc `pbuild test --debug`) là đủ, gọn và cho báo cáo leak trực tiếp.
-  2. Gỡ lỗi tương tác Win64 sâu: dùng **`--debug-opdf`** (hoặc `pbuild debug` để tự động liên kết `lib-debug\*.a`). Runtime `uDebugOPDF` xuất thêm helper ARC/Heap (`rhkLeakTrackerEnabled..rhkLargeMapped`) cho phép kiểm tra trạng thái ARC ngay trong phiên debug.
-- **Khả năng chi tiết của 3 công cụ**:
-  - **`pdr.exe`**: CLI tương tác & `--batch --source debug.pdr <app.exe>`. Hỗ trợ `x <addr> [N]` (đọc vùng nhớ), `disasm`/`disassemble [addr] [N]` (x86-64 disassembler tích hợp), `arc`/`heap` (thống kê ARC LeakTracker, LiveTracked, Arena), watchpoint phần cứng (`DR0..DR3`/`DR6`), attach theo PID (`Attach(PID)`), và quy ước gọi hàm Win64 (`RCX, RDX, R8, R9`).
-  - **`pdr-dap.exe`**: Máy chủ **DAP (Debug Adapter Protocol)** cho IDE: hỗ trợ `launch` & `attach` (`processId`), `hitCondition` trên breakpoint, `setVariable`, `readMemory`, `disassemble`, `variablesReference` mở rộng record/array/collection, `memoryReference`, và biểu thức đặc biệt `@arc` / `@heap` trong `evaluate`.
-  - **`opdf_dump.exe`**: Inspect bảng `.opdf` (dòng, hàm, kiểu, `recUtf8Str`) trên `.exe`, `.o`, file `.opdf` thô và cả thư viện tĩnh `.a` (`opdf_dump.exe lib-debug\libgui.a`).
+  2. Gỡ lỗi tương tác Win64 sâu: dùng **`--debug-opdf`** (hoặc `pbuild debug` để tự động liên kết `lib-debug\*.a`). Runtime `uDebugOPDF` xuất cả helper ARC/Heap (`rhkLeakTrackerEnabled..rhkLargeMapped`) và bản ghi **`recWeakRef` (26)** cho biến/field `[Weak]`.
+- **Khả năng chi tiết của 3 công cụ (nâng cấp `opdebugger v0.6.0`)**:
+  - **`pdr.exe`**: CLI tương tác & `--batch --source debug.pdr <app.exe>`. Từ `v0.6.0`, dùng **Win32 Debug API pending-event model** (đóng băng mọi thread khi dừng, hỗ trợ `Attach(PID)`, slide PE ASLR theo `ImageBase`, gọi hàm nội bộ theo quy ước **System V** `RDI, RSI, RDX, RCX, R8, R9`), **tự giải tham chiếu `[Weak]`** qua `PWeakBox` (không còn in địa chỉ box thô), chọn đúng frame tại `_Raise`/`_RuntimeError`, `return` đúng caller, cùng các lệnh mở rộng của `blaise2`: `x <addr> [N]`, `disasm`/`disassemble [addr] [N]`, `arc`/`heap` và watchpoint phần cứng (`DR0..DR3`/`DR6`).
+  - **`pdr-dap.exe`**: Máy chủ **DAP (Debug Adapter Protocol) v0.6.0** cho IDE: hỗ trợ `launch` & `attach` (`processId`), `hitCondition`, `setVariable`, `readMemory`, `disassemble`, `variablesReference` mở rộng record/array/collection, `memoryReference`, `--help`/`--version`, và biểu thức đặc biệt `@arc` / `@heap` trong `evaluate`.
+  - **`opdf_dump.exe`**: Inspect bảng `.opdf` (bao gồm **`WeakRef` / `recWeakRef`**, `recUtf8Str`, dòng, hàm, kiểu) trên `.exe`, `.o`, file `.opdf` thô và cả thư viện tĩnh `.a` (`opdf_dump.exe lib-debug\libgui.a`).
 - **Cờ biên dịch bổ sung trên `pascal.exe`**:
   - `-j N` / `--jobs N`: biên dịch song song các unit theo DAG (tối đa 8 luồng).
   - `--debug-pdb`: nhúng CodeView `RSDS` (PE DataDirectory #6) và xuất tệp `.pdb` chuẩn MSF 7.00 chứa các symbol `.text` còn sống.
+
+---
+
+## 3b. Công cụ phân tích chuyển đổi `bin\blaise-migrate.exe`
+
+Công cụ chính chủ của Blaise v0.17.0 (đổi tên từ `cp-migrate`) dùng để quét mã nguồn Delphi / Free Pascal, **tự động viết lại** các cấu trúc tương đương ngữ nghĩa và xuất báo cáo hướng dẫn cho phần còn lại (**36 rule `MIG-*`**):
+
+```powershell
+bin\blaise-migrate.exe --rules                                      # Liệt kê 36 rule MIG-*
+bin\blaise-migrate.exe src\                                         # Quét và in findings
+bin\blaise-migrate.exe --fix src\                                   # Tự động áp dụng các bản sửa an toàn
+bin\blaise-migrate.exe --report migration_report.md src\            # Xuất báo cáo Markdown kèm mục porting guide
+bin\blaise-migrate.exe compile-fix --compiler bin\pascal.exe app.pas
+```
+
+> Lưu ý: kết hợp `blaise-migrate.exe` cùng **`bin\blaise-guard.exe`** (rule `BL-0000..BL-3002`, trong đó `BL-1007 DeclarationParentheses` là opt-in và tắt mặc định trong `blaise-guard.json`).
 
 ---
 

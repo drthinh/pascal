@@ -19,14 +19,14 @@ type
   TShapeType = (stRectangle, stSquare, stRoundRect, stRoundSquare, stEllipse, stCircle);
   TLabelPosition = (lpAbove, lpLeft);
 
-  TPanel = class(TWinControl)
+  TPanel = class (TWinControl)
   public
     constructor Create(AOwner: TComponent); override;
   end;
 
   TStackOrientation = (soVertical, soHorizontal);
 
-  TStackPanel = class(TPanel)
+  TStackPanel = class (TPanel)
   private
     FOrientation: TStackOrientation;
     FSpacing: Int32;
@@ -54,7 +54,7 @@ type
     property StretchCrossAxis: Boolean read FStretchCrossAxis write SetStretchCrossAxis;
   end;
 
-  TFlowPanel = class(TPanel)
+  TFlowPanel = class (TPanel)
   private
     FGapX: Int32;
     FGapY: Int32;
@@ -73,7 +73,7 @@ type
     property Wrap: Boolean read FWrap write SetWrap;
   end;
 
-  TGridPanel = class(TPanel)
+  TGridPanel = class (TPanel)
   private
     FColumns: Int32;
     FRows: Int32;
@@ -95,7 +95,7 @@ type
     property Padding: Int32 read FPadding write SetPadding;
   end;
 
-  TCardPanel = class(TPanel)
+  TCardPanel = class (TPanel)
   private
     FCards: array of TPanel;
     FActiveCardIndex: Int32;
@@ -115,7 +115,7 @@ type
 
   TCollapsiblePanel = class;
 
-  TCollapsibleHeader = class(TPanel)
+  TCollapsibleHeader = class (TPanel)
   private
     [Weak] FOwnerPanel: TCollapsiblePanel;
   protected
@@ -125,7 +125,7 @@ type
     constructor CreateWithOwner(AOwner: TComponent; APanel: TCollapsiblePanel);
   end;
 
-  TCollapsiblePanel = class(TPanel)
+  TCollapsiblePanel = class (TPanel)
   private
     FHeader: TCollapsibleHeader;
     FBody: TPanel;
@@ -156,12 +156,12 @@ type
     property OnToggle: TNotifyEvent read FOnToggle write FOnToggle;
   end;
 
-  TPaintBox = class(TWinControl)
+  TPaintBox = class (TWinControl)
   public
     constructor Create(AOwner: TComponent); override;
   end;
 
-  TTimer = class(TComponent)
+  TTimer = class (TComponent)
   private
     FInterval: UInt32;
     FEnabled: Boolean;
@@ -180,7 +180,7 @@ type
     property OnTimer: TNotifyEvent read FOnTimer write FOnTimer;
   end;
 
-  TSplitter = class(TWinControl)
+  TSplitter = class (TWinControl)
   private
     FDragging: Boolean;
     FDragStart: Int32;
@@ -197,7 +197,7 @@ type
     constructor Create(AOwner: TComponent); override;
   end;
 
-  TRadioGroup = class(TWinControl)
+  TRadioGroup = class (TWinControl)
   private
     FItems: array of string;
     FButtons: array of TRadioButton;
@@ -223,7 +223,7 @@ type
     property Columns: Int32 read FColumns write SetColumns;
   end;
 
-  TCheckListBox = class(TWinControl)
+  TCheckListBox = class (TWinControl)
   private
     FInternalSync: Boolean;
     FOnClickCheck: TNotifyEvent;
@@ -247,7 +247,7 @@ type
     property OnClickCheck: TNotifyEvent read FOnClickCheck write FOnClickCheck;
   end;
 
-  TBevel = class(TWinControl)
+  TBevel = class (TWinControl)
   private
     FShape: TBevelShape;
     procedure SetShape(AValue: TBevelShape);
@@ -258,7 +258,7 @@ type
     property Shape: TBevelShape read FShape write SetShape;
   end;
 
-  TShape = class(TWinControl)
+  TShape = class (TWinControl)
   private
     FShape: TShapeType;
     FBrush: TBrush;
@@ -274,7 +274,7 @@ type
     property Pen: TPen read FPen;
   end;
 
-  TLabeledEdit = class(TWinControl)
+  TLabeledEdit = class (TWinControl)
   private
     FLabel: TLabel;
     FEdit: TEdit;
@@ -302,7 +302,7 @@ type
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
   end;
 
-  TScrollBox = class(TWinControl)
+  TScrollBox = class (TWinControl)
   private
     FHorzPos: Int32;
     FVertPos: Int32;
@@ -331,7 +331,7 @@ type
     property VertRange: Int32 read FVertRange write SetVertRange;
   end;
 
-  TImage = class(TWinControl)
+  TImage = class (TWinControl)
   private
     FBitmap: Pointer;
     FPicture: TBitmap;
@@ -359,7 +359,7 @@ type
     property Proportional: Boolean read FProportional write SetProportional;
   end;
 
-  TColorBox = class(TComboBox)
+  TColorBox = class (TComboBox)
   private
     FColors: array of TColor;
     FColorNames: array of string;
@@ -395,19 +395,24 @@ type
 implementation
 
 var
-  GTimers: array of TTimer;
+  GTimers: array of Pointer; { Non-owning: TTimer.Destroy unregisters itself; strong ref would cause Runtime error 204 during teardown }
 
 procedure TimerCallback(AHwnd: Pointer; AMsg: UInt32;
   AIdEvent: UInt64; ADwTime: UInt32); cdecl;
 var
   I: Int;
+  T: TTimer;
 begin
   for I := 0 to Length(GTimers) - 1 do
-    if (GTimers[I] <> nil) and (GTimers[I].FTimerHandleId = AIdEvent) then
+    if GTimers[I] <> nil then
+  begin
+    T := TTimer(GTimers[I]);
+    if T.FTimerHandleId = AIdEvent then
     begin
-      GTimers[I].FireTimer();
+      T.FireTimer();
       Exit;
     end;
+  end;
 end;
 
 procedure RegisterTimer(ATimer: TTimer);
@@ -415,10 +420,10 @@ var
   I, N: Int;
 begin
   for I := 0 to Length(GTimers) - 1 do
-    if GTimers[I] = ATimer then Exit;
+    if GTimers[I] = Pointer(ATimer) then Exit;
   N := Length(GTimers);
   SetLength(GTimers, N + 1);
-  GTimers[N] := ATimer;
+  GTimers[N] := Pointer(ATimer);
 end;
 
 procedure UnregisterTimer(ATimer: TTimer);
@@ -427,14 +432,14 @@ var
 begin
   N := Length(GTimers);
   for I := 0 to N - 1 do
-    if GTimers[I] = ATimer then
-    begin
-      for J := I to N - 2 do
-        GTimers[J] := GTimers[J + 1];
-      GTimers[N - 1] := nil;
-      SetLength(GTimers, N - 1);
-      Exit;
-    end;
+    if GTimers[I] = Pointer(ATimer) then
+  begin
+    for J := I to N - 2 do
+      GTimers[J] := GTimers[J + 1];
+    GTimers[N - 1] := nil;
+    SetLength(GTimers, N - 1);
+    Exit;
+  end;
 end;
 
 { TPanel }
@@ -552,10 +557,10 @@ begin
   MyIdx := -1;
   for I := 0 to Parent.ControlCount() - 1 do
     if Parent.GetControl(I) = Self then
-    begin
-      MyIdx := I;
-      Break;
-    end;
+  begin
+    MyIdx := I;
+    Break;
+  end;
 
   { Prefer the nearest preceding visible non-splitter sibling with matching Align }
   if MyIdx > 0 then
@@ -1384,7 +1389,7 @@ end;
 function TScrollBox.CanHandleMouseWheel(): Boolean;
 begin
   Result := (FVertRange > ClientHeight) or (FHorzRange > ClientWidth) or
-            inherited CanHandleMouseWheel();
+    inherited CanHandleMouseWheel();
 end;
 
 procedure TScrollBox.DoResize;
@@ -1832,17 +1837,17 @@ var
 begin
   for I := 0 to Length(FCards) - 1 do
     if FCards[I] <> nil then
+  begin
+    if Int32(I) = FActiveCardIndex then
     begin
-      if Int32(I) = FActiveCardIndex then
-      begin
-        FCards[I].Align := alClient;
-        FCards[I].Visible := True;
-        FCards[I].Realign();
-        FCards[I].Invalidate();
-      end
-      else
-        FCards[I].Visible := False;
-    end;
+      FCards[I].Align := alClient;
+      FCards[I].Visible := True;
+      FCards[I].Realign();
+      FCards[I].Invalidate();
+    end
+    else
+      FCards[I].Visible := False;
+  end;
   Realign();
 end;
 
@@ -1964,7 +1969,7 @@ procedure TCollapsibleHeader.DoMouseUp(AButton: TMouseButton; AX, AY: Int32);
 begin
   inherited DoMouseUp(AButton, AX, AY);
   if (AButton = mbLeft) and (FOwnerPanel <> nil) and (AX >= 0) and (AX < ClientWidth) and
-     (AY >= 0) and (AY < ClientHeight) then
+    (AY >= 0) and (AY < ClientHeight) then
     FOwnerPanel.Toggle();
 end;
 
@@ -2107,7 +2112,7 @@ begin
   AClassName := 'COMBOBOX';
   AExStyle := 0;
   AStyle := WS_CHILD or WS_VISIBLE or WS_TABSTOP or WS_VSCROLL or
-            CBS_DROPDOWNLIST or CBS_OWNERDRAWFIXED or CBS_HASSTRINGS;
+    CBS_DROPDOWNLIST or CBS_OWNERDRAWFIXED or CBS_HASSTRINGS;
   if not Visible then AStyle := AStyle and (not WS_VISIBLE);
   if Parent <> nil then AParentHwnd := Parent.HandleNeeded()
   else AParentHwnd := nil;
@@ -2125,8 +2130,8 @@ begin
     Self.Items.Add(FColorNames[I]);
     if FColors[I] = FSelectedColor then SelIdx := I;
   end;
-  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, UInt64(-1), ScaleValue(18));
-  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, 0, ScaleValue(20));
+  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT} , UInt64(-1), ScaleValue(18));
+  SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT} , 0, ScaleValue(20));
   if Length(FColors) > 0 then
     ItemIndex := SelIdx;
 end;
@@ -2136,8 +2141,8 @@ begin
   inherited ChangeScale(ANewDpi);
   if Handle <> nil then
   begin
-    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, UInt64(-1), ScaleValue(18));
-    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT}, 0, ScaleValue(20));
+    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT} , UInt64(-1), ScaleValue(18));
+    SendMessageW(Handle, $0153 {CB_SETITEMHEIGHT} , 0, ScaleValue(20));
   end;
 end;
 
@@ -2315,7 +2320,7 @@ begin
     FontH := Self.Font.CreateHandleForDpi(EffectiveDpi());
     if FontH <> nil then OldFont := SelectObject(Hdc, FontH)
     else OldFont := nil;
-    SetBkMode(Hdc, 1 {TRANSPARENT});
+    SetBkMode(Hdc, 1 {TRANSPARENT} );
     if IsSel then SetTextColor(Hdc, clWhite)
     else SetTextColor(Hdc, clBlack);
 

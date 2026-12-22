@@ -295,11 +295,7 @@ begin
   FPtrSize := 8;
   FFrameReg := X86_RBP;
   FResultReg := X86_RAX;
-  {$IFDEF WINDOWS}
-  FArgRegs := [X86_RCX, X86_RDX, X86_R8, X86_R9];
-  {$ELSE}
   FArgRegs := [X86_RDI, X86_RSI, X86_RDX, X86_RCX, X86_R8, X86_R9];
-  {$ENDIF}
   { Blaise begins every routine with pushq %rbp }
   FEntryStepLimit := 1;
 end;

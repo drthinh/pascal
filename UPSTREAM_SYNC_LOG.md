@@ -2,7 +2,7 @@
 
 | Mã tài liệu | Phiên bản | Ngày cập nhật | Trạng thái | Người phụ trách |
 |---|---|---|---|---|
-| **LOG-001** | `v1.2` | `2026-12-20` | Hoạt động | Nhóm SDK Blaise Win64 |
+| **LOG-001** | `v1.3` | `2026-12-22` | Hoạt động | Nhóm SDK Blaise Win64 |
 
 Tài liệu này ghi nhận từng đợt đồng bộ từ `https://github.com/graemeg/blaise` vào submodule `blaise-master/` (nhánh `win64-opt`), các tính năng đã tiếp nhận, các unit chưa đóng gói (hoãn lại), và trạng thái test kiểm chứng — nhằm tránh rà soát lặp lại hoặc bỏ sót khi cập nhật các đợt sau.
 
@@ -12,6 +12,7 @@ Tài liệu này ghi nhận từng đợt đồng bộ từ `https://github.com/
 |---|---|---:|---|---|---:|---|
 | #0 (Gốc ban đầu) | `faaf9818` (2026-12-11) | — | `2c4eca17` | `1b9ceb2` | 43 | `build-release` + `pasfmt` 36/36 + `test_suite` / `gui_stress` 0 leak |
 | #1 | `faaf9818` → `3624e9d8` (2026-12-19) | 168 | `97926312` | `6f95c75`+ | 46 | `build-release` + `pasfmt` 36/36 + `test_suite` / `gui_stress` / `test_upstream_sync` 0 leak |
+| #2 | `3624e9d8` → `v0.17.0` (`a95836ec`, 2026-12-22) | 31 | `c4741f4d` | *(CHG-2026-013)* | 47 | `build-release` + `pasfmt` 36/36 + 5 SDK tests (`-O2`/`--debug`) + `gui_stress` / `pascal_ide` / `10_task_manager` 0 leak, 0 Error 204 + `pdr v0.6.0` `[Weak]` OK |
 
 ---
 
@@ -96,3 +97,32 @@ Chỉ loại 3 unit trust store đặc thù hệ điều hành khác (không li�
   - **Bảo vệ crash 3 tầng**: thêm `EAccessViolation` + `_SetAccessViolationHook` / `_HardwareFaultTrampoline` (`runtime.exc.pas`, `runtime.start.windows.pas`, `SysUtils.pas`) và bọc `try..except` trong `WinControlWndProc` (`gui.controls.pas` / `gui.forms.pas`). Đã kiểm chứng `test_delphi2010_and_faults` PASS 44/44 ở `-O2` & `--debug` (bắt được nil ptr deref, gọi hàm nil, chia 0).
   - **Mở rộng `libdelphi.a` lên 67 unit (clean-room Delphi 2010+)**: thêm mới `IOUtils`, `SyncObjs`, `Clipbrd`, `CheckLst`, `FileCtrl`, `ExtDlgs` cùng các facade `ImgList`, `ValEdit`, `DBClient`, `System.{IOUtils,SyncObjs,Diagnostics,RegularExpressions,NetEncoding,Hash,JSON,Zip}`, `Vcl.*`, `Datasnap.DBClient`.
   - **Nâng cấp `10_task_manager`**: đổi `mode=release`, bỏ "Pascal Thuần Khiết" → "Blaise Pascal", phóng to nút toolbar `38×34` (icon 24×24), sửa pin-to-top + thêm nhóm tiến trình (`Group`/`Nhóm`) + cột `Uptime`, bổ sung tab thứ 6 **`Storage & Files` / `Tệp & Đĩa`** (`task_disk.pas`), sửa `FindFileLocks` (`RmRegisterResources`, `TRmProcessInfo` 668 byte), rà soát song ngữ EN/VI toàn diện (kể cả combobox độ ưu tiên & mọi thông báo). Pass `pbuild test --force`, `test_suite --debug`, `gui_stress --debug`.
+
+---
+
+## Chi tiết Đợt #2 (`3624e9d8` → `v0.17.0` `a95836ec`, 31 commit — `2026-12-22`)
+
+> **Mốc rollback**: tag Git `pre-v0.17.0-sync` tại `blaise2` (`c721a683`) và `blaise-master` (`8d9f844e`).
+
+### 1. Compiler, ARC, Ngôn ngữ & OPDF đã tiếp nhận
+- **Tag phát hành chính thức `v0.17.0`**: `Blaise.pas` nâng `Version = '0.17.0'` (giữ nguyên `WIN64_ONLY`, `-O0..-O3/-Os/-Oz`, `--icon`, `--res`, `--rc`, `--frm`, `--rtl-lib`, `uLint`). **Không** merge `upstream/master` (đã sang `0.18.0-SNAPSHOT`).
+- **Store-before-release & Runtime error 204** (`runtime.arc.pas`, `blaise.codegen.native.x86_64.pas`): gán vào đích managed lưu giá trị mới trước rồi mới release giá trị cũ; kiểm tra `PInteger(Base)^ <> CLASS_DYING` → `DestructorCountMismatch` (giữ nguyên fast-path `GArcMultiThreaded = 0` và `LTLock()`/`LTUnlock()` trong `LTTake`).
+- **Mở rộng `[Weak]` / `[Unretained]` & Ngôn ngữ**: hỗ trợ `[Weak]`/`[Unretained]` cho biến vòng lặp `for..in`, `Free` qua cast/property chỉ xóa slot, `ClassName`/`ClassType` trên `class of`, `UInt64` bit patterns > `High(Int64)` trong array constant, định danh tự qualify theo tên unit, cảnh báo closure giữ `TThread`, guard 4-byte code point trong `for I: Int32 in S`, chuyển đối số hằng cho interface method.
+- **OPDF & Unit Interface Cache**:
+  - `uDebugOPDF.pas`: gộp **`REC_WEAKREF = 26`** (`EmitWeakRef`, `EmitSlotType`) trong khi giữ nguyên `RHK_LEAK_ENABLED..RHK_LARGE_MAPPED` (4..8), `EscapeAsciiStr`, kiểm tra `AType = nil` và guard abstract property getter/setter.
+  - `uUnitInterfaceIO.pas`: nâng **`IFACE_VERSION = 47`** (`win64-opt` `ExternalLib` + `DOCS` trên nền upstream `v46` có `IsAbstract` sau `IsOverride`) để tránh đụng `.bif` v46 của upstream.
+- **Sửa lỗi hồi quy Runtime error 204 trong `libs/gui`**: `v0.17.0` phát hiện `GHwndVals: array of TWinControl` (`gui.controls.pas`) và `GTimers: array of TTimer` (`gui.extctrls.pas`) giữ strong ref trong bảng registry toàn cục khiến `_RunProgramTeardown` gọi `_ClassRelease(Self)` lần thứ 2 bên trong `Destroy` → đã chuyển cả hai sang **`array of Pointer` non-owning** (đồng thời loại bỏ vòng giữ bộ nhớ). `gui.forms.pas` (`TAppEventSlot.Target`) vốn đã dùng `[Weak]`.
+
+### 2. Nâng cấp `tools/opdebugger-master/` lên `opdebugger v0.6.0`
+- Cập nhật chọn lọc từ tag `v0.6.0` (`project.xml`, `README.adoc`, `target/version.inc` → `0.6.0`, `pdr_windows_debug.pas` pending-event Win32 Debug API, `pdr_platform.pas` `ClaimStdioForProtocol`, `pdr_freebsd_ptrace.pas`, `pdr_arch_adapters.pas` dùng System V arg regs trên Windows, `pdr_binary.pas` đọc `TPEBinaryReader.ImageBase`, `recWeakRef = 26` / `tcWeakRef` / `UnwrapWeak` / `HookEntryStep` trong `opdf_types.pas`, `opdf_io.pas`, `pdr_opdf_adapter.pas`, `pdr_ports.pas`, `pdr_typesys.pas`, `pdr_engine.pas`, `opdf_dump.pas`, `pdr_dap.pas`).
+- **Bảo toàn 100% tính năng riêng của `blaise2`**: `rhkLeakTrackerEnabled..rhkLargeMapped`, `pdr_disasm_x64`, `ReadMemoryBytes`, `DisassembleAt`, `InspectRuntimeArcHeap`, `GetVariableChildren` (thêm unwrap `tcWeakRef`), `DumpArArchive`, `DumpUtf8String`, lệnh `x`/`disasm`/`arc`/`heap`, `--help`/`--version` của `pdr-dap.exe`, và mở rộng DAP cho `pascal_ide.exe`.
+
+### 3. Công cụ mới & Kiểm chứng
+- Đóng gói **`blaise-migrate.exe`** (`blaise-master/tools/migration-analyser/`, 36 rule `MIG-*`, hỗ trợ `--fix`, `--report`, `compile-fix`) trong `scripts/win64/build-release.ps1` (bước 4c, bổ sung `--unit-path $RtlSrc` cho `uPasTokeniser`).
+- Khai báo rule opt-in `"BL-1007": { "enabled": false, "severity": "info" }` trong `blaise-guard.json`.
+- **Kiểm chứng thực tế**:
+  - `opdf_dump.exe -t weakref -v` nhận diện `WeakRef: 229`; `pdr.exe v0.6.0` giải tham chiếu `[Weak]` thẳng qua weak box ra `TItem(@$...) { Value: 42, Name: 'blaise-v017' }`.
+  - `pdr-dap.exe --version` → `0.6.0`; `opdf_dump.exe --version` → `OPDF Dump 0.6.0`; `blaise-migrate.exe --rules` → exit 0 (36 rule).
+  - `tools/pasfmt/tests/run_pasfmt_tests.ps1`: **36/36 PASS**; `pasfmt --check sdk\examples sdk\tests`: **64/64 clean**.
+  - 5 bộ SDK tests (`-O2` & `-O0 --debug`, 0 lỗi, 0 leak): `test_upstream_sync` (đã thêm 4 test `v0.17.0`), `test_delphi2010_and_faults` (44/44), `test_wave_a_libs` (25/25), `test_wave_bc_libs` (35/35), `test_arch_and_delphi104` (33/33).
+  - `test_suite` (`-O2` & `--debug`, 0 leak), `gui_stress --debug` (**0 leak, 0 Error 204**), `pascal_ide` (Phase 1–6 incl. Phase 3 OPDF breakpoint với `pdr-dap v0.6.0`, 0 Error 204), `10_task_manager` (`pbuild test --force`, 0 Error 204).

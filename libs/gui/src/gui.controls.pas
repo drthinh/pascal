@@ -296,7 +296,7 @@ var
   GFormClass: TWideBuf;
   GPanelClass: TWideBuf;
   GHwndKeys: array of Pointer;
-  GHwndVals: array of TWinControl;
+  GHwndVals: array of Pointer; { Non-owning: TWinControl.Destroy/HandleDestroy unregisters itself; strong ref would cause Runtime error 204 during teardown }
   GHwndCount: Int;
   GHwndTombstones: Int;
   GMainFormHwnd: Pointer;
@@ -351,9 +351,9 @@ end;
 procedure RehashHwndMap(ANewCap: Int);
 var
   OldKeys: array of Pointer;
-  OldVals: array of TWinControl;
+  OldVals: array of Pointer;
   NewKeys: array of Pointer;
-  NewVals: array of TWinControl;
+  NewVals: array of Pointer;
   I, OldLen, Slot: Int;
   Mask: UInt64;
   K, Tomb: Pointer;
@@ -418,7 +418,7 @@ begin
     Cur := GHwndKeys[Slot];
     if Cur = Key then
     begin
-      GHwndVals[Slot] := ACtrl;
+      GHwndVals[Slot] := Pointer(ACtrl);
       Exit;
     end;
     if Cur = nil then
@@ -429,7 +429,7 @@ begin
         Dec(GHwndTombstones);
       end;
       GHwndKeys[Slot] := Key;
-      GHwndVals[Slot] := ACtrl;
+      GHwndVals[Slot] := Pointer(ACtrl);
       Inc(GHwndCount);
       Exit;
     end;
@@ -485,7 +485,7 @@ begin
   begin
     Cur := GHwndKeys[Slot];
     if Cur = nil then Exit(nil);
-    if Cur = AHwnd then Exit(GHwndVals[Slot]);
+    if Cur = AHwnd then Exit(TWinControl(GHwndVals[Slot]));
     Slot := (Slot + 1) and Int(Mask);
     Inc(Steps);
   end;

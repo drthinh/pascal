@@ -18,7 +18,7 @@
 program pdr_dap;
 
 uses
-  Classes, SysUtils, Generics.Collections, Streams,{$IFNDEF WINDOWS} pdr_posix,{$ENDIF}
+  Classes, SysUtils, Generics.Collections, Streams, pdr_platform,
   dap_wire, dap_backend, dap_session, dap_engine_backend;
 
 type
@@ -254,14 +254,14 @@ var
 begin
   if (ParamCount() >= 1) and ((ParamStr(1) = '--help') or (ParamStr(1) = '-h')) then
   begin
-    WriteLn('pdr-dap 0.5.0 - Debug Adapter Protocol (DAP) server for OPDF binaries');
+    WriteLn('pdr-dap 0.6.0 - Debug Adapter Protocol (DAP) server for OPDF binaries');
     WriteLn('Listens for Content-Length JSON-RPC requests on stdin and responds on stdout.');
     WriteLn('Note: For interactive CLI debugging, use pdr.exe instead of pdr-dap.exe.');
     Halt(0);
   end;
   if (ParamCount() >= 1) and ((ParamStr(1) = '--version') or (ParamStr(1) = '-v')) then
   begin
-    WriteLn('pdr-dap 0.5.0 (Windows x64 DAP server)');
+    WriteLn('pdr-dap 0.6.0 (Windows x64 DAP server)');
     Halt(0);
   end;
 
@@ -278,16 +278,7 @@ begin
   InStream := TWinHandleInputStream.Create(InHandle);
   OutStream := TWinHandleOutputStream.Create(OutHandle);
   {$ELSE}
-  InFd := PrivateCopy(0);
-  OutFd := PrivateCopy(1);
-  NullFd := FpOpen('/dev/null', O_RDWR);
-  if NullFd >= 0 then
-  begin
-    FpDup2(NullFd, 0);
-    if NullFd > 2 then
-      FpClose(NullFd);
-  end;
-  FpDup2(2, 1);
+  ClaimStdioForProtocol(InFd, OutFd);
   InStream := TFileInputStream.FromHandle(InFd);
   OutStream := TFileOutputStream.FromHandle(OutFd);
   {$ENDIF}
